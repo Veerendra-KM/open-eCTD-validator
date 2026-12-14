@@ -221,6 +221,7 @@ def test_keyword_matrix_rules_are_skipped_without_official_cv_package(tmp_path: 
     result = validate_v4_ich_rules(message, target_implementation_guide_version="1.7")
     assert "eCTD4-070" in result.skipped_rule_ids
     assert "eCTD4-071" in result.skipped_rule_ids
+    assert "eCTD4-072" in result.skipped_rule_ids
 
 def test_rule_engine_executes_ich_cv_checks_when_package_is_supplied(tmp_path: Path) -> None:
     package_path = _package(tmp_path)
@@ -243,6 +244,7 @@ def test_rule_engine_executes_ich_cv_checks_when_package_is_supplied(tmp_path: P
     assert "eCTD4-075" in result.executed_rule_ids
     assert "eCTD4-070" in result.executed_rule_ids
     assert "eCTD4-071" in result.executed_rule_ids
+    assert "eCTD4-072" in result.executed_rule_ids
     assert "eCTD4-070" in result.partial_rule_ids
     assert "eCTD4-075" not in result.skipped_rule_ids
     assert any(item.rule_id == "eCTD4-075" for item in result.findings)
@@ -295,3 +297,15 @@ def test_keyword_type_uniqueness_ignores_unresolved_regional_oids(tmp_path: Path
       <referencedBy><keyword><code code="B" codeSystem="9.8.7.6"/></keyword></referencedBy>
     </contextOfUse></component></submissionUnit></message>''')
     assert validate_ich_keyword_type_uniqueness(xml, package) == ()
+
+
+def test_keyword_type_uniqueness_detects_repeated_ich_controlled_type(tmp_path: Path) -> None:
+    package = load_ich_cv_package(str(_package(tmp_path)))
+    oid = OIDS["ich-document"]
+    xml = etree.fromstring(f'''<message><submissionUnit><component><contextOfUse>
+      <referencedBy><keyword><code code="known" codeSystem="{oid}"/></keyword></referencedBy>
+      <referencedBy><keyword><code code="another" codeSystem="{oid}"/></keyword></referencedBy>
+    </contextOfUse></component></submissionUnit></message>''')
+    findings = validate_ich_keyword_type_uniqueness(xml, package)
+    assert len(findings) == 1
+    assert findings[0].rule_id == "eCTD4-072"
