@@ -145,6 +145,30 @@ def validate_v4_submission_package(
         raw_path = _attr(reference, "value")
         if not raw_path:
             continue
+        # ICH IG 1.7 section 5.2.1 permits ASCII alphanumerics and the
+        # listed special characters. Forward slash separates path segments.
+        # A period is retained only in the final filename component for its
+        # file extension; asterisk and other URI-reserved characters are not
+        # part of the ICH allowable-special-character table.
+        allowed_special = set("$-_+!'()")
+        path_parts = raw_path.split("/")
+        invalid = []
+        for index, part in enumerate(path_parts):
+            for char in part:
+                if char.isascii() and char.isalnum():
+                    continue
+                if char in allowed_special:
+                    continue
+                if char == "." and index == len(path_parts) - 1:
+                    continue
+                invalid.append(char)
+        if invalid:
+            invalid_display = "".join(sorted(set(invalid)))
+            fail(
+                "eCTD4-074",
+                f"Document path contains characters outside the ICH allowable set: {invalid_display}.",
+                reference,
+            )
         relative = Path(raw_path)
         unresolved = sequence_folder / relative
         cursor = sequence_folder
@@ -176,30 +200,6 @@ def validate_v4_submission_package(
         if len(str(package_relative)) > 180:
             fail("eCTD4-067", f"Folder path exceeds the 180-character limit: {package_relative}.", reference)
 
-        # ICH IG 1.7 section 5.2.1 permits ASCII alphanumerics and the
-        # listed special characters. Forward slash separates path segments.
-        # A period is retained only in the final filename component for its
-        # file extension; asterisk and other URI-reserved characters are not
-        # part of the ICH allowable-special-character table.
-        allowed_special = set("$-_+!'()")
-        path_parts = raw_path.split("/")
-        invalid = []
-        for index, part in enumerate(path_parts):
-            for char in part:
-                if char.isascii() and char.isalnum():
-                    continue
-                if char in allowed_special:
-                    continue
-                if char == "." and index == len(path_parts) - 1:
-                    continue
-                invalid.append(char)
-        if invalid:
-            invalid_display = "".join(sorted(set(invalid)))
-            fail(
-                "eCTD4-074",
-                f"Document path contains characters outside the ICH allowable set: {invalid_display}.",
-                reference,
-            )
 
         algorithm = (_attr(text_node, "integrityCheckAlgorithm") or "").upper()
         integrity = next((child for child in text_node if _local(child) == "integrityCheck"), None)
