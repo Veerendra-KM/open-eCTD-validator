@@ -269,7 +269,10 @@ def test_v1_7_detects_duplicate_keyword_types_and_document_update_conflict(tmp_p
     message.write_text(xml, encoding="utf-8")
     result = validate_v4_ich_rules(message, target_implementation_guide_version="1.7")
     triggered = {finding.rule_id for finding in result.findings}
-    assert "eCTD4-072" in triggered
+    # Type-aware eCTD4-072 requires the selected ICH CV package to resolve
+    # keyword types; without it the engine must report the rule as skipped.
+    assert "eCTD4-072" not in triggered
+    assert "eCTD4-072" in result.skipped_rule_ids
     assert "eCTD4-085" in triggered
 
 
