@@ -980,8 +980,10 @@ v1.7, section 5.2.1. It accepts ASCII letters and digits plus
 `$ - _ + ! ' ( )`, with forward slash as the path separator. A period is
 accepted in the final filename component for the file extension, but not in
 folder components. Asterisk and other unlisted characters are rejected.
-This check runs only when a local submission package root is selected;
-regional Module 1 exceptions are not inferred.
+This check runs only when a local submission package root is selected and
+is evaluated even when the referenced file is missing (so character and
+existence findings remain distinct); regional Module 1 exceptions are not
+inferred.
 
 The check is covered by regression cases for the full listed special-character
 set, an invalid folder character, an invalid filename character, and a period
