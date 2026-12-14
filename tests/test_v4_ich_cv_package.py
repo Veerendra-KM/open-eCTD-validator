@@ -12,6 +12,7 @@ from openpyxl import Workbook
 from open_ectd_validator.v4.ich_cv_package import (
     EXPECTED_CODE_LISTS,
     load_ich_cv_package,
+    validate_ich_context_keyword_matrix,
     validate_ich_cv_message,
 )
 from open_ectd_validator.v4.rule_engine import validate_v4_ich_rules
@@ -159,6 +160,35 @@ def test_study_group_order_oid_requires_study_id_title_keyword(tmp_path: Path) -
       </keywordDefinition></referencedBy></application></componentOf></submission></componentOf1>
     </submissionUnit></message>''')
     assert not any(item.rule_id == "eCTD4-081" for item in validate_ich_cv_message(with_keyword, package))
+
+def test_context_keyword_matrix_resolves_sender_defined_and_controlled_keywords(tmp_path: Path) -> None:
+    package = load_ich_cv_package(str(_package(tmp_path)))
+    xml = etree.fromstring(f'''<message><submissionUnit>
+      <component><contextOfUse>
+        <code code="ich_5.3.5.1" codeSystem="{OIDS['ich-context-of-use']}"/>
+        <referencedBy><keyword><code code="IND1" codeSystem="1.2.3.4"/></keyword></referencedBy>
+        <referencedBy><keyword><code code="known" codeSystem="{OIDS['ich-type-of-control']}"/></keyword></referencedBy>
+        <referencedBy><keyword><code code="known" codeSystem="{OIDS['ich-duration']}"/></keyword></referencedBy>
+      </contextOfUse></component>
+      <componentOf1><submission><componentOf><application><referencedBy><keywordDefinition>
+        <code code="ich_keyword_type_1" codeSystem="{OIDS['ich-keyword-definition-type']}"/>
+        <value><item><code code="IND1" codeSystem="1.2.3.4"/></item></value>
+      </keywordDefinition></referencedBy></application></componentOf></submission></componentOf1>
+    </submissionUnit></message>''')
+    findings = validate_ich_context_keyword_matrix(xml, package)
+    assert any(item.rule_id == "eCTD4-071" and "ich-duration" in item.message for item in findings)
+    assert not any(item.rule_id == "eCTD4-070" for item in findings)
+
+
+def test_context_keyword_matrix_reports_missing_required_keyword(tmp_path: Path) -> None:
+    package = load_ich_cv_package(str(_package(tmp_path)))
+    xml = etree.fromstring(f'''<message><submissionUnit><component><contextOfUse>
+      <code code="ich_5.3.5.1" codeSystem="{OIDS['ich-context-of-use']}"/>
+      <referencedBy><keyword><code code="known" codeSystem="{OIDS['ich-type-of-control']}"/></keyword></referencedBy>
+    </contextOfUse></component></submissionUnit></message>''')
+    findings = validate_ich_context_keyword_matrix(xml, package)
+    assert any(item.rule_id == "eCTD4-070" and "ich_keyword_type_1" in item.message for item in findings)
+
 
 def test_official_ich_cv_v103_package_when_configured() -> None:
     package_path = os.environ.get("OPEN_ECTD_ICH_V4_CV_PACKAGE")
