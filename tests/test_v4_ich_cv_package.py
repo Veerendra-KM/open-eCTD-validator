@@ -71,7 +71,7 @@ def _package(tmp_path: Path) -> Path:
     sheet.append(["Code", "Description", "Keyword Type", "Remarks", "Status"])
     for _ in range(7):
         sheet.append([None, None, None, None, None])
-    sheet.append(["ich_5.3.5.1", "Clinical study reports", "indication (R), type of control (R), site-id (O), study group order (O), group title (O)", None, "Active"])
+    sheet.append(["ich_5.3.5.1", "Clinical study reports", "study id_study title (R), document type (R), indication (R), type of control (R), site-id (O), study group order (O), group title (O)", None, "Active"])
     sheet.append(["known", "Synthetic heading", "indication (R)", None, "Active"])
     sheet.append(["unknown", "Synthetic heading", "indication (R)", None, "Active"])
     for index in range(139):
