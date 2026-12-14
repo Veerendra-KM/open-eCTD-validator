@@ -34,6 +34,11 @@ OIDS = {
 
 def _genericode(short_name: str, oid: str) -> bytes:
     code = "ich_keyword_type_1" if short_name == "ich-keyword-definition-type" else "known"
+    extra_row = (
+        '<Row><Value ColumnRef="code"><SimpleValue>ich_keyword_type_8</SimpleValue></Value>'
+        '<Value ColumnRef="status"><SimpleValue>Active</SimpleValue></Value></Row>'
+        if short_name == "ich-keyword-definition-type" else ""
+    )
     retired = "retired"
     return f'''<CodeList xmlns="http://docs.oasis-open.org/codelist/ns/genericode/1.0/">
       <Identification>
@@ -49,6 +54,7 @@ def _genericode(short_name: str, oid: str) -> bytes:
           <Value ColumnRef="description"><SimpleValue>Known</SimpleValue></Value>
           <Value ColumnRef="status"><SimpleValue>Active</SimpleValue></Value>
         </Row>
+        {extra_row}
         <Row>
           <Value ColumnRef="code"><SimpleValue>{retired}</SimpleValue></Value>
           <Value ColumnRef="description"><SimpleValue>Retired</SimpleValue></Value>
