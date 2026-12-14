@@ -121,4 +121,5 @@ as the path separator. A period is retained in the final filename component
 for the file extension; it is not accepted in folder components. Asterisk,
 spaces, percent signs, backslashes, non-ASCII characters and other unlisted
 characters are reported by eCTD4-074. The check is conditional on selecting
-the local submission package root and does not infer regional exceptions.
+the local submission package root and is evaluated independently of whether
+the referenced file exists. It does not infer regional exceptions.
