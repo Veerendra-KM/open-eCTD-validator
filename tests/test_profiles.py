@@ -42,6 +42,7 @@ def test_fda_v4_profile_loads_as_reference_catalogue_only() -> None:
     assert statuses["ICH-ECTD4-CV-001"] == "partial_infrastructure"
     assert statuses["FDA-ECTD4-M1-001"] == "not_implemented"
     assert statuses["FDA-ECTD4-VAL-001"] == "not_implemented"
+    assert statuses["US-eCTD4-501"] == "implemented_independent_precheck"
     assert all(
         rule.regulatory_criterion or rule.status == "implemented_generic"
         for rule in profile.rules
