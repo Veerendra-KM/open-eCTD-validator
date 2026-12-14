@@ -960,3 +960,12 @@ application-level Keyword Definitions. A type may appear once in each separate
 Context of Use. Unknown or regional code systems are not inferred, so eCTD4-072
 remains partial until authority-specific vocabulary mappings are configured.
 The rule is skipped when no ICH CV package is supplied.
+
+
+### Study Id and Study Title format (eCTD4-073)
+
+The Study Id and Study Title keyword definition check enforces the
+`studyID_$studyTitle` structure: exactly one `_$` separator, with non-empty
+values on both sides. Titles may contain spaces. The submitted display name is
+not rewritten or normalized. Missing display names and multiple value items
+are handled by their separate rules, eCTD4-058 and eCTD4-057.
