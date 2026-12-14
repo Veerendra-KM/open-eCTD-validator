@@ -88,6 +88,14 @@ The FDA-specific rule IDs below are taken from Section 3, Summary of eCTD v4.0 V
 | US-eCTD4-552 | Non-relative hyperlink | Warning | not_implemented |
 | US-eCTD4-553 | Link does not inherit zoom | Warning | not_implemented |
 
+## US-eCTD4-502 implementation gate
+
+US-eCTD4-502 is a High Error with an effective date of 2024-09-16. FDA describes it as checking whether the Submission Unit Type is valid for the submission and regulatory activity. This is a contextual compatibility check, not merely a check that the code appears in the Submission Unit Type value set.
+
+The repository profile now registers US-eCTD4-502 explicitly as **not_implemented**. The FDA standards page identifies the currently supported Regional Controlled Vocabulary package as v1.2, and the Regional Implementation Guide as v1.9, both supported from 2026-09-28. The downloadable package endpoint could not be retrieved in this implementation session, so the v1.2 code lists and any applicable compatibility matrix were not independently inspected. No code values or application/submission compatibility combinations have been guessed.
+
+Implementation is gated on importing the official v1.2 Genericode files, confirming the Submission Unit Type code-system OID and value set, identifying the exact FDA source for the submission/regulatory-activity applicability matrix, and creating positive and negative fixtures for each supported combination. Until those artifacts are available and verified, the validator must report this criterion as not implemented rather than silently passing it.
+
 ## Implementation sequence
 
 1. **Source and rule inventory:** pin the FDA criteria v1.7, Regional IG v1.9 and regional CV v1.2 baselines; keep ICH rules separate from FDA-specific rules.
