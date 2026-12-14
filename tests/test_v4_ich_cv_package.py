@@ -172,7 +172,7 @@ def test_context_keyword_matrix_resolves_sender_defined_and_controlled_keywords(
       </contextOfUse></component>
       <componentOf1><submission><componentOf><application><referencedBy><keywordDefinition>
         <code code="ich_keyword_type_1" codeSystem="{OIDS['ich-keyword-definition-type']}"/>
-        <value><item><code code="IND1" codeSystem="1.2.3.4"/></item></value>
+        <value><item code="IND1" codeSystem="1.2.3.4"/></value>
       </keywordDefinition></referencedBy></application></componentOf></submission></componentOf1>
     </submissionUnit></message>''')
     findings = validate_ich_context_keyword_matrix(xml, package)
