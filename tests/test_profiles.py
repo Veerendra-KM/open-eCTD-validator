@@ -31,7 +31,7 @@ def test_profile_distinguishes_generic_checks_from_regulatory_criteria() -> None
     assert criterion_2.regulatory_criterion is True
 
 
-def test_fda_v4_profile_loads_as_reference_catalogue_only() -> None:
+def test_fda_v4_profile_loads_with_incremental_implemented_prechecks() -> None:
     profile = load_profile(FDA_V4_PROFILE)
     assert profile.profile_id == "FDA-ECTD-4.0"
     assert profile.ectd_version == "4.0"
