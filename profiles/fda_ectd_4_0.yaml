@@ -128,6 +128,23 @@ rules:
             | //*[local-name()='keywordDefinition']/*[local-name()='displayName'][string-length(@value) > 512]
           ) > 0
 
+  - rule_id: US-eCTD4-502
+    title: FDA Submission Unit Type applicability
+    status: not_implemented
+    regulatory_criterion: true
+    description: >
+      High Error. Effective 2024-09-16. Requires the Submission Unit Type
+      to be valid for the submission, regulatory activity and application.
+      The executable compatibility matrix has not been verified from the
+      official FDA Regional Controlled Vocabulary package v1.2 and the
+      corresponding FDA Regional Implementation Guide v1.9. A simple
+      membership check against the Submission Unit Type code list is
+      insufficient because this criterion evaluates contextual
+      applicability. The rule remains explicitly unimplemented until the
+      exact code-system OID, code values, applicability dimensions and
+      allowed combinations are imported and covered by regression fixtures.
+    source_ids: [fda_validation_criteria, fda_regional_implementation_guide, fda_regional_controlled_vocabulary]
+
   - rule_id: US-eCTD4-558
     title: FDA Regional Implementation Guide OID in message header
     status: implemented_independent_precheck
