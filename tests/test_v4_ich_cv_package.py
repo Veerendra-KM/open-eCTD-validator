@@ -91,6 +91,9 @@ def test_imports_all_ich_vocabulary_lists_and_preserves_status(tmp_path: Path) -
     assert package.workbook_version == "7.0"
     assert len(package.package_sha256) == 64
     assert len(package.by_oid) == 8
+    assert len(package.context_keyword_matrix) == 142
+    assert package.context_keyword_matrix["ich_5.3.5.1"]["ich_keyword_type_1"] is True
+    assert package.context_keyword_matrix["ich_5.3.5.1"]["ich_keyword_type_10"] is False
     retired = package.registry.validate("ich-context-of-use", "retired", "2")
     assert retired is not None
     assert "Retired" in retired.message
@@ -200,6 +203,13 @@ def test_official_ich_cv_v103_package_when_configured() -> None:
     assert len(package.vocabularies) == 10
 
 
+def test_keyword_matrix_rules_are_skipped_without_official_cv_package(tmp_path: Path) -> None:
+    message = tmp_path / "submissionunit.xml"
+    message.write_text("<message><submissionUnit/></message>", encoding="utf-8")
+    result = validate_v4_ich_rules(message, target_implementation_guide_version="1.7")
+    assert "eCTD4-070" in result.skipped_rule_ids
+    assert "eCTD4-071" in result.skipped_rule_ids
+
 def test_rule_engine_executes_ich_cv_checks_when_package_is_supplied(tmp_path: Path) -> None:
     package_path = _package(tmp_path)
     message = tmp_path / "submissionunit.xml"
@@ -219,5 +229,8 @@ def test_rule_engine_executes_ich_cv_checks_when_package_is_supplied(tmp_path: P
     assert result.cv_package_version == "1.0.3"
     assert len(result.cv_package_sha256 or "") == 64
     assert "eCTD4-075" in result.executed_rule_ids
+    assert "eCTD4-070" in result.executed_rule_ids
+    assert "eCTD4-071" in result.executed_rule_ids
+    assert "eCTD4-070" in result.partial_rule_ids
     assert "eCTD4-075" not in result.skipped_rule_ids
     assert any(item.rule_id == "eCTD4-075" for item in result.findings)
