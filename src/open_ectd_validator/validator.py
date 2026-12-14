@@ -1036,6 +1036,66 @@ def validate_fda_criterion_4(submission_root: str | Path) -> list[Finding]:
     )]
 
 
+FDA_V4_REGIONAL_IG_OID = "2.16.840.1.113883.3.989.5.1.2.2.1.18.6"
+
+
+def validate_fda_v4_criterion_558(root: str | Path) -> list[Finding] | None:
+    """Check each local v4 submissionunit.xml for the FDA regional IG OID.
+
+    None means the message file is absent and this criterion could not be
+    evaluated. An unreadable or malformed message raises so the rule engine
+    records a failed execution rather than a false pass.
+    """
+    package_root = Path(root).resolve()
+    messages = sorted(
+        path for path in package_root.rglob("*")
+        if path.is_file() and not path.is_symlink()
+        and path.name.casefold() == "submissionunit.xml"
+    )
+    if not messages:
+        return None
+
+    findings: list[Finding] = []
+    xpath = (
+        "//*[local-name()='receiver']"
+        "/*[local-name()='device']"
+        "/*[local-name()='id']"
+        "/*[local-name()='item'][@root=$oid]"
+    )
+    for message_path in messages:
+        try:
+            document = etree.parse(str(message_path), _safe_xml_parser())
+            regional_ids = document.xpath(xpath, oid=FDA_V4_REGIONAL_IG_OID)
+        except (etree.XMLSyntaxError, OSError, etree.XPathError) as exc:
+            raise ValueError(
+                f"Could not inspect FDA message header in "
+                f"{_relative_path(message_path, package_root)}: {exc}"
+            ) from exc
+        if not regional_ids:
+            relative = _relative_path(message_path, package_root)
+            findings.append(Finding(
+                rule_id="US-eCTD4-558",
+                severity="ERROR",
+                message=(
+                    "FDA validation criterion US-eCTD4-558 (High Error): "
+                    "the message header does not contain the FDA Regional "
+                    "Implementation Guide OID in receiver.device.id.item."
+                ),
+                path=relative,
+                recommendation=(
+                    "Add the FDA Regional Implementation Guide OID "
+                    f"{FDA_V4_REGIONAL_IG_OID} under receiver.device.id.item "
+                    "in the submissionunit.xml message header."
+                ),
+                category="Regulatory rule",
+                technical_detail=(
+                    "The check compares the item@root value. It does not "
+                    "validate identifierName or the separate ICH IG OID."
+                ),
+            ))
+    return findings
+
+
 def validate_fda_criterion_2(submission_root: str | Path) -> list[Finding]:
     """Independently pre-check FDA eCTD v3.2.2 criterion 2.
 
