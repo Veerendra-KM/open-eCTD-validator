@@ -587,14 +587,14 @@ def validate_v4_ich_rules(
     }
 
     for rule in rules:
-        if rule.rule_id in {"eCTD4-070", "eCTD4-071"}:
+        if rule.rule_id in {"eCTD4-070", "eCTD4-071", "eCTD4-072"}:
             if cv_package is None:
                 skipped.append(rule.rule_id)
             continue
         if rule.rule_id in {"eCTD4-001", "eCTD4-002"} or rule.rule_id in package_rule_ids:
             continue
         cv_executable_rule_ids = {
-            "eCTD4-032", "eCTD4-053", "eCTD4-055", "eCTD4-070", "eCTD4-071", "eCTD4-075",
+            "eCTD4-032", "eCTD4-053", "eCTD4-055", "eCTD4-070", "eCTD4-071", "eCTD4-072", "eCTD4-075",
             "eCTD4-079", "eCTD4-081", "eCTD4-083",
         }
         if rule.status not in {"implemented", "partial"}:
@@ -615,12 +615,13 @@ def validate_v4_ich_rules(
             ))
 
     if cv_package is not None:
-        from .ich_cv_package import validate_ich_context_keyword_matrix, validate_ich_cv_message
+        from .ich_cv_package import validate_ich_context_keyword_matrix, validate_ich_cv_message, validate_ich_keyword_type_uniqueness
         cv_findings = list(validate_ich_cv_message(root, cv_package))
         cv_findings.extend(validate_ich_context_keyword_matrix(root, cv_package))
-        for rule_id in ("eCTD4-032", "eCTD4-053", "eCTD4-055", "eCTD4-070", "eCTD4-071", "eCTD4-075", "eCTD4-079", "eCTD4-081", "eCTD4-083"):
+        cv_findings.extend(validate_ich_keyword_type_uniqueness(root, cv_package))
+        for rule_id in ("eCTD4-032", "eCTD4-053", "eCTD4-055", "eCTD4-070", "eCTD4-071", "eCTD4-072", "eCTD4-075", "eCTD4-079", "eCTD4-081", "eCTD4-083"):
             executed.append(rule_id)
-        partial.extend(("eCTD4-032", "eCTD4-055", "eCTD4-070", "eCTD4-071", "eCTD4-079", "eCTD4-081", "eCTD4-083"))
+        partial.extend(("eCTD4-032", "eCTD4-055", "eCTD4-070", "eCTD4-071", "eCTD4-072", "eCTD4-079", "eCTD4-081", "eCTD4-083"))
         for item in cv_findings:
             findings.append(V4RuleFinding(
                 item.rule_id, "error", "Controlled Vocabulary", item.message,
