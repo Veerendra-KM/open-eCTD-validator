@@ -256,6 +256,14 @@ python -m open_ectd_validator
 pytest
 ```
 
+## FDA eCTD v4.0 validation programme
+
+The FDA v4.0 workstream is pinned to FDA Validation Criteria v1.7 (support begins 2026-10-16), FDA Regional Module 1 Implementation Guide v1.9, and FDA Regional Controlled Vocabulary Package v1.2 (both support begins 2026-09-28), alongside ICH Implementation Guide v1.7 and ICH CV ReadMe v1.0.3 / Code List v7.0. The source-version inventory and FDA-specific criterion register are maintained in [FDA eCTD v4.0 Validation Coverage](docs/FDA_ECTD_V4_0_VALIDATION_COVERAGE.md).
+
+The FDA validation-criteria document includes harmonized ICH criteria and FDA-specific criteria. The ICH Appendix 2 catalogue is tracked separately; it must not be interpreted as complete FDA regional coverage. The FDA-specific criteria register currently records the regional criteria as not implemented until each has a dedicated handler and positive/negative regression fixtures. The implementation sequence is message-level checks, regional vocabulary and message semantics, package/file checks, study-data checks, PDF checks, then grouped-submission/history checks.
+
+**Effective-date note:** FDA criteria v1.7 gives eCTD4-084 and eCTD4-085 an effective date of 2027-01-16. This repository baseline was verified on 2026-12-14, so the rules must retain their future-effective status until that date.
+
 ## Not yet implemented
 
 - Full eCTD v3.2.2 structural and lifecycle validation.
