@@ -373,17 +373,21 @@ def test_package_validator_enforces_ich_folder_path_allowable_characters(tmp_pat
     from open_ectd_validator.v4.package_validation import validate_v4_submission_package
 
     cases = (
-        ("m2/$-_+!'()/clinical.pdf", False),
-        ("m2/bad#folder/clinical.pdf", True),
-        ("m2/23-qos/clinical*file.pdf", True),
-        ("m2/bad.folder/clinical.pdf", True),
+        ("m2/$-_+!'()/clinical.pdf", False, True),
+        ("m2/bad#folder/clinical.pdf", True, True),
+        ("m2/23-qos/clinical*file.pdf", True, True),
+        ("m2/bad.folder/clinical.pdf", True, True),
+        ("m2/bad#missing/absent.pdf", True, False),
     )
-    for index, (document_path, should_flag) in enumerate(cases):
+    for index, (document_path, should_flag, create_document) in enumerate(cases):
         package = tmp_path / f"package-{index}"
         sequence_folder = package / "1"
         target = sequence_folder / Path(*document_path.split("/"))
-        target.parent.mkdir(parents=True)
-        target.write_bytes(b"document")
+        if create_document:
+            target.parent.mkdir(parents=True)
+            target.write_bytes(b"document")
+        else:
+            sequence_folder.mkdir(parents=True)
         message = sequence_folder / "submissionunit.xml"
         message.write_text(_valid_message(document_path=document_path), encoding="utf-8")
         (sequence_folder / "sha256.txt").write_text(
