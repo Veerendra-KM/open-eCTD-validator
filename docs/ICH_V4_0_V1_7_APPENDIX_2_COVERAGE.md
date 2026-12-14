@@ -93,7 +93,7 @@
 | `eCTD4-071` | Business Rule | Keyword Type is valid for the Context of Use heading | 117 | `requires_regional_data` | exact ICH and regional heading-to-keyword mapping |
 | `eCTD4-072` | Business Rule | Each Keyword Type is used only once per Context of Use | 117 | `implemented` | all messages |
 | `eCTD4-073` | Business Rule | Study Id and Study Title keyword definition follows the required format | 122 | `implemented` | ich_keyword_type_8 |
-| `eCTD4-074` | Business Rule | Folder path contains only allowable special characters | 124 | `requires_submission_root` | selected submission package root |
+| `eCTD4-074` | Business Rule | Folder path contains only allowable special characters | 124 | `requires_submission_root` | selected submission package root; ICH IG 1.7 section 5.2.1 character set |
 | `eCTD4-075` | Business Rule | Context of Use code valid for code system | 115 | `requires_regional_data` | exact controlled vocabulary release |
 | `eCTD4-076` | Business Rule | Context of Use Document Reference resolves | 116 | `requires_history` | complete v4 document and v3.2.2 forward compatibility history |
 | `eCTD4-077` | Business Rule | Submission identifier is UUID | 118 | `implemented` | all messages |
@@ -109,3 +109,16 @@
 ## Interpretation
 
 A status of `implemented` means the repository has an executable check for the stated criterion within its documented scope. `partial` means a pre-check is executable but a full normative, history or package-context component remains outstanding. `requires_history`, `requires_regional_data`, `requires_schema_package` and `requires_submission_root` indicate conditional checks. `not_implemented` indicates no executable check yet. These labels do not represent regulator approval or complete validation coverage. Regional Module 1 requirements remain separate.
+
+
+### Folder path character validation (eCTD4-074)
+
+When a submission package root is supplied, the package validator checks each
+document `text.reference@value` path against the ICH Implementation Guide
+v1.7 section 5.2.1 character set. ASCII letters and digits are accepted, as
+are the listed special characters `$ - _ + ! ' ( )`. Forward slash is used
+as the path separator. A period is retained in the final filename component
+for the file extension; it is not accepted in folder components. Asterisk,
+spaces, percent signs, backslashes, non-ASCII characters and other unlisted
+characters are reported by eCTD4-074. The check is conditional on selecting
+the local submission package root and does not infer regional exceptions.
