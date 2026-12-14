@@ -268,7 +268,7 @@ The FDA validation-criteria document includes harmonized ICH criteria and FDA-sp
 
 - Full eCTD v3.2.2 structural and lifecycle validation.
 - Complete eCTD v4.0 message, schema, controlled-vocabulary, lifecycle and regional validation coverage. Implemented and conditional Appendix 2 checks are listed in the rule coverage matrix.
-- FDA v4.0 message-level pre-checks for US-eCTD4-501 (description character limits) and US-eCTD4-558 (FDA Regional IG OID in the message header); other FDA v4.0 criteria remain unimplemented.
+- FDA v4.0 message-level pre-checks for US-eCTD4-501 (description character limits) and US-eCTD4-558 (FDA Regional IG OID in the message header). US-eCTD4-502 (Submission Unit Type applicability) is explicitly registered as not implemented until the official FDA Regional CV v1.2 package and exact submission/regulatory-activity compatibility source can be inspected and mapped. See [FDA eCTD v4.0 Validation Coverage](docs/FDA_ECTD_V4_0_VALIDATION_COVERAGE.md); other FDA v4.0 criteria remain unimplemented.
 - FDA criterion 2 pre-check is limited to file presence. EU M1 support is limited to `eu-regional.xml` presence and optional user-supplied local DTD validation. Individual FDA, EU, Health Canada and other regional criteria remain unimplemented unless explicitly listed above.
 - Broader checksum coverage and authoritative format-specific checksum parsing.
 - PDF readability and metadata checks.
