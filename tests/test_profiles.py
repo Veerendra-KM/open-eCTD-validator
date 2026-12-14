@@ -162,3 +162,59 @@ def test_profile_rejects_unapproved_executable_predicate(tmp_path: Path) -> None
     )
     with pytest.raises(ValueError, match="Unsupported predicate"):
         load_profile(profile_path)
+
+
+
+def test_fda_v4_criterion_501_warns_when_description_limits_are_exceeded(tmp_path: Path) -> None:
+    from open_ectd_validator.rule_engine import execute_profile
+
+    sequence = tmp_path / "0001"
+    sequence.mkdir()
+    unit_title = "U" * 129
+    document_title = "D" * 513
+    display_name = "K" * 513
+    xml = f"""<?xml version="1.0" encoding="UTF-8"?>
+    <PORP_IN000001UV xmlns="urn:hl7-org:v3">
+      <controlActProcess><subject><submissionUnit>
+        <title value="{unit_title}"/>
+        <componentOf1><submission><componentOf><application>
+          <component><document><title value="{document_title}"/></document></component>
+        </application></componentOf></submission></componentOf1>
+        <keywordDefinition><displayName value="{display_name}"/></keywordDefinition>
+      </submissionUnit></subject></controlActProcess>
+    </PORP_IN000001UV>"""
+    (sequence / "submissionunit.xml").write_text(xml, encoding="utf-8")
+
+    result = execute_profile(FDA_V4_PROFILE, tmp_path)
+    execution = next(item for item in result.executions if item.rule_id == "US-eCTD4-501")
+
+    assert execution.status == "executed"
+    assert execution.finding_count == 1
+    assert len(result.findings) == 1
+    assert result.findings[0].rule_id == "US-eCTD4-501"
+    assert result.findings[0].severity == "WARNING"
+
+
+def test_fda_v4_criterion_501_accepts_exact_description_boundaries(tmp_path: Path) -> None:
+    from open_ectd_validator.rule_engine import execute_profile
+
+    sequence = tmp_path / "0001"
+    sequence.mkdir()
+    xml = f"""<?xml version="1.0" encoding="UTF-8"?>
+    <PORP_IN000001UV xmlns="urn:hl7-org:v3">
+      <controlActProcess><subject><submissionUnit>
+        <title value="{"U" * 128}"/>
+        <componentOf1><submission><componentOf><application>
+          <component><document><title value="{"D" * 512}"/></document></component>
+        </application></componentOf></submission></componentOf1>
+        <keywordDefinition><displayName value="{"K" * 512}"/></keywordDefinition>
+      </submissionUnit></subject></controlActProcess>
+    </PORP_IN000001UV>"""
+    (sequence / "submissionunit.xml").write_text(xml, encoding="utf-8")
+
+    result = execute_profile(FDA_V4_PROFILE, tmp_path)
+    execution = next(item for item in result.executions if item.rule_id == "US-eCTD4-501")
+
+    assert execution.status == "executed"
+    assert execution.finding_count == 0
+    assert not [finding for finding in result.findings if finding.rule_id == "US-eCTD4-501"]
