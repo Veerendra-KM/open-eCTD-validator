@@ -366,3 +366,31 @@ def test_v1_7_study_id_title_allows_spaces_inside_title(tmp_path: Path):
     message.write_text(xml, encoding="utf-8")
     result = validate_v4_ich_rules(message, target_implementation_guide_version="1.7")
     assert "eCTD4-073" not in {finding.rule_id for finding in result.findings}
+
+
+
+def test_package_validator_enforces_ich_folder_path_allowable_characters(tmp_path: Path):
+    from open_ectd_validator.v4.package_validation import validate_v4_submission_package
+
+    cases = (
+        ("m2/$-_+!'()/clinical.pdf", False),
+        ("m2/bad#folder/clinical.pdf", True),
+        ("m2/23-qos/clinical*file.pdf", True),
+        ("m2/bad.folder/clinical.pdf", True),
+    )
+    for index, (document_path, should_flag) in enumerate(cases):
+        package = tmp_path / f"package-{index}"
+        sequence_folder = package / "1"
+        target = sequence_folder / Path(*document_path.split("/"))
+        target.parent.mkdir(parents=True)
+        target.write_bytes(b"document")
+        message = sequence_folder / "submissionunit.xml"
+        message.write_text(_valid_message(document_path=document_path), encoding="utf-8")
+        (sequence_folder / "sha256.txt").write_text(
+            f"{hashlib.sha256(message.read_bytes()).hexdigest()}  submissionunit.xml\\n",
+            encoding="utf-8",
+        )
+
+        findings = validate_v4_submission_package(package, message)
+        has_character_finding = any(item.rule_id == "eCTD4-074" for item in findings)
+        assert has_character_finding is should_flag, document_path
