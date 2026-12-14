@@ -49,3 +49,14 @@ used once in each of multiple Context of Use elements. Unknown or regional
 code systems are ignored by this ICH-only evaluator rather than guessed.
 Consequently, eCTD4-072 is marked partial pending authority-specific vocabulary
 mappings and is skipped when no CV package is supplied.
+
+
+## Study Id and Study Title format (eCTD4-073)
+
+The evaluator enforces the ICH Implementation Guide section 9.2.18.5.1
+`studyID_$studyTitle` structure: exactly one `_$` separator, with a
+non-empty Study ID on the left and a non-empty Study Title on the right.
+Spaces inside the title are accepted. The submitted display name is not
+rewritten or normalized. Missing displayName values remain the responsibility
+of eCTD4-058, and multiple value.item elements remain the responsibility
+of eCTD4-057.
