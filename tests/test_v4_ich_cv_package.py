@@ -170,12 +170,17 @@ def test_context_keyword_matrix_resolves_sender_defined_and_controlled_keywords(
       <component><contextOfUse>
         <code code="ich_5.3.5.1" codeSystem="{OIDS['ich-context-of-use']}"/>
         <referencedBy><keyword><code code="IND1" codeSystem="1.2.3.4"/></keyword></referencedBy>
+        <referencedBy><keyword><code code="STUDY1" codeSystem="1.2.3.5"/></keyword></referencedBy>
+        <referencedBy><keyword><code code="known" codeSystem="{OIDS['ich-document']}"/></keyword></referencedBy>
         <referencedBy><keyword><code code="known" codeSystem="{OIDS['ich-type-of-control']}"/></keyword></referencedBy>
         <referencedBy><keyword><code code="known" codeSystem="{OIDS['ich-duration']}"/></keyword></referencedBy>
       </contextOfUse></component>
       <componentOf1><submission><componentOf><application><referencedBy><keywordDefinition>
         <code code="ich_keyword_type_1" codeSystem="{OIDS['ich-keyword-definition-type']}"/>
         <value><item code="IND1" codeSystem="1.2.3.4"/></value>
+      </keywordDefinition></referencedBy><referencedBy><keywordDefinition>
+        <code code="ich_keyword_type_8" codeSystem="{OIDS['ich-keyword-definition-type']}"/>
+        <value><item code="STUDY1" codeSystem="1.2.3.5"/></value>
       </keywordDefinition></referencedBy></application></componentOf></submission></componentOf1>
     </submissionUnit></message>''')
     findings = validate_ich_context_keyword_matrix(xml, package)
