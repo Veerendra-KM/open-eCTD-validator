@@ -19,13 +19,13 @@ The FDA standards page identifies the above versions and the 2026 support dates.
 
 The FDA validation-criteria document contains both harmonized ICH criteria and FDA-specific criteria. The harmonized ICH criteria eCTD4-001 through eCTD4-085 are tracked separately in [ICH_V4_0_V1_7_APPENDIX_2_COVERAGE.md](ICH_V4_0_V1_7_APPENDIX_2_COVERAGE.md). That ICH coverage report is not, by itself, proof of FDA regional coverage.
 
-The FDA-specific rule IDs below are taken from Section 3, Summary of eCTD v4.0 Validation Errors, of FDA criteria v1.7. At this baseline, these FDA-specific criteria are **not implemented** in the repository. Existing generic XML/schema utilities and ICH checks must not be counted as implementation of an FDA-specific criterion without an explicit handler and criterion-specific regression fixtures.
+The FDA-specific rule IDs below are taken from Section 3, Summary of eCTD v4.0 Validation Errors, of FDA criteria v1.7. At this baseline, US-eCTD4-501 is implemented as a warning-only message-level pre-check. All other FDA-specific criteria in the register remain **not implemented** in the repository. Existing generic XML/schema utilities and ICH checks must not be counted as implementation of an FDA-specific criterion without an explicit handler and criterion-specific regression fixtures.
 
 ## FDA-specific criteria inventory
 
 | FDA criterion | Official summary description | FDA severity | Repository status |
 |---|---|---|---|
-| US-eCTD4-501 | Descriptions should adhere to character limits | Warning | not_implemented |
+| US-eCTD4-501 | Descriptions should adhere to character limits | Warning | implemented_independent_precheck |
 | US-eCTD4-558 | Message Header contains US Regional IG OID | High Error | not_implemented |
 | US-eCTD4-502 | Submission Unit Type is valid for the submission/regulatory activity | High Error | not_implemented |
 | US-eCTD4-560 | Submission Unit Type is unique in the application for the regulatory activity | Warning | not_implemented |
@@ -98,7 +98,7 @@ The FDA-specific rule IDs below are taken from Section 3, Summary of eCTD v4.0 V
 6. **PDF checks:** implement each PDF criterion separately, with parser capability and unsupported/corrupt-file behavior explicitly tested.
 7. **Grouped submissions and history:** implement application/regulatory-activity relationships only when the necessary multi-sequence context is supplied.
 
-Every criterion must have a source pointer, exact effective date, applicability, severity, an executable handler, positive and negative fixtures, and a coverage state. A criterion is not marked implemented merely because an adjacent generic check exists.
+Every criterion must have a source pointer, exact effective date, applicability, severity, an executable handler, positive and negative fixtures, and a coverage state. US-eCTD4-501 is the first implemented FDA-specific rule; its profile handler uses local XML XPath evaluation and has boundary tests for values exactly at and above the published limits. A criterion is not marked implemented merely because an adjacent generic check exists.
 
 ## Effective-date control
 
