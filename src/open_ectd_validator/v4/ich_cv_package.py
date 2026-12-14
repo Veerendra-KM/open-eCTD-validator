@@ -419,6 +419,68 @@ def validate_ich_context_keyword_matrix(root: etree._Element, package: ICHCVPack
                     "/contextOfUse", cou_code, cou_vocab.code_system_oid, "ICH Context of Use keyword matrix", "7.0"))
     return tuple(findings)
 
+
+def validate_ich_keyword_type_uniqueness(root: etree._Element, package: ICHCVPackage) -> tuple[ICHCVFinding, ...]:
+    """Execute eCTD4-072 using resolved Keyword Type, not keyword value identity.
+
+    Only types resolvable from the selected ICH CV package are evaluated.
+    Regional and otherwise unknown code systems remain the responsibility of
+    their authority-specific vocabulary profile.
+    """
+    type_vocab = next((v for v in package.vocabularies if v.vocabulary_id == "ich-keyword-definition-type"), None)
+    type_oid = type_vocab.code_system_oid if type_vocab else None
+    definitions: dict[tuple[str, str], str] = {}
+    for definition in root.iter():
+        if not isinstance(definition.tag, str) or etree.QName(definition).localname != "keywordDefinition":
+            continue
+        type_node = next((n for n in definition if isinstance(n.tag, str) and etree.QName(n).localname == "code"), None)
+        if type_node is None or (type_node.get("codeSystem") or "").strip() != type_oid:
+            continue
+        keyword_type = (type_node.get("code") or "").strip()
+        if keyword_type not in package.keyword_type_by_code:
+            continue
+        value_node = next((n for n in definition if isinstance(n.tag, str) and etree.QName(n).localname == "value"), None)
+        if value_node is None:
+            continue
+        for item in value_node:
+            if not isinstance(item.tag, str) or etree.QName(item).localname != "item":
+                continue
+            pair = ((item.get("code") or "").strip(), (item.get("codeSystem") or "").strip())
+            if all(pair):
+                definitions[pair] = keyword_type
+
+    findings: list[ICHCVFinding] = []
+    for context in root.iter():
+        if not isinstance(context.tag, str) or etree.QName(context).localname != "contextOfUse":
+            continue
+        seen: dict[str, tuple[str, str]] = {}
+        for referenced_by in context:
+            if not isinstance(referenced_by.tag, str) or etree.QName(referenced_by).localname != "referencedBy":
+                continue
+            for keyword in referenced_by:
+                if not isinstance(keyword.tag, str) or etree.QName(keyword).localname != "keyword":
+                    continue
+                code_node = next((n for n in keyword if isinstance(n.tag, str) and etree.QName(n).localname == "code"), None)
+                if code_node is None:
+                    continue
+                pair = ((code_node.get("code") or "").strip(), (code_node.get("codeSystem") or "").strip())
+                if not all(pair):
+                    continue
+                keyword_type = package.keyword_type_by_oid.get(pair[1]) or definitions.get(pair)
+                if keyword_type is None:
+                    continue
+                previous = seen.get(keyword_type)
+                if previous is not None:
+                    findings.append(ICHCVFinding(
+                        "eCTD4-072",
+                        f"Keyword Type {keyword_type} is used more than once in the same Context of Use; distinct keyword values do not make repeated types valid.",
+                        "/contextOfUse/referencedBy/keyword/code",
+                        pair[0], pair[1], "ICH Keyword Definition Type", type_vocab.version if type_vocab else None,
+                    ))
+                else:
+                    seen[keyword_type] = pair
+    return tuple(findings)
+
 def validate_ich_cv_message(root: etree._Element, package: ICHCVPackage) -> tuple[ICHCVFinding, ...]:
     """Validate ICH code values and active status where the message OID maps.
 
