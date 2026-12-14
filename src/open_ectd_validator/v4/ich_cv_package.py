@@ -72,6 +72,9 @@ class ICHCVPackage:
     registry: V4VocabularyRegistry
     vocabularies: tuple[Vocabulary, ...]
     source_files: tuple[str, ...]
+    context_keyword_matrix: Mapping[str, Mapping[str, bool]]
+    keyword_type_by_oid: Mapping[str, str]
+    keyword_type_by_code: Mapping[str, str]
 
     @property
     def by_oid(self) -> Mapping[str, Vocabulary]:
@@ -264,8 +267,159 @@ def load_ich_cv_package(
         registry=registry,
         vocabularies=tuple(sorted(vocabularies, key=lambda item: item.vocabulary_id)),
         source_files=tuple(sorted(source_files)),
+        context_keyword_matrix=_read_context_keyword_matrix(workbook_bytes),
+        keyword_type_by_oid=_keyword_type_maps(tuple(vocabularies))[0],
+        keyword_type_by_code=_keyword_type_maps(tuple(vocabularies))[1],
     )
 
+
+_KEYWORD_TYPE_LABELS = {
+    "indication": "ich_keyword_type_1", "substance": "ich_keyword_type_2",
+    "manufacturer": "ich_keyword_type_3", "product": "ich_keyword_type_4",
+    "dosage form": "ich_keyword_type_5", "excipient": "ich_keyword_type_6",
+    "container": "ich_keyword_type_7", "study id study title": "ich_keyword_type_8",
+    "site id": "ich_keyword_type_10", "site-id": "ich_keyword_type_10",
+    "group title": "ich_keyword_type_11", "facility": "ich_keyword_type_12",
+    "component": "ich_keyword_type_13", "descriptor": "ich_keyword_type_14",
+    "document type": "ich-document", "duration": "ich-duration",
+    "route of admin": "ich-route-of-administration-for-non-clinical-study",
+    "species": "ich-species-for-non-clinical-study", "type of control": "ich-type-of-control",
+    "study group order": "ich-study-group-order",
+}
+
+_OID_KEYWORD_VOCABULARIES = {
+    "ich-document": "ich-document", "ich-duration": "ich-duration",
+    "ich-route-of-administration-for-non-clinical-study": "ich-route-of-administration-for-non-clinical-study",
+    "ich-species-for-non-clinical-study": "ich-species-for-non-clinical-study",
+    "ich-type-of-control": "ich-type-of-control", "ich-study-group-order": "ich-study-group-order",
+}
+
+def _normalise_keyword_label(value: str) -> str:
+    return " ".join(value.strip().lower().replace("_", " ").split())
+
+def _read_context_keyword_matrix(workbook_bytes: bytes) -> dict[str, dict[str, bool]]:
+    """Read active Context of Use R/O keyword assignments from CV workbook v7."""
+    try:
+        from openpyxl import load_workbook
+    except ImportError as exc:
+        raise ValueError("Reading the ICH keyword matrix requires openpyxl>=3.1.") from exc
+    try:
+        workbook = load_workbook(io.BytesIO(workbook_bytes), read_only=True, data_only=True)
+    except Exception as exc:
+        raise ValueError(f"Could not read the ICH CV workbook: {exc}") from exc
+    if "ICH Context of Use" not in workbook.sheetnames:
+        raise ValueError("ICH CV workbook is missing the ICH Context of Use sheet.")
+    import re
+    matrix: dict[str, dict[str, bool]] = {}
+    for row in workbook["ICH Context of Use"].iter_rows(min_row=9, values_only=True):
+        code = str(row[0] or "").strip() if len(row) > 0 else ""
+        if not code:
+            continue
+        status = str(row[4] or "").strip().lower() if len(row) > 4 else ""
+        if status != "active":
+            continue
+        assignments = str(row[2] or "").strip() if len(row) > 2 else ""
+        allowed: dict[str, bool] = {}
+        for label, requirement in re.findall(r"([^,]+?)\s*\(([RO])\)", assignments, flags=re.IGNORECASE):
+            normalized = _normalise_keyword_label(label)
+            keyword_type = _KEYWORD_TYPE_LABELS.get(normalized)
+            if keyword_type is None:
+                raise ValueError(f"Unmapped ICH keyword type {label.strip()!r} for heading {code!r}.")
+            allowed[keyword_type] = requirement.upper() == "R"
+        matrix[code] = allowed
+    workbook.close()
+    if len(matrix) < 100:
+        raise ValueError(f"ICH Context of Use matrix appears incomplete: {len(matrix)} active headings read.")
+    return matrix
+
+def _keyword_type_maps(vocabularies: tuple[Vocabulary, ...]) -> tuple[dict[str, str], dict[str, str]]:
+    by_id = {item.vocabulary_id: item for item in vocabularies}
+    oid_map: dict[str, str] = {}
+    for vocabulary_id, keyword_type in _OID_KEYWORD_VOCABULARIES.items():
+        vocabulary = by_id.get(vocabulary_id)
+        if vocabulary and vocabulary.code_system_oid:
+            oid_map[vocabulary.code_system_oid] = keyword_type
+    definition_vocabulary = by_id.get("ich-keyword-definition-type")
+    code_map: dict[str, str] = {}
+    if definition_vocabulary:
+        for code in definition_vocabulary.codes:
+            if code in set(_KEYWORD_TYPE_LABELS.values()):
+                code_map[code] = code
+    return oid_map, code_map
+
+def validate_ich_context_keyword_matrix(root: etree._Element, package: ICHCVPackage) -> tuple[ICHCVFinding, ...]:
+    """Execute ICH eCTD4-070/071 using the workbook R/O matrix.
+
+    Resolve externally controlled keywords by codeSystem OID and sender-defined
+    keywords by their code+codeSystem pair in application keywordDefinition.
+    Unknown regional OIDs remain unresolved and are not rejected by this ICH-only matrix.
+    """
+    findings: list[ICHCVFinding] = []
+    cou_vocab = next((v for v in package.vocabularies if v.vocabulary_id == "ich-context-of-use"), None)
+    if cou_vocab is None or not cou_vocab.code_system_oid:
+        return ()
+    type_vocab = next((v for v in package.vocabularies if v.vocabulary_id == "ich-keyword-definition-type"), None)
+    type_oid = type_vocab.code_system_oid if type_vocab else None
+    definitions: dict[tuple[str, str], str] = {}
+    for definition in root.iter():
+        if not isinstance(definition.tag, str) or etree.QName(definition).localname != "keywordDefinition":
+            continue
+        type_node = next((n for n in definition if isinstance(n.tag, str) and etree.QName(n).localname == "code"), None)
+        if type_node is None or (type_node.get("codeSystem") or "").strip() != type_oid:
+            continue
+        type_code = (type_node.get("code") or "").strip()
+        if type_code not in package.keyword_type_by_code:
+            continue
+        value_node = next((n for n in definition if isinstance(n.tag, str) and etree.QName(n).localname == "value"), None)
+        if value_node is None:
+            continue
+        for item in value_node:
+            if not isinstance(item.tag, str) or etree.QName(item).localname != "item":
+                continue
+            code_node = next((n for n in item if isinstance(n.tag, str) and etree.QName(n).localname == "code"), None)
+            if code_node is not None:
+                pair = ((code_node.get("code") or "").strip(), (code_node.get("codeSystem") or "").strip())
+                if all(pair):
+                    definitions[pair] = type_code
+    for context in root.iter():
+        if not isinstance(context.tag, str) or etree.QName(context).localname != "contextOfUse":
+            continue
+        cou_code_node = next((n for n in context if isinstance(n.tag, str) and etree.QName(n).localname == "code"), None)
+        if cou_code_node is None:
+            continue
+        cou_code = (cou_code_node.get("code") or "").strip()
+        if (cou_code_node.get("codeSystem") or "").strip() != cou_vocab.code_system_oid:
+            continue
+        matrix = package.context_keyword_matrix.get(cou_code)
+        if matrix is None:
+            continue
+        observed: set[str] = set()
+        for referenced_by in context:
+            if not isinstance(referenced_by.tag, str) or etree.QName(referenced_by).localname != "referencedBy":
+                continue
+            for keyword in referenced_by:
+                if not isinstance(keyword.tag, str) or etree.QName(keyword).localname != "keyword":
+                    continue
+                code_node = next((n for n in keyword if isinstance(n.tag, str) and etree.QName(n).localname == "code"), None)
+                if code_node is None:
+                    continue
+                pair = ((code_node.get("code") or "").strip(), (code_node.get("codeSystem") or "").strip())
+                if not all(pair):
+                    continue
+                resolved = package.keyword_type_by_oid.get(pair[1]) or definitions.get(pair)
+                if resolved is None:
+                    continue
+                observed.add(resolved)
+                if resolved not in matrix:
+                    findings.append(ICHCVFinding(
+                        "eCTD4-071", f"Keyword type {resolved} is not permitted for ICH Context of Use heading {cou_code}.",
+                        "/contextOfUse/referencedBy/keyword/code", pair[0], pair[1], "ICH Context of Use keyword matrix", "7.0"))
+        for required_type, required in matrix.items():
+            if required and required_type not in observed:
+                findings.append(ICHCVFinding(
+                    "eCTD4-070", f"Required keyword type {required_type} is missing for ICH Context of Use heading {cou_code}.",
+                    "/contextOfUse", cou_code, cou_vocab.code_system_oid, "ICH Context of Use keyword matrix", "7.0"))
+    return tuple(findings)
 
 def validate_ich_cv_message(root: etree._Element, package: ICHCVPackage) -> tuple[ICHCVFinding, ...]:
     """Validate ICH code values and active status where the message OID maps.
