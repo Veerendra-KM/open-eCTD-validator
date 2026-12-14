@@ -19,14 +19,14 @@ The FDA standards page identifies the above versions and the 2026 support dates.
 
 The FDA validation-criteria document contains both harmonized ICH criteria and FDA-specific criteria. The harmonized ICH criteria eCTD4-001 through eCTD4-085 are tracked separately in [ICH_V4_0_V1_7_APPENDIX_2_COVERAGE.md](ICH_V4_0_V1_7_APPENDIX_2_COVERAGE.md). That ICH coverage report is not, by itself, proof of FDA regional coverage.
 
-The FDA-specific rule IDs below are taken from Section 3, Summary of eCTD v4.0 Validation Errors, of FDA criteria v1.7. At this baseline, US-eCTD4-501 is implemented as a warning-only message-level pre-check. All other FDA-specific criteria in the register remain **not implemented** in the repository. Existing generic XML/schema utilities and ICH checks must not be counted as implementation of an FDA-specific criterion without an explicit handler and criterion-specific regression fixtures.
+The FDA-specific rule IDs below are taken from Section 3, Summary of eCTD v4.0 Validation Errors, of FDA criteria v1.7. At this baseline, US-eCTD4-501 is implemented as a warning-only message-level pre-check and US-eCTD4-558 is implemented as a High Error message-header OID pre-check. All other FDA-specific criteria in the register remain **not implemented** in the repository. Existing generic XML/schema utilities and ICH checks must not be counted as implementation of an FDA-specific criterion without an explicit handler and criterion-specific regression fixtures.
 
 ## FDA-specific criteria inventory
 
 | FDA criterion | Official summary description | FDA severity | Repository status |
 |---|---|---|---|
 | US-eCTD4-501 | Descriptions should adhere to character limits | Warning | implemented_independent_precheck |
-| US-eCTD4-558 | Message Header contains US Regional IG OID | High Error | not_implemented |
+| US-eCTD4-558 | Message Header contains US Regional IG OID (effective 2025-02-18) | High Error | implemented_independent_precheck |
 | US-eCTD4-502 | Submission Unit Type is valid for the submission/regulatory activity | High Error | not_implemented |
 | US-eCTD4-560 | Submission Unit Type is unique in the application for the regulatory activity | Warning | not_implemented |
 | US-eCTD4-503 | Sequence number matches the sequence number folder | High Error | not_implemented |
@@ -98,7 +98,7 @@ The FDA-specific rule IDs below are taken from Section 3, Summary of eCTD v4.0 V
 6. **PDF checks:** implement each PDF criterion separately, with parser capability and unsupported/corrupt-file behavior explicitly tested.
 7. **Grouped submissions and history:** implement application/regulatory-activity relationships only when the necessary multi-sequence context is supplied.
 
-Every criterion must have a source pointer, exact effective date, applicability, severity, an executable handler, positive and negative fixtures, and a coverage state. US-eCTD4-501 is the first implemented FDA-specific rule; its profile handler uses local XML XPath evaluation and has boundary tests for values exactly at and above the published limits. A criterion is not marked implemented merely because an adjacent generic check exists.
+Every criterion must have a source pointer, exact effective date, applicability, severity, an executable handler, positive and negative fixtures, and a coverage state. US-eCTD4-501 is covered by boundary tests for values exactly at and above the published limits. US-eCTD4-558 checks the FDA regional OID root in receiver.device.id.item, rejects an ICH-only OID, and records the rule as not evaluable when no submissionunit.xml is present. The FDA Regional IG v1.9 sample itself retains an identifierName label for IG v1.5; this check intentionally validates only the documented OID root, not the label or the separate ICH OID. A criterion is not marked implemented merely because an adjacent generic check exists.
 
 ## Effective-date control
 
