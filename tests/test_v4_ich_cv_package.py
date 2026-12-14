@@ -7,6 +7,7 @@ from pathlib import Path
 
 import pytest
 from lxml import etree
+from openpyxl import Workbook
 
 from open_ectd_validator.v4.ich_cv_package import (
     EXPECTED_CODE_LISTS,
@@ -31,7 +32,7 @@ OIDS = {
 
 
 def _genericode(short_name: str, oid: str) -> bytes:
-    code = "known"
+    code = "ich_keyword_type_1" if short_name == "ich-keyword-definition-type" else "known"
     retired = "retired"
     return f'''<CodeList xmlns="http://docs.oasis-open.org/codelist/ns/genericode/1.0/">
       <Identification>
@@ -57,17 +58,29 @@ def _genericode(short_name: str, oid: str) -> bytes:
 
 
 def _package(tmp_path: Path) -> Path:
+    workbook = Workbook()
+    sheet = workbook.active
+    sheet.title = "ICH Context of Use"
+    sheet.append(["Code", "Description", "Keyword Type", "Remarks", "Status"])
+    for _ in range(7):
+        sheet.append([None, None, None, None, None])
+    sheet.append(["ich_5.3.5.1", "Clinical study reports", "indication (R), type of control (R), site-id (O), study group order (O), group title (O)", None, "Active"])
+    sheet.append(["known", "Synthetic heading", "indication (R)", None, "Active"])
+    sheet.append(["unknown", "Synthetic heading", "indication (R)", None, "Active"])
+    for index in range(139):
+        sheet.append([f"synthetic_{index}", "Synthetic heading", None, None, "Active"])
+    workbook_bytes = io.BytesIO()
+    workbook.save(workbook_bytes)
     nested = io.BytesIO()
     with zipfile.ZipFile(nested, "w", zipfile.ZIP_DEFLATED) as z:
         for index, (name, oid) in enumerate(OIDS.items()):
             z.writestr(f"Genericode/{index:02d}-{name}.xml", _genericode(name, oid))
     target = tmp_path / "ich-cv.zip"
     with zipfile.ZipFile(target, "w", zipfile.ZIP_DEFLATED) as z:
-        z.writestr("package/ICH_eCTDv4_0_CV_v7.xlsx", b"workbook-placeholder")
+        z.writestr("package/ICH_eCTDv4_0_CV_v7.xlsx", workbook_bytes.getvalue())
         z.writestr("package/Genericode.zip", nested.getvalue())
         z.writestr("package/ReadMe_eCTD v4_0_CV_Package_v1.0.3.pdf", b"readme-placeholder")
     return target
-
 
 def test_imports_all_ich_vocabulary_lists_and_preserves_status(tmp_path: Path) -> None:
     package = load_ich_cv_package(str(_package(tmp_path)))
