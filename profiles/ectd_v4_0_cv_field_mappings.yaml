@@ -31,7 +31,12 @@ fields:
     code_system_oid: null
     rules: [eCTD4-023, eCTD4-079]
   context_keyword:
-    xpath: /PORP_IN000001UV/controlActProcess/subject/submissionUnit/component/contextOfUse/referencedBy/keyword/code/@code
+    xpath: /PORP_IN000001UV/controlActProcess/subject/submissionUnit/component/contextOfUse/referencedBy/keyword/code
+    type_resolution:
+      controlled_vocabulary: keyword.code@codeSystem OID maps to an ICH vocabulary and keyword type
+      sender_defined: keyword.code and keyword.codeSystem match keywordDefinition/value/item/code
+      sender_defined_type: keywordDefinition/code using ich-keyword-definition-type OID
+      unresolved_oid: defer to regional profile; do not infer from code text
     vocabularies:
       - ich-document
       - ich-duration
@@ -64,10 +69,17 @@ execution:
     - eCTD4-079
     - eCTD4-081
     - eCTD4-083
-  not_yet_implemented:
+  partially_implemented_with_package:
     - eCTD4-070
     - eCTD4-071
+  context_keyword_matrix:
+    source_sheet: ICH Context of Use
+    active_heading_count: 142
+    source_column: Keyword Type that can be applied to this CoU (R=required, O=optional)
+    resolution: workbook R/O assignments are parsed at package load; sender-defined keyword values resolve by code+codeSystem pair
+    regional_boundary: unknown regional code systems are deferred; regional heading matrices are not included
   note: >
-    Required/optional Context of Use keyword constraints are present in the
-    workbook and require a separate heading-to-keyword matrix evaluator.
-    They are not inferred from the mere presence of code lists.
+    eCTD4-070 and eCTD4-071 execute for ICH Context of Use headings when the
+    keyword type can be resolved from an ICH controlled-vocabulary OID or an
+    application keywordDefinition. Regional and unknown external vocabularies
+    remain outside this ICH-only matrix and are not rejected by inference.
