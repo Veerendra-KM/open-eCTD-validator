@@ -99,3 +99,31 @@ rules:
       governing reference. Its applicable checks have not yet been translated
       into executable rules and tests.
     source_ids: [fda_technical_conformance, fda_standards]
+
+  - rule_id: US-eCTD4-501
+    title: FDA description character limits
+    status: implemented_independent_precheck
+    regulatory_criterion: true
+    description: >
+      Emits a warning when submissionUnit.title@value exceeds 128 characters,
+      document.title@value exceeds 512 characters, or
+      keywordDefinition.displayName@value exceeds 512 characters. This is a
+      message-level pre-check only; it does not assess truncation performed
+      by receiving systems or other FDA validation criteria.
+    source_ids: [fda_validation_criteria, fda_technical_conformance]
+    executable_rule:
+      rule_id: US-eCTD4-501
+      severity: WARNING
+      message: >-
+        Submission Unit title, Document title, or Keyword Definition display
+        name exceeds the FDA character limit (128 or 512 characters).
+      recommendation: >
+        Keep Submission Unit titles at or below 128 characters and Document
+        titles and Keyword Definition display names at or below 512 characters.
+      predicate:
+        operator: xml_xpath_exists
+        path: "*/submissionunit.xml"
+        expression: >
+          //*[local-name()='submissionUnit']/*[local-name()='title'][string-length(@value) > 128]
+          | //*[local-name()='document']/*[local-name()='title'][string-length(@value) > 512]
+          | //*[local-name()='keywordDefinition']/*[local-name()='displayName'][string-length(@value) > 512]
