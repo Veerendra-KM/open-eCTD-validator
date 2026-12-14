@@ -407,3 +407,81 @@ def test_fda_profile_exposes_criteria_3_to_7_with_truthful_statuses() -> None:
     assert criteria["FDA-CRIT-0004"].status == "implemented_independent_precheck"
     assert all(criteria[f"FDA-CRIT-{number:04d}"].status == "not_implemented"
                for number in (3, 5, 6, 7))
+
+
+
+def _write_fda_v4_message(sequence: Path, receiver_items: str) -> None:
+    sequence.mkdir(parents=True, exist_ok=True)
+    (sequence / "submissionunit.xml").write_text(
+        f"""<?xml version="1.0" encoding="UTF-8"?>
+        <PORP_IN000001UV xmlns="urn:hl7-org:v3">
+          <receiver typeCode="RCV">
+            <device classCode="DEV" determinerCode="INSTANCE">
+              <id>{receiver_items}</id>
+            </device>
+          </receiver>
+          <controlActProcess/>
+        </PORP_IN000001UV>""",
+        encoding="utf-8",
+    )
+
+
+def test_fda_v4_criterion_558_reports_missing_regional_ig_oid(tmp_path: Path) -> None:
+    profile = Path(__file__).resolve().parents[1] / "profiles" / "fda_ectd_4_0.yaml"
+    sequence = tmp_path / "0001"
+    _write_fda_v4_message(sequence, '<item root="2.16.840.1.113883.3.989.2.2.1.11.4"/>')
+    execution_log = []
+
+    findings = validate_submission(tmp_path, profile_path=profile, execution_log=execution_log)
+
+    criterion = [item for item in findings if item.rule_id == "US-eCTD4-558"]
+    assert len(criterion) == 1
+    assert criterion[0].severity == "ERROR"
+    assert criterion[0].path == "0001/submissionunit.xml"
+    assert "High Error" in criterion[0].message
+    execution = next(item for item in execution_log if item["rule_id"] == "US-eCTD4-558")
+    assert execution["status"] == "executed"
+    assert execution["finding_count"] == 1
+
+
+def test_fda_v4_criterion_558_passes_with_regional_ig_oid(tmp_path: Path) -> None:
+    profile = Path(__file__).resolve().parents[1] / "profiles" / "fda_ectd_4_0.yaml"
+    sequence = tmp_path / "0001"
+    _write_fda_v4_message(
+        sequence,
+        '<item root="2.16.840.1.113883.3.989.5.1.2.2.1.18.6" '
+        'identifierName="FDA eCTD v4.0 IG"/>',
+    )
+    execution_log = []
+
+    findings = validate_submission(tmp_path, profile_path=profile, execution_log=execution_log)
+
+    assert not [item for item in findings if item.rule_id == "US-eCTD4-558"]
+    execution = next(item for item in execution_log if item["rule_id"] == "US-eCTD4-558")
+    assert execution["status"] == "executed"
+    assert execution["finding_count"] == 0
+
+
+def test_fda_v4_criterion_558_does_not_accept_ich_oid_as_regional_oid(tmp_path: Path) -> None:
+    profile = Path(__file__).resolve().parents[1] / "profiles" / "fda_ectd_4_0.yaml"
+    sequence = tmp_path / "0001"
+    _write_fda_v4_message(
+        sequence,
+        '<item root="2.16.840.1.113883.3.989.2.2.1.11.4"/>',
+    )
+
+    findings = validate_submission(tmp_path, profile_path=profile)
+
+    assert len([item for item in findings if item.rule_id == "US-eCTD4-558"]) == 1
+
+
+def test_fda_v4_criterion_558_is_not_evaluable_without_message_file(tmp_path: Path) -> None:
+    profile = Path(__file__).resolve().parents[1] / "profiles" / "fda_ectd_4_0.yaml"
+    (tmp_path / "0001").mkdir()
+    execution_log = []
+
+    findings = validate_submission(tmp_path, profile_path=profile, execution_log=execution_log)
+
+    assert not [item for item in findings if item.rule_id == "US-eCTD4-558"]
+    execution = next(item for item in execution_log if item["rule_id"] == "US-eCTD4-558")
+    assert execution["status"] == "skipped_missing_configuration"
