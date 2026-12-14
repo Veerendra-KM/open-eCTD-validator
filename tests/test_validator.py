@@ -311,7 +311,10 @@ def test_selected_v4_profile_does_not_apply_v3_sequence_and_leaf_checks(tmp_path
     )
     assert not [item for item in findings if item.rule_id.startswith(("SEQ-", "MD5-", "REF-", "FDA-CRIT-", "EU-M1-"))]
     assert all(
-        item["status"] == "skipped_not_implemented"
+        item["status"] == (
+            "executed" if item["rule_id"] == "US-eCTD4-501"
+            else "skipped_not_implemented"
+        )
         for item in execution_log
     )
 
