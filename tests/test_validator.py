@@ -310,12 +310,14 @@ def test_selected_v4_profile_does_not_apply_v3_sequence_and_leaf_checks(tmp_path
         include_fda_criterion_2=True, include_eu_m1_precheck=True,
     )
     assert not [item for item in findings if item.rule_id.startswith(("SEQ-", "MD5-", "REF-", "FDA-CRIT-", "EU-M1-"))]
+    statuses = {item["rule_id"]: item["status"] for item in execution_log}
+    assert statuses["US-eCTD4-501"] == "executed"
+    # Criterion 558 is active when submissionunit.xml exists. This fixture
+    # contains only an empty sequence directory, so the check is not evaluable.
+    assert statuses["US-eCTD4-558"] == "skipped_missing_configuration"
     assert all(
-        item["status"] == (
-            "executed" if item["rule_id"] == "US-eCTD4-501"
-            else "skipped_not_implemented"
-        )
-        for item in execution_log
+        status in {"executed", "skipped_not_implemented", "skipped_missing_configuration"}
+        for status in statuses.values()
     )
 
 
