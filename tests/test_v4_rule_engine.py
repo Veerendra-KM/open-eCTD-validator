@@ -321,3 +321,45 @@ def test_v1_7_schema_valid_fixture_passes_selected_message_rule_checks():
     assert result.findings == ()
     assert "eCTD4-017" in result.executed_rule_ids
     assert "eCTD4-019" in result.executed_rule_ids
+
+
+def test_v1_7_study_id_title_requires_exactly_one_separator_and_two_values(tmp_path: Path):
+    malformed_values = (
+        "Study1_Title",
+        "Study1_$Title_$Extra",
+        "_$StudyTitle",
+        "Study1_$   ",
+        "   _$StudyTitle",
+    )
+    for index, display_name in enumerate(malformed_values):
+        message = tmp_path / f"malformed-study-keyword-{index}.xml"
+        xml = _valid_message().replace(
+            "</application>",
+            f'''<referencedBy><keywordDefinition>
+              <code code="ich_keyword_type_8" codeSystem="2.16.840.1.113883.3.989.2.2.1.5.2"/>
+              <statusCode code="active"/>
+              <value><item code="STUDY{index}" codeSystem="2.16.840.1.113883.3">
+                <displayName value="{display_name}"/>
+              </item></value>
+            </keywordDefinition></referencedBy></application>''',
+        )
+        message.write_text(xml, encoding="utf-8")
+        result = validate_v4_ich_rules(message, target_implementation_guide_version="1.7")
+        assert "eCTD4-073" in {finding.rule_id for finding in result.findings}, display_name
+
+
+def test_v1_7_study_id_title_allows_spaces_inside_title(tmp_path: Path):
+    message = tmp_path / "valid-study-keyword.xml"
+    xml = _valid_message().replace(
+        "</application>",
+        '''<referencedBy><keywordDefinition>
+          <code code="ich_keyword_type_8" codeSystem="2.16.840.1.113883.3.989.2.2.1.5.2"/>
+          <statusCode code="active"/>
+          <value><item code="STUDY001" codeSystem="2.16.840.1.113883.3">
+            <displayName value="Study0001_$A Clinical Study Title"/>
+          </item></value>
+        </keywordDefinition></referencedBy></application>''',
+    )
+    message.write_text(xml, encoding="utf-8")
+    result = validate_v4_ich_rules(message, target_implementation_guide_version="1.7")
+    assert "eCTD4-073" not in {finding.rule_id for finding in result.findings}
