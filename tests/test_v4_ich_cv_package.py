@@ -14,6 +14,7 @@ from open_ectd_validator.v4.ich_cv_package import (
     load_ich_cv_package,
     validate_ich_context_keyword_matrix,
     validate_ich_cv_message,
+    validate_ich_keyword_type_uniqueness,
 )
 from open_ectd_validator.v4.rule_engine import validate_v4_ich_rules
 
@@ -245,3 +246,52 @@ def test_rule_engine_executes_ich_cv_checks_when_package_is_supplied(tmp_path: P
     assert "eCTD4-070" in result.partial_rule_ids
     assert "eCTD4-075" not in result.skipped_rule_ids
     assert any(item.rule_id == "eCTD4-075" for item in result.findings)
+
+
+def test_keyword_type_uniqueness_detects_distinct_sender_values_of_same_type(tmp_path: Path) -> None:
+    package = load_ich_cv_package(str(_package(tmp_path)))
+    xml = etree.fromstring(f'''<message><submissionUnit><component><contextOfUse>
+      <code code="known" codeSystem="{OIDS['ich-context-of-use']}"/>
+      <referencedBy><keyword><code code="IND1" codeSystem="1.2.3.4"/></keyword></referencedBy>
+      <referencedBy><keyword><code code="IND2" codeSystem="1.2.3.4"/></keyword></referencedBy>
+    </contextOfUse></component><componentOf1><submission><componentOf><application><referencedBy>
+      <keywordDefinition><code code="ich_keyword_type_1" codeSystem="{OIDS['ich-keyword-definition-type']}"/>
+        <value><item code="IND1" codeSystem="1.2.3.4"/><item code="IND2" codeSystem="1.2.3.4"/></value>
+      </keywordDefinition>
+    </referencedBy></application></componentOf></submission></componentOf1></submissionUnit></message>''')
+    findings = validate_ich_keyword_type_uniqueness(xml, package)
+    assert len(findings) == 1
+    assert findings[0].rule_id == "eCTD4-072"
+
+
+def test_keyword_type_uniqueness_allows_different_types_and_separate_contexts(tmp_path: Path) -> None:
+    package = load_ich_cv_package(str(_package(tmp_path)))
+    xml = etree.fromstring(f'''<message><submissionUnit>
+      <component><contextOfUse>
+        <code code="known" codeSystem="{OIDS['ich-context-of-use']}"/>
+        <referencedBy><keyword><code code="IND1" codeSystem="1.2.3.4"/></keyword></referencedBy>
+        <referencedBy><keyword><code code="STUDY1" codeSystem="1.2.3.5"/></keyword></referencedBy>
+      </contextOfUse></component>
+      <component><contextOfUse>
+        <code code="known" codeSystem="{OIDS['ich-context-of-use']}"/>
+        <referencedBy><keyword><code code="IND2" codeSystem="1.2.3.4"/></keyword></referencedBy>
+      </contextOfUse></component>
+      <componentOf1><submission><componentOf><application><referencedBy>
+        <keywordDefinition><code code="ich_keyword_type_1" codeSystem="{OIDS['ich-keyword-definition-type']}"/>
+          <value><item code="IND1" codeSystem="1.2.3.4"/><item code="IND2" codeSystem="1.2.3.4"/></value>
+        </keywordDefinition>
+        <keywordDefinition><code code="ich_keyword_type_8" codeSystem="{OIDS['ich-keyword-definition-type']}"/>
+          <value><item code="STUDY1" codeSystem="1.2.3.5"/></value>
+        </keywordDefinition>
+      </referencedBy></application></componentOf></submission></componentOf1>
+    </submissionUnit></message>''')
+    assert validate_ich_keyword_type_uniqueness(xml, package) == ()
+
+
+def test_keyword_type_uniqueness_ignores_unresolved_regional_oids(tmp_path: Path) -> None:
+    package = load_ich_cv_package(str(_package(tmp_path)))
+    xml = etree.fromstring('''<message><submissionUnit><component><contextOfUse>
+      <referencedBy><keyword><code code="A" codeSystem="9.8.7.6"/></keyword></referencedBy>
+      <referencedBy><keyword><code code="B" codeSystem="9.8.7.6"/></keyword></referencedBy>
+    </contextOfUse></component></submissionUnit></message>''')
+    assert validate_ich_keyword_type_uniqueness(xml, package) == ()
