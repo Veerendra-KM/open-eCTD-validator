@@ -1248,6 +1248,7 @@ def validate_submission(
             selected_profile,
             inventory.root,
             handlers={
+                "US-eCTD4-558": lambda context: validate_fda_v4_criterion_558(context.submission_root),
                 "FDA-CRIT-0002": lambda context: validate_fda_criterion_2(context.submission_root),
                 "FDA-CRIT-0004": lambda context: validate_fda_criterion_4(context.submission_root),
                 "FDA-CRIT-1306": lambda context: validate_fda_criterion_1306(
