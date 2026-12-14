@@ -4,13 +4,11 @@ authority: US FDA CDER/CBER
 ectd_version: "4.0"
 module_1_version: "FDA Regional eCTD v4.0 IG 1.9"
 description: >
-  Reference-only baseline for FDA eCTD v4.0. This profile records the
-  current public specification package versions and makes clear that
-  harmonized ICH message-schema validation and versioned Genericode import
-  are available as operator-driven local utilities. Full v4.0 business
-  validation, FDA Regional Module 1 checks, and FDA validation criteria
-  remain unimplemented. It must not be used to imply regulatory validation
-  coverage.
+  Incremental FDA eCTD v4.0 profile. It executes US-eCTD4-501 and
+  US-eCTD4-558 as independent message-level pre-checks. Full v4.0 business
+  validation, the remaining FDA Regional Module 1 checks, and complete FDA
+  validation criteria remain unimplemented. It must not be used to imply
+  complete regulatory validation coverage.
 
 sources:
   ich_implementation_guide:
@@ -129,3 +127,17 @@ rules:
             | //*[local-name()='document']/*[local-name()='title'][string-length(@value) > 512]
             | //*[local-name()='keywordDefinition']/*[local-name()='displayName'][string-length(@value) > 512]
           ) > 0
+
+  - rule_id: US-eCTD4-558
+    title: FDA Regional Implementation Guide OID in message header
+    status: implemented_independent_precheck
+    regulatory_criterion: true
+    description: >
+      High Error. Effective 2025-02-18. For each local submissionunit.xml,
+      requires receiver.device.id.item@root to contain the FDA Regional
+      Implementation Guide OID 2.16.840.1.113883.3.989.5.1.2.2.1.18.6,
+      as shown in the FDA Regional eCTD v4.0 Module 1 Implementation Guide
+      v1.9, section 8.1.3. The check is limited to the OID root value; it
+      does not validate identifierName or the separate ICH IG OID. If no
+      submissionunit.xml is found, the check is recorded as not evaluable.
+    source_ids: [fda_regional_implementation_guide, fda_validation_criteria]
