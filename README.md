@@ -947,3 +947,16 @@ does not provide regional Module 1 matrix coverage or establish full v4.0
 conformance. The rules remain partial until those regional mappings are added.
 Workbook parsing uses openpyxl and is performed locally; no network lookup is
 used.
+
+
+### ICH eCTD v4.0 Keyword Type uniqueness
+
+The eCTD4-072 evaluator resolves each Context of Use keyword to its Keyword
+Type before checking uniqueness. It therefore detects two different sender-defined
+keyword values that resolve to the same type, rather than treating a repeated
+code/codeSystem pair as the only duplicate. ICH controlled-vocabulary OIDs are
+resolved from the selected CV package; sender-defined values are resolved through
+application-level Keyword Definitions. A type may appear once in each separate
+Context of Use. Unknown or regional code systems are not inferred, so eCTD4-072
+remains partial until authority-specific vocabulary mappings are configured.
+The rule is skipped when no ICH CV package is supplied.
