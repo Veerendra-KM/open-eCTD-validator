@@ -376,11 +376,9 @@ def validate_ich_context_keyword_matrix(root: etree._Element, package: ICHCVPack
         for item in value_node:
             if not isinstance(item.tag, str) or etree.QName(item).localname != "item":
                 continue
-            code_node = next((n for n in item if isinstance(n.tag, str) and etree.QName(n).localname == "code"), None)
-            if code_node is not None:
-                pair = ((code_node.get("code") or "").strip(), (code_node.get("codeSystem") or "").strip())
-                if all(pair):
-                    definitions[pair] = type_code
+            pair = ((item.get("code") or "").strip(), (item.get("codeSystem") or "").strip())
+            if all(pair):
+                definitions[pair] = type_code
     for context in root.iter():
         if not isinstance(context.tag, str) or etree.QName(context).localname != "contextOfUse":
             continue
