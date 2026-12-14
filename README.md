@@ -10,6 +10,7 @@ An independent, offline-first desktop application for inspecting eCTD submission
 - Inventory files and directories without modifying the submission.
 - Identify XML documents and report malformed or unreadable XML.
 - Optionally validate one explicitly selected XML document against a locally selected XSD.
+- Run selected ICH eCTD v4.0 Appendix 2 message and package checks, including document path existence, checksum, name/path length and allowable path-character checks when the submission package root is supplied.
 - Inspect eCTD `index.xml` files for missing local leaf targets and references escaping the package root.
 - Recognize four-digit sequence folders directly under the selected root and check for each sequence's `index.xml`.
 - Verify `index-md5.txt` against its sequence's `index.xml` when the checksum file contains one recognizable MD5 value.
@@ -258,7 +259,7 @@ pytest
 ## Not yet implemented
 
 - Full eCTD v3.2.2 structural and lifecycle validation.
-- Executable eCTD v4.0 message, schema, controlled-vocabulary, and lifecycle validation.
+- Complete eCTD v4.0 message, schema, controlled-vocabulary, lifecycle and regional validation coverage. Implemented and conditional Appendix 2 checks are listed in the rule coverage matrix.
 - FDA v4.0 Regional Module 1 rules and criterion-by-criterion validation checks.
 - FDA criterion 2 pre-check is limited to file presence. EU M1 support is limited to `eu-regional.xml` presence and optional user-supplied local DTD validation. Individual FDA, EU, Health Canada and other regional criteria remain unimplemented unless explicitly listed above.
 - Broader checksum coverage and authoritative format-specific checksum parsing.
@@ -969,3 +970,24 @@ The Study Id and Study Title keyword definition check enforces the
 values on both sides. Titles may contain spaces. The submitted display name is
 not rewritten or normalized. Missing display names and multiple value items
 are handled by their separate rules, eCTD4-058 and eCTD4-057.
+
+
+### Folder path character validation (eCTD4-074)
+
+The package validator now checks each document `text.reference@value` path
+against the allowable character set in ICH eCTD v4.0 Implementation Guide
+v1.7, section 5.2.1. It accepts ASCII letters and digits plus
+`$ - _ + ! ' ( )`, with forward slash as the path separator. A period is
+accepted in the final filename component for the file extension, but not in
+folder components. Asterisk and other unlisted characters are rejected.
+This check runs only when a local submission package root is selected;
+regional Module 1 exceptions are not inferred.
+
+The check is covered by regression cases for the full listed special-character
+set, an invalid folder character, an invalid filename character, and a period
+inside a folder name. It is an independent pre-check and does not establish
+complete FDA or regional validation.
+
+Reference: ICH, [eCTD v4.0 Implementation Guide Package v1.7](https://ich.org/guidelines-products/estri/ich-electronic-common-technical-document-ectd-v4-0/),
+section 5.2.1, Allowable Characters. FDA lists eCTD4-074 as a high-severity
+business rule in its [October 2026 eCTD v4.0 Validation Criteria](https://www.fda.gov/media/194434/download).
