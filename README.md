@@ -926,3 +926,24 @@ Package inventory verified from the supplied archive:
 To execute the package-backed checks, select the local CV ZIP using **Choose ICH CV package ZIP** in the eCTD v4.0 Message Intelligence workspace, or pass it to validate_v4_ich_rules(..., cv_package_file="path/to/eCTD_v4.0_CV_Package_v1.0.3_0.zip"). The package path is optional. Without it, vocabulary-dependent checks remain conditional and are not silently treated as passed. With it, the current implementation executes ICH OID-matched vocabulary checks for Context of Use, Keyword Definition Type, ICH-coded Context of Use keywords and coded Keyword Definition values, plus code active/retired status checks. Package version and SHA-256 are attached to the rule-engine result.
 
 **Current boundaries:** eCTD4-032 is limited to ICH code systems identified by OID; regional and sender-defined vocabularies still require their own profile. eCTD4-070 and eCTD4-071 remain unimplemented because the workbook's required/optional Context of Use heading-to-keyword matrix has not yet been converted into an executable evaluator. The Study Group Order code-system exception is represented separately. The package does not supply regional Module 1 vocabularies, and importing it alone does not establish complete v4.0 validation coverage.
+
+### ICH v4.0 Context of Use keyword matrix
+
+When the official ICH CV Package v1.0.3 ZIP is selected, the validator reads the
+ICH Context of Use worksheet in Code List v7 and imports the active heading
+rows with their required (R) and optional (O) keyword-type assignments.
+The matrix is resolved against Context of Use keywords using:
+
+- ICH controlled-vocabulary code-system OIDs for external controlled keywords.
+- The keyword code and code-system pair matched to application-level
+  keywordDefinition/value/item/code for sender-defined keywords.
+- keywordDefinition/code, validated against the ICH Keyword Definition Type list,
+  to identify the sender-defined keyword type.
+
+Rules eCTD4-070 (required keyword types) and eCTD4-071 (keyword type permitted
+for the heading) now execute for ICH Context of Use headings. Unknown or
+regional code systems are deliberately deferred to regional profiles. This
+does not provide regional Module 1 matrix coverage or establish full v4.0
+conformance. The rules remain partial until those regional mappings are added.
+Workbook parsing uses openpyxl and is performed locally; no network lookup is
+used.
