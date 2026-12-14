@@ -427,8 +427,14 @@ def _rule_check(evaluator: str, root: etree._Element, unit: etree._Element | Non
             items = _children(value, "item") if value is not None else []
             for item in items:
                 display = _attr(_first(item, "displayName"), "value")
-                if display and not re.fullmatch(r".+_\$.+", display):
-                    fail("Study Id and Study Title displayName must follow studyID_$studyTitle.", item)
+                if display:
+                    # ICH IG 9.2.18.5.1 requires exactly one "_$" separator.
+                    parts = display.split("_$")
+                    if len(parts) != 2 or not parts[0].strip() or not parts[1].strip():
+                        fail(
+                            "Study Id and Study Title displayName must contain exactly one '_$' separator with non-empty Study ID and Study Title values.",
+                            item,
+                        )
     elif evaluator == "context_codesystem_oid":
         for context in contexts:
             code = _first(context, "code")
