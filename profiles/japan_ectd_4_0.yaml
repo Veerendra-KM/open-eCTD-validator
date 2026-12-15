@@ -2,7 +2,7 @@ profile_id: JP-ECTD-4.0
 name: Japan PMDA eCTD v4.0 with Domestic Implementation Package
 authority: Japan Ministry of Health, Labour and Welfare and Pharmaceuticals and Medical Devices Agency
 ectd_version: "4.0"
-module_1_version: "PMDA domestic eCTD v4.0 implementation package (2026-11-12 release; sub-version to verify)"
+module_1_version: "PMDA domestic package v1.6.0.4 (2026-11-12); JP IG v1.6.0"
 description: >
   Reference catalogue for Japan's eCTD v4.0 transition. PMDA published
   an updated domestic v4.0 implementation package on 2026-11-12 and a
@@ -13,8 +13,8 @@ description: >
 sources:
   pmda_v4:
     title: PMDA Japan eCTD domestic information page
-    version: "v4 domestic implementation package updated 2026-11-12"
-    url: https://www.pmda.go.jp/int-activities/int-harmony/ich/0009.html
+    version: "Domestic implementation package v1.6.0.4 (updated 2026-11-12)"
+    url: https://www.pmda.go.jp/int-activities/int-harmony/ich/0092.html
   ich_implementation:
     title: ICH eCTD v4.0 Implementation Guide Package
     version: "1.7 (endorsed June 2026)"
@@ -24,11 +24,12 @@ sources:
     version: "ReadMe 1.0.3; Code List 7.0"
     url: https://ich.org/guidelines-products/estri/ich-electronic-common-technical-document-ectd-v4-0/
 
-# Regional package exceptions are intentionally empty until each authority's
-# current official package inventory has been inspected and source-pinned.
+# PMDA's current package index identifies the JP IG, CV, Genericode, OID
+# list and checklist, but does not establish a submission-root exception.
 package_inventory:
   status: not_configured
   allowed_files: []
+  source_ids: [pmda_v4]
 
 rules:
   - rule_id: JP-ECTD4-MSG-001
