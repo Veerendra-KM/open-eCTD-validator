@@ -93,14 +93,24 @@ def load_fda_cv_applicability(package_path: str | Path) -> FDACVApplicability:
             raise ValueError("FDA CV workbook is missing the US Submission Type sheet.")
         submission_labels: dict[str, str] = {}
         allowed_by_submission: dict[str, frozenset[str]] = {}
-        for row in workbook["US Submission Type"].iter_rows(min_row=6, values_only=True):
-            code = str(row[0] or "").strip()
-            label = str(row[1] or "").strip()
-            allowed = str(row[2] or "").strip()
-            status = str(row[4] or "").strip().lower()
-            if code and label and status == "active" and allowed:
+        sheet = workbook["US Submission Type"]
+        rows = sheet.iter_rows(values_only=True)
+        header_found = False
+        for row in rows:
+            cells = [str(value or "").strip() for value in row]
+            if cells and cells[0].casefold() == "code" and len(cells) >= 5:
+                header_found = True
+                continue
+            if not header_found or len(cells) < 5:
+                continue
+            code, label, allowed, _remarks, status = cells[:5]
+            if code and label and status.casefold() == "active" and allowed:
                 submission_labels[code] = label
-                allowed_by_submission[code] = frozenset(part.strip() for part in allowed.split(",") if part.strip())
+                allowed_by_submission[code] = frozenset(
+                    part.strip() for part in allowed.split(",") if part.strip()
+                )
+        if not header_found:
+            raise ValueError("FDA CV workbook US Submission Type table header was not found.")
     finally:
         workbook.close()
 
@@ -156,6 +166,11 @@ def validate_us_ectd4_502(
         submission_code = (submission_code_node.get("code") or "").strip()
         allowed = cv.allowed_units_by_submission_type.get(submission_code)
         if allowed is None:
+            findings.append(FDASubmissionUnitTypeFinding(
+                "US-eCTD4-502", "High Error",
+                f"FDA Submission Type code {submission_code!r} is not present in the active CV v1.2 applicability table; compatibility cannot be established.",
+                "/submissionUnit/componentOf1/submission/code",
+            ))
             continue
         unit_label = cv.unit_type_labels[unit_code]
         if unit_label not in allowed:
