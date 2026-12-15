@@ -497,3 +497,55 @@ def test_v1_7_package_inventory_accepts_normalized_root_relative_allowlist(tmp_p
         package, message, allowed_package_files=("./1/./regional-index.xml",)
     )
     assert not any(item.rule_id == "eCTD4-069" for item in findings)
+
+
+
+def test_v1_7_package_inventory_handles_nested_references_and_nested_unassociated_files(tmp_path: Path):
+    from open_ectd_validator.v4.package_validation import validate_v4_submission_package
+
+    package = tmp_path / "package"
+    sequence_folder = package / "1"
+    (sequence_folder / "m2" / "clinical").mkdir(parents=True)
+    (sequence_folder / "m2" / "clinical" / "report.pdf").write_bytes(b"referenced report")
+    (sequence_folder / "support" / "deep").mkdir(parents=True)
+    unassociated = sequence_folder / "support" / "deep" / "orphan.txt"
+    unassociated.write_text("not referenced", encoding="utf-8")
+    message = sequence_folder / "submissionunit.xml"
+    message.write_text(_valid_message(document_path="m2/clinical/report.pdf"), encoding="utf-8")
+    (sequence_folder / "sha256.txt").write_text(
+        f"{hashlib.sha256(message.read_bytes()).hexdigest()}  submissionunit.xml\\n",
+        encoding="utf-8",
+    )
+
+    findings = validate_v4_submission_package(package, message)
+    unassociated_findings = [item for item in findings if item.rule_id == "eCTD4-069"]
+
+    assert len(unassociated_findings) == 1
+    assert "support/deep/orphan.txt" in unassociated_findings[0].message
+    assert not any("report.pdf" in item.message for item in unassociated_findings)
+
+
+def test_v1_7_package_inventory_does_not_follow_or_report_symlinked_files(tmp_path: Path):
+    from open_ectd_validator.v4.package_validation import validate_v4_submission_package
+
+    package = tmp_path / "package"
+    sequence_folder = package / "1"
+    sequence_folder.mkdir(parents=True)
+    outside = tmp_path / "outside"
+    outside.mkdir()
+    (outside / "external.txt").write_text("outside package", encoding="utf-8")
+    message = sequence_folder / "submissionunit.xml"
+    message.write_text(_valid_message(), encoding="utf-8")
+    (sequence_folder / "sha256.txt").write_text(
+        f"{hashlib.sha256(message.read_bytes()).hexdigest()}  submissionunit.xml\\n",
+        encoding="utf-8",
+    )
+    link = sequence_folder / "external-link.txt"
+    try:
+        link.symlink_to(outside / "external.txt")
+    except (OSError, NotImplementedError):
+        import pytest
+        pytest.skip("Symbolic links are not available in this environment")
+
+    findings = validate_v4_submission_package(package, message)
+    assert not any(item.rule_id == "eCTD4-069" for item in findings)
