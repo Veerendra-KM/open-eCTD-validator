@@ -197,8 +197,8 @@ def load_eu_cv_workbook(
     """Load the EMA EU eCTD v4.0 CV workbook using its explicit worksheet layout.
 
     The workbook's Index sheet identifies the package vocabulary inventory.
-    Each vocabulary worksheet carries its code-system OID in cell B4 and its
-    data table begins at row 9. Context of Use has a wider table than the
+    Each vocabulary worksheet identifies its code-system OID through a labeled
+    metadata row in the first eight rows, and its data table begins at row 9. Context of Use has a wider table than the
     other worksheets, so its Status column is read from column J; other
     sheets use column D. A dash or blank status is preserved as unspecified.
     """
@@ -216,6 +216,7 @@ def load_eu_cv_workbook(
         raise ValueError(f"Could not read EU controlled-vocabulary workbook: {exc}") from exc
 
     registry = V4VocabularyRegistry()
+    source_sha256 = hashlib.sha256(path.read_bytes()).hexdigest()
     try:
         if "Index" not in workbook.sheetnames:
             raise ValueError("The workbook does not contain the expected Index worksheet.")
@@ -290,7 +291,7 @@ def load_eu_cv_workbook(
                 codes=frozenset(codes),
                 labels=labels,
                 source_file=path.name,
-                source_sha256=hashlib.sha256(path.read_bytes()).hexdigest(),
+                source_sha256=source_sha256,
                 code_system_oid=oid,
                 statuses=statuses,
             ))
