@@ -13,6 +13,8 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Any, Iterable
 
+from ..profiles import ValidationProfile, load_profile
+
 import yaml
 from lxml import etree
 
@@ -532,7 +534,8 @@ def validate_v4_ich_rules(
     schema_file: str | Path | None = None,
     schema_package_root: str | Path | None = None,
     cv_package_file: str | Path | None = None,
-    allowed_package_files: Iterable[str] = (),
+    allowed_package_files: Iterable[str] | None = None,
+    profile: ValidationProfile | str | Path | None = None,
 ) -> V4RuleEngineResult:
     """Execute the configured ICH Appendix 2 checks.
 
@@ -541,6 +544,15 @@ def validate_v4_ich_rules(
     older source text as a verified current rule set.
     """
     payload, rules = load_v4_rule_catalog(catalog_path)
+    if profile is not None:
+        loaded_profile = load_profile(profile) if isinstance(profile, (str, Path)) else profile
+        if loaded_profile.ectd_version != "4.0":
+            raise ValueError("A v4.0 validation profile is required for ICH v4.0 package validation.")
+        if allowed_package_files is not None:
+            raise ValueError("Pass either a regional profile or allowed_package_files, not both.")
+        allowed_package_files = loaded_profile.package_inventory.allowed_files
+    if allowed_package_files is None:
+        allowed_package_files = ()
     path = Path(xml_file)
     source_version = str(payload.get("source_guide_version", "unknown"))
     pack_id = str(payload.get("rule_pack_id", "ICH-v4-Appendix-2"))
