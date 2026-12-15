@@ -123,3 +123,25 @@ spaces, percent signs, backslashes, non-ASCII characters and other unlisted
 characters are reported by eCTD4-074. The check is conditional on selecting
 the local submission package root and is evaluated independently of whether
 the referenced file exists. It does not infer regional exceptions.
+
+
+
+### Regional package inventory configuration (eCTD4-069)
+
+The profile loader now exposes a validated `package_inventory` configuration
+for the FDA, EU, Australia and Japan eCTD v4.0 profiles. Each profile currently
+declares `status: not_configured` and an empty `allowed_files` list. This is
+intentional: no regional file is exempted merely because it appears plausible.
+The allow-list accepts only explicit package-root-relative paths and rejects
+absolute paths, parent traversal, backslashes and empty configured inventories.
+
+When a source-verified regional inventory is available, callers can pass
+`profile.package_inventory.allowed_files` to
+`validate_v4_ich_rules(..., allowed_package_files=...)`. Until then,
+eCTD4-069 findings remain provisional for regional packages and should be
+reviewed against the applicable regional package specification. Health
+Canada currently has a v3.2.2 profile in this repository, not a v4.0 regional
+package inventory. No Health Canada v4.0 allow-list is inferred.
+
+The profile configuration is infrastructure, not a claim that the regional
+allow-lists or regional Module 1 validation have been completed.
