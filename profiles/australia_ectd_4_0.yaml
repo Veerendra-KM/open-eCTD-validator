@@ -2,7 +2,7 @@ profile_id: AU-ECTD-4.0
 name: Australia TGA eCTD v4.0 Regional Implementation
 authority: Australian Therapeutic Goods Administration
 ectd_version: "4.0"
-module_1_version: "AU Module 1 v4.0 (published 2025-04; technical pilot announced)"
+module_1_version: "AU Module 1 v4.0 draft specification (last updated 2025-07-28)"
 description: >
   Reference catalogue for Australia's transition to ICH eCTD v4.0.
   TGA published an Australian Module 1 v4.0 package and invited technical
@@ -13,18 +13,21 @@ description: >
 sources:
   tga_v4_module_1:
     title: TGA Module 1 specifications and eCTD v4.0 adoption information
-    version: "AU Module 1 v4.0 published April 2025; pilot announced"
+    version: "Draft specification, last updated 2025-07-28"
     url: https://www.tga.gov.au/products/medicines/prescription-medicines/application-and-market-authorisation/supply-prescription-medicine/submit-evaluation-information-us-electronically/submit-data-electronic-common-technical-document-ectd-format/tga-module-1-specifications
   ich_v4:
     title: ICH eCTD v4.0 Implementation Guide Package
     version: "1.7 (endorsed June 2026)"
     url: https://ich.org/guidelines-products/estri/ich-electronic-common-technical-document-ectd-v4-0/
 
-# Regional package exceptions are intentionally empty until each authority's
-# current official package inventory has been inspected and source-pinned.
+# TGA draft Module 1 guidance explicitly places warnings.xml alongside
+# submissionunit.xml and sha256.txt in the sequence folder. Retain the
+# draft status in source metadata; this is not a final-specification claim.
 package_inventory:
-  status: not_configured
-  allowed_files: []
+  status: configured
+  allowed_files:
+    - warnings.xml
+  source_ids: [tga_v4_module_1]
 
 rules:
   - rule_id: AU-ECTD4-MSG-001
