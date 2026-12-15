@@ -232,10 +232,17 @@ V4_REGIONAL_PROFILES = [
 
 
 @pytest.mark.parametrize("profile_path", V4_REGIONAL_PROFILES, ids=lambda path: path.stem)
-def test_v4_regional_package_inventory_is_explicitly_unconfigured_until_source_verified(profile_path: Path) -> None:
+def test_v4_regional_package_inventory_records_source_evidence(profile_path: Path) -> None:
     profile = load_profile(profile_path)
-    assert profile.package_inventory.status == "not_configured"
-    assert profile.package_inventory.allowed_files == ()
+    assert profile.package_inventory.source_ids
+    assert all(source_id in profile.sources for source_id in profile.package_inventory.source_ids)
+    if profile.profile_id == "AU-ECTD-4.0":
+        assert profile.package_inventory.status == "configured"
+        assert profile.package_inventory.allowed_files == ("warnings.xml",)
+        assert profile.package_inventory.source_ids == ("tga_v4_module_1",)
+    else:
+        assert profile.package_inventory.status == "not_configured"
+        assert profile.package_inventory.allowed_files == ()
 
 
 @pytest.mark.parametrize("allow_list", ["../outside.txt", "/absolute/file.txt", r"1\\regional.xml", "."])
