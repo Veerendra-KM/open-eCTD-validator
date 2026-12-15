@@ -165,6 +165,7 @@ def validate_v4_submission_package(
         relative_name = candidate.relative_to(root).as_posix()
         if relative_name not in referenced_files and relative_name not in allowed_files:
             fail(
+                "eCTD4-069",
                 "Unassociated package file is not referenced by a Document and is not present in the selected regional allow-list: "
                 f"{relative_name}.",
                 candidate,
