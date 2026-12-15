@@ -174,7 +174,19 @@ def validate_v4_submission_package(
         if any(parent.is_symlink() for parent in candidate.parents if parent != root.parent):
             continue
         relative_name = candidate.relative_to(root).as_posix()
-        if relative_name not in referenced_files and relative_name not in allowed_files:
+        # A bare filename is a sequence-folder exception. This supports
+        # regional companion files such as TGA warnings.xml without a
+        # sequence-number-specific allow-list entry. Nested files are not
+        # exempted by a bare filename.
+        sequence_folder_name_match = (
+            candidate.parent == sequence_folder
+            and candidate.name in allowed_files
+        )
+        if (
+            relative_name not in referenced_files
+            and relative_name not in allowed_files
+            and not sequence_folder_name_match
+        ):
             fail(
                 "eCTD4-069",
                 "Unassociated package file is not referenced by a Document and is not present in the selected regional allow-list: "
