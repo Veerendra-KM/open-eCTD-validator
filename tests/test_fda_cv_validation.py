@@ -215,3 +215,78 @@ def test_us_ectd4_502_profile_reports_missing_cv_as_skipped(tmp_path: Path):
     validate_submission(submission, profile_path=profile, execution_log=executions)
     rule_execution = next(item for item in executions if item["rule_id"] == "US-eCTD4-502")
     assert rule_execution["status"] == "skipped_missing_configuration"
+
+
+
+def test_us_ectd4_502_end_to_end_report_contains_high_error_finding(tmp_path: Path):
+    from open_ectd_validator.report import (
+        build_report, write_csv_report, write_html_report, write_json_report,
+    )
+
+    package = _package(tmp_path / "official-shape-cv.zip")
+    submission = tmp_path / "submission"
+    sequence = submission / "0000"
+    sequence.mkdir(parents=True)
+    (sequence / "submissionunit.xml").write_text(
+        _message("us_submission_unit_type_3", "us_submission_type_5"),
+        encoding="utf-8",
+    )
+    profile = Path(__file__).parents[1] / "profiles" / "fda_ectd_4_0.yaml"
+    executions = []
+    findings = validate_submission(
+        submission, profile_path=profile,
+        fda_cv_package_path=package, execution_log=executions,
+    )
+
+    rule_execution = next(item for item in executions if item["rule_id"] == "US-eCTD4-502")
+    assert rule_execution["status"] == "executed"
+    assert rule_execution["finding_count"] == 1
+    finding = next(item for item in findings if item.rule_id == "US-eCTD4-502")
+    assert finding.severity == "ERROR"
+    assert "Annual Report" in finding.message
+
+    report = build_report(findings, submission)
+    assert any(item["rule_id"] == "US-eCTD4-502" for item in report["rule_summary"])
+    json_path = write_json_report(report, tmp_path / "report.json")
+    csv_path = write_csv_report(report, tmp_path / "report.csv")
+    html_path = write_html_report(report, tmp_path / "report.html")
+    assert "US-eCTD4-502" in json_path.read_text(encoding="utf-8")
+    assert "US-eCTD4-502" in csv_path.read_text(encoding="utf-8-sig")
+    assert "US-eCTD4-502" in html_path.read_text(encoding="utf-8")
+
+
+def test_us_ectd4_502_malformed_message_fails_profile_execution_not_passes(tmp_path: Path):
+    package = _package(tmp_path / "cv.zip")
+    submission = tmp_path / "submission"
+    sequence = submission / "0000"
+    sequence.mkdir(parents=True)
+    (sequence / "submissionunit.xml").write_text(
+        "<submissionUnit><broken></submissionUnit>", encoding="utf-8"
+    )
+    profile = Path(__file__).parents[1] / "profiles" / "fda_ectd_4_0.yaml"
+    executions = []
+    findings = validate_submission(
+        submission, profile_path=profile,
+        fda_cv_package_path=package, execution_log=executions,
+    )
+    rule_execution = next(item for item in executions if item["rule_id"] == "US-eCTD4-502")
+    assert rule_execution["status"] == "failed"
+    assert any(item.rule_id == "XML-WF-001" for item in findings)
+    assert any(item.rule_id == "ENGINE-001" for item in findings)
+
+
+def test_us_ectd4_502_missing_fda_submission_type_is_high_error(tmp_path: Path):
+    package = _package(tmp_path / "cv.zip")
+    message = tmp_path / "submissionunit.xml"
+    message.write_text(
+        f"""<PORP_IN000001UV xmlns="urn:hl7-org:v3">
+          <controlActProcess><subject><submissionUnit>
+            <code code="us_submission_unit_type_6" codeSystem="{FDA_SUBMISSION_UNIT_TYPE_OID}"/>
+          </submissionUnit></subject></controlActProcess>
+        </PORP_IN000001UV>""",
+        encoding="utf-8",
+    )
+    findings = validate_us_ectd4_502(message, package)
+    assert len(findings) == 1
+    assert findings[0].severity == "High Error"
+    assert "exactly one FDA Submission Type code" in findings[0].message
