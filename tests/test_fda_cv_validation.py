@@ -5,6 +5,8 @@ from pathlib import Path
 
 from openpyxl import Workbook
 
+from open_ectd_validator.validator import validate_submission
+
 from open_ectd_validator.v4.fda_cv_validation import (
     FDA_SUBMISSION_TYPE_OID,
     FDA_SUBMISSION_UNIT_TYPE_OID,
@@ -175,3 +177,41 @@ def test_us_ectd4_502_reports_unknown_fda_submission_type_code(tmp_path: Path):
     findings = validate_us_ectd4_502(message, package)
     assert len(findings) == 1
     assert "not present in the active CV v1.2 applicability table" in findings[0].message
+
+
+
+def test_us_ectd4_502_runs_through_fda_profile_pipeline_when_cv_selected(tmp_path: Path):
+    package = _package(tmp_path / "cv.zip")
+    submission = tmp_path / "submission"
+    sequence = submission / "0000"
+    sequence.mkdir(parents=True)
+    (sequence / "submissionunit.xml").write_text(
+        _message("us_submission_unit_type_3", "us_submission_type_5"),
+        encoding="utf-8",
+    )
+    profile = Path(__file__).parents[1] / "profiles" / "fda_ectd_4_0.yaml"
+    executions = []
+    findings = validate_submission(
+        submission,
+        profile_path=profile,
+        fda_cv_package_path=package,
+        execution_log=executions,
+    )
+    rule_execution = next(item for item in executions if item["rule_id"] == "US-eCTD4-502")
+    assert rule_execution["status"] == "executed"
+    assert any(item.rule_id == "US-eCTD4-502" for item in findings)
+
+
+def test_us_ectd4_502_profile_reports_missing_cv_as_skipped(tmp_path: Path):
+    submission = tmp_path / "submission"
+    sequence = submission / "0000"
+    sequence.mkdir(parents=True)
+    (sequence / "submissionunit.xml").write_text(
+        _message("us_submission_unit_type_3", "us_submission_type_5"),
+        encoding="utf-8",
+    )
+    profile = Path(__file__).parents[1] / "profiles" / "fda_ectd_4_0.yaml"
+    executions = []
+    validate_submission(submission, profile_path=profile, execution_log=executions)
+    rule_execution = next(item for item in executions if item["rule_id"] == "US-eCTD4-502")
+    assert rule_execution["status"] == "skipped_missing_configuration"
