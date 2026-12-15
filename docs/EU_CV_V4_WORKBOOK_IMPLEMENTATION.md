@@ -53,7 +53,7 @@ The last two entries identify resource versions in the Index; they are not works
 `load_eu_cv_workbook(path, version="4")` in `open_ectd_validator.v4.controlled_vocabulary` imports the regional worksheet data into the existing versioned `V4VocabularyRegistry`.
 
 - Uses the workbook Index to identify the regional vocabulary worksheets.
-- Reads each worksheet's code-system OID from cell B4.
+- Finds each worksheet's code-system OID by the explicit `codeSystem OID` metadata label in its metadata rows, including worksheets with multiple XPATH entries.
 - Reads code and description columns explicitly.
 - Reads the Status column from column J for Context of Use and column D for the other regional worksheets.
 - Preserves supplied status values and does not reinterpret blank or dash status cells as active.
