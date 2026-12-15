@@ -532,6 +532,7 @@ def validate_v4_ich_rules(
     schema_file: str | Path | None = None,
     schema_package_root: str | Path | None = None,
     cv_package_file: str | Path | None = None,
+    allowed_package_files: Iterable[str] = (),
 ) -> V4RuleEngineResult:
     """Execute the configured ICH Appendix 2 checks.
 
@@ -588,7 +589,7 @@ def validate_v4_ich_rules(
     partial: list[str] = []
     package_rule_ids = {
         "eCTD4-051", "eCTD4-059", "eCTD4-060", "eCTD4-061",
-        "eCTD4-062", "eCTD4-063", "eCTD4-064", "eCTD4-065",
+        "eCTD4-062", "eCTD4-063", "eCTD4-064", "eCTD4-065", "eCTD4-069",
         "eCTD4-066", "eCTD4-067", "eCTD4-074",
     }
 
@@ -642,7 +643,9 @@ def validate_v4_ich_rules(
 
     if submission_root is not None:
         from .package_validation import validate_v4_submission_package
-        package_findings = validate_v4_submission_package(submission_root, path)
+        package_findings = validate_v4_submission_package(
+            submission_root, path, allowed_package_files=allowed_package_files
+        )
         executed.extend(sorted(package_rule_ids))
         for item in package_findings:
             findings.append(V4RuleFinding(
