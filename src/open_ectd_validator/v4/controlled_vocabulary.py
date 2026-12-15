@@ -229,7 +229,6 @@ def load_eu_cv_workbook(
         if not indexed_names:
             raise ValueError("The Index worksheet contains no vocabulary inventory.")
 
-        loaded_names: set[str] = set()
         for sheet in workbook.worksheets:
             if sheet.title.casefold() == "index":
                 continue
@@ -288,7 +287,6 @@ def load_eu_cv_workbook(
                 code_system_oid=oid,
                 statuses=statuses,
             ))
-            loaded_names.add(sheet.title.casefold())
 
         if not registry.entries():
             raise ValueError("No EU controlled vocabularies were loaded from the workbook.")
