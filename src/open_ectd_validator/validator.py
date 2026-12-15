@@ -13,7 +13,7 @@ from lxml import etree
 
 from .models import Finding
 from .profiles import load_profile
-from .rule_engine import execute_profile
+from .rule_engine import RuleHandlerOutcome, execute_profile
 from .scanner import scan_submission
 from .v3_validation import validate_v3_package
 from .v4.fda_cv_validation import validate_us_ectd4_502
@@ -1140,10 +1140,19 @@ def _validate_fda_v4_502_profile(context):
         if path.is_file() and not path.is_symlink()
     )
     if not message_files:
-        return None
+        return RuleHandlerOutcome(
+            "not_evaluable", detail="No submissionunit.xml was found; US-eCTD4-502 could not be evaluated."
+        )
     findings = []
+    applicable_files = 0
+    non_applicable_files = 0
     for message_file in message_files:
-        for item in validate_us_ectd4_502(message_file, package_path):
+        result = validate_us_ectd4_502(message_file, package_path)
+        if result is None:
+            non_applicable_files += 1
+            continue
+        applicable_files += 1
+        for item in result:
             findings.append(Finding(
                 rule_id=item.rule_id,
                 severity="ERROR",
@@ -1154,6 +1163,11 @@ def _validate_fda_v4_502_profile(context):
                 source="FDA Regional Controlled Vocabulary package v1.2",
                 technical_detail=f"criterion_severity={item.severity}; xml_path={item.path}",
             ))
+    if applicable_files == 0:
+        return RuleHandlerOutcome(
+            "not_applicable",
+            detail=f"No FDA CL13 message was found among {non_applicable_files} submissionunit.xml file(s); criterion 502 was not evaluated.",
+        )
     return findings
 
 
