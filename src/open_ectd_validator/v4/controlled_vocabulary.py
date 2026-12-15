@@ -8,6 +8,7 @@ from __future__ import annotations
 import hashlib
 from dataclasses import dataclass, field
 from pathlib import Path
+import re
 from typing import Iterable, Mapping
 
 from lxml import etree
@@ -176,3 +177,127 @@ class V4VocabularyRegistry:
 
     def entries(self) -> tuple[Vocabulary, ...]:
         return tuple(self._items[key] for key in sorted(self._items))
+
+
+def _workbook_cell_text(value: object) -> str:
+    """Normalize Excel scalar codes without introducing a trailing .0."""
+    if value is None:
+        return ""
+    if isinstance(value, bool):
+        return str(value)
+    if isinstance(value, float) and value.is_integer():
+        return str(int(value))
+    return str(value).strip()
+
+
+def load_eu_cv_workbook(
+    source_file: str | Path,
+    version: str = "4",
+) -> V4VocabularyRegistry:
+    """Load the EMA EU eCTD v4.0 CV workbook using its explicit worksheet layout.
+
+    The workbook's Index sheet identifies the package vocabulary inventory.
+    Each vocabulary worksheet carries its code-system OID in cell B4 and its
+    data table begins at row 9. Context of Use has a wider table than the
+    other worksheets, so its Status column is read from column J; other
+    sheets use column D. A dash or blank status is preserved as unspecified.
+    """
+    from openpyxl import load_workbook
+
+    path = Path(source_file).resolve()
+    if not path.is_file() or path.suffix.lower() not in {".xlsx", ".xlsm"}:
+        raise ValueError("Select a local EMA EU controlled-vocabulary .xlsx workbook.")
+    if not version.strip():
+        raise ValueError("A controlled-vocabulary package version is required.")
+
+    try:
+        workbook = load_workbook(path, read_only=True, data_only=True)
+    except Exception as exc:
+        raise ValueError(f"Could not read EU controlled-vocabulary workbook: {exc}") from exc
+
+    registry = V4VocabularyRegistry()
+    try:
+        if "Index" not in workbook.sheetnames:
+            raise ValueError("The workbook does not contain the expected Index worksheet.")
+
+        index_rows = list(workbook["Index"].iter_rows(min_row=3, values_only=True))
+        indexed_names = {
+            _workbook_cell_text(row[1]).casefold()
+            for row in index_rows
+            if len(row) > 1 and _workbook_cell_text(row[1])
+        }
+        if not indexed_names:
+            raise ValueError("The Index worksheet contains no vocabulary inventory.")
+
+        loaded_names: set[str] = set()
+        for sheet in workbook.worksheets:
+            if sheet.title.casefold() == "index":
+                continue
+            if sheet.title.casefold() not in indexed_names:
+                continue
+
+            oid = _workbook_cell_text(sheet.cell(row=4, column=2).value)
+            if not oid:
+                raise ValueError(
+                    f"EU vocabulary worksheet '{sheet.title}' has no code-system OID in B4."
+                )
+
+            vocabulary_id = re.sub(
+                r"[^a-z0-9]+", "-", sheet.title.casefold()
+            ).strip("-")
+            if not vocabulary_id:
+                raise ValueError(f"Could not derive an ID for worksheet '{sheet.title}'.")
+
+            code_column = 0
+            label_column = 1
+            status_column = 9 if sheet.title.casefold() == "eu context of use" else 3
+            codes: set[str] = set()
+            labels: dict[str, str] = {}
+            statuses: dict[str, str] = {}
+
+            for row in sheet.iter_rows(min_row=9, values_only=True):
+                if not row or len(row) <= max(code_column, label_column, status_column):
+                    continue
+                code = _workbook_cell_text(row[code_column])
+                if not code or code.casefold() == "code":
+                    continue
+                if code in codes:
+                    raise ValueError(
+                        f"Duplicate code '{code}' in EU vocabulary '{sheet.title}'."
+                    )
+                codes.add(code)
+                label = _workbook_cell_text(row[label_column])
+                if label:
+                    labels[code] = label
+                status = _workbook_cell_text(row[status_column])
+                if status and status != "-":
+                    statuses[code] = status
+
+            if not codes:
+                raise ValueError(
+                    f"No code rows were found in EU vocabulary worksheet '{sheet.title}'."
+                )
+
+            registry.register(Vocabulary(
+                vocabulary_id=vocabulary_id,
+                version=version.strip(),
+                codes=frozenset(codes),
+                labels=labels,
+                source_file=path.name,
+                source_sha256=hashlib.sha256(path.read_bytes()).hexdigest(),
+                code_system_oid=oid,
+                statuses=statuses,
+            ))
+            loaded_names.add(sheet.title.casefold())
+
+        missing = indexed_names - loaded_names
+        if missing:
+            raise ValueError(
+                "The workbook Index references vocabulary worksheets that are missing: "
+                + ", ".join(sorted(missing))
+            )
+        if not registry.entries():
+            raise ValueError("No EU controlled vocabularies were loaded from the workbook.")
+        return registry
+    finally:
+        workbook.close()
