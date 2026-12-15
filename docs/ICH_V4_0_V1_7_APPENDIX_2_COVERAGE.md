@@ -130,9 +130,10 @@ the referenced file exists. It does not infer regional exceptions.
 
 The profile loader exposes a validated `package_inventory` configuration
 for the FDA, EU, Australia and Japan eCTD v4.0 profiles. Each inventory now
-records `source_ids` that must resolve to declared profile sources. Configured
-allow-lists accept only explicit package-root-relative paths and reject
-absolute paths, parent traversal, backslashes, duplicates and empty entries.
+records `source_ids` that must resolve to declared profile sources. Configured allow-lists accept explicit package-root-relative paths and bare
+sequence-folder companion filenames. Bare filenames match only files placed
+beside `submissionunit.xml`, not files in nested folders. Absolute paths,
+parent traversal, backslashes, duplicates and empty entries are rejected.
 
 #### Source review snapshot (2026-12-16)
 
@@ -146,7 +147,9 @@ absolute paths, parent traversal, backslashes, duplicates and empty entries.
 The ICH v4.0 rule engine now accepts a regional profile directly through
 `validate_v4_ich_rules(..., profile=profile)`. It derives the package
 allow-list from `profile.package_inventory.allowed_files`; callers no longer
-need to manually copy the paths. The profile must be an eCTD v4.0 profile.
+need to manually copy the paths. A bare filename such as `warnings.xml` is
+allowed only beside `submissionunit.xml` in the sequence folder; a nested
+`support/warnings.xml` remains an eCTD4-069 finding. The profile must be an eCTD v4.0 profile.
 Do not reuse the Australian `warnings.xml` exception for FDA, EU or Japan
 packages. An explicit `allowed_package_files` override remains available for
 standalone package-validation use when no profile is supplied.
