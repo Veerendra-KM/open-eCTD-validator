@@ -143,11 +143,13 @@ absolute paths, parent traversal, backslashes, duplicates and empty entries.
 | Australia | TGA AU Module 1 v4.0 draft specification, last updated 2025-07-28. It depicts `warnings.xml` alongside `submissionunit.xml` and `sha256.txt` in the sequence folder and describes its use to justify priority warnings. | `warnings.xml` is configured as an explicit exception. The source is a draft, so this is a draft-evidence allowance, not a final TGA requirement claim. |
 | Japan | PMDA domestic implementation package v1.6.0.4, updated 2026-11-12. The official package index lists the JP IG, CV, Genericode, OID list and checklist. | The package index does not establish an extra submission-root file exception. Inventory remains `not_configured`. |
 
-The TGA allow-list is available as
-`profile.package_inventory.allowed_files` and can be passed to
-`validate_v4_ich_rules(..., allowed_package_files=...)`. The caller must
-select the appropriate regional profile. Do not reuse the Australian
-`warnings.xml` exception for FDA, EU or Japan packages.
+The ICH v4.0 rule engine now accepts a regional profile directly through
+`validate_v4_ich_rules(..., profile=profile)`. It derives the package
+allow-list from `profile.package_inventory.allowed_files`; callers no longer
+need to manually copy the paths. The profile must be an eCTD v4.0 profile.
+Do not reuse the Australian `warnings.xml` exception for FDA, EU or Japan
+packages. An explicit `allowed_package_files` override remains available for
+standalone package-validation use when no profile is supplied.
 
 For FDA, the profile source baseline includes Regional IG 1.9, Regional CV
 1.2 and validation criteria 1.7. The ICH baseline is Implementation Guide
