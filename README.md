@@ -4,6 +4,36 @@ An independent, offline-first desktop application for inspecting eCTD submission
 
 > **Project status:** version 0.4.0 development milestone. This project is not affiliated with or endorsed by Lorenz Life Sciences, FDA, EMA, Health Canada, or any other regulator. It does not claim parity with commercial validation products or complete regulatory validation coverage.
 
+## Implementation and verification status
+
+**Repository verification snapshot: 2026-12-16**
+
+- Latest GitHub Actions test run: [run 49622246473](https://github.com/Veerendra-KM/open-ectd-validator/actions/runs/49622246473), commit `ccdb136410ce7ea87ef742992c8e0f158a9740ca`: **380 passed, 3 skipped**. The run is green.
+- The three skipped tests include opt-in or environment-dependent coverage. In particular, the official FDA CV v1.2 package integration test is not exercised by the standard CI job unless `FDA_CV_PACKAGE_V1_2` points to the official ZIP.
+- US-eCTD4-502 has an implemented profile handler, desktop package-selection wiring, explicit execution outcomes, synthetic-package regression coverage and an opt-in official-package integration test. The handler reads the active CL13 Submission Unit Type values and the Submission Type-to-Submission Unit Type matrix from the supplied FDA CV package.
+- **Official-package execution is still pending:** the opt-in integration test is written to exercise all 11 × 7 compatibility combinations, valid and invalid cases through `validate_submission()`, and JSON/CSV/HTML report output. Do not describe that package-level or full application-level test as passed until it has been run with the actual official ZIP and its output reviewed.
+- The current green CI run verifies the repository's automated test suite, not the official FDA ZIP. CI success is not regulatory certification or proof of complete FDA coverage.
+
+### Run the official FDA CV v1.2 integration test
+
+Keep the official ZIP outside the repository and provide its local path through the environment variable.
+
+PowerShell:
+
+```powershell
+$env:FDA_CV_PACKAGE_V1_2 = "C:\\path\\to\\usfda_cv_package_v1_2.zip"
+pytest -q tests/integration/test_fda_cv_v12_official_package.py
+```
+
+macOS/Linux:
+
+```bash
+export FDA_CV_PACKAGE_V1_2="/path/to/usfda_cv_package_v1_2.zip"
+pytest -q tests/integration/test_fda_cv_v12_official_package.py
+```
+
+The integration test checks the package version and workbook version, expects seven active CL13 values and eleven active Submission Type mappings, evaluates every compatibility pair, runs allowed and prohibited examples through the application validation pipeline, and checks the resulting report exports. A missing package causes the test to skip; a skip is not a pass.
+
 ## Current capabilities
 
 - Select a submission folder in a PySide6 desktop interface.
@@ -19,6 +49,7 @@ An independent, offline-first desktop application for inspecting eCTD submission
 - Display findings with rule ID, severity, affected path, parser line/column where available, diagnostic category, source context, technical detail, and remediation guidance.
 - Summarize each run by total findings, errors, warnings, informational findings, and triggered rule IDs.
 - Export a self-contained HTML report for review/printing, UTF-8 CSV findings for spreadsheet triage, and structured JSON for downstream analytics.
+- Run the independent FDA eCTD v4.0 US-eCTD4-502 Submission Unit Type compatibility pre-check when the operator supplies the official FDA Regional CV v1.2 ZIP; the check uses the active CL13 values and Submission Type compatibility matrix.
 - Optionally run an independent FDA criterion 2 pre-check for `us-regional.xml` in each detected sequence folder (US eCTD v3.2.2 / Regional DTD 3.3).
 - Optionally run an EU M1 v3.1.1 pre-check for `eu-regional.xml` in each detected sequence folder and validate it against a user-selected local EU regional DTD, including relative companion modules.
 
@@ -260,7 +291,7 @@ pytest
 
 The FDA v4.0 workstream is pinned to FDA Validation Criteria v1.7 (support begins 2026-10-16), FDA Regional Module 1 Implementation Guide v1.9, and FDA Regional Controlled Vocabulary Package v1.2 (both support begins 2026-09-28), alongside ICH Implementation Guide v1.7 and ICH CV ReadMe v1.0.3 / Code List v7.0. The source-version inventory and FDA-specific criterion register are maintained in [FDA eCTD v4.0 Validation Coverage](docs/FDA_ECTD_V4_0_VALIDATION_COVERAGE.md).
 
-The FDA validation-criteria document includes harmonized ICH criteria and FDA-specific criteria. The ICH Appendix 2 catalogue is tracked separately; it must not be interpreted as complete FDA regional coverage. The FDA-specific criteria register currently records the regional criteria as not implemented until each has a dedicated handler and positive/negative regression fixtures. The implementation sequence is message-level checks, regional vocabulary and message semantics, package/file checks, study-data checks, PDF checks, then grouped-submission/history checks.
+The FDA validation-criteria document includes harmonized ICH criteria and FDA-specific criteria. The ICH Appendix 2 catalogue is tracked separately; it must not be interpreted as complete FDA regional coverage. FDA-specific criteria are tracked individually in the coverage register. US-eCTD4-501, US-eCTD4-558 and US-eCTD4-502 have limited independent pre-check implementations; the other FDA-specific criteria remain not implemented unless explicitly marked otherwise in the register. The implementation sequence is message-level checks, regional vocabulary and message semantics, package/file checks, study-data checks, PDF checks, then grouped-submission/history checks.
 
 **Effective-date note:** FDA criteria v1.7 gives eCTD4-084 and eCTD4-085 an effective date of 2027-01-16. This repository baseline was verified on 2026-12-14, so the rules must retain their future-effective status until that date.
 
@@ -268,7 +299,7 @@ The FDA validation-criteria document includes harmonized ICH criteria and FDA-sp
 
 - Full eCTD v3.2.2 structural and lifecycle validation.
 - Complete eCTD v4.0 message, schema, controlled-vocabulary, lifecycle and regional validation coverage. Implemented and conditional Appendix 2 checks are listed in the rule coverage matrix.
-- FDA v4.0 pre-checks for US-eCTD4-501 (description character limits), US-eCTD4-558 (FDA Regional IG OID in the message header), and US-eCTD4-502 (Submission Unit Type compatibility). US-eCTD4-502 uses the official FDA Regional CV v1.2 CL13 code list and the Submission Type-to-SubmissionUnit matrix in the official workbook. Supply the FDA CV ZIP to `validate_us_ectd4_502(message_file, package_path)`. Application Type-to-Submission Type compatibility is a separate criterion, US-eCTD4-508, and is not included in 502. These are independent pre-checks, not complete FDA v4.0 validation. See [FDA eCTD v4.0 Validation Coverage](docs/FDA_ECTD_V4_0_VALIDATION_COVERAGE.md); other FDA v4.0 criteria remain unimplemented.
+- Full FDA eCTD v4.0 regional validation remains incomplete. US-eCTD4-501, US-eCTD4-558 and US-eCTD4-502 are implemented only as independent pre-checks. For 502, supply the official FDA Regional CV v1.2 ZIP; the handler checks the CL13 Submission Unit Type code and Submission Type-to-Submission Unit Type compatibility. Application Type-to-Submission Type compatibility is the separate US-eCTD4-508 criterion and remains **not implemented**. The official-package integration test is present but still requires execution against the actual ZIP; see the verification section above and [FDA eCTD v4.0 Validation Coverage](docs/FDA_ECTD_V4_0_VALIDATION_COVERAGE.md).
 - FDA criterion 2 pre-check is limited to file presence. EU M1 support is limited to `eu-regional.xml` presence and optional user-supplied local DTD validation. Individual FDA, EU, Health Canada and other regional criteria remain unimplemented unless explicitly listed above.
 - Broader checksum coverage and authoritative format-specific checksum parsing.
 - PDF readability and metadata checks.
