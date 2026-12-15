@@ -139,15 +139,22 @@ def validate_us_ectd4_502(
     parser = etree.XMLParser(resolve_entities=False, no_network=True, load_dtd=False, recover=False)
     try:
         root = etree.parse(str(message_file), parser).getroot()
-    except (OSError, etree.XMLSyntaxError):
-        return ()
+    except (OSError, etree.XMLSyntaxError) as exc:
+        # Let the profile engine record a failed execution. Returning an empty
+        # result here would incorrectly turn malformed input into a zero-finding pass.
+        raise ValueError(f"Could not parse FDA submissionunit.xml: {exc}") from exc
 
     units = [node for node in root.iter() if _local(node) == "submissionUnit"]
     if len(units) != 1:
-        return ()
+        raise ValueError(
+            "Expected exactly one submissionUnit element in FDA submissionunit.xml; "
+            f"found {len(units)}."
+        )
     unit = units[0]
     unit_code_node = _first(unit, "code")
-    if unit_code_node is None or (unit_code_node.get("codeSystem") or "").strip() != FDA_SUBMISSION_UNIT_TYPE_OID:
+    if unit_code_node is None:
+        raise ValueError("FDA submissionUnit is missing its Submission Unit Type code element.")
+    if (unit_code_node.get("codeSystem") or "").strip() != FDA_SUBMISSION_UNIT_TYPE_OID:
         return ()
     unit_code = (unit_code_node.get("code") or "").strip()
     if unit_code not in cv.unit_types:
@@ -158,11 +165,20 @@ def validate_us_ectd4_502(
         ),)
 
     findings: list[FDASubmissionUnitTypeFinding] = []
+    submission_codes = []
     for component in (node for node in unit if _local(node) == "componentOf1"):
         submission = _first(component, "submission")
         submission_code_node = _first(submission, "code")
-        if submission_code_node is None or (submission_code_node.get("codeSystem") or "").strip() != FDA_SUBMISSION_TYPE_OID:
-            continue
+        if submission_code_node is not None and (submission_code_node.get("codeSystem") or "").strip() == FDA_SUBMISSION_TYPE_OID:
+            submission_codes.append(submission_code_node)
+    if len(submission_codes) != 1:
+        return (FDASubmissionUnitTypeFinding(
+            "US-eCTD4-502", "High Error",
+            "Exactly one FDA Submission Type code is required to establish Submission Unit Type compatibility; "
+            f"found {len(submission_codes)}.",
+            "/submissionUnit/componentOf1/submission/code",
+        ),)
+    for submission_code_node in submission_codes:
         submission_code = (submission_code_node.get("code") or "").strip()
         allowed = cv.allowed_units_by_submission_type.get(submission_code)
         if allowed is None:
