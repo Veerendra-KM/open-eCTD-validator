@@ -22,6 +22,14 @@ class ProfileRule:
 
 
 @dataclass(frozen=True, slots=True)
+class PackageInventoryConfig:
+    """Region-specific files explicitly exempted from eCTD4-069 inventory findings."""
+
+    status: str
+    allowed_files: tuple[str, ...]
+
+
+@dataclass(frozen=True, slots=True)
 class ValidationProfile:
     profile_id: str
     name: str
@@ -31,6 +39,7 @@ class ValidationProfile:
     description: str
     sources: dict[str, dict[str, str]]
     rules: tuple[ProfileRule, ...]
+    package_inventory: PackageInventoryConfig
 
 
 _ALLOWED_STATUSES = {"implemented_generic", "implemented_independent_precheck", "partial_infrastructure", "planned", "not_implemented", "reference_only"}
@@ -68,6 +77,31 @@ def load_profile(path: str | Path) -> ValidationProfile:
         normalized_sources[source_id] = {
             "title": source["title"], "version": source["version"], "url": source["url"]
         }
+
+    inventory_data = raw.get("package_inventory", {"status": "not_configured", "allowed_files": []})
+    if not isinstance(inventory_data, dict):
+        raise ValueError("package_inventory must be a mapping.")
+    inventory_status = inventory_data.get("status")
+    allowed_files_data = inventory_data.get("allowed_files")
+    if inventory_status not in {"not_configured", "configured"}:
+        raise ValueError("package_inventory.status must be 'not_configured' or 'configured'.")
+    if not isinstance(allowed_files_data, list) or any(
+        not isinstance(item, str) or not item.strip() for item in allowed_files_data
+    ):
+        raise ValueError("package_inventory.allowed_files must be a list of non-empty relative paths.")
+    normalized_allowed_files: list[str] = []
+    for item in allowed_files_data:
+        candidate = Path(item)
+        if candidate.is_absolute() or "\\\\" in item or any(part in {"..", ""} for part in candidate.parts):
+            raise ValueError(f"Unsafe package inventory allow-list path: {item!r}")
+        normalized = candidate.as_posix()
+        if normalized in normalized_allowed_files:
+            raise ValueError(f"Duplicate package inventory allow-list path: {normalized!r}")
+        normalized_allowed_files.append(normalized)
+    if inventory_status == "configured" and not normalized_allowed_files:
+        raise ValueError("A configured package inventory must contain at least one allowed file.")
+    if inventory_status == "not_configured" and normalized_allowed_files:
+        raise ValueError("A not_configured package inventory must not contain allowed files.")
 
     rules: list[ProfileRule] = []
     seen_ids: set[str] = set()
@@ -126,4 +160,8 @@ def load_profile(path: str | Path) -> ValidationProfile:
         description=raw["description"],
         sources=normalized_sources,
         rules=tuple(rules),
+        package_inventory=PackageInventoryConfig(
+            status=inventory_status,
+            allowed_files=tuple(normalized_allowed_files),
+        ),
     )
