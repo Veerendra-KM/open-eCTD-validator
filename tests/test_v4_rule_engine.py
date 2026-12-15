@@ -398,3 +398,58 @@ def test_package_validator_enforces_ich_folder_path_allowable_characters(tmp_pat
         findings = validate_v4_submission_package(package, message)
         has_character_finding = any(item.rule_id == "eCTD4-074" for item in findings)
         assert has_character_finding is should_flag, document_path
+
+
+
+def test_v1_7_checksum_rule_accepts_sha256_hex_and_rejects_malformed_values(tmp_path: Path):
+    valid = tmp_path / "valid-checksum.xml"
+    valid.write_text(
+        _valid_message().replace("0123456789abcdef", "a" * 64),
+        encoding="utf-8",
+    )
+    valid_result = validate_v4_ich_rules(
+        valid, target_implementation_guide_version="1.7"
+    )
+    assert "eCTD4-049" not in {item.rule_id for item in valid_result.findings}
+    assert "eCTD4-049" in valid_result.partial_rule_ids
+
+    invalid = tmp_path / "invalid-checksum.xml"
+    invalid.write_text(
+        _valid_message().replace("0123456789abcdef", "g" * 64),
+        encoding="utf-8",
+    )
+    invalid_result = validate_v4_ich_rules(
+        invalid, target_implementation_guide_version="1.7"
+    )
+    assert "eCTD4-049" in {item.rule_id for item in invalid_result.findings}
+
+
+def test_v1_7_package_inventory_flags_unassociated_files_and_honours_region_allowlist(tmp_path: Path):
+    from open_ectd_validator.v4.package_validation import validate_v4_submission_package
+
+    package = tmp_path / "package"
+    sequence_folder = package / "1"
+    (sequence_folder / "m2").mkdir(parents=True)
+    (sequence_folder / "m2" / "clinical.pdf").write_bytes(b"clinical document")
+    (sequence_folder / "regional-index.xml").write_text("<index/>", encoding="utf-8")
+    message = sequence_folder / "submissionunit.xml"
+    message.write_text(
+        _valid_message(document_path="m2/clinical.pdf").replace(
+            "0123456789abcdef", "a" * 64
+        ),
+        encoding="utf-8",
+    )
+    (sequence_folder / "sha256.txt").write_text(
+        f"{hashlib.sha256(message.read_bytes()).hexdigest()}  submissionunit.xml\n",
+        encoding="utf-8",
+    )
+
+    findings = validate_v4_submission_package(package, message)
+    unassociated = [item for item in findings if item.rule_id == "eCTD4-069"]
+    assert len(unassociated) == 1
+    assert "regional-index.xml" in unassociated[0].message
+
+    allowed = validate_v4_submission_package(
+        package, message, allowed_package_files=("1/regional-index.xml",)
+    )
+    assert not any(item.rule_id == "eCTD4-069" for item in allowed)
