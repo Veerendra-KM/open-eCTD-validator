@@ -16,6 +16,7 @@ from .profiles import load_profile
 from .rule_engine import execute_profile
 from .scanner import scan_submission
 from .v3_validation import validate_v3_package
+from .v4.fda_cv_validation import validate_us_ectd4_502
 
 SEQUENCE_NAME = re.compile(r"^\d{4}$")
 MD5_TOKEN = re.compile(r"(?i)(?<![0-9a-f])[0-9a-f]{32}(?![0-9a-f])")
@@ -1130,6 +1131,32 @@ def validate_fda_criterion_2(submission_root: str | Path) -> list[Finding]:
             ))
     return findings
 
+def _validate_fda_v4_502_profile(context):
+    package_path = context.options.get("fda_cv_package_path")
+    if not package_path:
+        return None
+    message_files = sorted(
+        path for path in context.submission_root.rglob("submissionunit.xml")
+        if path.is_file() and not path.is_symlink()
+    )
+    if not message_files:
+        return None
+    findings = []
+    for message_file in message_files:
+        for item in validate_us_ectd4_502(message_file, package_path):
+            findings.append(Finding(
+                rule_id=item.rule_id,
+                severity="ERROR",
+                message=item.message,
+                path=_relative_path(message_file, context.submission_root),
+                recommendation="Correct the Submission Unit Type or Submission Type using the active FDA Regional CV v1.2 compatibility table.",
+                category="FDA eCTD v4.0 validation criterion",
+                source="FDA Regional Controlled Vocabulary package v1.2",
+                technical_detail=f"criterion_severity={item.severity}; xml_path={item.path}",
+            ))
+    return findings
+
+
 def validate_submission(
     root: str | Path,
     xsd_path: str | Path | None = None,
@@ -1141,6 +1168,7 @@ def validate_submission(
     stf_dtd_path: str | Path | None = None,
     profile_path: str | Path | None = None,
     execution_log: list[dict[str, str | int]] | None = None,
+    fda_cv_package_path: str | Path | None = None,
 ) -> list[Finding]:
     """Run implemented checks on a submission folder.
 
@@ -1249,6 +1277,7 @@ def validate_submission(
             inventory.root,
             handlers={
                 "US-eCTD4-558": lambda context: validate_fda_v4_criterion_558(context.submission_root),
+                "US-eCTD4-502": _validate_fda_v4_502_profile,
                 "FDA-CRIT-0002": lambda context: validate_fda_criterion_2(context.submission_root),
                 "FDA-CRIT-0004": lambda context: validate_fda_criterion_4(context.submission_root),
                 "FDA-CRIT-1306": lambda context: validate_fda_criterion_1306(
@@ -1263,7 +1292,10 @@ def validate_submission(
                 if selected_profile.ectd_version == "3.2.2"
                 else frozenset()
             ),
-            options={"eu_dtd_path": eu_dtd_path},
+            options={
+                "eu_dtd_path": eu_dtd_path,
+                "fda_cv_package_path": fda_cv_package_path,
+            },
         )
         findings.extend(engine_result.findings)
         if execution_log is not None:
