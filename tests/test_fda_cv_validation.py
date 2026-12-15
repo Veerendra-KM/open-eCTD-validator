@@ -22,9 +22,21 @@ def _package(path: Path) -> Path:
     ws.append(["XPATH", "/submission/code"])
     ws.append(["codeSystem OID", FDA_SUBMISSION_TYPE_OID])
     ws.append(["Code", "Description", "Allowable SubmissionUnit values", "Remarks", "Status"])
-    ws.append(["us_submission_type_1", "Original Application", "Presubmission, Application, Amendment, Resubmission", "", "Active"])
-    ws.append(["us_submission_type_5", "Annual Report", "Report, Amendment", "Includes DSUR", "Active"])
-    ws.append(["us_submission_type_6", "Product Correspondence", "Correspondence, Amendment", "", "Active"])
+    submission_types = [
+        ("us_submission_type_1", "Original Application", "Presubmission, Application, Amendment, Resubmission", ""),
+        ("us_submission_type_2", "Efficacy Supplement", "Presubmission, Application, Amendment, Resubmission", ""),
+        ("us_submission_type_3", "Chemistry Manufacturing Controls Supplement", "Presubmission, Application, Amendment, Resubmission", ""),
+        ("us_submission_type_4", "Labeling Supplement", "Presubmission, Application, Amendment, Resubmission", ""),
+        ("us_submission_type_5", "Annual Report", "Report, Amendment", "Includes DSUR"),
+        ("us_submission_type_6", "Product Correspondence", "Correspondence, Amendment", ""),
+        ("us_submission_type_7", "Postmarketing Requirements or Postmarketing Commitments", "Original, Amendment", ""),
+        ("us_submission_type_8", "Promotional Labeling Advertising", "Original, Resubmission, Amendment", ""),
+        ("us_submission_type_9", "IND Safety Reports", "Report, Amendment", ""),
+        ("us_submission_type_10", "Periodic Safety Reports", "Report, Amendment", "Includes PADER, PSUR, PBRER"),
+        ("us_submission_type_11", "REMS Supplement", "Application, Amendment, Resubmission", ""),
+    ]
+    for code, label, allowed, remarks in submission_types:
+        ws.append([code, label, allowed, remarks, "Active"])
     from io import BytesIO
     stream = BytesIO()
     workbook.save(stream)
@@ -71,7 +83,10 @@ def test_fda_cv_v12_matrix_loads_expected_values(tmp_path: Path):
     assert cv.package_version == "1.2"
     assert cv.workbook_version == "1.7"
     assert len(cv.unit_types) == 7
+    assert len(cv.allowed_units_by_submission_type) == 11
     assert cv.allowed_units_by_submission_type["us_submission_type_5"] == {"Report", "Amendment"}
+    assert cv.allowed_units_by_submission_type["us_submission_type_7"] == {"Original", "Amendment"}
+    assert cv.allowed_units_by_submission_type["us_submission_type_11"] == {"Application", "Amendment", "Resubmission"}
 
 
 def test_us_ectd4_502_accepts_annual_report_report_unit(tmp_path: Path):
