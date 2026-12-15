@@ -117,7 +117,7 @@ def test_us_ectd4_502_does_not_apply_to_non_fda_unit_oid(tmp_path: Path):
         _message("ich_submission_type_1", "ich_submission_type_1", "2.16.840.1.113883.3.989.2.1.1"),
         encoding="utf-8",
     )
-    assert validate_us_ectd4_502(message, package) == ()
+    assert validate_us_ectd4_502(message, package) is None
 
 
 def test_us_ectd4_502_covers_all_eleven_submission_type_mappings(tmp_path: Path):
@@ -290,3 +290,38 @@ def test_us_ectd4_502_missing_fda_submission_type_is_high_error(tmp_path: Path):
     assert len(findings) == 1
     assert findings[0].severity == "High Error"
     assert "exactly one fda submission type code" in findings[0].message.lower()
+
+
+def test_us_ectd4_502_profile_marks_missing_submissionunit_not_evaluable(tmp_path: Path):
+    package = _package(tmp_path / "cv.zip")
+    submission = tmp_path / "submission"
+    submission.mkdir()
+    profile = Path(__file__).parents[1] / "profiles" / "fda_ectd_4_0.yaml"
+    executions = []
+    validate_submission(
+        submission, profile_path=profile,
+        fda_cv_package_path=package, execution_log=executions,
+    )
+    item = next(x for x in executions if x["rule_id"] == "US-eCTD4-502")
+    assert item["status"] == "not_evaluable"
+    assert "No submissionunit.xml" in item["detail"]
+
+
+def test_us_ectd4_502_profile_marks_non_fda_message_not_applicable(tmp_path: Path):
+    package = _package(tmp_path / "cv.zip")
+    submission = tmp_path / "submission"
+    sequence = submission / "0000"
+    sequence.mkdir(parents=True)
+    (sequence / "submissionunit.xml").write_text(
+        _message("ich_submission_type_1", "ich_submission_type_1", "2.16.840.1.113883.3.989.2.1.1"),
+        encoding="utf-8",
+    )
+    profile = Path(__file__).parents[1] / "profiles" / "fda_ectd_4_0.yaml"
+    executions = []
+    validate_submission(
+        submission, profile_path=profile,
+        fda_cv_package_path=package, execution_log=executions,
+    )
+    item = next(x for x in executions if x["rule_id"] == "US-eCTD4-502")
+    assert item["status"] == "not_applicable"
+    assert "criterion 502 was not evaluated" in item["detail"]
