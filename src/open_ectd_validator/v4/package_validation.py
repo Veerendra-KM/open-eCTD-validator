@@ -4,7 +4,7 @@ from __future__ import annotations
 import hashlib
 import re
 from dataclasses import dataclass
-from pathlib import Path
+from pathlib import Path, PurePosixPath
 from typing import Iterable
 
 from lxml import etree
@@ -156,7 +156,18 @@ def validate_v4_submission_package(
                 referenced_files.add(candidate.relative_to(root).as_posix())
             except ValueError:
                 pass
-    allowed_files = {Path(item).as_posix().lstrip("./") for item in allowed_package_files}
+    allowed_files: set[str] = set()
+    for item in allowed_package_files:
+        # Allow-list entries are package-root-relative, never parent-relative.
+        raw_item = str(item).strip()
+        if not raw_item or "\\" in raw_item:
+            continue
+        allow_path = PurePosixPath(raw_item)
+        if allow_path.is_absolute() or any(part == ".." for part in allow_path.parts):
+            continue
+        normalized = PurePosixPath(*(part for part in allow_path.parts if part not in {"", "."}))
+        if normalized.parts:
+            allowed_files.add(normalized.as_posix())
     for candidate in root.rglob("*"):
         if not candidate.is_file() or candidate.is_symlink():
             continue
