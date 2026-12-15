@@ -1,0 +1,100 @@
+from __future__ import annotations
+
+import zipfile
+from pathlib import Path
+
+from openpyxl import Workbook
+
+from open_ectd_validator.v4.fda_cv_validation import (
+    FDA_SUBMISSION_TYPE_OID,
+    FDA_SUBMISSION_UNIT_TYPE_OID,
+    load_fda_cv_applicability,
+    validate_us_ectd4_502,
+)
+
+
+def _package(path: Path) -> Path:
+    workbook = Workbook()
+    ws = workbook.active
+    ws.title = "US Submission Type"
+    ws.append(["codeSystem Name", "US Submission Type", "Allowable SubmissionUnit values", "Remarks", "Status"])
+    ws.append(["Description", "FDA submission type"])
+    ws.append(["XPATH", "/submission/code"])
+    ws.append(["codeSystem OID", FDA_SUBMISSION_TYPE_OID])
+    ws.append(["Code", "Description", "Allowable SubmissionUnit values", "Remarks", "Status"])
+    ws.append(["us_submission_type_1", "Original Application", "Presubmission, Application, Amendment, Resubmission", "", "Active"])
+    ws.append(["us_submission_type_5", "Annual Report", "Report, Amendment", "Includes DSUR", "Active"])
+    ws.append(["us_submission_type_6", "Product Correspondence", "Correspondence, Amendment", "", "Active"])
+    from io import BytesIO
+    stream = BytesIO()
+    workbook.save(stream)
+    workbook.close()
+
+    codes = [
+        ("us_submission_unit_type_1", "Original"),
+        ("us_submission_unit_type_2", "Presubmission"),
+        ("us_submission_unit_type_3", "Application"),
+        ("us_submission_unit_type_4", "Amendment"),
+        ("us_submission_unit_type_5", "Resubmission"),
+        ("us_submission_unit_type_6", "Report"),
+        ("us_submission_unit_type_7", "Correspondence"),
+    ]
+    rows = "".join(
+        f'<Row><Value ColumnRef="code"><SimpleValue>{code}</SimpleValue></Value>'
+        f'<Value ColumnRef="description"><SimpleValue>{label}</SimpleValue></Value>'
+        f'<Value ColumnRef="status"><SimpleValue>Active</SimpleValue></Value></Row>'
+        for code, label in codes
+    )
+    genericode = f"""<CodeList xmlns="http://docs.oasis-open.org/codelist/ns/genericode/1.0/">
+      <Identification><Version>2</Version><CanonicalVersionUri>{FDA_SUBMISSION_UNIT_TYPE_OID}</CanonicalVersionUri></Identification>
+      <SimpleCodeList>{rows}</SimpleCodeList></CodeList>"""
+    with zipfile.ZipFile(path, "w") as archive:
+        archive.writestr("USFDA_Regional_CV_eCTD_4_v1_7_202608.xlsx", stream.getvalue())
+        archive.writestr("USFDA CL13-submission-unit-type.gc2.xml", genericode)
+    return path
+
+
+def _message(unit_type: str, submission_type: str) -> str:
+    return f"""<PORP_IN000001UV xmlns="urn:hl7-org:v3">
+      <controlActProcess><subject><submissionUnit>
+        <code code="{unit_type}" codeSystem="{FDA_SUBMISSION_UNIT_TYPE_OID}"/>
+        <componentOf1><submission>
+          <code code="{submission_type}" codeSystem="{FDA_SUBMISSION_TYPE_OID}"/>
+        </submission></componentOf1>
+      </submissionUnit></subject></controlActProcess>
+    </PORP_IN000001UV>"""
+
+
+def test_fda_cv_v12_matrix_loads_expected_values(tmp_path: Path):
+    package = _package(tmp_path / "cv.zip")
+    cv = load_fda_cv_applicability(package)
+    assert cv.package_version == "1.2"
+    assert cv.workbook_version == "1.7"
+    assert len(cv.unit_types) == 7
+    assert cv.allowed_units_by_submission_type["us_submission_type_5"] == {"Report", "Amendment"}
+
+
+def test_us_ectd4_502_accepts_annual_report_report_unit(tmp_path: Path):
+    package = _package(tmp_path / "cv.zip")
+    message = tmp_path / "submissionunit.xml"
+    message.write_text(_message("us_submission_unit_type_6", "us_submission_type_5"), encoding="utf-8")
+    assert validate_us_ectd4_502(message, package) == ()
+
+
+def test_us_ectd4_502_rejects_annual_report_application_unit(tmp_path: Path):
+    package = _package(tmp_path / "cv.zip")
+    message = tmp_path / "submissionunit.xml"
+    message.write_text(_message("us_submission_unit_type_3", "us_submission_type_5"), encoding="utf-8")
+    findings = validate_us_ectd4_502(message, package)
+    assert len(findings) == 1
+    assert findings[0].rule_id == "US-eCTD4-502"
+    assert findings[0].severity == "High Error"
+    assert "Annual Report" in findings[0].message
+    assert "Application" in findings[0].message
+
+
+def test_us_ectd4_502_does_not_apply_ich_or_unknown_oids(tmp_path: Path):
+    package = _package(tmp_path / "cv.zip")
+    message = tmp_path / "submissionunit.xml"
+    message.write_text(_message("ich_submission_type_1", "ich_submission_type_1"), encoding="utf-8")
+    assert validate_us_ectd4_502(message, package) == ()
