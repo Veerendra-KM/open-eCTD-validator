@@ -27,7 +27,7 @@ The FDA-specific rule IDs below are taken from Section 3, Summary of eCTD v4.0 V
 |---|---|---|---|
 | US-eCTD4-501 | Descriptions should adhere to character limits | Warning | implemented_independent_precheck |
 | US-eCTD4-558 | Message Header contains US Regional IG OID (effective 2025-02-18) | High Error | implemented_independent_precheck |
-| US-eCTD4-502 | Submission Unit Type is valid for the submission/regulatory activity | High Error | not_implemented |
+| US-eCTD4-502 | Submission Unit Type is valid for the submission/regulatory activity | High Error | implemented_independent_precheck |
 | US-eCTD4-560 | Submission Unit Type is unique in the application for the regulatory activity | Warning | not_implemented |
 | US-eCTD4-503 | Sequence number matches the sequence number folder | High Error | not_implemented |
 | US-eCTD4-504 | More than one sequence number value is referenced for the same application number | High Error | not_implemented |
@@ -88,13 +88,25 @@ The FDA-specific rule IDs below are taken from Section 3, Summary of eCTD v4.0 V
 | US-eCTD4-552 | Non-relative hyperlink | Warning | not_implemented |
 | US-eCTD4-553 | Link does not inherit zoom | Warning | not_implemented |
 
-## US-eCTD4-502 implementation gate
+## US-eCTD4-502 implementation and evidence
 
-US-eCTD4-502 is a High Error with an effective date of 2024-09-16. FDA describes it as checking whether the Submission Unit Type is valid for the submission and regulatory activity. This is a contextual compatibility check, not merely a check that the code appears in the Submission Unit Type value set.
+US-eCTD4-502 is a High Error with an effective date of 2024-09-16. The official FDA Regional Controlled Vocabulary package v1.2 ZIP was supplied and inspected. Its package history identifies the workbook as v1.7 (August 2026), and the CL13 Genericode as version 2.
 
-The repository profile now registers US-eCTD4-502 explicitly as **not_implemented**. The FDA standards page identifies the currently supported Regional Controlled Vocabulary package as v1.2, and the Regional Implementation Guide as v1.9, both supported from 2026-09-28. The downloadable package endpoint could not be retrieved in this implementation session, so the v1.2 code lists and any applicable compatibility matrix were not independently inspected. No code values or application/submission compatibility combinations have been guessed.
+The implementation imports the FDA CL13 Submission Unit Type value set and checks the FDA Submission Type against the allowed Submission Unit Type values in the workbook's **US Submission Type** worksheet. It verifies the official code-system OIDs before evaluating values. The seven active Submission Unit Type values are Original, Presubmission, Application, Amendment, Resubmission, Report and Correspondence. The workbook contains 11 active Submission Type entries with their allowed SubmissionUnit combinations.
 
-Implementation is gated on importing the official v1.2 Genericode files, confirming the Submission Unit Type code-system OID and value set, identifying the exact FDA source for the submission/regulatory-activity applicability matrix, and creating positive and negative fixtures for each supported combination. Until those artifacts are available and verified, the validator must report this criterion as not implemented rather than silently passing it.
+The application-type to submission-type compatibility table is **not** included in US-eCTD4-502. That relationship belongs to the separately catalogued US-eCTD4-508 criterion and is not evaluated by this handler. The current 502 handler also does not infer regulatory-activity relationships across multiple sequences; it checks each Submission relationship present in the selected message. It is an independent pre-check, not full FDA regulatory validation.
+
+Implementation:
+- Handler: `validate_us_ectd4_502` in `src/open_ectd_validator/v4/fda_cv_validation.py`.
+- Requires the operator-supplied official FDA Regional CV v1.2 ZIP.
+- Confirms CL13 version 2 and OID `2.16.840.1.113883.3.989.5.1.2.2.1.13.2`.
+- Uses Submission Type OID `2.16.840.1.113883.3.989.5.1.2.2.1.12.5`.
+- Regression fixtures cover an allowed Annual Report/Report combination, a rejected Annual Report/Application combination, and non-FDA OIDs.
+- FDA CV ZIP SHA-256 inspected for this implementation: `ac2d32e3275baa939f34f11a1b7527df9f149d0212cd723208ec83d17f5d3472`.
+- CL13 Genericode SHA-256: `8b68764d538f483b0c1997901103800cec5ca8c75dd67c8e0c9293a6b2844755`.
+- Workbook SHA-256: `a5aaf5a43b1269ee2899f8e4f2e696d83d495053cac25e6f5ac08d34690d6624`.
+
+The CV ZIP is supplied at runtime and is not bundled into the application or downloaded by the validator. Missing or non-FDA message OIDs are left to separate message/schema checks rather than being guessed by this rule.
 
 ## Implementation sequence
 
