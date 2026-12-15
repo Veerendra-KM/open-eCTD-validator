@@ -41,11 +41,12 @@ sources:
     version: "webpage, accessed 2026-12-09"
     url: https://www.fda.gov/drugs/electronic-regulatory-submission-and-review/ectd-submission-standards-ectd-v40-and-regional-m1
 
-# Regional package exceptions are intentionally empty until each authority's
-# current official package inventory has been inspected and source-pinned.
+# FDA Regional IG 1.9 and the FDA submission-standards index were reviewed.
+# No additional unreferenced root-level file exception is established here.
 package_inventory:
   status: not_configured
   allowed_files: []
+  source_ids: [fda_regional_implementation_guide, fda_standards]
 
 rules:
   - rule_id: FDA-ECTD4-VAL-001
