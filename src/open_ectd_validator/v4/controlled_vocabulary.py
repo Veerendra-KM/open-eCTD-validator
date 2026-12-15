@@ -235,10 +235,17 @@ def load_eu_cv_workbook(
             if sheet.title.casefold() not in indexed_names:
                 continue
 
-            oid = _workbook_cell_text(sheet.cell(row=4, column=2).value)
+            oid = ""
+            for metadata_row in sheet.iter_rows(min_row=1, max_row=8, values_only=True):
+                if (
+                    metadata_row
+                    and _workbook_cell_text(metadata_row[0]).casefold() == "codesystem oid"
+                ):
+                    oid = _workbook_cell_text(metadata_row[1] if len(metadata_row) > 1 else None)
+                    break
             if not oid:
                 raise ValueError(
-                    f"EU vocabulary worksheet '{sheet.title}' has no code-system OID in B4."
+                    f"EU vocabulary worksheet '{sheet.title}' has no code-system OID metadata."
                 )
 
             vocabulary_id = re.sub(
