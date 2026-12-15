@@ -242,12 +242,12 @@ def test_v4_regional_package_inventory_is_explicitly_unconfigured_until_source_v
 def test_profile_rejects_unsafe_package_inventory_allow_list_paths(tmp_path: Path, allow_list: str) -> None:
     profile_path = tmp_path / "unsafe-inventory.yaml"
     profile_path.write_text(
-        "profile_id: TEST\\nname: Test\\nauthority: Test\\nectd_version: '4.0'\\n"
-        "module_1_version: '1'\\ndescription: Test\\n"
-        "sources:\\n  SRC: {title: Spec, version: '1', url: 'https://example.org/spec'}\\n"
-        "package_inventory:\\n  status: configured\\n  allowed_files:\\n"
-        f"    - '{allow_list}'\\n"
-        "rules: []\\n",
+        "profile_id: TEST\nname: Test\nauthority: Test\nectd_version: '4.0'\n"
+        "module_1_version: '1'\ndescription: Test\n"
+        "sources:\n  SRC: {title: Spec, version: '1', url: 'https://example.org/spec'}\n"
+        "package_inventory:\n  status: configured\n  allowed_files:\n"
+        f"    - '{allow_list}'\n"
+        "rules: []\n",
         encoding="utf-8",
     )
     with pytest.raises(ValueError, match="Unsafe package inventory"):
@@ -257,9 +257,9 @@ def test_profile_rejects_unsafe_package_inventory_allow_list_paths(tmp_path: Pat
 def test_profile_rejects_configured_inventory_without_explicit_files(tmp_path: Path) -> None:
     profile_path = tmp_path / "empty-configured-inventory.yaml"
     profile_path.write_text(
-        "profile_id: TEST\\nname: Test\\nauthority: Test\\nectd_version: '4.0'\\n"
-        "module_1_version: '1'\\ndescription: Test\\nsources: {}\\nrules: []\\n"
-        "package_inventory:\\n  status: configured\\n  allowed_files: []\\n",
+        "profile_id: TEST\nname: Test\nauthority: Test\nectd_version: '4.0'\n"
+        "module_1_version: '1'\ndescription: Test\nsources: {}\nrules: []\n"
+        "package_inventory:\n  status: configured\n  allowed_files: []\n",
         encoding="utf-8",
     )
     with pytest.raises(ValueError, match="must contain at least one"):
