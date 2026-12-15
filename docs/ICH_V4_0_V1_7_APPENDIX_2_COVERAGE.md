@@ -128,20 +128,39 @@ the referenced file exists. It does not infer regional exceptions.
 
 ### Regional package inventory configuration (eCTD4-069)
 
-The profile loader now exposes a validated `package_inventory` configuration
-for the FDA, EU, Australia and Japan eCTD v4.0 profiles. Each profile currently
-declares `status: not_configured` and an empty `allowed_files` list. This is
-intentional: no regional file is exempted merely because it appears plausible.
-The allow-list accepts only explicit package-root-relative paths and rejects
-absolute paths, parent traversal, backslashes and empty configured inventories.
+The profile loader exposes a validated `package_inventory` configuration
+for the FDA, EU, Australia and Japan eCTD v4.0 profiles. Each inventory now
+records `source_ids` that must resolve to declared profile sources. Configured
+allow-lists accept only explicit package-root-relative paths and reject
+absolute paths, parent traversal, backslashes, duplicates and empty entries.
 
-When a source-verified regional inventory is available, callers can pass
-`profile.package_inventory.allowed_files` to
-`validate_v4_ich_rules(..., allowed_package_files=...)`. Until then,
-eCTD4-069 findings remain provisional for regional packages and should be
-reviewed against the applicable regional package specification. Health
-Canada currently has a v3.2.2 profile in this repository, not a v4.0 regional
-package inventory. No Health Canada v4.0 allow-list is inferred.
+#### Source review snapshot (2026-12-16)
 
-The profile configuration is infrastructure, not a claim that the regional
-allow-lists or regional Module 1 validation have been completed.
+| Region | Source evidence reviewed | Inventory decision |
+|---|---|---|
+| FDA | FDA Regional eCTD v4.0 IG 1.9 (support begins 2026-09-28) and FDA submission standards page. | No additional unreferenced root-level file exception established. Inventory remains `not_configured`. |
+| EU | EMA draft Implementation Guide v1.3 (published 2026-12-08), Controlled Vocabularies v4, and Practical Guidance v1 (December 2025). The practical guidance describes `submissionunit.xml`, `sha256.txt`, folders m1-m5, and states working documents are outside the eCTD package. | No additional unreferenced root-level file exception established. Inventory remains `not_configured`. The v1.3 guide is a draft. |
+| Australia | TGA AU Module 1 v4.0 draft specification, last updated 2025-07-28. It depicts `warnings.xml` alongside `submissionunit.xml` and `sha256.txt` in the sequence folder and describes its use to justify priority warnings. | `warnings.xml` is configured as an explicit exception. The source is a draft, so this is a draft-evidence allowance, not a final TGA requirement claim. |
+| Japan | PMDA domestic implementation package v1.6.0.4, updated 2026-11-12. The official package index lists the JP IG, CV, Genericode, OID list and checklist. | The package index does not establish an extra submission-root file exception. Inventory remains `not_configured`. |
+
+The TGA allow-list is available as
+`profile.package_inventory.allowed_files` and can be passed to
+`validate_v4_ich_rules(..., allowed_package_files=...)`. The caller must
+select the appropriate regional profile. Do not reuse the Australian
+`warnings.xml` exception for FDA, EU or Japan packages.
+
+For FDA, the profile source baseline includes Regional IG 1.9, Regional CV
+1.2 and validation criteria 1.7. The ICH baseline is Implementation Guide
+1.7 and Controlled Vocabulary package 1.0.3. For EU, v1.3 is explicitly
+marked draft and v4 controlled vocabularies are dated December 2026. For
+Japan, the package sub-version is now identified as v1.6.0.4, with JP IG
+v1.6.0 and the November 2026 CV/OID files.
+
+Health Canada currently has a v3.2.2 profile in this repository, not a v4.0
+regional package inventory. No Health Canada v4.0 allow-list is inferred.
+
+This source review is limited to package inventory evidence. It does not
+complete regional Module 1 validation, certify the draft TGA exception, or
+claim complete FDA, EU, Australia or PMDA validation coverage. eCTD4-069
+findings for profiles without verified exceptions remain provisional and
+should be reviewed against the applicable authority package specification.
