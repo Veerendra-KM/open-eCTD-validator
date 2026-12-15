@@ -20,8 +20,7 @@ def _workbook(path: Path) -> Path:
                   "2.16.840.1.113883.3.6905.1.17.3", "EU eCTD v4.0 CV v4"])
 
     submission = workbook.create_sheet("EU Application Submission Type")
-    for _ in range(3):
-        submission.append([None] * 9)
+    submission.append(["codeSystem Name", "EU Application Submission Type"])
     submission.append(["Description", "Provides submission types"])
     submission.append(["XPATH", "/message/submission/code/@code"])
     submission.append(["codeSystem OID", "2.16.840.1.113883.3.6905.1.11.3"])
@@ -33,8 +32,7 @@ def _workbook(path: Path) -> Path:
     submission.append([100000155690, "Variation Type IA", "-", "Active", "Added"])
 
     context = workbook.create_sheet("EU Context of Use")
-    for _ in range(3):
-        context.append([None] * 15)
+    context.append(["codeSystem Name", "EU Context of Use"])
     context.append(["Description", "Indicates CTD heading"])
     context.append(["XPATH", "/message/contextOfUse/code/@code"])
     context.append(["codeSystem OID", "2.16.840.1.113883.3.6905.1.17.3"])
