@@ -1032,3 +1032,18 @@ complete FDA or regional validation.
 Reference: ICH, [eCTD v4.0 Implementation Guide Package v1.7](https://ich.org/guidelines-products/estri/ich-electronic-common-technical-document-ectd-v4-0/),
 section 5.2.1, Allowable Characters. FDA lists eCTD4-074 as a high-severity
 business rule in its [October 2026 eCTD v4.0 Validation Criteria](https://www.fda.gov/media/194434/download).
+
+
+### Genericode importer regression coverage
+
+The shared eCTD v4.0 Genericode importer has a focused regression suite in
+`tests/test_genericode_importer.py`. It covers namespaced and non-namespaced
+CodeLists, both supported ColumnRef representations, explicit code-column
+selection, label/status preservation, duplicate codes, malformed or incorrect
+XML roots, invalid inputs, and a negative external-entity expansion test.
+
+These are importer-behaviour tests using synthetic fixtures. They do not
+establish that any regional authority's official Genericode package has been
+ingested or validated. Regional vocabulary identifiers, versions, OIDs,
+column mappings, and regulatory meaning must still be sourced from the
+corresponding official package and recorded with provenance.
