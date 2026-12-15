@@ -309,3 +309,17 @@ def test_keyword_type_uniqueness_detects_repeated_ich_controlled_type(tmp_path: 
     findings = validate_ich_keyword_type_uniqueness(xml, package)
     assert len(findings) == 1
     assert findings[0].rule_id == "eCTD4-072"
+
+
+
+def test_keyword_definition_type_and_value_accept_active_codes(tmp_path: Path) -> None:
+    package = load_ich_cv_package(str(_package(tmp_path)))
+    xml = etree.fromstring(f'''<message><submissionUnit><componentOf><submission><componentOf><application>
+      <referencedBy><keywordDefinition>
+        <code code="ich_keyword_type_1" codeSystem="{OIDS["ich-keyword-definition-type"]}"/>
+        <value><item><code code="known" codeSystem="{OIDS["ich-document"]}"/></item></value>
+      </keywordDefinition></referencedBy>
+    </application></componentOf></submission></componentOf></submissionUnit></message>''')
+
+    findings = validate_ich_cv_message(xml, package)
+    assert not any(item.rule_id in {"eCTD4-053", "eCTD4-055"} for item in findings)
