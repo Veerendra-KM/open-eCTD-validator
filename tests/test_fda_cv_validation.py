@@ -289,4 +289,4 @@ def test_us_ectd4_502_missing_fda_submission_type_is_high_error(tmp_path: Path):
     findings = validate_us_ectd4_502(message, package)
     assert len(findings) == 1
     assert findings[0].severity == "High Error"
-    assert "exactly one FDA Submission Type code" in findings[0].message
+    assert "exactly one FDA Submission Type code" in findings[0].message.lower()
