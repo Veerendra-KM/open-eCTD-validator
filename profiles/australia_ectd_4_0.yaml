@@ -5,16 +5,17 @@ ectd_version: "4.0"
 module_1_version: "AU Module 1 v4.0 draft specification (last updated 2025-07-28)"
 description: >
   Reference catalogue for Australia's transition to ICH eCTD v4.0.
-  TGA published an Australian Module 1 v4.0 package and invited technical
-  pilot participation. The currently operational v3.2 regional guidance
-  remains a separate profile. No Australian v4.0 validation criteria are
-  claimed as implemented here.
+  TGA's AU Module 1 v4.0 document is a draft pilot specification last
+  updated 2025-07-28. TGA states that it will be revised and finalised
+  following pilot implementation testing; it does not specify Modules 2-5.
+  The currently operational v3.2 regional guidance remains a separate
+  profile. No Australian v4.0 validation criteria are claimed as implemented.
 
 sources:
   tga_v4_module_1:
     title: TGA Module 1 specifications and eCTD v4.0 adoption information
     version: "Draft specification, last updated 2025-07-28"
-    url: https://www.tga.gov.au/products/medicines/prescription-medicines/application-and-market-authorisation/supply-prescription-medicine/submit-evaluation-information-us-electronically/submit-data-electronic-common-technical-document-ectd-format/tga-module-1-specifications
+    url: https://www.tga.gov.au/resources/resources/user-guide/ectd-v40-au-module-1-and-regional-information
   ich_v4:
     title: ICH eCTD v4.0 Implementation Guide Package
     version: "1.7 (endorsed June 2026)"
