@@ -5,6 +5,7 @@ import hashlib
 import re
 from dataclasses import dataclass
 from pathlib import Path
+from typing import Iterable
 
 from lxml import etree
 
@@ -50,6 +51,8 @@ def _sha256(path: Path) -> str:
 def validate_v4_submission_package(
     submission_root: str | Path,
     message_file: str | Path,
+    *,
+    allowed_package_files: Iterable[str] = (),
 ) -> tuple[V4PackageFinding, ...]:
     """Validate selected ICH Appendix 2 package rules against a local package root.
 
@@ -136,6 +139,36 @@ def validate_v4_submission_package(
                 expected = match.group(1).lower()
         if expected is None or expected != _sha256(message):
             fail("eCTD4-062", "sha256.txt must contain the matching SHA-256 checksum for submissionunit.xml.", checksum_file)
+
+    # eCTD4-069 is evaluated against the complete selected package root.
+    # Regional implementation packages may contain legitimate support files,
+    # so callers must supply their region's explicit allow-list.
+    referenced_files: set[str] = {message.relative_to(root).as_posix()}
+    if checksum_file.is_file() and not checksum_file.is_symlink():
+        referenced_files.add(checksum_file.relative_to(root).as_posix())
+    for document in _desc(xml_root, "document"):
+        text_node = next((child for child in document if _local(child) == "text"), None)
+        reference = next((child for child in text_node if _local(child) == "reference"), None) if text_node is not None else None
+        raw_path = _attr(reference, "value")
+        if raw_path:
+            candidate = (sequence_folder / Path(raw_path)).resolve()
+            try:
+                referenced_files.add(candidate.relative_to(root).as_posix())
+            except ValueError:
+                pass
+    allowed_files = {Path(item).as_posix().lstrip("./") for item in allowed_package_files}
+    for candidate in root.rglob("*"):
+        if not candidate.is_file() or candidate.is_symlink():
+            continue
+        if any(parent.is_symlink() for parent in candidate.parents if parent != root.parent):
+            continue
+        relative_name = candidate.relative_to(root).as_posix()
+        if relative_name not in referenced_files and relative_name not in allowed_files:
+            fail(
+                "Unassociated package file is not referenced by a Document and is not present in the selected regional allow-list: "
+                f"{relative_name}.",
+                candidate,
+            )
 
     for document in _desc(xml_root, "document"):
         text_node = next((child for child in document if _local(child) == "text"), None)
