@@ -131,26 +131,18 @@ rules:
 
   - rule_id: US-eCTD4-502
     title: FDA Submission Unit Type applicability
-    status: not_implemented
+    status: partial_infrastructure
     regulatory_criterion: true
     description: >
-      High Error. Effective 2024-09-16. Loads the FDA CL13 Submission Unit
-      Type code system (OID 2.16.840.1.113883.3.989.5.1.2.2.1.13.2) and
-      checks each FDA Submission Type against the allowable SubmissionUnit
-      values in the US Submission Type worksheet of Regional CV package v1.2.
-      The application-type to submission-type compatibility table is a
-      separate criterion (US-eCTD4-508) and is intentionally not conflated
-      with this check. The rule requires the operator to supply the official
-      FDA CV v1.2 ZIP. Missing/non-FDA OIDs or absent message fields are not
-      evaluated by this handler and must be covered by separate message checks.
+      High Error. Effective 2024-09-16. A dedicated validator function can
+      load FDA CL13 Submission Unit Type values and check the official
+      Submission Type to Submission Unit Type compatibility table from
+      Regional CV package v1.2. The dedicated handler is not yet wired into
+      the standard profile execution pipeline. US-eCTD4-508 remains a
+      separate Application Type to Submission Type compatibility criterion.
+      Missing or non-FDA OIDs and absent message fields require separate
+      message-level validation and are not claimed as covered here.
     source_ids: [fda_validation_criteria, fda_regional_implementation_guide, fda_regional_controlled_vocabulary]
-    executable_rule:
-      handler: validate_us_ectd4_502
-      severity: HIGH_ERROR
-      cv_package: FDA Regional Controlled Vocabulary 1.2
-      required_code_systems:
-        submission_unit_type: 2.16.840.1.113883.3.989.5.1.2.2.1.13.2
-        submission_type: 2.16.840.1.113883.3.989.5.1.2.2.1.12.5
 
   - rule_id: US-eCTD4-558
     title: FDA Regional Implementation Guide OID in message header
