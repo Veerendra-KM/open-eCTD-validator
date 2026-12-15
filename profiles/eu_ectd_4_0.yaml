@@ -29,6 +29,12 @@ sources:
     version: "1.7 (endorsed June 2026)"
     url: https://ich.org/guidelines-products/estri/ich-electronic-common-technical-document-ectd-v4-0/
 
+# Regional package exceptions are intentionally empty until each authority's
+# current official package inventory has been inspected and source-pinned.
+package_inventory:
+  status: not_configured
+  allowed_files: []
+
 rules:
   - rule_id: EU-ECTD4-MSG-001
     title: ICH v4.0 message and schema validation
