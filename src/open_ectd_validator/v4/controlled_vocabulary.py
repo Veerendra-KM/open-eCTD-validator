@@ -290,12 +290,6 @@ def load_eu_cv_workbook(
             ))
             loaded_names.add(sheet.title.casefold())
 
-        missing = indexed_names - loaded_names
-        if missing:
-            raise ValueError(
-                "The workbook Index references vocabulary worksheets that are missing: "
-                + ", ".join(sorted(missing))
-            )
         if not registry.entries():
             raise ValueError("No EU controlled vocabularies were loaded from the workbook.")
         return registry
