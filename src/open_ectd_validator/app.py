@@ -68,6 +68,7 @@ class MainWindow(QMainWindow):
         self.selected_eu_dtd: Path | None = None
         self.selected_v3_dtd: Path | None = None
         self.selected_stf_dtd: Path | None = None
+        self.selected_fda_cv_package: Path | None = None
         self.selected_xml_target: Path | None = None
         self.last_report: dict | None = None
         self.profile_selector = QComboBox()
@@ -112,6 +113,9 @@ class MainWindow(QMainWindow):
         v3_dtd_button.clicked.connect(self.choose_v3_dtd)
         stf_dtd_button = QPushButton("Choose local ICH STF DTD v2.2")
         stf_dtd_button.clicked.connect(self.choose_stf_dtd)
+        fda_cv_button = QPushButton("Choose FDA eCTD v4.0 CV package v1.2 (ZIP)")
+        fda_cv_button.clicked.connect(self.choose_fda_cv_package)
+        self.fda_cv_label = QLabel("FDA eCTD v4.0 CV package: not selected")
 
         validate_button = QPushButton("Run available checks")
         validate_button.clicked.connect(self.run_validation)
@@ -174,6 +178,8 @@ class MainWindow(QMainWindow):
         layout.addWidget(v3_dtd_button)
         layout.addWidget(self.stf_dtd_label)
         layout.addWidget(stf_dtd_button)
+        layout.addWidget(self.fda_cv_label)
+        layout.addWidget(fda_cv_button)
         layout.addWidget(self.eu_m1_precheck)
         layout.addWidget(validate_button)
         layout.addWidget(export_html_button)
@@ -274,6 +280,17 @@ class MainWindow(QMainWindow):
             self.selected_stf_dtd = Path(dtd_file)
             self.stf_dtd_label.setText(f"ICH STF DTD v2.2: {self.selected_stf_dtd}")
 
+    def choose_fda_cv_package(self) -> None:
+        package, _ = QFileDialog.getOpenFileName(
+            self,
+            "Select FDA Regional eCTD v4.0 Controlled Vocabulary package v1.2",
+            "",
+            "ZIP packages (*.zip);;All files (*)",
+        )
+        if package:
+            self.selected_fda_cv_package = Path(package)
+            self.fda_cv_label.setText(f"FDA eCTD v4.0 CV package: {self.selected_fda_cv_package}")
+
     def run_validation(self) -> None:
         if self.selected_folder is None:
             QMessageBox.information(self, "Select a folder", "Choose a submission folder first.")
@@ -297,6 +314,7 @@ class MainWindow(QMainWindow):
                 stf_dtd_path=self.selected_stf_dtd,
                 profile_path=selected_profile,
                 execution_log=execution_log,
+                fda_cv_package_path=self.selected_fda_cv_package,
             )
         except (OSError, ValueError) as exc:
             QMessageBox.critical(self, "Inspection failed", str(exc))
