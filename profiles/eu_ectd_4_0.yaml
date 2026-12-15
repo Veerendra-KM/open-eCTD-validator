@@ -14,12 +14,16 @@ description: >
 sources:
   eu_v4_guide:
     title: EU eCTD v4.0 Implementation Guide
-    version: "draft v1.3 (December 2026)"
+    version: "draft v1.3 (published 2026-12-08)"
     url: https://esubmission.ema.europa.eu/eCTD%20NMV/eCTD.html
   eu_v4_cv:
     title: EU eCTD v4.0 Controlled Vocabularies
-    version: "Version 4 (December 2026)"
+    version: "Version 4 (published 2026-12-08)"
     url: https://esubmission.ema.europa.eu/eCTD%20NMV/eCTD.html
+  eu_practical_guidance:
+    title: EU eCTD v4.0 Practical Guidance
+    version: "v1 (published December 2025)"
+    url: https://esubmission.ema.europa.eu/eCTD%20NMV/docs/EU%20eCTD%20v4.0%20Practical%20Guidance%20v1.pdf
   eu_v4_validation:
     title: EU eCTD v4.0 Validation Criteria
     version: "1.1 final (March 2026)"
@@ -29,11 +33,13 @@ sources:
     version: "1.7 (endorsed June 2026)"
     url: https://ich.org/guidelines-products/estri/ich-electronic-common-technical-document-ectd-v4-0/
 
-# Regional package exceptions are intentionally empty until each authority's
-# current official package inventory has been inspected and source-pinned.
+# EMA Practical Guidance v1 describes submissionunit.xml, sha256.txt and
+# m1-m5. Working documents are explicitly outside the eCTD v4.0 package.
+# No additional unreferenced root-level file exception is established.
 package_inventory:
   status: not_configured
   allowed_files: []
+  source_ids: [eu_v4_guide, eu_practical_guidance]
 
 rules:
   - rule_id: EU-ECTD4-MSG-001
