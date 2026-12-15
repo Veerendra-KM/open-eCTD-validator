@@ -129,7 +129,7 @@ def load_fda_cv_applicability(package_path: str | Path) -> FDACVApplicability:
 def validate_us_ectd4_502(
     message_file: str | Path,
     package_path: str | Path,
-) -> tuple[FDASubmissionUnitTypeFinding, ...]:
+) -> tuple[FDASubmissionUnitTypeFinding, ...] | None:
     """Check each FDA submission's Submission Unit Type against the CV matrix.
 
     The FDA application-type to submission-type matrix is deliberately not
@@ -155,7 +155,7 @@ def validate_us_ectd4_502(
     if unit_code_node is None:
         raise ValueError("FDA submissionUnit is missing its Submission Unit Type code element.")
     if (unit_code_node.get("codeSystem") or "").strip() != FDA_SUBMISSION_UNIT_TYPE_OID:
-        return ()
+        return None
     unit_code = (unit_code_node.get("code") or "").strip()
     if unit_code not in cv.unit_types:
         return (FDASubmissionUnitTypeFinding(
