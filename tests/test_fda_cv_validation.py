@@ -66,10 +66,10 @@ def _package(path: Path) -> Path:
     return path
 
 
-def _message(unit_type: str, submission_type: str) -> str:
+def _message(unit_type: str, submission_type: str, unit_oid: str = FDA_SUBMISSION_UNIT_TYPE_OID) -> str:
     return f"""<PORP_IN000001UV xmlns="urn:hl7-org:v3">
       <controlActProcess><subject><submissionUnit>
-        <code code="{unit_type}" codeSystem="{FDA_SUBMISSION_UNIT_TYPE_OID}"/>
+        <code code="{unit_type}" codeSystem="{unit_oid}"/>
         <componentOf1><submission>
           <code code="{submission_type}" codeSystem="{FDA_SUBMISSION_TYPE_OID}"/>
         </submission></componentOf1>
@@ -108,10 +108,13 @@ def test_us_ectd4_502_rejects_annual_report_application_unit(tmp_path: Path):
     assert "Application" in findings[0].message
 
 
-def test_us_ectd4_502_does_not_apply_ich_or_unknown_oids(tmp_path: Path):
+def test_us_ectd4_502_does_not_apply_to_non_fda_unit_oid(tmp_path: Path):
     package = _package(tmp_path / "cv.zip")
     message = tmp_path / "submissionunit.xml"
-    message.write_text(_message("ich_submission_type_1", "ich_submission_type_1"), encoding="utf-8")
+    message.write_text(
+        _message("ich_submission_type_1", "ich_submission_type_1", "2.16.840.1.113883.3.989.2.1.1"),
+        encoding="utf-8",
+    )
     assert validate_us_ectd4_502(message, package) == ()
 
 
