@@ -27,6 +27,7 @@ class PackageInventoryConfig:
 
     status: str
     allowed_files: tuple[str, ...]
+    source_ids: tuple[str, ...]
 
 
 @dataclass(frozen=True, slots=True)
@@ -89,6 +90,15 @@ def load_profile(path: str | Path) -> ValidationProfile:
         not isinstance(item, str) or not item.strip() for item in allowed_files_data
     ):
         raise ValueError("package_inventory.allowed_files must be a list of non-empty relative paths.")
+    inventory_source_ids = inventory_data.get("source_ids", [])
+    if not isinstance(inventory_source_ids, list) or any(
+        not isinstance(source_id, str) or source_id not in normalized_sources
+        for source_id in inventory_source_ids
+    ):
+        raise ValueError("package_inventory.source_ids must reference declared profile sources.")
+    if len(set(inventory_source_ids)) != len(inventory_source_ids):
+        raise ValueError("package_inventory.source_ids must not contain duplicates.")
+
     normalized_allowed_files: list[str] = []
     for item in allowed_files_data:
         candidate = Path(item)
@@ -100,6 +110,8 @@ def load_profile(path: str | Path) -> ValidationProfile:
         normalized_allowed_files.append(normalized)
     if inventory_status == "configured" and not normalized_allowed_files:
         raise ValueError("A configured package inventory must contain at least one allowed file.")
+    if inventory_status == "configured" and not inventory_source_ids:
+        raise ValueError("A configured package inventory must cite at least one declared source.")
     if inventory_status == "not_configured" and normalized_allowed_files:
         raise ValueError("A not_configured package inventory must not contain allowed files.")
 
@@ -163,5 +175,6 @@ def load_profile(path: str | Path) -> ValidationProfile:
         package_inventory=PackageInventoryConfig(
             status=inventory_status,
             allowed_files=tuple(normalized_allowed_files),
+            source_ids=tuple(inventory_source_ids),
         ),
     )
