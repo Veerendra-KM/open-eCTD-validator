@@ -549,3 +549,40 @@ def test_v1_7_package_inventory_does_not_follow_or_report_symlinked_files(tmp_pa
 
     findings = validate_v4_submission_package(package, message)
     assert not any(item.rule_id == "eCTD4-069" for item in findings)
+
+
+
+def test_v4_rule_engine_uses_regional_profile_inventory_allowlist(tmp_path: Path):
+    package = tmp_path / "package"
+    sequence_folder = package / "1"
+    (sequence_folder / "m2").mkdir(parents=True)
+    document = sequence_folder / "m2" / "clinical.pdf"
+    document.write_bytes(b"clinical document")
+    message = sequence_folder / "submissionunit.xml"
+    xml = _valid_message(document_path="m2/clinical.pdf").replace(
+        "0123456789abcdef", hashlib.sha256(document.read_bytes()).hexdigest()
+    )
+    message.write_text(xml, encoding="utf-8")
+    (sequence_folder / "sha256.txt").write_text(
+        f"{hashlib.sha256(message.read_bytes()).hexdigest()}  submissionunit.xml\\n",
+        encoding="utf-8",
+    )
+    (sequence_folder / "warnings.xml").write_text(
+        "<warnings-explained/>", encoding="utf-8"
+    )
+
+    without_profile = validate_v4_ich_rules(
+        message,
+        target_implementation_guide_version="1.7",
+        submission_root=package,
+    )
+    assert "eCTD4-069" in {item.rule_id for item in without_profile.findings}
+
+    with_profile = validate_v4_ich_rules(
+        message,
+        target_implementation_guide_version="1.7",
+        submission_root=package,
+        profile=ROOT / "profiles" / "australia_ectd_4_0.yaml",
+    )
+    assert "eCTD4-069" not in {item.rule_id for item in with_profile.findings}
+    assert "eCTD4-069" in with_profile.executed_rule_ids
