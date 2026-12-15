@@ -18,7 +18,7 @@ sources:
     url: https://esubmission.ema.europa.eu/eCTD%20NMV/eCTD.html
   eu_v4_cv:
     title: EU eCTD v4.0 Controlled Vocabularies
-    version: "Version 4 (published 2026-12-08)"
+    version: "Version 4 (published 2026-12-08); workbook inspected from user-provided source"
     url: https://esubmission.ema.europa.eu/eCTD%20NMV/eCTD.html
   eu_practical_guidance:
     title: EU eCTD v4.0 Practical Guidance
@@ -53,13 +53,16 @@ rules:
     source_ids: [ich_v4, eu_v4_guide]
   - rule_id: EU-ECTD4-REG-001
     title: EU regional v4.0 metadata and controlled vocabulary
-    status: not_implemented
+    status: partial_infrastructure
     regulatory_criterion: true
     description: >
-      Implement EU-specific v4.0 metadata and controlled-vocabulary
-      requirements from the applicable EU guide and CV package. The
-      current guide v1.3 is marked draft; recheck publication status
-      before relying on its requirements.
+      An offline importer now loads the 17 EU regional vocabulary worksheets
+      in the December 2026 CV v4 workbook, preserving each code-system OID,
+      labels, available statuses and source fingerprint. This is vocabulary
+      ingestion infrastructure only: EU XML field-to-vocabulary validation,
+      Context of Use keyword matrix enforcement and the regional criteria
+      remain unimplemented. The EU guide v1.3 is a draft; recheck publication
+      status before relying on its requirements.
     source_ids: [eu_v4_guide, eu_v4_cv]
   - rule_id: EU-ECTD4-VAL-001
     title: EU eCTD v4.0 validation criteria
