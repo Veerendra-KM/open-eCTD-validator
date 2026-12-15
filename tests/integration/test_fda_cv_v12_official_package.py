@@ -49,7 +49,7 @@ def _message(unit_code: str, submission_code: str) -> str:
 
 
 def _run_application(root: Path, package: Path):
-    profile = Path(__file__).parents[1] / "profiles" / "fda_ectd_4_0.yaml"
+    profile = Path(__file__).parents[2] / "profiles" / "fda_ectd_4_0.yaml"
     execution_log = []
     findings = validate_submission(
         root,
