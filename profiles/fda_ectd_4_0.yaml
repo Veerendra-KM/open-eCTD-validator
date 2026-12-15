@@ -38,7 +38,7 @@ sources:
     url: https://www.fda.gov/drugs/electronic-regulatory-submission-and-review/ectd-submission-standards-ectd-v40-and-regional-m1
   fda_standards:
     title: FDA eCTD Submission Standards for eCTD v4.0 and Regional M1
-    version: "webpage, accessed 2026-12-09"
+    version: "webpage, accessed 2026-12-16"
     url: https://www.fda.gov/drugs/electronic-regulatory-submission-and-review/ectd-submission-standards-ectd-v40-and-regional-m1
 
 # FDA Regional IG 1.9 and the FDA submission-standards index were reviewed.
