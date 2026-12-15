@@ -582,7 +582,7 @@ def test_v4_rule_engine_uses_regional_profile_inventory_allowlist(tmp_path: Path
         message,
         target_implementation_guide_version="1.7",
         submission_root=package,
-        profile=ROOT / "profiles" / "australia_ectd_4_0.yaml",
+        profile=Path(__file__).resolve().parents[1] / "profiles" / "australia_ectd_4_0.yaml",
     )
     assert "eCTD4-069" not in {item.rule_id for item in with_profile.findings}
     assert "eCTD4-069" in with_profile.executed_rule_ids
