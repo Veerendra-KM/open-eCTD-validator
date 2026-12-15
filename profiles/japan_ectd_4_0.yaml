@@ -2,19 +2,31 @@ profile_id: JP-ECTD-4.0
 name: Japan PMDA eCTD v4.0 with Domestic Implementation Package
 authority: Japan Ministry of Health, Labour and Welfare and Pharmaceuticals and Medical Devices Agency
 ectd_version: "4.0"
-module_1_version: "PMDA domestic package v1.6.0.4 (2026-11-12); JP IG v1.6.0"
+module_1_version: "JP IG v1.6.0; domestic package v1.6.0.4 (2026-11-12)"
 description: >
-  Reference catalogue for Japan's eCTD v4.0 transition. PMDA published
-  an updated domestic v4.0 implementation package on 2026-11-12 and a
-  v4.0 validation-tool page on 2026-11-05. The precise package sub-version
-  and individual domestic rules must be extracted from the official package
-  before executable checks are added. This profile is not a PMDA validator.
+  Reference catalogue for Japan's eCTD v4.0 implementation. PMDA's official
+  package index identifies the November 2026 domestic CV, Genericode and OID
+  resources. Package-level metadata is recorded, but workbook layouts,
+  individual OID mappings and checklist criteria remain pending direct
+  inspection of the package files. This profile is not a PMDA validator.
 
 sources:
-  pmda_v4:
-    title: PMDA Japan eCTD domestic information page
-    version: "Domestic implementation package v1.6.0.4 (updated 2026-11-12)"
+  pmda_package:
+    title: PMDA Japan eCTD v4.0 domestic implementation package
+    version: "v1.6.0.4 (2026-11-12)"
     url: https://www.pmda.go.jp/int-activities/int-harmony/ich/0092.html
+  pmda_cv:
+    title: PMDA Japan eCTD v4.0 controlled vocabularies and Genericode
+    version: "2026-11"
+    url: https://www.pmda.go.jp/int-activities/int-harmony/ich/0104.html
+  pmda_oid:
+    title: PMDA Japan eCTD v4.0 OID listing
+    version: "2026-11-12"
+    url: https://www.pmda.go.jp/int-activities/int-harmony/ich/0092.html
+  pmda_checklist:
+    title: PMDA Japan eCTD v4.0 domestic checklist
+    version: "1.6.0.0 (2025-03-26)"
+    url: https://www.pmda.go.jp/int-activities/int-harmony/ich/0113.html
   ich_implementation:
     title: ICH eCTD v4.0 Implementation Guide Package
     version: "1.7 (endorsed June 2026)"
@@ -24,12 +36,11 @@ sources:
     version: "ReadMe 1.0.3; Code List 7.0"
     url: https://ich.org/guidelines-products/estri/ich-electronic-common-technical-document-ectd-v4-0/
 
-# PMDA's current package index identifies the JP IG, CV, Genericode, OID
-# list and checklist, but does not establish a submission-root exception.
+# No package-root exception is inferred from the public package index.
 package_inventory:
   status: not_configured
   allowed_files: []
-  source_ids: [pmda_v4]
+  source_ids: [pmda_package]
 
 rules:
   - rule_id: JP-ECTD4-MSG-001
@@ -40,22 +51,25 @@ rules:
       Implement the ICH v4.0 message model using the official schema package,
       preserving the complete coreschemas and schema directory structure.
       The current v3.2.2 parser is not a v4.0 message validator.
-    source_ids: [ich_implementation, pmda_v4]
+    source_ids: [ich_implementation, pmda_package]
   - rule_id: JP-ECTD4-REG-001
-    title: Japan domestic v4.0 regional requirements
-    status: not_implemented
+    title: Japan domestic v4.0 metadata and controlled vocabularies
+    status: partial_infrastructure
     regulatory_criterion: true
     description: >
-      Extract and version PMDA domestic regional requirements, controlled
-      values, and submission metadata from the November 2026 implementation
-      package before defining executable rules.
-    source_ids: [pmda_v4]
+      Official package component inventory and version provenance have been
+      recorded. Executable JP CV ingestion, code-system OID mappings, active
+      code enforcement and domestic metadata checks remain unimplemented
+      until the November 2026 workbook and Genericode files are inspected.
+    source_ids: [pmda_package, pmda_cv, pmda_oid]
   - rule_id: JP-ECTD4-VAL-001
-    title: PMDA v4.0 validation criteria
+    title: PMDA v4.0 domestic checklist and validation criteria
     status: not_implemented
     regulatory_criterion: true
     description: >
-      PMDA's domestic v4.0 validation-tool resources were updated in
-      November 2026. The rule set and tool behavior have not yet been
-      transcribed into independently tested rules.
-    source_ids: [pmda_v4]
+      The domestic checklist v1.6.0.0 is an operational-rules inventory.
+      PMDA separately directs users to the eCTD v4 validation-tool manual
+      for checks performed by its submission system. Transcribe checklist
+      requirements and tool checks as distinct rule sources, with fixtures,
+      before marking any criterion implemented.
+    source_ids: [pmda_checklist, pmda_package]
