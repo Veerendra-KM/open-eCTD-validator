@@ -92,7 +92,7 @@ def load_profile(path: str | Path) -> ValidationProfile:
     normalized_allowed_files: list[str] = []
     for item in allowed_files_data:
         candidate = Path(item)
-        if candidate.is_absolute() or "\\\\" in item or any(part in {"..", ""} for part in candidate.parts):
+        if candidate.is_absolute() or "\\" in item or any(part == ".." for part in candidate.parts) or candidate.as_posix() in {"", "."}:
             raise ValueError(f"Unsafe package inventory allow-list path: {item!r}")
         normalized = candidate.as_posix()
         if normalized in normalized_allowed_files:
