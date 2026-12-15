@@ -75,7 +75,7 @@ rules:
   - {rule_id: eCTD4-065, category: Business Rule, title: File name length is met, evaluator: package_filename_length, source_page: 123, applicability: selected submission package root, status: requires_submission_root}
   - {rule_id: eCTD4-066, category: Business Rule, title: Folder name length is met, evaluator: package_folder_length, source_page: 123, applicability: selected submission package root, status: requires_submission_root}
   - {rule_id: eCTD4-067, category: Business Rule, title: Folder path length is met, evaluator: package_path_length, source_page: 124, applicability: selected submission package root; first-level regional folder inclusion is not yet independently resolved, status: partial}
-  - {rule_id: eCTD4-069, category: Business Rule, title: Unassociated file found, evaluator: package_unassociated_file, source_page: 124, applicability: complete regional package inventory, status: not_implemented}
+  - {rule_id: eCTD4-069, category: Business Rule, title: Unassociated file found, evaluator: package_unassociated_file, source_page: 124, applicability: selected package root plus explicit regional allow-list; without regional allow-list results are provisional, status: requires_submission_root}
   - {rule_id: eCTD4-074, category: Business Rule, title: Folder path contains only allowable special characters, evaluator: package_path_characters, source_page: 124, applicability: selected submission package root; ICH IG 1.7 section 5.2.1 character set, status: requires_submission_root}
 
   - {rule_id: eCTD4-016, category: Business Rule, title: Sequence Number has one value for the Submission element, evaluator: sequence_single_value, source_page: 114, applicability: all messages, status: implemented}
