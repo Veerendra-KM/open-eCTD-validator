@@ -5,7 +5,8 @@ ectd_version: "4.0"
 module_1_version: "FDA Regional eCTD v4.0 IG 1.9"
 description: >
   Incremental FDA eCTD v4.0 profile. It executes US-eCTD4-501 and
-  US-eCTD4-558 as independent message-level pre-checks. Full v4.0 business
+  US-eCTD4-558 as independent pre-checks and US-eCTD4-502 using the official
+  FDA Regional CV v1.2 submission-type to Submission Unit Type matrix. Full v4.0 business
   validation, the remaining FDA Regional Module 1 checks, and complete FDA
   validation criteria remain unimplemented. It must not be used to imply
   complete regulatory validation coverage.
@@ -133,17 +134,23 @@ rules:
     status: not_implemented
     regulatory_criterion: true
     description: >
-      High Error. Effective 2024-09-16. Requires the Submission Unit Type
-      to be valid for the submission, regulatory activity and application.
-      The executable compatibility matrix has not been verified from the
-      official FDA Regional Controlled Vocabulary package v1.2 and the
-      corresponding FDA Regional Implementation Guide v1.9. A simple
-      membership check against the Submission Unit Type code list is
-      insufficient because this criterion evaluates contextual
-      applicability. The rule remains explicitly unimplemented until the
-      exact code-system OID, code values, applicability dimensions and
-      allowed combinations are imported and covered by regression fixtures.
+      High Error. Effective 2024-09-16. Loads the FDA CL13 Submission Unit
+      Type code system (OID 2.16.840.1.113883.3.989.5.1.2.2.1.13.2) and
+      checks each FDA Submission Type against the allowable SubmissionUnit
+      values in the US Submission Type worksheet of Regional CV package v1.2.
+      The application-type to submission-type compatibility table is a
+      separate criterion (US-eCTD4-508) and is intentionally not conflated
+      with this check. The rule requires the operator to supply the official
+      FDA CV v1.2 ZIP. Missing/non-FDA OIDs or absent message fields are not
+      evaluated by this handler and must be covered by separate message checks.
     source_ids: [fda_validation_criteria, fda_regional_implementation_guide, fda_regional_controlled_vocabulary]
+    executable_rule:
+      handler: validate_us_ectd4_502
+      severity: HIGH_ERROR
+      cv_package: FDA Regional Controlled Vocabulary 1.2
+      required_code_systems:
+        submission_unit_type: 2.16.840.1.113883.3.989.5.1.2.2.1.13.2
+        submission_type: 2.16.840.1.113883.3.989.5.1.2.2.1.12.5
 
   - rule_id: US-eCTD4-558
     title: FDA Regional Implementation Guide OID in message header
