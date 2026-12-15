@@ -570,6 +570,10 @@ def test_v4_rule_engine_uses_regional_profile_inventory_allowlist(tmp_path: Path
     (sequence_folder / "warnings.xml").write_text(
         "<warnings-explained/>", encoding="utf-8"
     )
+    (sequence_folder / "support").mkdir()
+    (sequence_folder / "support" / "warnings.xml").write_text(
+        "<not-a-sequence-companion/>", encoding="utf-8"
+    )
 
     without_profile = validate_v4_ich_rules(
         message,
@@ -584,5 +588,9 @@ def test_v4_rule_engine_uses_regional_profile_inventory_allowlist(tmp_path: Path
         submission_root=package,
         profile=Path(__file__).resolve().parents[1] / "profiles" / "australia_ectd_4_0.yaml",
     )
-    assert "eCTD4-069" not in {item.rule_id for item in with_profile.findings}
+    profile_inventory_findings = [
+        item for item in with_profile.findings if item.rule_id == "eCTD4-069"
+    ]
+    assert len(profile_inventory_findings) == 1
+    assert "support/warnings.xml" in profile_inventory_findings[0].message
     assert "eCTD4-069" in with_profile.executed_rule_ids
