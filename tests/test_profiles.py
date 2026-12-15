@@ -220,3 +220,47 @@ def test_fda_v4_criterion_501_accepts_exact_description_boundaries(tmp_path: Pat
     assert execution.status == "executed"
     assert execution.finding_count == 0
     assert not [finding for finding in result.findings if finding.rule_id == "US-eCTD4-501"]
+
+
+
+V4_REGIONAL_PROFILES = [
+    ROOT / "profiles" / "fda_ectd_4_0.yaml",
+    ROOT / "profiles" / "eu_ectd_4_0.yaml",
+    ROOT / "profiles" / "australia_ectd_4_0.yaml",
+    ROOT / "profiles" / "japan_ectd_4_0.yaml",
+]
+
+
+@pytest.mark.parametrize("profile_path", V4_REGIONAL_PROFILES, ids=lambda path: path.stem)
+def test_v4_regional_package_inventory_is_explicitly_unconfigured_until_source_verified(profile_path: Path) -> None:
+    profile = load_profile(profile_path)
+    assert profile.package_inventory.status == "not_configured"
+    assert profile.package_inventory.allowed_files == ()
+
+
+@pytest.mark.parametrize("allow_list", ["../outside.txt", "/absolute/file.txt", r"1\\regional.xml", "."])
+def test_profile_rejects_unsafe_package_inventory_allow_list_paths(tmp_path: Path, allow_list: str) -> None:
+    profile_path = tmp_path / "unsafe-inventory.yaml"
+    profile_path.write_text(
+        "profile_id: TEST\\nname: Test\\nauthority: Test\\nectd_version: '4.0'\\n"
+        "module_1_version: '1'\\ndescription: Test\\n"
+        "sources:\\n  SRC: {title: Spec, version: '1', url: 'https://example.org/spec'}\\n"
+        "package_inventory:\\n  status: configured\\n  allowed_files:\\n"
+        f"    - '{allow_list}'\\n"
+        "rules: []\\n",
+        encoding="utf-8",
+    )
+    with pytest.raises(ValueError, match="Unsafe package inventory"):
+        load_profile(profile_path)
+
+
+def test_profile_rejects_configured_inventory_without_explicit_files(tmp_path: Path) -> None:
+    profile_path = tmp_path / "empty-configured-inventory.yaml"
+    profile_path.write_text(
+        "profile_id: TEST\\nname: Test\\nauthority: Test\\nectd_version: '4.0'\\n"
+        "module_1_version: '1'\\ndescription: Test\\nsources: {}\\nrules: []\\n"
+        "package_inventory:\\n  status: configured\\n  allowed_files: []\\n",
+        encoding="utf-8",
+    )
+    with pytest.raises(ValueError, match="must contain at least one"):
+        load_profile(profile_path)
