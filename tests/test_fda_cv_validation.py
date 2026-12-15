@@ -113,3 +113,62 @@ def test_us_ectd4_502_does_not_apply_ich_or_unknown_oids(tmp_path: Path):
     message = tmp_path / "submissionunit.xml"
     message.write_text(_message("ich_submission_type_1", "ich_submission_type_1"), encoding="utf-8")
     assert validate_us_ectd4_502(message, package) == ()
+
+
+def test_us_ectd4_502_covers_all_eleven_submission_type_mappings(tmp_path: Path):
+    package = _package(tmp_path / "cv.zip")
+    cv = load_fda_cv_applicability(package)
+    unit_codes = {
+        "Original": "us_submission_unit_type_1",
+        "Presubmission": "us_submission_unit_type_2",
+        "Application": "us_submission_unit_type_3",
+        "Amendment": "us_submission_unit_type_4",
+        "Resubmission": "us_submission_unit_type_5",
+        "Report": "us_submission_unit_type_6",
+        "Correspondence": "us_submission_unit_type_7",
+    }
+    message = tmp_path / "submissionunit.xml"
+    for submission_code, allowed_labels in cv.allowed_units_by_submission_type.items():
+        for label in allowed_labels:
+            message.write_text(
+                _message(unit_codes[label], submission_code), encoding="utf-8"
+            )
+            assert validate_us_ectd4_502(message, package) == (), (
+                submission_code, label
+            )
+
+
+def test_us_ectd4_502_rejects_disallowed_unit_for_each_submission_type(tmp_path: Path):
+    package = _package(tmp_path / "cv.zip")
+    cv = load_fda_cv_applicability(package)
+    unit_codes = {
+        "Original": "us_submission_unit_type_1",
+        "Presubmission": "us_submission_unit_type_2",
+        "Application": "us_submission_unit_type_3",
+        "Amendment": "us_submission_unit_type_4",
+        "Resubmission": "us_submission_unit_type_5",
+        "Report": "us_submission_unit_type_6",
+        "Correspondence": "us_submission_unit_type_7",
+    }
+    message = tmp_path / "submissionunit.xml"
+    for submission_code, allowed_labels in cv.allowed_units_by_submission_type.items():
+        invalid_label = next(label for label in unit_codes if label not in allowed_labels)
+        message.write_text(
+            _message(unit_codes[invalid_label], submission_code), encoding="utf-8"
+        )
+        findings = validate_us_ectd4_502(message, package)
+        assert len(findings) == 1, (submission_code, invalid_label)
+        assert findings[0].rule_id == "US-eCTD4-502"
+        assert findings[0].severity == "High Error"
+
+
+def test_us_ectd4_502_reports_unknown_fda_submission_type_code(tmp_path: Path):
+    package = _package(tmp_path / "cv.zip")
+    message = tmp_path / "submissionunit.xml"
+    message.write_text(
+        _message("us_submission_unit_type_6", "us_submission_type_unknown"),
+        encoding="utf-8",
+    )
+    findings = validate_us_ectd4_502(message, package)
+    assert len(findings) == 1
+    assert "not present in the active CV v1.2 applicability table" in findings[0].message
