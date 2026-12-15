@@ -9,12 +9,12 @@
 | Status | Rules |
 |---|---:|
 | `implemented` | 44 |
-| `not_implemented` | 2 |
+| `not_implemented` | 1 |
 | `partial` | 9 |
 | `requires_history` | 8 |
 | `requires_regional_data` | 11 |
 | `requires_schema_package` | 1 |
-| `requires_submission_root` | 10 |
+| `requires_submission_root` | 11 |
 
 ## Rule-by-rule inventory
 
@@ -88,7 +88,7 @@
 | `eCTD4-066` | Business Rule | Folder name length is met | 123 | `requires_submission_root` | selected submission package root |
 | `eCTD4-067` | Business Rule | Folder path length is met | 124 | `partial` | selected submission package root; first-level regional folder inclusion is not yet independently resolved |
 | `eCTD4-068` | Business Rule | Keyword Definition display name matches previously submitted value | 121 | `requires_history` | application history |
-| `eCTD4-069` | Business Rule | Unassociated file found | 124 | `not_implemented` | complete regional package inventory |
+| `eCTD4-069` | Business Rule | Unassociated file found | 124 | `requires_submission_root` | selected package root plus explicit regional allow-list; unlisted files are reported provisionally |
 | `eCTD4-070` | Business Rule | Required keywords for a Context of Use code are included | 117 | `requires_regional_data` | exact ICH and regional heading-to-keyword mapping |
 | `eCTD4-071` | Business Rule | Keyword Type is valid for the Context of Use heading | 117 | `requires_regional_data` | exact ICH and regional heading-to-keyword mapping |
 | `eCTD4-072` | Business Rule | Each Keyword Type is used only once per Context of Use | 117 | `implemented` | all messages |
