@@ -36,6 +36,14 @@ class RuleExecution:
 
 
 @dataclass(frozen=True, slots=True)
+class RuleHandlerOutcome:
+    """Explicit non-error result when a check cannot be evaluated."""
+    status: str
+    findings: tuple[Finding, ...] = ()
+    detail: str = ""
+
+
+@dataclass(frozen=True, slots=True)
 class RuleEngineResult:
     profile_id: str
     findings: tuple[Finding, ...]
@@ -49,7 +57,7 @@ class RuleEngineResult:
         return counts
 
 
-RuleHandler = Callable[[RuleContext], list[Finding] | None]
+RuleHandler = Callable[[RuleContext], list[Finding] | RuleHandlerOutcome | None]
 
 
 def _source_for_rule(profile: ValidationProfile, rule: ProfileRule) -> str:
@@ -103,6 +111,17 @@ def _execute_handler(rule: ProfileRule, handler: RuleHandler, context: RuleConte
             executions.append(RuleExecution(
                 rule.rule_id, rule.title, "skipped_missing_configuration", mode, 0,
                 "The rule requires local configuration that was not supplied.",
+            ))
+            return
+        if isinstance(produced, RuleHandlerOutcome):
+            if produced.status not in {"not_evaluable", "not_applicable"}:
+                raise ValueError(f"Unsupported handler outcome status: {produced.status!r}")
+            if any(not isinstance(item, Finding) for item in produced.findings):
+                raise TypeError("Rule handler outcomes may contain only Finding objects.")
+            findings.extend(_with_provenance(item, loaded, rule) for item in produced.findings)
+            executions.append(RuleExecution(
+                rule.rule_id, rule.title, produced.status, mode,
+                len(produced.findings), produced.detail or "The rule did not produce an evaluable result.",
             ))
             return
         if not isinstance(produced, list) or any(not isinstance(item, Finding) for item in produced):
