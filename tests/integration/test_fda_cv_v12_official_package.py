@@ -38,14 +38,14 @@ UNIT_CODES = {
 
 
 def _message(unit_code: str, submission_code: str) -> str:
-    return f\'''<PORP_IN000001UV xmlns="urn:hl7-org:v3">
+    return f'''<PORP_IN000001UV xmlns="urn:hl7-org:v3">
       <controlActProcess><subject><submissionUnit>
         <code code="{unit_code}" codeSystem="{FDA_SUBMISSION_UNIT_TYPE_OID}"/>
         <componentOf1><submission>
           <code code="{submission_code}" codeSystem="{FDA_SUBMISSION_TYPE_OID}"/>
         </submission></componentOf1>
       </submissionUnit></subject></controlActProcess>
-    </PORP_IN000001UV>\'''
+    </PORP_IN000001UV>'''
 
 
 def _run_application(root: Path, package: Path):
