@@ -382,14 +382,26 @@ def validate_v4_history_rules(messages: Iterable[V4Message]) -> tuple[V4Finding,
             applications.setdefault(message.application_id, []).append(message)
 
     for application_id, history in applications.items():
-        # Use the shared versioned history contract for sequence ordering and
-        # identity checks. Import locally to avoid a module-level cycle because
-        # the adapter returns the public V4Finding type from this module.
+        # The shared contract is the authority for ordering and completeness.
+        # Lifecycle checks must never infer a prior state from a partial
+        # application timeline. Import locally to avoid a module-level cycle.
+        from .application_history import build_application_history
         from .sequence_identity import validate_v4_sequence_identity_history
-        findings.extend(validate_v4_sequence_identity_history(history))
+
+        history_contract = build_application_history(history)
+        ordered_history = tuple(sorted(
+            history,
+            key=lambda message: (
+                message.submission_unit.sequence_number is None,
+                message.submission_unit.sequence_number
+                if message.submission_unit.sequence_number is not None else 0,
+                message.message_id,
+            ),
+        ))
+        findings.extend(validate_v4_sequence_identity_history(ordered_history))
 
         prior_keyword_display_names: dict[tuple[str | None, str | None, str | None, str | None], str | None] = {}
-        for message in history:
+        for message in ordered_history:
             for definition in message.keyword_definitions:
                 for value in definition.values:
                     key = (
@@ -406,6 +418,38 @@ def validate_v4_history_rules(messages: Iterable[V4Message]) -> tuple[V4Finding,
                             ))
                     else:
                         prior_keyword_display_names[key] = value.display_name
+
+        if not history_contract.complete:
+            has_related_contexts = any(
+                context.related_context_of_use_ids
+                for message in ordered_history
+                for context in message.submission_unit.context_of_use
+            )
+            has_suspensions = any(
+                _status(context) == "suspended"
+                for message in ordered_history
+                for context in message.submission_unit.context_of_use
+            )
+            if has_related_contexts:
+                findings.extend((
+                    V4Finding(
+                        "eCTD4-025", "warning",
+                        "Context-group comparison was not evaluated because the supplied "
+                        "application history is incomplete or ambiguous.",
+                    ),
+                    V4Finding(
+                        "eCTD4-026", "warning",
+                        "Prior-active Context of Use resolution was not evaluated because "
+                        "the supplied application history is incomplete or ambiguous.",
+                    ),
+                ))
+            if has_suspensions:
+                findings.append(V4Finding(
+                    "eCTD4-080", "warning",
+                    "Suspended Context of Use history was not evaluated because the "
+                    "supplied application history is incomplete or ambiguous.",
+                ))
+            continue
 
     mapping = {
         "ICH4-LC-007": "eCTD4-025",
