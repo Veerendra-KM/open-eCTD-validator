@@ -57,7 +57,7 @@ rules:
   - {rule_id: eCTD4-041, category: Schema, title: Application code system required, evaluator: application_codesystem_required, source_page: 118, applicability: all messages, status: implemented}
   - {rule_id: eCTD4-042, category: Business Rule, title: Application code system valid OID, evaluator: application_codesystem_oid, source_page: 119, applicability: OID registry, status: partial}
   - {rule_id: eCTD4-043, category: Schema, title: Document identifier required, evaluator: document_id_required, source_page: 119, applicability: all messages, status: implemented}
-  - {rule_id: eCTD4-044, category: Business Rule, title: Document identifier valid, evaluator: document_id_valid, source_page: 119, applicability: all messages, status: not_implemented}
+  - {rule_id: eCTD4-044, category: Business Rule, title: Document identifier root value required, evaluator: document_id_valid, source_page: 119, applicability: all messages, status: implemented}
   - {rule_id: eCTD4-045, category: Business Rule, title: Document identifier root UUID, evaluator: document_id_uuid, source_page: 119, applicability: all messages, status: implemented}
   - {rule_id: eCTD4-046, category: Business Rule, title: Document identifier unique, evaluator: document_id_unique, source_page: 119, applicability: all messages, status: implemented}
   - {rule_id: eCTD4-047, category: Business Rule, title: Document title required, evaluator: document_title_required, source_page: 119, applicability: all messages, status: implemented}
