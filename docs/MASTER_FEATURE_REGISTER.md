@@ -3,7 +3,7 @@
 **Repository:** [open-ectd-validator](https://github.com/Veerendra-KM/open-ectd-validator)  
 **Branch reviewed:** `work/pmda-v4-package-foundation`  
 **Review snapshot:** 2026-12-16  
-**Reviewed head:** `e73191a150938dec67b3edb5b32ec6e2df6fa952`
+**Reviewed head:** `4be53e135a49f64af61c0df80f3223d6ca4fa856`
 
 This register is the project-level index of capabilities, implementation boundaries and remaining work. It is an engineering inventory, not a regulatory compliance declaration. A module or UI screen existing in the repository does not by itself prove that its workflow is complete, that every rule is implemented, or that an authority would accept the result.
 
@@ -25,7 +25,7 @@ This register is the project-level index of capabilities, implementation boundar
 - EU v4.0 controlled-vocabulary workbook work is documented, but the supplied EU Implementation Guide v1.3 is explicitly draft. Do not treat draft-derived checks as final authority requirements.
 - PMDA package metadata is inventoried. The actual package binaries, workbook layouts, OID mappings and domestic checklist rules still require package-level inspection. No PMDA criterion should be represented as implemented based only on the public index.
 - Health Canada currently has a v3.2.2 profile, not a verified v4.0 regional package implementation.
-- The latest observed PR-head Actions run at this snapshot is **failed**: [run 49735094542](https://github.com/Veerendra-KM/open-ectd-validator/actions/runs/49735094542), head `e73191a150938dec67b3edb5b32ec6e2df6fa952`. This register does not claim that the current branch test suite passes. Re-run and resolve CI before treating the branch as release-ready.
+- Latest verified PR-head Actions run: [run 49743985645](https://github.com/Veerendra-KM/open-ectd-validator/actions/runs/49743985645), head `4be53e135a49f64af61c0df80f3223d6ca4fa856`: **440 passed, 3 skipped, 0 failed** (`pytest -q`, Python 3.11). The single test job completed successfully. This is an automated test baseline only; it does not establish official-package integration coverage or regulatory completeness.
 
 ## Feature inventory
 
@@ -135,7 +135,7 @@ This register is the project-level index of capabilities, implementation boundar
 
 | Capability | Status | Scope / remaining work |
 |---|---|---|
-| Automated test suite / GitHub Actions | Verification required | Latest observed PR-head run failed; inspect job logs, fix root cause and rerun. |
+| Automated test suite / GitHub Actions | Verified (CI baseline) | PR-head run 49743985645 on `4be53e135a49f64af61c0df80f3223d6ca4fa856`: 440 passed, 3 skipped, 0 failed. Re-run after subsequent code changes. |
 | Official-package integration testing | Verification required | Ensure real official packages are executed, not only synthetic fixtures. |
 | Windows installer and clean-machine installation | Pending | Build, sign if applicable, test upgrades and offline installation. |
 | Offline dependency and update strategy | Pending / partial | Verify no hidden network dependency and document controlled updates. |
@@ -146,7 +146,7 @@ This register is the project-level index of capabilities, implementation boundar
 
 The following order minimizes building downstream intelligence on incomplete source data:
 
-1. **Repair current CI failure.** Inspect the failed job logs for run 49735094542, fix the underlying regression, rerun the branch suite and keep the README verification snapshot synchronized.
+1. **Maintain the green CI baseline.** Re-run the full suite after each material code change and keep this register and README synchronized with the exact run and commit.
 2. **Establish evidence-backed coverage governance.** Keep this register and each authority-specific ledger aligned. Every implemented rule should have source/version/effective date, applicability, severity, handler, positive and negative fixtures, and execution evidence.
 3. **Complete ICH v1.7 Appendix 2.** Resolve partial, history-dependent, regional-data-dependent and schema-dependent rules with criterion-level fixtures.
 4. **Complete FDA v4.0 M1 coverage.** Prioritize message, application/submission relationships, package/file checks, study-data checks and PDF checks; keep each criterion independently tracked.
