@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import hashlib
+import re
 import uuid
 from pathlib import Path
 
@@ -594,3 +595,58 @@ def test_v4_rule_engine_uses_regional_profile_inventory_allowlist(tmp_path: Path
     assert len(profile_inventory_findings) == 1
     assert "support/warnings.xml" in profile_inventory_findings[0].message
     assert "eCTD4-069" in with_profile.executed_rule_ids
+
+
+
+def test_v1_7_document_identifier_container_is_required_by_043(tmp_path: Path):
+    message = tmp_path / "missing-document-id.xml"
+    xml = re.sub(
+        r'(<component><document>\\s*)<id\\b[^>]*/>',
+        r'\\1',
+        _valid_message(),
+        count=1,
+    )
+    message.write_text(xml, encoding="utf-8")
+
+    result = validate_v4_ich_rules(message, target_implementation_guide_version="1.7")
+    triggered = {finding.rule_id for finding in result.findings}
+
+    assert "eCTD4-043" in triggered
+    assert "eCTD4-044" not in triggered
+    assert "eCTD4-045" not in triggered
+
+
+def test_v1_7_document_identifier_root_is_required_by_044(tmp_path: Path):
+    message = tmp_path / "missing-document-id-root.xml"
+    xml = re.sub(
+        r'(<component><document>\\s*)<id\\b[^>]*/>',
+        r'\\1<id/>',
+        _valid_message(),
+        count=1,
+    )
+    message.write_text(xml, encoding="utf-8")
+
+    result = validate_v4_ich_rules(message, target_implementation_guide_version="1.7")
+    triggered = {finding.rule_id for finding in result.findings}
+
+    assert "eCTD4-043" not in triggered
+    assert "eCTD4-044" in triggered
+    assert "eCTD4-045" not in triggered
+
+
+def test_v1_7_document_identifier_uuid_format_remains_045(tmp_path: Path):
+    message = tmp_path / "invalid-document-id-uuid.xml"
+    xml = re.sub(
+        r'(<component><document>\\s*<id root=")[^"]+',
+        r'\\1not-a-uuid',
+        _valid_message(),
+        count=1,
+    )
+    message.write_text(xml, encoding="utf-8")
+
+    result = validate_v4_ich_rules(message, target_implementation_guide_version="1.7")
+    triggered = {finding.rule_id for finding in result.findings}
+
+    assert "eCTD4-043" not in triggered
+    assert "eCTD4-044" not in triggered
+    assert "eCTD4-045" in triggered
