@@ -1047,3 +1047,15 @@ establish that any regional authority's official Genericode package has been
 ingested or validated. Regional vocabulary identifiers, versions, OIDs,
 column mappings, and regulatory meaning must still be sourced from the
 corresponding official package and recorded with provenance.
+
+
+### Version-aware OID registry and vocabulary comparison
+
+The v4.0 infrastructure now includes `open_ectd_validator.v4.oid_registry`:
+
+- `OIDRegistry` stores explicit authority, region, vocabulary ID, release, OID and optional source provenance. Resolution requires the exact authority/region/vocabulary/release key.
+- `find_oid()` returns all exact registrations for an OID rather than silently choosing one when an identifier is shared.
+- `compare_vocabularies()` reports added codes, removed codes, changed labels and changed declared statuses between two releases, and separately flags an explicitly supplied OID change.
+- Duplicate registrations, missing identity/version fields and malformed dotted-decimal OIDs are rejected.
+
+The comparison is descriptive, not a regulatory impact decision. A removed code is not automatically equivalent to a retired code, and a changed label does not establish semantic equivalence. The engine does not infer mappings between authority vocabularies, does not assign PMDA OIDs from public-index metadata, and does not yet consume the PMDA OID workbook. Official regional source files and their exact field layouts remain required before registering real PMDA records.
