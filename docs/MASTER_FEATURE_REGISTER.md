@@ -1,0 +1,176 @@
+# Master Feature Register
+
+**Repository:** [open-ectd-validator](https://github.com/Veerendra-KM/open-ectd-validator)  
+**Branch reviewed:** `work/pmda-v4-package-foundation`  
+**Review snapshot:** 2026-12-16  
+**Reviewed head:** `e73191a150938dec67b3edb5b32ec6e2df6fa952`
+
+This register is the project-level index of capabilities, implementation boundaries and remaining work. It is an engineering inventory, not a regulatory compliance declaration. A module or UI screen existing in the repository does not by itself prove that its workflow is complete, that every rule is implemented, or that an authority would accept the result.
+
+## Status vocabulary
+
+| Status | Meaning |
+|---|---|
+| Implemented (code present) | A corresponding module, UI or profile exists. This does not imply exhaustive coverage. |
+| Partial | Some workflow or rule families are implemented, with documented limitations. |
+| Pending | The capability is not yet implemented to the required scope. |
+| Blocked on source evidence | Work depends on inspecting an authoritative package or source artifact not yet verified. |
+| Verification required | Code and/or tests exist, but the relevant end-to-end or official-source verification has not been demonstrated. |
+
+## Executive status
+
+- The repository contains a working desktop application, a profile-driven validation path, eCTD v3.2.2 structural/lifecycle checks, selected eCTD v4.0 checks, reporting, review workflows, analytics and regulatory change-management workspaces.
+- The v4.0 engine is an incremental framework. It is **not** complete ICH or regional validation.
+- FDA-specific v4.0 coverage is narrow and explicitly tracked criterion by criterion. The coverage document is the authoritative status ledger for that scope.
+- EU v4.0 controlled-vocabulary workbook work is documented, but the supplied EU Implementation Guide v1.3 is explicitly draft. Do not treat draft-derived checks as final authority requirements.
+- PMDA package metadata is inventoried. The actual package binaries, workbook layouts, OID mappings and domestic checklist rules still require package-level inspection. No PMDA criterion should be represented as implemented based only on the public index.
+- Health Canada currently has a v3.2.2 profile, not a verified v4.0 regional package implementation.
+- The latest observed PR-head Actions run at this snapshot is **failed**: [run 49735094542](https://github.com/Veerendra-KM/open-ectd-validator/actions/runs/49735094542), head `e73191a150938dec67b3edb5b32ec6e2df6fa952`. This register does not claim that the current branch test suite passes. Re-run and resolve CI before treating the branch as release-ready.
+
+## Feature inventory
+
+### 1. Desktop application and package inspection
+
+| Capability | Status | Scope / remaining work |
+|---|---|---|
+| PySide6 desktop application and workspaces | Implemented (code present) | Continue usability, packaging and end-to-end workflow verification. |
+| Select and inventory submission folders/files | Implemented (code present) | Preserve read-only handling of source submission packages. |
+| XML discovery and malformed/unreadable XML diagnostics | Implemented (code present) | Broaden parser edge-case and large-package tests. |
+| Optional local XSD validation | Implemented (code present) | Correctness depends on operator selecting the authoritative, version-matched schema and companions. |
+| Self-contained offline operating model | Partial | Verify all workflows, exports and dependencies remain offline; add clean-machine tests. |
+
+### 2. eCTD v3.2.2
+
+| Capability | Status | Scope / remaining work |
+|---|---|---|
+| Generic structural checks for index.xml, leaves, xlink references and titles | Partial | Independent pre-checks only; not full ICH v3.2.2 technical validation. |
+| Lifecycle operation checks (New, Replace, Append, Delete) | Partial | Selected operation and modified-file checks are implemented; broaden against authoritative lifecycle cases. |
+| Cross-sequence history and modified-file resolution | Partial | Improve complex lineage, ambiguous references and multi-sequence regression evidence. |
+| Local ICH DTD validation | Implemented (code present) | Opt-in and operator-supplied. Verify DTD plus companion modules and provenance. |
+| FDA v3.2.2 regional profile / package manifest | Partial | Expand criterion-specific rules and actual-package fixtures. |
+| EU v3.2.2 regional profile / local DTD pre-check | Partial | Verify complete regional DTD package behavior and broaden Module 1 criteria. |
+| Australia/TGA v3.2.2 profile | Partial | Expand official rule coverage and source-backed regression fixtures. |
+| Health Canada v3.2.2 profile | Partial | Profile exists; implement and verify complete applicable regional rule set. |
+
+### 3. eCTD v4.0 harmonized engine
+
+| Capability | Status | Scope / remaining work |
+|---|---|---|
+| v4 message parsing and model | Implemented (code present) | Expand edge cases and full official message-schema validation. |
+| v4 package and path checks | Partial | Selected checks exist; complete criteria only with exact rule handlers and fixtures. |
+| ICH v1.7 Appendix 2 catalogue | Partial | See the detailed [Appendix 2 coverage ledger](ICH_V4_0_V1_7_APPENDIX_2_COVERAGE.md). Catalogue status is not proof of execution against real submissions. |
+| ICH v4 controlled-vocabulary package ingestion | Partial | Continue source-version, package-integrity, vocabulary completeness and runtime enforcement verification. |
+| ICH v4 OID registry | Partial | Registry loader and conflict checks exist; checked-in entries are a small provenance-backed subset, not a complete OID catalogue. |
+| ICH v4 sequence/lifecycle semantics | Partial | Expand history-aware checks, cross-sequence fixtures and rule-by-rule evidence. |
+| v4 workbench / message UI | Implemented (code present) | Verify complete operator workflows and error handling. |
+
+### 4. Regional eCTD v4.0 profiles
+
+| Authority / region | Status | Scope / remaining work |
+|---|---|---|
+| FDA | Partial | See [FDA v4.0 coverage](FDA_ECTD_V4_0_VALIDATION_COVERAGE.md). Only explicitly listed criteria with handlers and fixtures count as implemented. Most FDA-specific criteria remain pending. |
+| EU | Partial / verification required | Workbook mapping work is documented in [EU CV workbook implementation](EU_CV_V4_WORKBOOK_IMPLEMENTATION.md). Regional IG v1.3 is a draft baseline; final requirements and complete M1 checks remain outstanding. |
+| Japan PMDA | Blocked on source evidence | See [PMDA package inventory](PMDA_JP_ECTD4_PACKAGE_INVENTORY.md). Public-index metadata is recorded; archive extraction, hashes, workbook/Genericode/OID mapping and checklist transcription remain pending. |
+| Australia/TGA | Partial | Profile exists. Complete M1 rule coverage and validation against current authoritative package evidence remain outstanding. |
+| Health Canada | Pending for v4.0 | Repository currently contains a Health Canada v3.2.2 profile; do not infer a v4.0 profile or allow-list. |
+
+### 5. Vocabulary, code lists and OID intelligence
+
+| Capability | Status | Scope / remaining work |
+|---|---|---|
+| Genericode import foundation | Implemented (code present) | Extend with real authority package fixtures and complete code-set mapping. |
+| ICH CV package manifest and field mappings | Partial | Verify all package members, versions, OIDs and active/inactive semantics. |
+| EU controlled-vocabulary workbook mapping | Partial | Validate every relevant worksheet, row, field mapping and runtime enforcement against the source workbook. |
+| FDA regional CV v1.2 loader / US-eCTD4-502 pre-check | Partial / verification required | Handler and integration test exist; actual official ZIP execution through the full application and report exports must be confirmed. |
+| OID registry loading and conflict detection | Implemented (code present) | Populate complete source-backed authority registries and validate them against official packages. |
+| Vocabulary release comparison and reviewer decisions | Implemented (code present) | Added/removed/label/status changes, OID changes, JSON/CSV export and rationale-backed review decisions are present. Integrate with package ingestion and downstream impact workflows. |
+| Vocabulary impact analysis across rules, submissions and portfolios | Pending / partial foundation | Build dependency graph and impact propagation only after authoritative vocabulary inventories and mappings are complete. |
+
+### 6. Document Content Intelligence
+
+| Capability | Status | Scope / remaining work |
+|---|---|---|
+| Document analysis and content extraction foundation | Partial | Validate supported formats, extraction quality and failure modes. |
+| PDF/document comparison and semantic change candidates | Partial | Expand page-level and structured content comparisons; preserve source coordinates and evidence. |
+| Table extraction and structured comparison | Pending / partial | Improve table reconstruction, cell-level comparison and confidence/evidence handling. |
+| Page-by-page visual change review | Pending / partial | Provide reliable page alignment and reviewer-facing before/after evidence. |
+| Document-to-regulatory-impact linkage | Partial | Connect candidate document changes to controlled rules and reviewer decisions; avoid asserting regulatory impact automatically. |
+
+### 7. Regulatory knowledge and rule engineering
+
+| Capability | Status | Scope / remaining work |
+|---|---|---|
+| Regulatory knowledge-base data and query layer | Implemented (code present) | Expand source citations, effective dates, versioning and provenance for each entry. |
+| Knowledge explorer UI | Implemented (code present) | Improve source navigation and change history. |
+| Rule engine and rule studio | Implemented (code present) | Complete executable rule lifecycle, authority-specific applicability and evidence traceability. |
+| Implementation planning workspace | Implemented (code present) | Validate planning outputs against real rule dependencies and project status. |
+| Rule change development / effective-date management | Partial | Build governed source-to-rule change intake, approval and release workflow. |
+| Automated rule regression lab | Partial | Expand authority-derived positive/negative fixtures and reproducible baselines. |
+
+### 8. Change management, impact review and traceability
+
+| Capability | Status | Scope / remaining work |
+|---|---|---|
+| Change impact and semantic comparison foundations | Partial | Improve evidence-backed relationship modelling and avoid speculative causal claims. |
+| Reviewer impact decisions and rationale | Implemented (code present) | Complete assignment, evidence attachment, audit history and lifecycle integration. |
+| Portfolio impact analysis | Partial | Expand cross-application/product/submission relationships and dependency coverage. |
+| Regulatory traceability | Partial | Link source requirement → rule → finding → document/sequence → review decision → release evidence. |
+| Change-to-submission traceability | Pending / partial | Complete end-to-end provenance and auditable impact confirmation. |
+
+### 9. Sequence history, reporting and quality management
+
+| Capability | Status | Scope / remaining work |
+|---|---|---|
+| Sequence history reconstruction | Partial | Expand lineage and lifecycle edge cases using realistic multi-sequence packages. |
+| Finding reports (HTML, CSV, JSON) | Implemented (code present) | Verify consistency, large exports and stable schemas. |
+| Diagnostic fingerprints and duplicate summaries | Implemented (code present) | Fingerprints are grouping aids, not root-cause determinations. |
+| Reviewer statuses, comments and resolution sidecar | Implemented (code present) | Add robust migration, concurrency, audit and recovery tests. |
+| Before/after report comparison | Implemented (code present) | “Not reproduced” must not be treated as proof of correction or regulatory acceptance. |
+| Module/sequence analytics and heatmaps | Implemented (code present) | Diagnostic workload metrics only, not compliance or quality certification. |
+| Reviewer workload/performance analytics | Implemented (code present) | Descriptive metrics only; improve governance and interpretation. |
+| Management HTML/CSV exports | Implemented (code present) | Expand export regression and large-data tests. |
+| Transparent submission quality score | Pending | Define transparent, non-compliance metrics and avoid implying regulator acceptance. |
+
+### 10. Release, deployment and operational readiness
+
+| Capability | Status | Scope / remaining work |
+|---|---|---|
+| Automated test suite / GitHub Actions | Verification required | Latest observed PR-head run failed; inspect job logs, fix root cause and rerun. |
+| Official-package integration testing | Verification required | Ensure real official packages are executed, not only synthetic fixtures. |
+| Windows installer and clean-machine installation | Pending | Build, sign if applicable, test upgrades and offline installation. |
+| Offline dependency and update strategy | Pending / partial | Verify no hidden network dependency and document controlled updates. |
+| Security and robustness review | Pending / partial | Review XML parser hardening, archive path traversal, untrusted files, resource limits and report export safety. |
+| Release documentation and support matrix | Partial | Maintain versioned supported authority/package matrix with explicit exclusions. |
+
+## Priority backlog
+
+The following order minimizes building downstream intelligence on incomplete source data:
+
+1. **Repair current CI failure.** Inspect the failed job logs for run 49735094542, fix the underlying regression, rerun the branch suite and keep the README verification snapshot synchronized.
+2. **Establish evidence-backed coverage governance.** Keep this register and each authority-specific ledger aligned. Every implemented rule should have source/version/effective date, applicability, severity, handler, positive and negative fixtures, and execution evidence.
+3. **Complete ICH v1.7 Appendix 2.** Resolve partial, history-dependent, regional-data-dependent and schema-dependent rules with criterion-level fixtures.
+4. **Complete FDA v4.0 M1 coverage.** Prioritize message, application/submission relationships, package/file checks, study-data checks and PDF checks; keep each criterion independently tracked.
+5. **Finish EU v4.0 source verification and M1.** Treat the draft IG as provisional until an authoritative final source is available.
+6. **Inspect the PMDA v1.6.0.4 archive.** Hash the archive and extracted components; map all Genericode, workbook and OID data; transcribe domestic checklist requirements separately from PMDA system validation rules.
+7. **Complete TGA and Health Canada regional coverage.** Use current official packages and avoid inferring v4.0 rules from v3.2.2 profiles.
+8. **Integrate vocabulary change intelligence.** Build the vocabulary → field mapping → rule → message/document → submission/portfolio dependency graph, then generate explainable impact candidates with reviewer approval.
+9. **Complete document intelligence and end-to-end regulatory traceability.**
+10. **Release hardening.** Windows packaging, offline verification, security review, migration, recovery and clean-machine acceptance tests.
+
+## Evidence and source ledgers
+
+- [ICH eCTD v4.0 Appendix 2 coverage](ICH_V4_0_V1_7_APPENDIX_2_COVERAGE.md)
+- [ICH eCTD v4.0 CV package implementation](ICH_V4_CV_V1_0_3_IMPLEMENTATION.md)
+- [FDA eCTD v4.0 validation coverage](FDA_ECTD_V4_0_VALIDATION_COVERAGE.md)
+- [EU eCTD v4.0 CV workbook implementation](EU_CV_V4_WORKBOOK_IMPLEMENTATION.md)
+- [PMDA Japan eCTD v4.0 package inventory](PMDA_JP_ECTD4_PACKAGE_INVENTORY.md)
+
+## Maintenance rules
+
+1. Update this register in the same pull request that materially changes a feature's status.
+2. Never change a feature to **Implemented** solely because a profile, parser, UI control or placeholder exists.
+3. Use **Verified** only when the exact test command, source package/version, fixture or package hash, result and commit are recorded.
+4. Record unsupported criteria explicitly. Do not infer coverage from adjacent generic checks.
+5. Distinguish authority validation criteria from implementation-guide recommendations, local operational checklists and application-specific pre-checks.
+6. Keep official source versions and effective dates attached to each rule.
+7. Reconcile this document with README and CI status before every release.
