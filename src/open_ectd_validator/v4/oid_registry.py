@@ -110,8 +110,72 @@ class OIDRegistry:
             item for item in self._items.values() if item.oid == oid
         )
 
+
+
+    def conflicts(self) -> tuple[tuple[str, str, str, tuple[str, ...]], ...]:
+        """Report one OID/version assigned to multiple vocabularies in a track.
+
+        Cross-authority and cross-region reuse is retained as separate context.
+        """
+        grouped: dict[tuple[str, str, str, str], set[str]] = {}
+        for item in self._items.values():
+            key = (
+                item.authority.casefold(), item.region.casefold(),
+                item.version, item.oid,
+            )
+            grouped.setdefault(key, set()).add(item.vocabulary_id)
+        return tuple(
+            (authority, region, version, oid, tuple(sorted(vocabulary_ids)))
+            for (authority, region, version, oid), vocabulary_ids in sorted(grouped.items())
+            if len(vocabulary_ids) > 1
+        )
+
     def registrations(self) -> tuple[OIDRegistration, ...]:
         return tuple(self._items[key] for key in sorted(self._items))
+
+
+def load_oid_registry(path: str) -> OIDRegistry:
+    """Load explicit authority/region/release OID registrations from YAML.
+
+    The file is data, not an inference source: every registration must declare
+    its authority, region, vocabulary ID, release and dotted-decimal OID.
+    """
+    from pathlib import Path
+
+    import yaml
+
+    try:
+        data = yaml.safe_load(Path(path).read_text(encoding="utf-8"))
+    except (OSError, yaml.YAMLError) as exc:
+        raise ValueError(f"Could not load OID registry: {exc}") from exc
+
+    if not isinstance(data, dict) or not isinstance(data.get("registrations"), list):
+        raise ValueError("OID registry file must contain a registrations list.")
+
+    registrations: list[OIDRegistration] = []
+    for index, item in enumerate(data["registrations"], start=1):
+        if not isinstance(item, dict):
+            raise ValueError(f"OID registration {index} must be an object.")
+        required = ("authority", "region", "vocabulary_id", "version", "oid")
+        missing = [key for key in required if not str(item.get(key, "")).strip()]
+        if missing:
+            raise ValueError(
+                f"OID registration {index} requires: {', '.join(missing)}."
+            )
+        registrations.append(OIDRegistration(
+            authority=str(item["authority"]).strip(),
+            region=str(item["region"]).strip(),
+            vocabulary_id=str(item["vocabulary_id"]).strip(),
+            version=str(item["version"]).strip(),
+            oid=str(item["oid"]).strip(),
+            source_name=(str(item["source_name"]).strip() or None)
+                if item.get("source_name") is not None else None,
+            source_version=(str(item["source_version"]).strip() or None)
+                if item.get("source_version") is not None else None,
+            source_sha256=(str(item["source_sha256"]).strip() or None)
+                if item.get("source_sha256") is not None else None,
+        ))
+    return OIDRegistry(registrations)
 
 
 def compare_vocabularies(
