@@ -188,3 +188,21 @@ def test_load_oid_registry_rejects_missing_or_invalid_registry_data(
 def test_oid_registration_rejects_malformed_source_fingerprint() -> None:
     with pytest.raises(ValueError, match="source_sha256"):
         _registration(source_sha256="not-a-sha256")
+
+
+def test_checked_in_ich_oid_registry_contains_only_declared_entries() -> None:
+    from pathlib import Path
+
+    from open_ectd_validator.v4.oid_registry import load_oid_registry
+
+    path = Path(__file__).parents[1] / "profiles" / "ectd_v4_0_oid_registry.yaml"
+    registry = load_oid_registry(str(path))
+
+    context_of_use = registry.get("ICH", "GLOBAL", "ich-context-of-use", "6")
+    keyword_type = registry.get("ICH", "GLOBAL", "ich-keyword-definition-type", "4")
+
+    assert context_of_use is not None
+    assert context_of_use.oid == "2.16.840.1.113883.3.989.2.2.1.1.6"
+    assert keyword_type is not None
+    assert keyword_type.oid == "2.16.840.1.113883.3.989.2.2.1.5.4"
+    assert registry.conflicts() == ()
