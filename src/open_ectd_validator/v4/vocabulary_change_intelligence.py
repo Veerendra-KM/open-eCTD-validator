@@ -57,8 +57,10 @@ def build_vocabulary_change_report(
     """Build a deterministic, provenance-aware report for two releases."""
     if not authority.strip() or not region.strip():
         raise ValueError("Authority and region are required report metadata.")
+    effective_before_oid = before_oid if before_oid is not None else before.code_system_oid
+    effective_after_oid = after_oid if after_oid is not None else after.code_system_oid
     comparison: VocabularyComparison = compare_vocabularies(
-        before, after, before_oid=before_oid, after_oid=after_oid
+        before, after, before_oid=effective_before_oid, after_oid=effective_after_oid
     )
     decision_map: dict[tuple[str, str], ReviewDecision] = {}
     valid_keys = {(item.change_type, item.code) for item in comparison.changes}
