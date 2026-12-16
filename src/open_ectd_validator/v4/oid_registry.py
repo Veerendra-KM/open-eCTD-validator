@@ -112,7 +112,7 @@ class OIDRegistry:
 
 
 
-    def conflicts(self) -> tuple[tuple[str, str, str, tuple[str, ...]], ...]:
+    def conflicts(self) -> tuple[tuple[str, str, str, str, tuple[str, ...]], ...]:
         """Report one OID/version assigned to multiple vocabularies in a track.
 
         Cross-authority and cross-region reuse is retained as separate context.
