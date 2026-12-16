@@ -53,3 +53,130 @@ eCTD4-044 is therefore promoted from `not_implemented` to `implemented` within t
 ## Next implementation checkpoint
 
 Continue the evaluator trace for delegated package, controlled-vocabulary, schema, and history checks. Build a criterion-to-function-to-fixture matrix and select the next partial rule only after confirming source semantics and adding positive/negative fixtures.
+
+
+## Full evaluator-to-execution-to-test trace (85 catalogue entries)
+
+**Audit method (2026-12-16):** compared all 85 unique rule IDs and evaluator keys in `v4_ich_appendix2_rules.yaml` against the dispatch branches and dedicated execution paths in `v4/rule_engine.py`, then scanned `tests/test_v4_rule_engine.py` for test functions that explicitly contain each rule ID. A test name below means the function body contains the rule ID literal; it does not by itself prove exhaustive positive and negative fixtures. Shared fixture tests can exercise multiple rules.
+
+### Catalogue status counts (source of truth: YAML catalogue)
+
+| Status | Count |
+|---|---:|
+| implemented | 44 |
+| partial | 12 |
+| requires_history | 8 |
+| requires_regional_data | 9 |
+| requires_schema_package | 1 |
+| requires_submission_root | 11 |
+| not_implemented | 0 |
+| **Total** | **85** |
+
+### Rule-level trace
+
+| Rule | Evaluator key | Execution route | Catalogue status | Explicit test-function reference |
+|---|---|---|---|---|
+| eCTD4-001 | xml_well_formed | XML parser entry gate | implemented | `test_ich_rule_engine_reports_well_formed_xml_failure` |
+| eCTD4-002 | selected_ich_schema | selected local ICH schema validator | requires_schema_package | No test function explicitly names this rule ID |
+| eCTD4-005 | submission_unit_count | message evaluator (`_rule_check`) | implemented | No test function explicitly names this rule ID |
+| eCTD4-003 | submission_unit_id_required | message evaluator (`_rule_check`) | implemented | No test function explicitly names this rule ID |
+| eCTD4-004 | submission_unit_id_uuid | message evaluator (`_rule_check`) | implemented | No test function explicitly names this rule ID |
+| eCTD4-006 | submission_unit_code_required | message evaluator (`_rule_check`) | implemented | No test function explicitly names this rule ID |
+| eCTD4-007 | submission_unit_code_valid | regional vocabulary/profile gate | requires_regional_data | No test function explicitly names this rule ID |
+| eCTD4-008 | submission_unit_codesystem_required | message evaluator (`_rule_check`) | implemented | No test function explicitly names this rule ID |
+| eCTD4-009 | submission_unit_codesystem_oid | message evaluator (`_rule_check`) | partial | `test_v1_7_partial_oid_checks_are_executed_and_reported_as_partial` |
+| eCTD4-010 | submission_unit_status_active | message evaluator (`_rule_check`) | implemented | No test function explicitly names this rule ID |
+| eCTD4-011 | submission_unit_context_required | message evaluator (`_rule_check`) | implemented | No test function explicitly names this rule ID |
+| eCTD4-012 | sequence_required | message evaluator (`_rule_check`) | implemented | No test function explicitly names this rule ID |
+| eCTD4-013 | sequence_range | message evaluator (`_rule_check`) | implemented | No test function explicitly names this rule ID |
+| eCTD4-014 | initial_sequence_one | history gate (not executed without history) | requires_history | `test_ich_rule_engine_executes_core_rules_on_valid_message` |
+| eCTD4-015 | sequence_unique | history gate (not executed without history) | requires_history | No test function explicitly names this rule ID |
+| eCTD4-017 | priority_required | message evaluator (`_rule_check`) | implemented | `test_v1_7_schema_valid_fixture_passes_selected_message_rule_checks` |
+| eCTD4-018 | priority_range | message evaluator (`_rule_check`) | implemented | No test function explicitly names this rule ID |
+| eCTD4-020 | context_id_required | message evaluator (`_rule_check`) | implemented | No test function explicitly names this rule ID |
+| eCTD4-021 | context_id_unique | message evaluator (`_rule_check`) | implemented | No test function explicitly names this rule ID |
+| eCTD4-075 | context_code_valid | regional vocabulary/profile gate | requires_regional_data | No test function explicitly names this rule ID |
+| eCTD4-022 | context_status_required | message evaluator (`_rule_check`) | implemented | No test function explicitly names this rule ID |
+| eCTD4-023 | context_status_value | message evaluator (`_rule_check`) | implemented | No test function explicitly names this rule ID |
+| eCTD4-024 | related_id_required | message evaluator (`_rule_check`) | implemented | No test function explicitly names this rule ID |
+| eCTD4-025 | related_context_group_match | history gate (not executed without history) | requires_history | No test function explicitly names this rule ID |
+| eCTD4-026 | related_context_prior_active | history gate (not executed without history) | requires_history | No test function explicitly names this rule ID |
+| eCTD4-027 | active_document_reference | message evaluator (`_rule_check`) | implemented | No test function explicitly names this rule ID |
+| eCTD4-028 | suspended_no_document_reference | message evaluator (`_rule_check`) | implemented | No test function explicitly names this rule ID |
+| eCTD4-076 | document_reference_resolves | message evaluator (`_rule_check`) | requires_history | No test function explicitly names this rule ID |
+| eCTD4-029 | keyword_code_required | message evaluator (`_rule_check`) | implemented | No test function explicitly names this rule ID |
+| eCTD4-030 | keyword_codesystem_required | message evaluator (`_rule_check`) | implemented | No test function explicitly names this rule ID |
+| eCTD4-031 | keyword_codesystem_oid | message evaluator (`_rule_check`) | partial | No test function explicitly names this rule ID |
+| eCTD4-032 | keyword_code_valid | ICH controlled-vocabulary package validator | requires_regional_data | No test function explicitly names this rule ID |
+| eCTD4-033 | submission_id_required | message evaluator (`_rule_check`) | implemented | No test function explicitly names this rule ID |
+| eCTD4-077 | submission_id_uuid | message evaluator (`_rule_check`) | implemented | No test function explicitly names this rule ID |
+| eCTD4-034 | submission_code_required | message evaluator (`_rule_check`) | implemented | No test function explicitly names this rule ID |
+| eCTD4-035 | submission_code_valid | regional vocabulary/profile gate | requires_regional_data | No test function explicitly names this rule ID |
+| eCTD4-036 | submission_codesystem_required | message evaluator (`_rule_check`) | implemented | No test function explicitly names this rule ID |
+| eCTD4-037 | submission_codesystem_oid | message evaluator (`_rule_check`) | partial | `test_v1_7_partial_oid_checks_are_executed_and_reported_as_partial` |
+| eCTD4-038 | application_id_required | message evaluator (`_rule_check`) | implemented | No test function explicitly names this rule ID |
+| eCTD4-039 | application_code_required | message evaluator (`_rule_check`) | implemented | No test function explicitly names this rule ID |
+| eCTD4-040 | application_code_valid | regional vocabulary/profile gate | requires_regional_data | No test function explicitly names this rule ID |
+| eCTD4-041 | application_codesystem_required | message evaluator (`_rule_check`) | implemented | No test function explicitly names this rule ID |
+| eCTD4-042 | application_codesystem_oid | message evaluator (`_rule_check`) | partial | No test function explicitly names this rule ID |
+| eCTD4-043 | document_id_required | message evaluator (`_rule_check`) | implemented | `test_v1_7_document_identifier_container_is_required_by_043`, `test_v1_7_document_identifier_root_is_required_by_044`, `test_v1_7_document_identifier_uuid_format_remains_045` |
+| eCTD4-044 | document_id_valid | message evaluator (`_rule_check`) | implemented | `test_v1_7_document_identifier_container_is_required_by_043`, `test_v1_7_document_identifier_root_is_required_by_044`, `test_v1_7_document_identifier_uuid_format_remains_045` |
+| eCTD4-045 | document_id_uuid | message evaluator (`_rule_check`) | implemented | `test_v1_7_document_identifier_container_is_required_by_043`, `test_v1_7_document_identifier_root_is_required_by_044`, `test_v1_7_document_identifier_uuid_format_remains_045` |
+| eCTD4-046 | document_id_unique | message evaluator (`_rule_check`) | implemented | No test function explicitly names this rule ID |
+| eCTD4-047 | document_title_required | message evaluator (`_rule_check`) | implemented | No test function explicitly names this rule ID |
+| eCTD4-048 | document_checksum_required | message evaluator (`_rule_check`) | implemented | No test function explicitly names this rule ID |
+| eCTD4-049 | document_checksum_valid | message evaluator (`_rule_check`) | partial | `test_v1_7_document_checksum_syntax_is_checked_separately_from_package_bytes`, `test_v1_7_checksum_rule_accepts_sha256_hex_and_rejects_malformed_values` |
+| eCTD4-050 | document_path_required | message evaluator (`_rule_check`) | implemented | `test_ich_rule_engine_identifies_core_business_rule_failures` |
+| eCTD4-051 | package_document_path | submission package validator | requires_submission_root | `test_rule_catalog_records_source_version_and_explicit_release_boundary`, `test_ich_rule_engine_executes_core_rules_on_valid_message`, `test_ich_rule_engine_identifies_core_business_rule_failures`, `test_ich_rule_engine_checks_local_document_path_and_rejects_escape` |
+| eCTD4-059 | package_message_file | submission package validator | requires_submission_root | No test function explicitly names this rule ID |
+| eCTD4-060 | package_checksum_file | submission package validator | requires_submission_root | No test function explicitly names this rule ID |
+| eCTD4-061 | package_single_message | submission package validator | requires_submission_root | No test function explicitly names this rule ID |
+| eCTD4-062 | package_message_checksum | submission package validator | requires_submission_root | `test_package_validator_flags_submission_and_document_checksum_mismatches` |
+| eCTD4-063 | package_sequence_location | submission package validator | requires_submission_root | No test function explicitly names this rule ID |
+| eCTD4-064 | package_document_checksum | submission package validator | requires_submission_root | `test_package_validator_flags_submission_and_document_checksum_mismatches` |
+| eCTD4-065 | package_filename_length | submission package validator | requires_submission_root | `test_package_validator_enforces_ich_filename_and_folder_limits` |
+| eCTD4-066 | package_folder_length | submission package validator | requires_submission_root | `test_package_validator_enforces_ich_filename_and_folder_limits` |
+| eCTD4-067 | package_path_length | submission package validator | partial | No test function explicitly names this rule ID |
+| eCTD4-069 | package_unassociated_file | submission package validator | requires_submission_root | `test_v1_7_package_inventory_flags_unassociated_files_and_honours_region_allowlist`, `test_v1_7_package_inventory_allowlist_rejects_parent_paths`, `test_v1_7_package_inventory_accepts_normalized_root_relative_allowlist`, `test_v1_7_package_inventory_handles_nested_references_and_nested_unassociated_files`, `test_v1_7_package_inventory_does_not_follow_or_report_symlinked_files`, `test_v4_rule_engine_uses_regional_profile_inventory_allowlist` |
+| eCTD4-074 | package_path_characters | submission package validator | requires_submission_root | `test_package_validator_enforces_ich_folder_path_allowable_characters` |
+| eCTD4-016 | sequence_single_value | message evaluator (`_rule_check`) | implemented | `test_v1_7_checks_sequence_cardinality_and_priority_cardinality` |
+| eCTD4-019 | priority_single_value | message evaluator (`_rule_check`) | implemented | `test_v1_7_checks_sequence_cardinality_and_priority_cardinality`, `test_v1_7_schema_valid_fixture_passes_selected_message_rule_checks` |
+| eCTD4-052 | keyword_definition_code_required | message evaluator (`_rule_check`) | implemented | `test_v1_7_keyword_definition_rules_and_study_id_title_format` |
+| eCTD4-053 | keyword_definition_code_valid | ICH controlled-vocabulary package validator | requires_regional_data | No test function explicitly names this rule ID |
+| eCTD4-054 | keyword_definition_value_code_required | message evaluator (`_rule_check`) | implemented | `test_v1_7_keyword_definition_rules_and_study_id_title_format` |
+| eCTD4-055 | keyword_definition_value_code_valid | ICH controlled-vocabulary package validator | requires_regional_data | No test function explicitly names this rule ID |
+| eCTD4-056 | keyword_definition_value_required | message evaluator (`_rule_check`) | implemented | `test_v1_7_keyword_definition_rules_and_study_id_title_format` |
+| eCTD4-057 | keyword_definition_single_item | message evaluator (`_rule_check`) | implemented | `test_v1_7_keyword_definition_rules_and_study_id_title_format` |
+| eCTD4-058 | keyword_definition_display_name_required | message evaluator (`_rule_check`) | implemented | `test_v1_7_keyword_definition_rules_and_study_id_title_format` |
+| eCTD4-068 | keyword_definition_display_name_history | history-dependent; not dispatched | requires_history | No test function explicitly names this rule ID |
+| eCTD4-070 | context_required_keywords | ICH controlled-vocabulary package validator | partial | No test function explicitly names this rule ID |
+| eCTD4-071 | context_keyword_type_valid | ICH controlled-vocabulary package validator | partial | No test function explicitly names this rule ID |
+| eCTD4-072 | context_keyword_type_unique | message evaluator (`_rule_check`) | partial | `test_v1_7_detects_duplicate_keyword_types_and_document_update_conflict` |
+| eCTD4-073 | study_id_title_format | message evaluator (`_rule_check`) | implemented | `test_v1_7_keyword_definition_rules_and_study_id_title_format`, `test_v1_7_keyword_definition_invalid_study_format_and_oid_are_reported`, `test_v1_7_study_id_title_requires_exactly_one_separator_and_two_values`, `test_v1_7_study_id_title_allows_spaces_inside_title` |
+| eCTD4-078 | keyword_definition_v3_match | v3.2.2 transition-history gate | requires_history | No test function explicitly names this rule ID |
+| eCTD4-079 | controlled_vocabulary_code_active | ICH controlled-vocabulary package validator | requires_regional_data | No test function explicitly names this rule ID |
+| eCTD4-080 | suspended_context_history | history-dependent; not dispatched | requires_history | No test function explicitly names this rule ID |
+| eCTD4-081 | context_codesystem_oid | message evaluator (`_rule_check`) | partial | No test function explicitly names this rule ID |
+| eCTD4-082 | document_referenced_by_context | message evaluator (`_rule_check`) | partial | `test_v1_7_detects_document_not_referenced_by_context` |
+| eCTD4-083 | keyword_definition_codesystem_oid | message evaluator (`_rule_check`) | partial | `test_v1_7_keyword_definition_rules_and_study_id_title_format`, `test_v1_7_keyword_definition_invalid_study_format_and_oid_are_reported` |
+| eCTD4-084 | message_header_ig_oids | regional profile configuration gate | requires_regional_data | No test function explicitly names this rule ID |
+| eCTD4-085 | document_replace_update_exclusive | message evaluator (`_rule_check`) | implemented | `test_v1_7_detects_duplicate_keyword_types_and_document_update_conflict` |
+
+### Audit findings
+
+1. **Evaluator dispatch is not one-to-one with `_rule_check`.** The 85 catalogue entries use dedicated paths: XML parse gate, local schema validator, message evaluator, CV package validator, package validator, or deliberately conditional history/regional gates. An evaluator key absent from the `_rule_check` chain is not automatically missing; its route must be traced to the dispatch in `validate_v4_ich_rules`.
+2. **History-dependent criteria remain intentionally unexecuted without history.** These include initial/unique sequence checks, related-context history, historical keyword display-name and v3.2.2 transition checks, and suspended-context history.
+3. **Regional vocabulary criteria are conditional.** CV-related checks execute only when the matching CV package is supplied. A package's presence does not mean every regional vocabulary or profile requirement is satisfied.
+4. **Package criteria are conditional on `submission_root`.** The dedicated package validator is invoked only when a package root is supplied. Its checks are not equivalent to message-only validation.
+5. **Schema criterion eCTD4-002 is delegated.** It is executed only when both a selected schema file and schema package root are supplied.
+6. **Test trace is uneven.** Some criteria have direct rule-ID references in focused tests; many are only exercised through shared valid-message fixtures or are not individually named in the test file. This is a regression-evidence gap, not proof that their evaluator is absent.
+7. **Catalogue and coverage-document status drift was found.** The YAML catalogue is the runtime source of truth. The Markdown coverage matrix had stale status values for eCTD4-070, eCTD4-071 and eCTD4-072, and stale aggregate totals. The next edit synchronizes the published matrix to the runtime catalogue.
+
+### Next test-engineering work
+
+- Add a catalogue contract test that validates every rule ID has a known execution route or an explicit conditional gate.
+- Add a per-rule test evidence register distinguishing direct rule-ID assertions, shared fixture coverage and not-yet-covered behavior.
+- Add missing focused negative fixtures for implemented rules without direct rule-ID assertions, prioritizing identifier uniqueness, sequence/status/priority constraints, code-system OIDs and document metadata.
+- Add parameterized package tests for each package-level rule, including absent files, malformed checksum manifests, duplicate message files, sequence-folder placement and boundary lengths.
+- Add CV package tests for each of the CV-dispatched criteria using the official ICH CV release, not synthetic-only evidence.
+- Keep history and regional criteria conditional until source-backed history stores and authority-specific CV/profile packages are connected.
