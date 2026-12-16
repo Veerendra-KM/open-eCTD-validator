@@ -8,7 +8,7 @@
 This register is the project-level index of capabilities, implementation boundaries and remaining work. It is an engineering inventory, not a regulatory compliance declaration. A module or UI screen existing in the repository does not by itself prove that its workflow is complete, that every rule is implemented, or that an authority would accept the result.
 
 
-- **ICH Appendix 2 evaluator audit:** [docs/ICH_V4_APPENDIX2_EVALUATOR_AUDIT.md](ICH_V4_APPENDIX2_EVALUATOR_AUDIT.md) records the audit method and the unresolved eCTD4-044 semantics. Its status remains `not_implemented`; no coverage promotion is claimed.
+- **ICH Appendix 2 evaluator audit:** [docs/ICH_V4_APPENDIX2_EVALUATOR_AUDIT.md](ICH_V4_APPENDIX2_EVALUATOR_AUDIT.md) records the evaluator audit and the implemented separation of eCTD4-043 through eCTD4-046. eCTD4-044 now checks the non-empty `document.id@root` value with dedicated regression coverage.
 
 ## Status vocabulary
 
