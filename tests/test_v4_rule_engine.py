@@ -601,8 +601,8 @@ def test_v4_rule_engine_uses_regional_profile_inventory_allowlist(tmp_path: Path
 def test_v1_7_document_identifier_container_is_required_by_043(tmp_path: Path):
     message = tmp_path / "missing-document-id.xml"
     xml = re.sub(
-        r'(<component><document>\\s*)<id\\b[^>]*/>',
-        r'\\1',
+        r'(<component><document>\s*)<id\b[^>]*/>',
+        r'\1',
         _valid_message(),
         count=1,
     )
@@ -619,8 +619,8 @@ def test_v1_7_document_identifier_container_is_required_by_043(tmp_path: Path):
 def test_v1_7_document_identifier_root_is_required_by_044(tmp_path: Path):
     message = tmp_path / "missing-document-id-root.xml"
     xml = re.sub(
-        r'(<component><document>\\s*)<id\\b[^>]*/>',
-        r'\\1<id/>',
+        r'(<component><document>\s*)<id\b[^>]*/>',
+        r'\1<id/>',
         _valid_message(),
         count=1,
     )
@@ -637,8 +637,8 @@ def test_v1_7_document_identifier_root_is_required_by_044(tmp_path: Path):
 def test_v1_7_document_identifier_uuid_format_remains_045(tmp_path: Path):
     message = tmp_path / "invalid-document-id-uuid.xml"
     xml = re.sub(
-        r'(<component><document>\\s*<id root=")[^"]+',
-        r'\\1not-a-uuid',
+        r'(<component><document>\s*<id root=")[^"]+',
+        r'\1not-a-uuid',
         _valid_message(),
         count=1,
     )
