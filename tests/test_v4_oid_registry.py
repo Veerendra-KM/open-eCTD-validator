@@ -46,7 +46,7 @@ def test_oid_registry_rejects_duplicate_release_registration() -> None:
         OIDRegistry([_registration(), _registration()])
 
 
-@pytest.mark.parametrize("oid", ["", "abc", ".1.2", "1.2.", "1..2", "1.2.a"])
+@pytest.mark.parametrize("oid", ["", "abc", ".1.2", "1.2.", "1..2", "1.2.a", "1", "3.1", "1.40", "1.02"])
 def test_oid_registration_rejects_invalid_dotted_decimal_oid(oid: str) -> None:
     with pytest.raises(ValueError, match="OID"):
         _registration(oid=oid)
@@ -183,3 +183,8 @@ def test_load_oid_registry_rejects_missing_or_invalid_registry_data(
 
     with pytest.raises(ValueError):
         load_oid_registry(str(source))
+
+
+def test_oid_registration_rejects_malformed_source_fingerprint() -> None:
+    with pytest.raises(ValueError, match="source_sha256"):
+        _registration(source_sha256="not-a-sha256")
