@@ -124,3 +124,62 @@ def test_registry_preserves_source_provenance_without_claiming_checksum_validity
     assert resolved.source_name == "JP_OID_Listing_261112.xlsx"
     assert resolved.source_version == "2026-11-12"
     assert resolved.source_sha256 == "a" * 64
+
+
+def test_oid_registry_reports_same_track_oid_identity_conflicts() -> None:
+    first = _registration()
+    conflicting = _registration(vocabulary_id="jp-product-category")
+    cross_authority = _registration(authority="EMA", region="EU", vocabulary_id="eu-example")
+    registry = OIDRegistry([first, conflicting, cross_authority])
+
+    assert registry.conflicts() == ((
+        "pmda", "jp", "2026-11", first.oid,
+        ("jp-product-category", "jp-submission-type"),
+    ),)
+
+
+def test_load_oid_registry_reads_explicit_yaml_and_provenance(tmp_path) -> None:
+    from open_ectd_validator.v4.oid_registry import load_oid_registry
+
+    source = tmp_path / "oids.yaml"
+    source.write_text(
+        """registrations:
+  - authority: PMDA
+    region: JP
+    vocabulary_id: jp-submission-type
+    version: "2026-11"
+    oid: "2.16.840.1.113883.3.999.1"
+    source_name: JP_OID_Listing_261112.xlsx
+    source_version: "2026-11-12"
+    source_sha256: aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa
+""",
+        encoding="utf-8",
+    )
+
+    registry = load_oid_registry(str(source))
+    registration = registry.get("PMDA", "JP", "jp-submission-type", "2026-11")
+
+    assert registration is not None
+    assert registration.oid == "2.16.840.1.113883.3.999.1"
+    assert registration.source_name == "JP_OID_Listing_261112.xlsx"
+    assert registration.source_version == "2026-11-12"
+
+
+@pytest.mark.parametrize(
+    "contents",
+    [
+        "registrations: []",
+        "registrations:\n  - authority: PMDA\n    region: JP\n",
+        "not: [valid: yaml",
+    ],
+)
+def test_load_oid_registry_rejects_missing_or_invalid_registry_data(
+    tmp_path, contents: str
+) -> None:
+    from open_ectd_validator.v4.oid_registry import load_oid_registry
+
+    source = tmp_path / "invalid.yaml"
+    source.write_text(contents, encoding="utf-8")
+
+    with pytest.raises(ValueError):
+        load_oid_registry(str(source))
