@@ -149,8 +149,12 @@ def load_oid_registry(path: str) -> OIDRegistry:
     except (OSError, yaml.YAMLError) as exc:
         raise ValueError(f"Could not load OID registry: {exc}") from exc
 
-    if not isinstance(data, dict) or not isinstance(data.get("registrations"), list):
-        raise ValueError("OID registry file must contain a registrations list.")
+    if (
+        not isinstance(data, dict)
+        or not isinstance(data.get("registrations"), list)
+        or not data["registrations"]
+    ):
+        raise ValueError("OID registry file must contain a non-empty registrations list.")
 
     registrations: list[OIDRegistration] = []
     for index, item in enumerate(data["registrations"], start=1):
