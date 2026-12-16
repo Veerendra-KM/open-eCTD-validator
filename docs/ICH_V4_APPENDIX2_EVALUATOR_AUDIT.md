@@ -243,3 +243,27 @@ The initial contract provides:
 Regression coverage is in `tests/test_v4_application_history.py`.
 
 **Scope limitation:** this is the first persistence contract and local append-only store, not yet a transactional database, multi-process concurrency-safe store, signed provenance system, or complete package-ingestion pipeline. A normalized snapshot preserves the parsed v4.0 message model; it does not prove the original package was schema-valid. The snapshot store is not yet connected to the GUI or the Appendix 2 evaluator. No history-dependent rule status is promoted by this change.
+
+
+## v4.0 sequence identity evaluator integration (2026-12-16)
+
+The versioned application-history contract is now used by the public
+`validate_v4_history_rules()` execution path for sequence identity:
+
+- **eCTD4-014:** the numerically earliest sequence in the supplied application
+  history must be sequence 1. Input message order does not determine the result.
+- **eCTD4-015:** sequence numbers must be unique within the application.
+- Sequence gaps and other history-quality issues remain represented by the
+  history contract; they are not incorrectly relabelled as either rule.
+
+The adapter is implemented in `v4/sequence_identity.py` and is exported by the
+v4 package. Regression tests exercise both the adapter and the public history
+evaluator, including out-of-order input and duplicate sequence numbers.
+
+**Verification boundary:** the sequence rules are now wired into the history
+evaluator, but this does not promote the catalogue entries or establish complete
+application-history ingestion. The latest integration CI run must pass before
+this change is treated as verified. Missing sequence data, incomplete source
+history, and unresolved history remain explicit limitations. Other history
+rules (Context of Use relationships, Document Reference history and Keyword
+Definition history) remain gated.
