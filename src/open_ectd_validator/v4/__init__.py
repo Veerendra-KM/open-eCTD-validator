@@ -15,7 +15,7 @@ from .application_history import (
     build_application_history,
     snapshot_message,
 )
-
+from .sequence_identity import validate_v4_sequence_identity_history
 from .vocabulary_change_intelligence import (
     ReviewDecision,
     build_vocabulary_change_report,
@@ -114,6 +114,7 @@ __all__ = [
     "V4JsonlSnapshotStore",
     "build_application_history",
     "snapshot_message",
+    "validate_v4_sequence_identity_history",
     "ReviewDecision",
     "build_vocabulary_change_report",
     "export_change_report_csv",
