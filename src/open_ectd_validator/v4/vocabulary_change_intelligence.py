@@ -90,17 +90,17 @@ def build_vocabulary_change_report(
         "before": {
             "version": before.version,
             "source": _source(before),
-            "oid": before_oid or before.code_system_oid,
+            "oid": effective_before_oid,
         },
         "after": {
             "version": after.version,
             "source": _source(after),
-            "oid": after_oid or after.code_system_oid,
+            "oid": effective_after_oid,
         },
         "oid_change": {
             "changed": comparison.oid_changed,
-            "before": before_oid or before.code_system_oid,
-            "after": after_oid or after.code_system_oid,
+            "before": effective_before_oid,
+            "after": effective_after_oid,
         },
         "summary": {
             "added": len(comparison.added),
