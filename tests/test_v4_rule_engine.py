@@ -650,3 +650,59 @@ def test_v1_7_document_identifier_uuid_format_remains_045(tmp_path: Path):
     assert "eCTD4-043" not in triggered
     assert "eCTD4-044" not in triggered
     assert "eCTD4-045" in triggered
+
+
+
+def test_v1_7_catalogue_has_complete_execution_or_explicit_skip_partition(tmp_path: Path):
+    """Every catalogue rule must be accounted for on a message-only run."""
+    _payload, rules = load_v4_rule_catalog()
+    message = tmp_path / "catalogue-contract.xml"
+    message.write_text(_valid_message(), encoding="utf-8")
+
+    result = validate_v4_ich_rules(
+        message, target_implementation_guide_version="1.7"
+    )
+
+    catalogue_ids = {rule.rule_id for rule in rules}
+    executed = set(result.executed_rule_ids)
+    skipped = set(result.skipped_rule_ids)
+
+    assert len(catalogue_ids) == 85
+    assert all(rule.evaluator for rule in rules)
+    assert not (executed & skipped), "A rule cannot be both executed and skipped"
+    assert executed | skipped == catalogue_ids, (
+        f"Unaccounted catalogue rules: {sorted(catalogue_ids - executed - skipped)}"
+    )
+    assert {"eCTD4-001", "eCTD4-043", "eCTD4-044", "eCTD4-045", "eCTD4-046"} <= executed
+    assert "eCTD4-002" in skipped
+    assert {"eCTD4-070", "eCTD4-071", "eCTD4-072"} <= skipped
+    assert "eCTD4-051" in skipped
+
+
+def test_v1_7_document_identifier_uniqueness_rule_046_detects_duplicate_roots(tmp_path: Path):
+    message = tmp_path / "duplicate-document-id.xml"
+    xml = _valid_message()
+    duplicate_document = """
+      <component><document>
+        <id root="{document_id}"/>
+        <title value="Duplicate document"/>
+        <text mediaType="application/pdf">
+          <reference value="m2/duplicate.pdf"/>
+          <integrityCheck value="aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"/>
+        </text>
+      </document></component>
+    """
+    document_id = re.search(r'<document>\\s*<id root="([^"]+)"', xml)
+    assert document_id is not None
+    xml = xml.replace(
+        "</application>",
+        duplicate_document.format(document_id=document_id.group(1)) + "</application>",
+        1,
+    )
+    message.write_text(xml, encoding="utf-8")
+
+    result = validate_v4_ich_rules(
+        message, target_implementation_guide_version="1.7"
+    )
+
+    assert "eCTD4-046" in {finding.rule_id for finding in result.findings}
