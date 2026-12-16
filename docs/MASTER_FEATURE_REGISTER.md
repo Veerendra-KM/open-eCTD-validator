@@ -28,7 +28,7 @@ This register is the project-level index of capabilities, implementation boundar
 - EU v4.0 controlled-vocabulary workbook work is documented, but the supplied EU Implementation Guide v1.3 is explicitly draft. Do not treat draft-derived checks as final authority requirements.
 - PMDA package metadata is inventoried. The actual package binaries, workbook layouts, OID mappings and domestic checklist rules still require package-level inspection. No PMDA criterion should be represented as implemented based only on the public index.
 - Health Canada currently has a v3.2.2 profile, not a verified v4.0 regional package implementation.
-- Latest verified PR-head Actions run: [run 49743985645](https://github.com/Veerendra-KM/open-ectd-validator/actions/runs/49743985645), head `4be53e135a49f64af61c0df80f3223d6ca4fa856`: **440 passed, 3 skipped, 0 failed** (`pytest -q`, Python 3.11). The single test job completed successfully. This is an automated test baseline only; it does not establish official-package integration coverage or regulatory completeness.
+- Latest verified PR-head Actions run: [run 49745571861](https://github.com/Veerendra-KM/open-ectd-validator/actions/runs/49745571861), head `520047b9f2e8e86df74d029cc28bef8af2186cec`: **443 passed, 3 skipped, 0 failed** (`pytest -q`, Python 3.11; 7.25 seconds). The single test job completed successfully. This is an automated test baseline only; it does not establish official-package integration coverage or regulatory completeness.
 
 ## Feature inventory
 
@@ -138,7 +138,7 @@ This register is the project-level index of capabilities, implementation boundar
 
 | Capability | Status | Scope / remaining work |
 |---|---|---|
-| Automated test suite / GitHub Actions | Verified (CI baseline) | PR-head run 49743985645 on `4be53e135a49f64af61c0df80f3223d6ca4fa856`: 440 passed, 3 skipped, 0 failed. Re-run after subsequent code changes. |
+| Automated test suite / GitHub Actions | Verified (CI baseline) | PR-head run 49745571861 on `520047b9f2e8e86df74d029cc28bef8af2186cec`: 443 passed, 3 skipped, 0 failed. Re-run after subsequent code changes. |
 | Official-package integration testing | Verification required | Ensure real official packages are executed, not only synthetic fixtures. |
 | Windows installer and clean-machine installation | Pending | Build, sign if applicable, test upgrades and offline installation. |
 | Offline dependency and update strategy | Pending / partial | Verify no hidden network dependency and document controlled updates. |
