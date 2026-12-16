@@ -226,3 +226,20 @@ This is useful source material for shared concepts such as sequence ordering, im
 7. Only update catalogue statuses after rule-specific tests demonstrate the full criterion. Missing history must remain a reported skip/conditional state, never a silent pass.
 
 **Decision:** no v4.0 history rule is promoted in this audit. The next engineering milestone is the versioned v4.0 application-history contract and ingestion/snapshot layer, not an adapter around the v3.2.2 lifecycle engine.
+
+
+## v4.0 application history contract foundation (2026-12-16)
+
+Added `v4/application_history.py` as a separate v4.0 history boundary. It consumes normalized `V4Message` records and does not parse v3.2.2 `index.xml` or reuse New/Replace/Append/Delete semantics.
+
+The initial contract provides:
+- Application-scoped snapshots with sequence number, Submission Unit ID and message ID.
+- Contract and Implementation Guide version fields.
+- Source XML SHA-256 when the source file is available, plus a deterministic normalized-message SHA-256.
+- Numeric sequence ordering, with duplicate sequence/message identity, missing sequence, non-positive sequence, initial-sequence and sequence-gap issues represented explicitly.
+- An explicit `complete` flag. Missing sequence numbers or gaps do not silently become an empty or complete history.
+- An append-only local JSONL store that rejects duplicate and conflicting snapshot identities and supports round-trip reading.
+
+Regression coverage is in `tests/test_v4_application_history.py`.
+
+**Scope limitation:** this is the first persistence contract and local append-only store, not yet a transactional database, multi-process concurrency-safe store, signed provenance system, or complete package-ingestion pipeline. A normalized snapshot preserves the parsed v4.0 message model; it does not prove the original package was schema-valid. The snapshot store is not yet connected to the GUI or the Appendix 2 evaluator. No history-dependent rule status is promoted by this change.
