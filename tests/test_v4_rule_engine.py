@@ -692,7 +692,7 @@ def test_v1_7_document_identifier_uniqueness_rule_046_detects_duplicate_roots(tm
         </text>
       </document></component>
     """
-    document_id = re.search(r'<document>\\s*<id root="([^"]+)"', xml)
+    document_id = re.search(r'<document>\s*<id root="([^"]+)"', xml)
     assert document_id is not None
     xml = xml.replace(
         "</application>",
