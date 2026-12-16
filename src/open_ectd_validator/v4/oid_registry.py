@@ -33,8 +33,21 @@ class OIDRegistration:
         missing = [name for name, value in required.items() if not value.strip()]
         if missing:
             raise ValueError(f"OID registration requires: {', '.join(missing)}.")
-        if not all(char.isdigit() or char == "." for char in self.oid) or self.oid.startswith(".") or self.oid.endswith(".") or ".." in self.oid:
-            raise ValueError("OID must be a dotted-decimal identifier.")
+        arcs = self.oid.split(".")
+        if (
+            len(arcs) < 2
+            or any(not arc.isdigit() or (len(arc) > 1 and arc.startswith("0")) for arc in arcs)
+        ):
+            raise ValueError("OID must be a canonical dotted-decimal identifier.")
+        if int(arcs[0]) not in {0, 1, 2}:
+            raise ValueError("OID first arc must be 0, 1 or 2.")
+        if int(arcs[0]) < 2 and int(arcs[1]) > 39:
+            raise ValueError("OID second arc must be between 0 and 39 when first arc is 0 or 1.")
+        if self.source_sha256 is not None and (
+            len(self.source_sha256) != 64
+            or any(char not in "0123456789abcdefABCDEF" for char in self.source_sha256)
+        ):
+            raise ValueError("OID source_sha256 must be a 64-character hexadecimal digest.")
 
 
 @dataclass(frozen=True, slots=True)
@@ -109,7 +122,6 @@ class OIDRegistry:
         return tuple(
             item for item in self._items.values() if item.oid == oid
         )
-
 
 
     def conflicts(self) -> tuple[tuple[str, str, str, str, tuple[str, ...]], ...]:
