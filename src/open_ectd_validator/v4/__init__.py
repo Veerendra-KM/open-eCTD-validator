@@ -5,7 +5,7 @@ Authority-specific regulatory rules remain separate from the harmonized
 ICH message schema and controlled-vocabulary packages.
 """
 
-from .coverage import (
+from .vocabulary_change_intelligence import (\n    ReviewDecision,\n    build_vocabulary_change_report,\n    export_change_report_csv,\n    export_change_report_json,\n)\nfrom .oid_registry import (\n    OIDRegistration,\n    OIDRegistry,\n    VocabularyChange,\n    VocabularyComparison,\n    compare_vocabularies,\n    load_oid_registry,\n)\nfrom .coverage import (
     build_v4_rule_coverage_report,
     render_v4_rule_coverage_markdown,
     write_v4_rule_coverage_reports,
@@ -81,7 +81,7 @@ from .vocabulary_mapping import (
 )
 
 __all__ = [
-    "FDACVApplicability",
+    "ReviewDecision",\n    "build_vocabulary_change_report",\n    "export_change_report_csv",\n    "export_change_report_json",\n    "OIDRegistration",\n    "OIDRegistry",\n    "VocabularyChange",\n    "VocabularyComparison",\n    "compare_vocabularies",\n    "load_oid_registry",\n    "FDACVApplicability",
     "FDASubmissionUnitTypeFinding",
     "load_fda_cv_applicability",
     "validate_us_ectd4_502",
