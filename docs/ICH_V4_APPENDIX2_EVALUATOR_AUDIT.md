@@ -15,30 +15,32 @@
 
 A text-only search found 53 evaluator identifiers represented as direct branches in `_rule_check`. This is **not** a count of all implemented evaluators: XML parsing, schema validation, package checks, and controlled-vocabulary checks are delegated to dedicated functions/modules. The remaining identifiers require a module-by-module trace before they can be labelled missing.
 
-## Priority finding: eCTD4-044
+## Resolved finding: eCTD4-043 through eCTD4-046
 
-| Field | Finding |
-|---|---|
-| Catalogue status | `not_implemented` |
-| Evaluator identifier | `document_id_valid` |
-| Direct evaluator branch | Not present in `_rule_check` |
-| Adjacent checks | eCTD4-043 required identifier; eCTD4-045 UUID root; eCTD4-046 uniqueness |
-| Existing test coverage | Tests cover required document identifier, UUID root, and duplicate identifier behavior; no dedicated eCTD4-044 test was identified in the audited test module |
-| Decision | Keep `not_implemented` until the exact normative meaning is resolved and independently testable |
+The Document identifier checks have now been separated into four non-overlapping responsibilities:
 
-The FDA October 2026 validation-criteria document describes eCTD4-044 as “Document identifier must have a valid value” and distinguishes it from eCTD4-043 (identifier required), eCTD4-045 (root must be a UUID), and eCTD4-046 (uniqueness). Its problem/corrective-action text does not, by itself, define a separate lexical rule that can safely be implemented without duplicating the neighboring checks.
+| Rule | Criterion responsibility | Executable behavior | Regression evidence |
+|---|---|---|---|
+| eCTD4-043 | Document identifier container is present | Detects a missing `document/id` element | Missing-container fixture asserts only eCTD4-043 |
+| eCTD4-044 | Document identifier root has a non-empty value | Detects `id` present without `@root`, or with an empty root | Missing-root fixture asserts only eCTD4-044 |
+| eCTD4-045 | Document identifier root is a UUID | Checks UUID syntax only when a root value is present | Malformed-root fixture asserts only eCTD4-045 |
+| eCTD4-046 | Document identifier is unique | Detects duplicate document root values | Existing duplicate-identifier regression coverage |
 
-Source: [FDA Specifications for eCTD v4.0 Validation Criteria, October 2026](https://www.fda.gov/media/194434/download), section 4.2.13, pages 40–41 of the PDF.
+### Source reconciliation
 
-The ICH v1.7 source package remains the normative baseline for the harmonized rule. Before implementation, inspect the complete Document identifier specification in section 9.2.15 and reconcile it with Appendix 2 and the relevant schema datatype. The implementation must then establish a non-overlapping decision table:
+ICH eCTD v4.0 Implementation Guide v1.7, section 9.2.15.2.1 (`document.id`), specifies an `id` element with cardinality [1..1] and a `root` attribute with cardinality [1..1], whose allowed value is a valid UUID. The root is described as the global unique identifier of the document. The source package inspected for this branch is recorded in `profiles/ectd_v4_0_package_manifest.yaml` with the archive and PDF fingerprints.
 
-- identifier absent;
-- identifier present but root absent/empty;
-- root present but not a valid UUID;
-- valid UUID;
-- duplicate UUID (handled separately by eCTD4-046).
+The FDA October 2026 validation criteria provide a useful independent distinction: eCTD4-044 describes a missing `document.id@root` value, while eCTD4-045 explicitly describes a root value that is not a UUID. FDA criteria are used here as corroborating implementation detail; the harmonized requirement remains grounded in the ICH guide.
 
-Do not infer that eCTD4-044 is simply another UUID check. If the normative guide/schema shows that its behavior is wholly enforced by schema or is indistinguishable from eCTD4-043/eCTD4-045, document that evidence and retain the catalogue status rationale rather than adding a duplicate runtime finding.
+### Implementation decision
+
+- eCTD4-043 now checks the existence of the `id` element, not the root attribute.
+- eCTD4-044 now checks that `id@root` exists and is non-empty.
+- eCTD4-045 remains the UUID-format check.
+- eCTD4-046 remains the uniqueness check.
+- The three new/updated focused tests assert that the missing-container, missing-root and malformed-UUID cases produce distinct rule IDs.
+
+eCTD4-044 is therefore promoted from `not_implemented` to `implemented` within this explicit scope. This does not imply complete message schema validation; the selected local ICH schema remains a separate validation step.
 
 ## Audit guardrails
 
@@ -50,4 +52,4 @@ Do not infer that eCTD4-044 is simply another UUID check. If the normative guide
 
 ## Next implementation checkpoint
 
-Resolve eCTD4-044 against the complete ICH v1.7 Document identifier specification and selected RPS schema. Then continue the evaluator trace for delegated package, CV, schema, and history checks, producing a criterion-to-function-to-fixture matrix before selecting further implementation work.
+Continue the evaluator trace for delegated package, controlled-vocabulary, schema, and history checks. Build a criterion-to-function-to-fixture matrix and select the next partial rule only after confirming source semantics and adding positive/negative fixtures.
