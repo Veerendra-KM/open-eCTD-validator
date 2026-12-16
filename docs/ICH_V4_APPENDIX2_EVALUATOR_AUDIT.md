@@ -103,7 +103,7 @@ Continue the evaluator trace for delegated package, controlled-vocabulary, schem
 | eCTD4-026 | related_context_prior_active | history gate (not executed without history) | requires_history | No test function explicitly names this rule ID |
 | eCTD4-027 | active_document_reference | message evaluator (`_rule_check`) | implemented | No test function explicitly names this rule ID |
 | eCTD4-028 | suspended_no_document_reference | message evaluator (`_rule_check`) | implemented | No test function explicitly names this rule ID |
-| eCTD4-076 | document_reference_resolves | message evaluator (`_rule_check`) | requires_history | No test function explicitly names this rule ID |
+| eCTD4-076 | document_reference_resolves | dormant message evaluator branch; not dispatched while status is `requires_history` | requires_history | No test function explicitly names this rule ID |
 | eCTD4-029 | keyword_code_required | message evaluator (`_rule_check`) | implemented | No test function explicitly names this rule ID |
 | eCTD4-030 | keyword_codesystem_required | message evaluator (`_rule_check`) | implemented | No test function explicitly names this rule ID |
 | eCTD4-031 | keyword_codesystem_oid | message evaluator (`_rule_check`) | partial | No test function explicitly names this rule ID |
@@ -180,3 +180,49 @@ Continue the evaluator trace for delegated package, controlled-vocabulary, schem
 - Add parameterized package tests for each package-level rule, including absent files, malformed checksum manifests, duplicate message files, sequence-folder placement and boundary lengths.
 - Add CV package tests for each of the CV-dispatched criteria using the official ICH CV release, not synthetic-only evidence.
 - Keep history and regional criteria conditional until source-backed history stores and authority-specific CV/profile packages are connected.
+
+
+## v4.0 application-history boundary audit (2026-12-16)
+
+This audit separates **message-local validation** from **application-history validation**. The v3.2.2 lifecycle reconstruction module is not a v4.0 history provider: its module contract explicitly limits it to v3.2.2 and `build_sequence_history(..., ectd_version="4.0")` raises `ValueError`. It reconstructs document lifecycle from four-digit `index.xml` sequence folders; it does not model v4.0 Context of Use identity, relationships, keyword definitions, or message-level sequence history.
+
+### Catalogue rules gated on history
+
+| Rule | Requirement represented by catalogue | Current state | Needed v4.0 evidence/model |
+|---|---|---|---|
+| eCTD4-014 | Initial sequence number is one | `requires_history`; skipped by dispatcher | Application-scoped sequence inventory and initial-sequence determination |
+| eCTD4-015 | Sequence number unique in application | `requires_history`; skipped by dispatcher | Application-scoped sequence registry with duplicate detection |
+| eCTD4-025 | Related Context of Use context group matches | `requires_history`; skipped by dispatcher | Resolve related Context of Use IDs across current and prior messages, then compare context-group semantics |
+| eCTD4-026 | Related Context of Use references prior active context | `requires_history`; skipped by dispatcher | Prior-message Context of Use state and active/suspended lifecycle at the relevant sequence |
+| eCTD4-068 | Keyword Definition display name matches previously submitted value | `requires_history`; skipped by dispatcher | Application-scoped historical Keyword Definition registry with display-name snapshots |
+| eCTD4-076 | Context of Use Document Reference resolves | `requires_history`; skipped by dispatcher | Resolve Document Reference IDs against current documents and eligible prior/forward-compatibility document history |
+| eCTD4-078 | Keyword Definition exists and matches v3.2.2 value | `requires_history`; skipped by dispatcher | Explicit v3.2.2-to-v4.0 transition mapping and provenance for the relevant application |
+| eCTD4-080 | Suspended Context of Use previously existed and was active | `requires_history`; skipped by dispatcher | Prior Context of Use state snapshots proving identity and active status before suspension |
+
+The evaluator branch for eCTD4-076 exists in `_rule_check`, but the catalogue status prevents it from being dispatched. Its presence is not evidence that prior-document resolution is implemented. The current branch only compares a reference with document identifiers in the current message (plus a recognised forward-compatibility namespace); it does not resolve historical application state. Keep the rule gated until the full history adapter is available.
+
+### Related partial rule
+
+- **eCTD4-082, document_referenced_by_context:** catalogue status is `partial`. Its current-message linkage check can identify current-message document identifiers not referenced by a Context of Use, but its stated applicability also includes prior-document state. Do not promote it until the implementation can distinguish genuinely new documents from previously submitted documents using reliable history.
+
+### Existing capability that must not be conflated with v4.0
+
+The existing `src/open_ectd_validator/sequence_history.py` adapter:
+- accepts only `ectd_version="3.2.2"`;
+- reconstructs New, Replace, Append and Delete events from v3.2.2 sequence `index.xml` files;
+- resolves modified-file references conservatively and records unresolved/ambiguous operations;
+- does not create v4.0 Context of Use state or resolve v4.0 message identifiers.
+
+This is useful source material for shared concepts such as sequence ordering, immutable event records, provenance, and safe unresolved-reference handling. It must not be called directly as the implementation for any v4.0 history rule.
+
+### Recommended implementation sequence
+
+1. Define a versioned, application-scoped v4.0 history data contract. Store message sequence, message identity, source package fingerprint, Context of Use IDs and status, related Context of Use references, Document IDs, Keyword Definition codes/values/display names, and event provenance.
+2. Add an ingestion layer that validates and snapshots each v4.0 message without mutating prior snapshots. Reject duplicate sequence identities and preserve incomplete/unresolved history as explicit states.
+3. Implement sequence rules eCTD4-014 and eCTD4-015 first; they establish the application timeline required by later rules.
+4. Implement Context of Use rules eCTD4-025, eCTD4-026 and eCTD4-080 against prior snapshots, with positive, negative, missing-history and out-of-order fixtures.
+5. Implement Document Reference history resolution for eCTD4-076 and complete the prior-document portion of eCTD4-082.
+6. Implement Keyword Definition historical consistency for eCTD4-068 and explicit transition mapping for eCTD4-078.
+7. Only update catalogue statuses after rule-specific tests demonstrate the full criterion. Missing history must remain a reported skip/conditional state, never a silent pass.
+
+**Decision:** no v4.0 history rule is promoted in this audit. The next engineering milestone is the versioned v4.0 application-history contract and ingestion/snapshot layer, not an adapter around the v3.2.2 lifecycle engine.
