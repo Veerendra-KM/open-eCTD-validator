@@ -5,6 +5,17 @@ Authority-specific regulatory rules remain separate from the harmonized
 ICH message schema and controlled-vocabulary packages.
 """
 
+from .application_history import (
+    HISTORY_CONTRACT_VERSION,
+    V4ApplicationHistory,
+    V4ApplicationSnapshot,
+    V4HistoryIssue,
+    V4HistoryProvenance,
+    V4JsonlSnapshotStore,
+    build_application_history,
+    snapshot_message,
+)
+
 from .vocabulary_change_intelligence import (
     ReviewDecision,
     build_vocabulary_change_report,
@@ -95,6 +106,14 @@ from .vocabulary_mapping import (
 )
 
 __all__ = [
+    "HISTORY_CONTRACT_VERSION",
+    "V4ApplicationHistory",
+    "V4ApplicationSnapshot",
+    "V4HistoryIssue",
+    "V4HistoryProvenance",
+    "V4JsonlSnapshotStore",
+    "build_application_history",
+    "snapshot_message",
     "ReviewDecision",
     "build_vocabulary_change_report",
     "export_change_report_csv",
