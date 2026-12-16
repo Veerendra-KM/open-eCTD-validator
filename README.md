@@ -835,6 +835,10 @@ To run it, select the **ICH STF DTD v2.2** separately in the desktop application
 **Limitations:** the current STF adapter targets DTD 2.2 and the documented filename convention. It does not implement every FDA STF validation criterion, all regional applicability rules, the STF controlled-vocabulary catalogue, or a complete cross-document study-tag consistency engine. The leaf-version comparison is a conservative metadata pre-check, not a complete implementation of FDA criteria 1765/1782. No submission content is changed.
 
 
+### ICH Appendix 2 evaluator traceability
+
+The 85-rule catalogue has a dedicated [evaluator-to-execution-to-test audit](docs/ICH_V4_APPENDIX2_EVALUATOR_AUDIT.md). It distinguishes message-level evaluators from XML/schema, controlled-vocabulary, package and history-dependent execution paths, and records where focused regression evidence is explicit versus shared or still missing. The runtime YAML catalogue currently classifies 44 rules as implemented and 12 as partial; the remaining rules are conditional on history, regional data, a schema package or a submission root. This is a testability and scope register, not a claim of complete regulatory validation.
+
 ### ICH v4.0 Appendix 2 rule execution and v1.7 verification
 
 The repository now includes a declarative catalogue of all **85 unique validation rule identifiers** in Appendix 2 of the ICH Implementation Guide v1.7. The catalogue records each rule's category, title, printed guide page, evaluator, applicability and implementation status. See [the full rule-by-rule coverage matrix](docs/ICH_V4_0_V1_7_APPENDIX_2_COVERAGE.md).
