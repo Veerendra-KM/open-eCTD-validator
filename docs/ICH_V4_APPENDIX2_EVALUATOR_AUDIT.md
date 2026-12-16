@@ -188,18 +188,22 @@ This audit separates **message-local validation** from **application-history val
 
 ### Catalogue rules gated on history
 
-| Rule | Requirement represented by catalogue | Current state | Needed v4.0 evidence/model |
-|---|---|---|---|
-| eCTD4-014 | Initial sequence number is one | `requires_history`; skipped by dispatcher | Application-scoped sequence inventory and initial-sequence determination |
-| eCTD4-015 | Sequence number unique in application | `requires_history`; skipped by dispatcher | Application-scoped sequence registry with duplicate detection |
-| eCTD4-025 | Related Context of Use context group matches | `requires_history`; skipped by dispatcher | Resolve related Context of Use IDs across current and prior messages, then compare context-group semantics |
-| eCTD4-026 | Related Context of Use references prior active context | `requires_history`; skipped by dispatcher | Prior-message Context of Use state and active/suspended lifecycle at the relevant sequence |
-| eCTD4-068 | Keyword Definition display name matches previously submitted value | `requires_history`; skipped by dispatcher | Application-scoped historical Keyword Definition registry with display-name snapshots |
-| eCTD4-076 | Context of Use Document Reference resolves | `requires_history`; skipped by dispatcher | Resolve Document Reference IDs against current documents and eligible prior/forward-compatibility document history |
-| eCTD4-078 | Keyword Definition exists and matches v3.2.2 value | `requires_history`; skipped by dispatcher | Explicit v3.2.2-to-v4.0 transition mapping and provenance for the relevant application |
-| eCTD4-080 | Suspended Context of Use previously existed and was active | `requires_history`; skipped by dispatcher | Prior Context of Use state snapshots proving identity and active status before suspension |
+The runtime YAML catalogue continues to classify eight rules as history-dependent. The public history evaluator now has executable paths for several of these criteria, but the ordinary validate_v4_ich_rules() message/package pipeline does not yet accept or load application history. The catalogue therefore remains the authoritative conditional gate, and no rule is promoted solely because a separate history API exists.
 
-The evaluator branch for eCTD4-076 exists in `_rule_check`, but the catalogue status prevents it from being dispatched. Its presence is not evidence that prior-document resolution is implemented. The current branch only compares a reference with document identifiers in the current message (plus a recognised forward-compatibility namespace); it does not resolve historical application state. Keep the rule gated until the full history adapter is available.
+| Rule | Requirement represented by catalogue | Current engineering state | Remaining boundary |
+|---|---|---|---|
+| eCTD4-014 | Initial sequence number is one | Implemented in the public validate_v4_history_rules() API using the shared application-history contract; numeric ordering is tested | Still requires_history in the message/package dispatcher; no GUI/package-history ingestion |
+| eCTD4-015 | Sequence number unique in application | Implemented in the public history API; duplicate sequence regression tested | Same integration boundary as eCTD4-014 |
+| eCTD4-025 | Related Context of Use context group matches | Lifecycle signature comparison maps to this rule; positive and mismatch fixtures added | Full normative context-group semantics and regional forward-compatibility mapping require source-specific verification |
+| eCTD4-026 | Related Context of Use references prior active context | Prior-ID resolution, active-state checks and legacy forward-compatibility warning map to this rule; positive/negative fixtures added | Regional forward-compatibility mapping and package-history integration remain outstanding |
+| eCTD4-068 | Keyword Definition display name matches previously submitted value | Basic application-scoped comparison exists in the public history API | Needs criterion-specific coverage, complete-history behavior and package-history integration |
+| eCTD4-076 | Context of Use Document Reference resolves | Relationship analysis can resolve identifiers across supplied messages | Complete v4 document and v3.2.2 forward-compatibility semantics remain outstanding; not dispatched by the ordinary validator |
+| eCTD4-078 | Keyword Definition exists and matches v3.2.2 value | Not implemented as a verified transition-history check | Requires explicit v3.2.2-to-v4.0 mapping and provenance |
+| eCTD4-080 | Suspended Context of Use previously existed and was active | Suspension lifecycle checks map to this rule; prior-active, unknown and incomplete-history fixtures added | Regional forward-compatibility mapping and package-history integration remain outstanding |
+
+The shared history contract sorts messages numerically and marks missing, duplicate, non-positive or gapped sequence inventories incomplete. The public history evaluator now orders supplied messages before lifecycle analysis. If the supplied sequence inventory is incomplete or ambiguous, Context of Use history checks for eCTD4-025, -026 and -080 emit warnings that the criteria could not be evaluated; they do not treat the partial history as proof of a pass or invent missing events.
+
+These checks are available through the separate validate_v4_history_rules() API. They are not yet invoked by the standard message/package validation route, and the append-only JSONL snapshot store is not yet connected to GUI or package ingestion. The YAML catalogue remains unchanged: all eight history-dependent entries remain requires_history.
 
 ### Related partial rule
 
