@@ -1080,3 +1080,50 @@ changes, status changes, and OID changes between two explicitly selected
 releases of the same vocabulary. A changed label or status is surfaced as a
 difference for review; it is not automatically interpreted as a regulatory
 rule change or migration instruction.
+
+### Vocabulary Change Intelligence and review evidence
+
+The v4.0 vocabulary change-intelligence API compares two explicitly selected
+releases of the same vocabulary and produces deterministic JSON and CSV reports.
+It records added and removed codes, label changes, declared-status changes,
+source filenames and SHA-256 fingerprints, release versions, and OID changes
+as a separate record. CSV output includes a distinct OID-change row so an OID
+change cannot be mistaken for a code addition or removal.
+
+Example:
+
+```python
+from open_ectd_validator.v4 import (
+    ReviewDecision,
+    build_vocabulary_change_report,
+    export_change_report_csv,
+    export_change_report_json,
+)
+
+report = build_vocabulary_change_report(
+    previous_release,
+    current_release,
+    authority="ICH",
+    region="GLOBAL",
+    decisions=[
+        ReviewDecision(
+            change_type="removed",
+            code="EXAMPLE",
+            decision="needs_investigation",
+            rationale="Confirm the release note and submission applicability.",
+            evidence_reference="release-notes.pdf#page=4",
+            reviewer="Regulatory reviewer",
+        )
+    ],
+)
+export_change_report_json(report, "vocabulary-changes.json")
+export_change_report_csv(report, "vocabulary-changes.csv")
+```
+
+Review decisions are limited to pending, accepted, rejected, and
+needs-investigation. A non-pending decision requires a rationale; decisions
+must refer to a detected change and duplicates are rejected. Evidence
+references and reviewer names are retained as supplied, not independently
+authenticated. Reviewer decisions are workflow annotations, not regulatory
+determinations. The report deliberately does not infer semantic equivalence,
+regulatory impact, submission applicability, or migration instructions.
