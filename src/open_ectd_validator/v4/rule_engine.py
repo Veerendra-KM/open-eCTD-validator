@@ -289,7 +289,13 @@ def _rule_check(evaluator: str, root: etree._Element, unit: etree._Element | Non
         if value and not _oid(value): fail("Application codeSystem must be a syntactically valid OID.", application)
     elif evaluator == "document_id_required":
         for document in documents:
-            if not _root_of_id(document): fail("Document id@root is required.", document)
+            if _first(document, "id") is None:
+                fail("Document id element is required.", document)
+    elif evaluator == "document_id_valid":
+        for document in documents:
+            identifier = _first(document, "id")
+            if identifier is not None and not _attr(identifier, "root"):
+                fail("Document id@root is required and must have a non-empty value.", identifier)
     elif evaluator == "document_id_uuid":
         for document in documents:
             value = _root_of_id(document)
