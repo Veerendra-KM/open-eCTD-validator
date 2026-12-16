@@ -382,25 +382,11 @@ def validate_v4_history_rules(messages: Iterable[V4Message]) -> tuple[V4Finding,
             applications.setdefault(message.application_id, []).append(message)
 
     for application_id, history in applications.items():
-        sequence_numbers = [
-            message.submission_unit.sequence_number
-            for message in history
-            if message.submission_unit.sequence_number is not None
-        ]
-        if sequence_numbers and sequence_numbers[0] != 1:
-            findings.append(V4Finding(
-                "eCTD4-014", "error",
-                f"The first supplied Submission Unit for application {application_id} "
-                f"has sequence {sequence_numbers[0]}; the initial sequence must be 1.",
-            ))
-        seen_sequences: set[int] = set()
-        for sequence in sequence_numbers:
-            if sequence in seen_sequences:
-                findings.append(V4Finding(
-                    "eCTD4-015", "error",
-                    f"Sequence number {sequence} is duplicated within application {application_id}.",
-                ))
-            seen_sequences.add(sequence)
+        # Use the shared versioned history contract for sequence ordering and
+        # identity checks. Import locally to avoid a module-level cycle because
+        # the adapter returns the public V4Finding type from this module.
+        from .sequence_identity import validate_v4_sequence_identity_history
+        findings.extend(validate_v4_sequence_identity_history(history))
 
         prior_keyword_display_names: dict[tuple[str | None, str | None, str | None, str | None], str | None] = {}
         for message in history:
