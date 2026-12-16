@@ -8,8 +8,8 @@
 
 | Status | Rules |
 |---|---:|
-| `implemented` | 44 |
-| `not_implemented` | 1 |
+| `implemented` | 45 |
+| `not_implemented` | 0 |
 | `partial` | 9 |
 | `requires_history` | 8 |
 | `requires_regional_data` | 11 |
@@ -63,7 +63,7 @@
 | `eCTD4-041` | Schema | Application code system required | 118 | `implemented` | all messages |
 | `eCTD4-042` | Business Rule | Application code system valid OID | 119 | `partial` | OID registry |
 | `eCTD4-043` | Schema | Document identifier required | 119 | `implemented` | all messages |
-| `eCTD4-044` | Business Rule | Document identifier valid | 119 | `not_implemented` | all messages |
+| `eCTD4-044` | Business Rule | Document identifier root value required | 119 | `implemented` | all messages |
 | `eCTD4-045` | Business Rule | Document identifier root UUID | 119 | `implemented` | all messages |
 | `eCTD4-046` | Business Rule | Document identifier unique | 119 | `implemented` | all messages |
 | `eCTD4-047` | Business Rule | Document title required | 119 | `implemented` | all messages |
@@ -169,3 +169,15 @@ complete regional Module 1 validation, certify the draft TGA exception, or
 claim complete FDA, EU, Australia or PMDA validation coverage. eCTD4-069
 findings for profiles without verified exceptions remain provisional and
 should be reviewed against the applicable authority package specification.
+
+
+### Document identifier rule separation (eCTD4-043 to eCTD4-046)
+
+The document identifier checks have separate executable responsibilities:
+
+- **eCTD4-043:** the `document/id` container element is present.
+- **eCTD4-044:** the `document/id@root` attribute is present and non-empty.
+- **eCTD4-045:** a supplied `document/id@root` value is a UUID.
+- **eCTD4-046:** document root identifiers are unique within the message.
+
+The focused regression tests independently cover a missing `id` element, an `id` element without `@root`, and a malformed UUID root. The selected ICH v1.7 schema validation remains a separate check (eCTD4-002); these message-level checks do not replace schema validation.
