@@ -34,6 +34,8 @@ pytest -q tests/integration/test_fda_cv_v12_official_package.py
 
 The integration test checks the package version and workbook version, expects seven active CL13 values and eleven active Submission Type mappings, evaluates every compatibility pair, runs allowed and prohibited examples through the application validation pipeline, and checks the resulting report exports. A missing package causes the test to skip; a skip is not a pass.
 
+[Master Feature Register](docs/MASTER_FEATURE_REGISTER.md) is the project-wide capability and backlog index. It distinguishes code presence from verified behavior and records authority-specific coverage boundaries.
+
 ## Current capabilities
 
 - Select a submission folder in a PySide6 desktop interface.
