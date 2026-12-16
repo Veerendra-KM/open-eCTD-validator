@@ -1059,3 +1059,24 @@ The v4.0 infrastructure now includes `open_ectd_validator.v4.oid_registry`:
 - Duplicate registrations, missing identity/version fields and malformed dotted-decimal OIDs are rejected.
 
 The comparison is descriptive, not a regulatory impact decision. A removed code is not automatically equivalent to a retired code, and a changed label does not establish semantic equivalence. The engine does not infer mappings between authority vocabularies, does not assign PMDA OIDs from public-index metadata, and does not yet consume the PMDA OID workbook. Official regional source files and their exact field layouts remain required before registering real PMDA records.
+
+
+### Version-aware eCTD v4.0 OID registry
+
+The OID registry implementation is in `open_ectd_validator.v4.oid_registry`.
+It supports exact authority/region/vocabulary/release registration keys,
+dotted-decimal OID validation, source provenance, exact OID lookup without
+implicit precedence, and conflict auditing within an authority/region/release
+track. YAML registries can be loaded with `load_oid_registry(path)`.
+
+The starter registry at `profiles/ectd_v4_0_oid_registry.yaml` contains only
+two ICH registrations whose OIDs and source fingerprints are recorded in the
+repository's imported ICH CV package manifest. It is deliberately not presented
+as a complete ICH catalogue. PMDA OID registrations remain pending inspection
+of the official Japanese OID listing and associated Genericode package.
+
+The vocabulary comparison function reports added and removed codes, label
+changes, status changes, and OID changes between two explicitly selected
+releases of the same vocabulary. A changed label or status is surfaced as a
+difference for review; it is not automatically interpreted as a regulatory
+rule change or migration instruction.
