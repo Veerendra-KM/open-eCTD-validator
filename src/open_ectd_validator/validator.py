@@ -1089,7 +1089,7 @@ def validate_fda_v4_criterion_503(
         submissions: list[dict[str, object]] = []
         malformed_group = False
         for component in components:
-            sequence_nodes = component.xpath(".//*[local-name()='sequenceNumber']")
+            sequence_nodes = component.xpath("./*[local-name()='sequenceNumber']")
             submission_nodes = component.xpath("./*[local-name()='submission']")
             if len(sequence_nodes) != 1 or len(submission_nodes) != 1:
                 malformed_group = True
@@ -1107,7 +1107,7 @@ def validate_fda_v4_criterion_503(
                 )
                 break
             application_nodes = submission_nodes[0].xpath(
-                ".//*[local-name()='application']"
+                "./*[local-name()='componentOf']/*[local-name()='application']"
             )
             if len(application_nodes) != 1 or not sequence_value:
                 malformed_group = True
