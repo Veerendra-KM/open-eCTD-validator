@@ -11,6 +11,7 @@ from open_ectd_validator.v4.history_context import (
     V4AdmittedHistoryItem,
     build_admitted_history_context,
     evaluate_v4_admitted_history,
+    evaluate_v4_scoped_admitted_history,
 )
 from open_ectd_validator.v4.models import V4ContextOfUse, V4Message, V4SubmissionUnit
 
@@ -155,3 +156,64 @@ def test_history_findings_include_rule_level_source_and_reviewer_provenance():
     assert set(evidence.reviewer_ids) == {"Reviewer A"}
     assert evidence.completeness_attestation.startswith("Reviewed all supplied")
     assert evidence.finding.rule_id == "eCTD4-015"
+
+
+
+def _eu_applicant_scope(**overrides):
+    from open_ectd_validator.v4.regional_history_scope import (
+        V4HistoryPopulation, V4RegionalHistoryScope,
+    )
+
+    values = dict(
+        profile_id="EU-ECTD-4.0",
+        authority="EMA",
+        procedure_scope="Centralised Procedure applicant submissions",
+        population=V4HistoryPopulation.APPLICANT_ONLY,
+        profile_scope_verified=True,
+        source_references=("EU Practical Guidance v1.0, section 1",),
+        operator_attestation="All supplied messages belong to the applicant submission population.",
+    )
+    values.update(overrides)
+    return V4RegionalHistoryScope(**values)
+
+
+def test_scoped_history_withholds_two_way_population_without_sender_partition():
+    from open_ectd_validator.v4.regional_history_scope import V4HistoryPopulation
+
+    context = build_admitted_history_context(
+        [_item()], application_id="app-1",
+        completeness_attestation="Reviewed the complete selected history.",
+    )
+    result = evaluate_v4_scoped_admitted_history(
+        context, _eu_applicant_scope(population=V4HistoryPopulation.TWO_WAY)
+    )
+    assert not result.executed
+    assert result.findings == ()
+    assert result.scope_decision is not None
+    assert result.scope_decision.status == "blocked_missing_sender_partition"
+
+
+def test_scoped_history_requires_both_scope_and_completeness_gates():
+    context = build_admitted_history_context(
+        [_item()], application_id="app-1"
+    )
+    result = evaluate_v4_scoped_admitted_history(
+        context, _eu_applicant_scope()
+    )
+    assert not result.executed
+    assert result.scope_decision is not None
+    assert result.scope_decision.permitted
+    assert "completeness attestation" in result.reason
+
+
+def test_scoped_history_executes_only_after_both_gates_pass():
+    context = build_admitted_history_context(
+        [_item()], application_id="app-1",
+        completeness_attestation="Reviewed the complete selected history.",
+    )
+    result = evaluate_v4_scoped_admitted_history(
+        context, _eu_applicant_scope()
+    )
+    assert result.executed
+    assert result.scope_decision is not None
+    assert result.scope_decision.status == "permitted_applicant_only"
