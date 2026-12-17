@@ -1,0 +1,260 @@
+"""Source-backed revalidation and explicit admission for stored v4.0 history.
+
+Stored JSONL snapshots are claims about prior XML, not substitutes for it.
+This module resolves the recorded basename only within an operator-selected
+dossier root, revalidates the original bytes against the selected local ICH
+schema, reparses the message, and compares both source and normalized hashes.
+"""
+from __future__ import annotations
+
+from dataclasses import asdict, dataclass
+from pathlib import Path
+from typing import Literal
+
+from .application_history import V4ApplicationSnapshot, snapshot_message, validate_snapshot_integrity
+from .history_review import V4HistoryReviewDecision
+from .message_parser import parse_v4_message
+from .schema import load_v4_schema, validate_v4_message
+
+
+VerificationStatus = Literal[
+    "verified", "missing_source", "ambiguous_source", "unsafe_path",
+    "source_changed", "schema_invalid", "identity_mismatch", "unverifiable",
+]
+
+
+@dataclass(frozen=True, slots=True)
+class V4SnapshotVerification:
+    status: VerificationStatus
+    application_id: str
+    sequence_number: int | None
+    message_id: str
+    source_path: str | None
+    expected_source_sha256: str | None
+    actual_source_sha256: str | None
+    expected_normalized_sha256: str
+    actual_normalized_sha256: str | None
+    schema_file: str
+    schema_package_root: str
+    schema_package_sha256: str
+    errors: tuple[str, ...]
+
+    @property
+    def verified(self) -> bool:
+        return self.status == "verified"
+
+
+@dataclass(frozen=True, slots=True)
+class V4HistoryAdmission:
+    """Auditable admission evidence; never mutates the source snapshot."""
+    admitted: bool
+    decision_id: str
+    decision: str
+    reviewer: str
+    rationale: str
+    snapshot_normalized_sha256: str
+    snapshot_source_sha256: str | None
+    verification: V4SnapshotVerification
+    reason: str
+
+
+def _safe_candidates(root: Path, basename: str) -> tuple[Path, ...]:
+    if not basename or Path(basename).name != basename or basename in {".", ".."}:
+        return ()
+    matches: list[Path] = []
+    for candidate in root.rglob(basename):
+        # Reject symlinks at every component, not merely the final file.
+        try:
+            relative = candidate.relative_to(root)
+        except ValueError:
+            continue
+        cursor = root
+        unsafe = False
+        for part in relative.parts:
+            cursor = cursor / part
+            if cursor.is_symlink():
+                unsafe = True
+                break
+        if unsafe or not candidate.is_file():
+            continue
+        resolved = candidate.resolve()
+        try:
+            resolved.relative_to(root)
+        except ValueError:
+            continue
+        matches.append(resolved)
+    return tuple(sorted(set(matches), key=lambda item: item.as_posix().casefold()))
+
+
+def verify_history_snapshot_source(
+    snapshot: V4ApplicationSnapshot,
+    *,
+    dossier_root: str | Path,
+    schema_file: str | Path,
+    schema_package_root: str | Path,
+) -> V4SnapshotVerification:
+    """Revalidate one stored snapshot against its original source XML.
+
+    The source filename is treated as an untrusted basename. Resolution is
+    confined to the selected dossier root and ambiguous matches are rejected.
+    """
+    validate_snapshot_integrity(snapshot)
+    root_input = Path(dossier_root).expanduser()
+    if root_input.is_symlink():
+        raise ValueError("Selected dossier root must not be a symbolic link.")
+    root = root_input.resolve()
+    if not root.is_dir():
+        raise ValueError("Selected dossier root is not an accessible directory.")
+
+    package = load_v4_schema(schema_file, package_root=schema_package_root)
+    package_root = Path(schema_package_root).expanduser().resolve()
+    # Reuse the package inspector's deterministic inventory digest for evidence.
+    from .schema import inspect_schema_package
+    package_info = inspect_schema_package(package_root)
+    errors: list[str] = []
+    expected_source = snapshot.provenance.source_sha256
+    expected_normalized = snapshot.provenance.normalized_sha256
+    common = dict(
+        application_id=snapshot.application_id,
+        sequence_number=snapshot.sequence_number,
+        message_id=snapshot.message_id,
+        expected_source_sha256=expected_source,
+        expected_normalized_sha256=expected_normalized,
+        schema_file=str(Path(schema_file).resolve()),
+        schema_package_root=str(package_root),
+        schema_package_sha256=package_info.package_sha256,
+    )
+    if not snapshot.provenance.source_name or not expected_source:
+        return V4SnapshotVerification(
+            status="unverifiable", source_path=None, actual_source_sha256=None,
+            actual_normalized_sha256=None,
+            errors=("Snapshot has no original source filename and SHA-256 fingerprint.",),
+            **common,
+        )
+
+    candidates = _safe_candidates(root, snapshot.provenance.source_name)
+    if not candidates:
+        return V4SnapshotVerification(
+            status="missing_source", source_path=None, actual_source_sha256=None,
+            actual_normalized_sha256=None,
+            errors=("No matching source XML was found within the selected dossier root.",),
+            **common,
+        )
+    if len(candidates) != 1:
+        return V4SnapshotVerification(
+            status="ambiguous_source", source_path=None, actual_source_sha256=None,
+            actual_normalized_sha256=None,
+            errors=(f"Found {len(candidates)} files named {snapshot.provenance.source_name}; select a dossier with a unique source filename.",),
+            **common,
+        )
+
+    source = candidates[0]
+    from hashlib import sha256
+    actual_source = sha256(source.read_bytes()).hexdigest()
+    if actual_source != expected_source:
+        return V4SnapshotVerification(
+            status="source_changed", source_path=str(source),
+            actual_source_sha256=actual_source, actual_normalized_sha256=None,
+            errors=("Original XML bytes do not match the stored source SHA-256.",),
+            **common,
+        )
+
+    schema_errors = validate_v4_message(source, package)
+    if schema_errors:
+        return V4SnapshotVerification(
+            status="schema_invalid", source_path=str(source),
+            actual_source_sha256=actual_source, actual_normalized_sha256=None,
+            errors=tuple(schema_errors),
+            **common,
+        )
+
+    try:
+        message = parse_v4_message(
+            source,
+            implementation_guide_version=snapshot.provenance.implementation_guide_version,
+        )
+        current = snapshot_message(message)
+    except (OSError, ValueError) as exc:
+        return V4SnapshotVerification(
+            status="identity_mismatch", source_path=str(source),
+            actual_source_sha256=actual_source, actual_normalized_sha256=None,
+            errors=(f"Validated XML could not be normalized: {exc}",),
+            **common,
+        )
+
+    if (
+        current.application_id != snapshot.application_id
+        or current.sequence_number != snapshot.sequence_number
+        or current.message_id != snapshot.message_id
+        or current.submission_unit_id != snapshot.submission_unit_id
+    ):
+        errors.append("Reparsed XML application, sequence, message, or Submission Unit identity differs from the stored snapshot.")
+    if current.provenance.normalized_sha256 != expected_normalized:
+        errors.append("Reparsed normalized message fingerprint differs from the stored snapshot.")
+    if errors:
+        return V4SnapshotVerification(
+            status="identity_mismatch", source_path=str(source),
+            actual_source_sha256=actual_source,
+            actual_normalized_sha256=current.provenance.normalized_sha256,
+            errors=tuple(errors),
+            **common,
+        )
+    return V4SnapshotVerification(
+        status="verified", source_path=str(source),
+        actual_source_sha256=actual_source,
+        actual_normalized_sha256=current.provenance.normalized_sha256,
+        errors=(),
+        **common,
+    )
+
+
+def admit_verified_history_snapshot(
+    snapshot: V4ApplicationSnapshot,
+    verification: V4SnapshotVerification,
+    decision: V4HistoryReviewDecision,
+) -> V4HistoryAdmission:
+    """Admit only the exact snapshot selected by a valid reviewer decision."""
+    from .history_review import validate_review_decision
+    validate_snapshot_integrity(snapshot)
+    validate_review_decision(decision)
+    selected_hash = (
+        decision.discovered_normalized_sha256
+        if decision.decision == "prefer_discovered"
+        else decision.stored_normalized_sha256
+        if decision.decision == "retain_stored"
+        else None
+    )
+    decision_selects_snapshot = selected_hash == snapshot.provenance.normalized_sha256
+    identity_matches = (
+        decision.application_id == snapshot.application_id
+        and decision.sequence_number == snapshot.sequence_number
+        and decision.message_id == snapshot.message_id
+        and decision.submission_unit_id == snapshot.submission_unit_id
+    )
+    admitted = (
+        decision.decision in {"prefer_discovered", "retain_stored"}
+        and decision_selects_snapshot
+        and identity_matches
+        and verification.verified
+        and verification.application_id == snapshot.application_id
+        and verification.sequence_number == snapshot.sequence_number
+        and verification.message_id == snapshot.message_id
+        and verification.expected_source_sha256 == snapshot.provenance.source_sha256
+        and verification.expected_normalized_sha256 == snapshot.provenance.normalized_sha256
+    )
+    reason = (
+        "Reviewer-selected snapshot was revalidated against its source XML and selected ICH schema."
+        if admitted else
+        "Not admitted: reviewer selection, snapshot identity/fingerprint, and successful source/schema verification must all match. Deferred decisions never admit."
+    )
+    return V4HistoryAdmission(
+        admitted=admitted,
+        decision_id=decision.decision_id,
+        decision=decision.decision,
+        reviewer=decision.reviewer,
+        rationale=decision.rationale,
+        snapshot_normalized_sha256=snapshot.provenance.normalized_sha256,
+        snapshot_source_sha256=snapshot.provenance.source_sha256,
+        verification=verification,
+        reason=reason,
+    )
