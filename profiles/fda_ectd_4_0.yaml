@@ -117,6 +117,8 @@ rules:
       message-level pre-check only; it does not assess truncation performed
       by receiving systems or other FDA validation criteria.
     source_ids: [fda_validation_criteria, fda_technical_conformance]
+    regulatory_severity: Warning
+    effective_date: "2024-09-16"
     executable_rule:
       rule_id: US-eCTD4-501
       severity: WARNING
