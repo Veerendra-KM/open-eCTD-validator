@@ -39,6 +39,7 @@ The integration test checks the package version and workbook version, expects se
 ## Current capabilities
 
 - Select a reviewed regional history profile in the v4.0 Message Intelligence workbench and inspect its exact procedure scope, source version/review date and scope-gate result. The separate admitted-history workflow requires both the integrity-checked admission ledger and reviewer decision log, exact snapshot-to-decision matches, fresh source/schema revalidation, a regional population attestation and a separate history-completeness attestation before executing history-dependent checks. Findings include reviewer decision IDs and source/schema fingerprints. The evaluator uses messages currently loaded and validated in the workbench plus stored-only snapshots explicitly selected as original XML, reviewer-approved with `retain_stored`, revalidated and admitted during the session. Stored-only snapshots are never silently imported, and the operator attestation is not independent proof of dossier completeness.
+- Select an exact authority/version profile ID from the registry-backed desktop selector, or choose generic checks only. Profile execution status is recorded separately from findings.
 - Select a submission folder in a PySide6 desktop interface.
 - Inventory files and directories without modifying the submission.
 - Identify XML documents and report malformed or unreadable XML.
