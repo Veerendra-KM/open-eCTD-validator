@@ -274,3 +274,19 @@ this change is treated as verified. Missing sequence data, incomplete source
 history, and unresolved history remain explicit limitations. Other history
 rules (Context of Use relationships, Document Reference history and Keyword
 Definition history) remain gated.
+
+
+## v4.0 reviewer-controlled history conflict decisions (2026-12-17)
+
+Added `v4/history_review.py` and a separate workbench panel for snapshot-level review.
+
+- The comparison table shows discovered-only, stored-only and conflicting snapshots; identical records are omitted from the difference table.
+- Selecting a row displays both normalized payloads and their source and normalized SHA-256 fingerprints, plus application, sequence, Submission Unit, message identity and Implementation Guide version.
+- The reviewer must supply an identity and written rationale and choose one of three annotations: `prefer_discovered`, `retain_stored`, or `defer_unresolved`. A choice requiring a missing side is rejected.
+- Each decision records the two compared normalized/source fingerprints, target identity, UTC timestamp, reviewer, rationale, decision type, schema version, prior decision hash and its own SHA-256 digest.
+- Decisions are appended to a separate JSONL log. The reader verifies the record digest, decision IDs and previous-record hash chain before a log is loaded or extended.
+- The decision log is kept separate from the snapshot store and is blocked from source dossier folders.
+
+**Critical boundary:** these decisions are audit annotations only. They do not edit or replace either snapshot, select an evaluator input, alter the application-history contract, or promote a history-dependent Appendix 2 rule. The hash chain detects accidental or unsophisticated edits/reordering; it is not a digital signature, trusted timestamp, transactional database or multi-process concurrency control. A user who can rewrite the entire log can recompute its hashes. Preserve the log and its storage controls as operational evidence, not as cryptographically authenticated regulatory evidence.
+
+Regression tests cover decision identity/rationale requirements, snapshot identity matching, immutable source snapshots, hash-chain append/read, tampering and stale log heads. Workbench tests cover side-by-side conflict display and recording a reviewer decision without mutating either snapshot.
