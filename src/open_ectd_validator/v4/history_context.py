@@ -1,0 +1,152 @@
+"""Explicit bridge from source-revalidated admissions to v4.0 history evaluation.
+
+The ordinary message evaluator never reads an admission ledger. Callers must
+supply the exact in-memory message, snapshot and admission triple. A separate
+operator completeness attestation is required before historical messages are
+eligible for evaluation; admission of individual files alone is not proof of
+complete application history.
+"""
+from __future__ import annotations
+
+from dataclasses import dataclass
+from typing import Iterable
+
+from .application_history import V4ApplicationSnapshot, snapshot_message, validate_snapshot_integrity
+from .history_admission import V4HistoryAdmission
+from .lifecycle import V4Finding, validate_v4_history_rules
+from .models import V4Message
+
+
+@dataclass(frozen=True, slots=True)
+class V4AdmittedHistoryItem:
+    snapshot: V4ApplicationSnapshot
+    message: V4Message
+    admission: V4HistoryAdmission
+
+
+@dataclass(frozen=True, slots=True)
+class V4AdmittedHistoryContext:
+    application_id: str
+    items: tuple[V4AdmittedHistoryItem, ...]
+    completeness_attestation: str | None
+
+    @property
+    def complete(self) -> bool:
+        return bool(self.completeness_attestation and self.completeness_attestation.strip())
+
+    @property
+    def evidence_ids(self) -> tuple[str, ...]:
+        return tuple(item.admission.decision_id for item in self.items)
+
+    @property
+    def messages(self) -> tuple[V4Message, ...]:
+        return tuple(item.message for item in self.items)
+
+
+@dataclass(frozen=True, slots=True)
+class V4AdmittedHistoryEvaluation:
+    application_id: str
+    executed: bool
+    findings: tuple[V4Finding, ...]
+    evidence_ids: tuple[str, ...]
+    reason: str
+
+
+def build_admitted_history_context(
+    items: Iterable[V4AdmittedHistoryItem],
+    *,
+    application_id: str,
+    completeness_attestation: str | None = None,
+) -> V4AdmittedHistoryContext:
+    """Validate and freeze the exact admitted message set for one application.
+
+    The attestation is an explicit operator assertion that the supplied
+    admitted set represents the complete history needed for the intended
+    evaluation. This API does not independently prove dossier completeness.
+    """
+    supplied = tuple(items)
+    if not application_id.strip():
+        raise ValueError("A non-empty application ID is required.")
+    if not supplied:
+        raise ValueError("At least one admitted history item is required.")
+
+    seen: set[tuple[int | None, str]] = set()
+    for item in supplied:
+        snapshot = item.snapshot
+        admission = item.admission
+        validate_snapshot_integrity(snapshot)
+        if not admission.admitted:
+            raise ValueError("Unadmitted evidence cannot enter the evaluator context.")
+        verification = admission.verification
+        if not verification.verified:
+            raise ValueError("Evidence without successful source verification cannot enter the evaluator context.")
+        if snapshot.application_id != application_id or item.message.application_id != application_id:
+            raise ValueError("Cross-application historical evidence is not permitted.")
+        recomputed = snapshot_message(item.message)
+        if recomputed != snapshot:
+            raise ValueError("Supplied message does not reproduce the admitted snapshot and provenance.")
+        if (
+            admission.snapshot_normalized_sha256 != snapshot.provenance.normalized_sha256
+            or admission.snapshot_source_sha256 != snapshot.provenance.source_sha256
+            or verification.actual_source_sha256 != snapshot.provenance.source_sha256
+            or verification.actual_normalized_sha256 != snapshot.provenance.normalized_sha256
+            or verification.application_id != snapshot.application_id
+            or verification.sequence_number != snapshot.sequence_number
+            or verification.message_id != snapshot.message_id
+            or verification.submission_unit_id != snapshot.submission_unit_id
+        ):
+            raise ValueError("Admission verification fingerprints or identity do not match the supplied snapshot.")
+        identity = (snapshot.sequence_number, snapshot.message_id)
+        if identity in seen:
+            raise ValueError("Duplicate sequence/message identity in admitted history context.")
+        seen.add(identity)
+
+    ordered = tuple(sorted(
+        supplied,
+        key=lambda item: (
+            item.snapshot.sequence_number is None,
+            item.snapshot.sequence_number if item.snapshot.sequence_number is not None else 0,
+            item.snapshot.message_id,
+        ),
+    ))
+    attestation = completeness_attestation.strip() if completeness_attestation else None
+    return V4AdmittedHistoryContext(
+        application_id=application_id,
+        items=ordered,
+        completeness_attestation=attestation or None,
+    )
+
+
+def evaluate_v4_admitted_history(
+    context: V4AdmittedHistoryContext,
+) -> V4AdmittedHistoryEvaluation:
+    """Evaluate only a complete, explicitly attested admitted history context.
+
+    Individual file admission is not sufficient to establish application
+    history completeness. Without an attestation, no Appendix 2 history rule
+    is executed and no pass is inferred.
+    """
+    if not context.complete:
+        return V4AdmittedHistoryEvaluation(
+            application_id=context.application_id,
+            executed=False,
+            findings=(),
+            evidence_ids=context.evidence_ids,
+            reason=(
+                "History evaluation was withheld: admitted snapshots are present, "
+                "but no operator completeness attestation was supplied."
+            ),
+        )
+    findings = validate_v4_history_rules(context.messages)
+    return V4AdmittedHistoryEvaluation(
+        application_id=context.application_id,
+        executed=True,
+        findings=findings,
+        evidence_ids=context.evidence_ids,
+        reason=(
+            "History rules were evaluated against the explicitly admitted message set. "
+            "The evidence IDs identify the reviewer decisions supporting this input; "
+            "the completeness attestation remains an operator assertion, not an "
+            "independent proof that no historical submissions are missing."
+        ),
+    )
