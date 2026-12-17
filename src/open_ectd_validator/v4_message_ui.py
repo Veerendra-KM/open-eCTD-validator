@@ -339,7 +339,6 @@ class V4MessageIntelligenceDialog(QDialog):
                     } for issue in history.issues],
                     "persistence": "operator-controlled JSONL append; not written automatically",
                 })
-            self._last_history_snapshots = tuple(history_snapshots)
             rule_engine_results = []
             for message in messages:
                 if message.source_xml is None:
@@ -480,5 +479,6 @@ class V4MessageIntelligenceDialog(QDialog):
                 ],
             }
             self.output.setPlainText(json.dumps(report, indent=2, ensure_ascii=False))
+            self._last_history_snapshots = tuple(history_snapshots)
         except (OSError, ValueError) as exc:
             QMessageBox.critical(self, "v4.0 analysis failed", str(exc))
