@@ -77,9 +77,22 @@ def build_admitted_history_context(
         validate_snapshot_integrity(snapshot)
         if not admission.admitted:
             raise ValueError("Unadmitted evidence cannot enter the evaluator context.")
+        if (
+            admission.decision not in {"prefer_discovered", "retain_stored"}
+            or not admission.decision_id.strip()
+            or not admission.reviewer.strip()
+            or not admission.rationale.strip()
+        ):
+            raise ValueError("Admission must retain a valid reviewer decision ID, reviewer and rationale.")
         verification = admission.verification
         if not verification.verified:
             raise ValueError("Evidence without successful source verification cannot enter the evaluator context.")
+        if (
+            not verification.source_path
+            or len(verification.schema_package_sha256) != 64
+            or any(character not in "0123456789abcdef" for character in verification.schema_package_sha256.lower())
+        ):
+            raise ValueError("Verification must retain a source path and valid schema-package SHA-256.")
         if snapshot.application_id != application_id or item.message.application_id != application_id:
             raise ValueError("Cross-application historical evidence is not permitted.")
         recomputed = snapshot_message(item.message)
