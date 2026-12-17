@@ -3,7 +3,7 @@ os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
 
 from pathlib import Path
 
-from PySide6.QtWidgets import QApplication, QFileDialog, QMessageBox
+from PySide6.QtWidgets import QApplication, QFileDialog, QMessageBox, QPushButton
 
 from open_ectd_validator.v4.application_history import snapshot_message
 from open_ectd_validator.v4.history_discovery import V4DossierDiscovery
@@ -306,4 +306,37 @@ def test_reviewer_decision_ui_requires_reviewer_and_rationale(tmp_path, monkeypa
 
     assert warnings
     assert "reviewer identity and a written rationale" in warnings[0]
+    dialog.close()
+
+
+
+def test_history_admission_controls_and_evidence_status_are_exposed():
+    _app()
+    dialog = V4MessageIntelligenceDialog()
+    labels = {button.text() for button in dialog.findChildren(QPushButton)}
+    assert "Load admission evidence ledger…" in labels
+    assert "Revalidate and record admission…" in labels
+
+    snapshot = snapshot_message(V4Message(
+        message_id="message-1",
+        application_id="app-1",
+        submission_unit=V4SubmissionUnit(
+            submission_unit_id="unit-1",
+            sequence_number=1,
+        ),
+    ))
+    row = {"discovered": snapshot, "stored": None}
+    assert dialog._admission_status_for_row(row) == "Not verified"
+
+    dialog._loaded_admission_records = [{
+        "admission": {
+            "snapshot_normalized_sha256": snapshot.provenance.normalized_sha256,
+            "admitted": False,
+            "verification": {"status": "verified"},
+        }
+    }]
+    assert dialog._admission_status_for_row(row) == "Verified, not admitted"
+
+    dialog._loaded_admission_records[0]["admission"]["admitted"] = True
+    assert dialog._admission_status_for_row(row) == "Admitted"
     dialog.close()
