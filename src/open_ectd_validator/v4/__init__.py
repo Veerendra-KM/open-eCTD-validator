@@ -85,6 +85,7 @@ from .history_context import (
     V4HistoryFindingEvidence,
     build_admitted_history_context,
     evaluate_v4_admitted_history,
+    evaluate_v4_scoped_admitted_history,
 )
 
 from .fda_cv_validation import (
@@ -150,6 +151,7 @@ __all__ = [
     "V4RegionalHistoryScope",
     "V4RegionalHistoryScopeDecision",
     "evaluate_v4_regional_history_scope",
+    "evaluate_v4_scoped_admitted_history",
     "V4ApplicationHistory",
     "V4ApplicationSnapshot",
     "V4HistoryIssue",
