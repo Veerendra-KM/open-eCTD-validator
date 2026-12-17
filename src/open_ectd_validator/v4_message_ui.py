@@ -206,10 +206,30 @@ class V4MessageIntelligenceDialog(QDialog):
         if not self.message_paths:
             self._last_history_snapshots = ()
             self._last_history_review_records = []
-            self._populate_history_review([])
+            self._refresh_history_store_comparison()
+            discovery_summary = {
+                "root": str(self.discovery_result.root),
+                "inspected_xml_files": self.discovery_result.inspected_xml_files,
+                "candidate_message_files": 0,
+                "skipped_non_message_xml": self.discovery_result.skipped_non_message_xml,
+                "scan_limit_reached": self.discovery_result.scan_limit_reached,
+                "issues": [{
+                    "path": issue.path,
+                    "code": issue.code,
+                    "message": issue.message,
+                } for issue in self.discovery_result.issues],
+            }
+            self.output.setPlainText(json.dumps({
+                "validated_message_count": 0,
+                "dossier_discovery": discovery_summary,
+                "history_store_loaded_snapshot_count": len(self._loaded_history_store_snapshots),
+                "note": "No candidates were validated. The source dossier was not modified.",
+            }, indent=2, ensure_ascii=False))
             QMessageBox.warning(
                 self, "No v4.0 message candidates",
-                "No XML file containing exactly one Submission Unit was discovered. "
+                f"No XML file containing exactly one Submission Unit was discovered. "
+                f"Inspected {self.discovery_result.inspected_xml_files} XML file(s); "
+                f"{len(self.discovery_result.issues)} scan issue(s) recorded. "
                 "The source dossier was not modified.",
             )
             return
