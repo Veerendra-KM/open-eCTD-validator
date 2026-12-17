@@ -33,6 +33,12 @@ from .v4.lifecycle import (
     validate_v4_history_rules,
 )
 from .v4.message_parser import parse_v4_message, validate_and_parse_v4_message
+from .v4.regional_history_profiles import (
+    BUILTIN_V4_REGIONAL_HISTORY_PROFILES,
+    build_v4_registered_history_scope,
+    resolve_v4_regional_history_profile,
+)
+from .v4.regional_history_scope import evaluate_v4_regional_history_scope
 from .v4.history_discovery import V4DossierDiscovery, discover_v4_message_paths
 from .v4.schema import inspect_schema_package
 from .v4.vocabulary_mapping import (
@@ -94,6 +100,34 @@ class V4MessageIntelligenceDialog(QDialog):
         form.addRow("Code ColumnRef", self.cv_code_column)
         form.addRow("Label ColumnRef", self.cv_label_column)
         layout.addLayout(form)
+
+        regional_form = QFormLayout()
+        self.regional_profile_picker = QComboBox()
+        self.regional_profile_picker.addItem("Select a reviewed regional profile…", None)
+        for regional_profile in BUILTIN_V4_REGIONAL_HISTORY_PROFILES.all_profiles():
+            self.regional_profile_picker.addItem(
+                f"{regional_profile.authority} | {regional_profile.profile_id}",
+                regional_profile.profile_id,
+            )
+        self.regional_population_attestation = QLineEdit()
+        self.regional_population_attestation.setPlaceholderText(
+            "Attest that every supplied message belongs to this exact profile population"
+        )
+        self.regional_profile_summary = QLabel(
+            "No regional profile selected. History-dependent evaluation remains unavailable."
+        )
+        self.regional_profile_summary.setWordWrap(True)
+        regional_form.addRow("Regional history profile", self.regional_profile_picker)
+        regional_form.addRow("Population attestation", self.regional_population_attestation)
+        regional_form.addRow("Profile scope and gate", self.regional_profile_summary)
+        layout.addLayout(regional_form)
+        self.regional_profile_picker.currentIndexChanged.connect(
+            self._update_regional_profile_summary
+        )
+        self.regional_population_attestation.textChanged.connect(
+            self._update_regional_profile_summary
+        )
+        self._update_regional_profile_summary()
 
         actions = QHBoxLayout()
         choose_package = QPushButton("Choose schema package")
@@ -209,6 +243,66 @@ class V4MessageIntelligenceDialog(QDialog):
         close_button = QPushButton("Close")
         close_button.clicked.connect(self.accept)
         layout.addWidget(close_button)
+
+    def _regional_history_profile_payload(self) -> dict:
+        """Return the selected registry record and conservative scope decision."""
+        profile_id = self.regional_profile_picker.currentData()
+        if not profile_id:
+            return {
+                "profile_selected": False,
+                "profile_id": None,
+                "scope_gate": {
+                    "permitted": False,
+                    "status": "blocked_profile_not_selected",
+                    "reason": "Select an exact reviewed regional profile before history evaluation.",
+                },
+                "history_evaluation": "not_executed",
+            }
+        profile = resolve_v4_regional_history_profile(profile_id)
+        scope = build_v4_registered_history_scope(
+            profile_id,
+            operator_attestation=self.regional_population_attestation.text(),
+        )
+        decision = evaluate_v4_regional_history_scope(scope)
+        return {
+            "profile_selected": profile is not None,
+            "profile_id": profile_id,
+            "authority": profile.authority if profile else None,
+            "procedure_scope": profile.procedure_scope if profile else None,
+            "population": profile.population.value if profile else "unknown",
+            "source": ({
+                "title": profile.source_title,
+                "version": profile.source_version,
+                "url": profile.source_url,
+                "reviewed_on": profile.source_reviewed_on,
+                "review_status": profile.review_status,
+            } if profile else None),
+            "scope_gate": {
+                "permitted": decision.permitted,
+                "status": decision.status,
+                "reason": decision.reason,
+            },
+            "history_evaluation": (
+                "not_executed: this panel records regional applicability only; "
+                "admitted-history evidence and completeness gates remain separate"
+            ),
+        }
+
+    def _update_regional_profile_summary(self, *_args) -> None:
+        payload = self._regional_history_profile_payload()
+        gate = payload["scope_gate"]
+        if not payload["profile_selected"]:
+            summary = gate["reason"]
+        else:
+            source = payload["source"]
+            summary = (
+                f"{payload['authority']} | {payload['procedure_scope']}\\n"
+                f"Source: {source['title']} {source['version']} "
+                f"(reviewed {source['reviewed_on']})\\n"
+                f"Scope gate: {gate['status']}\\n{gate['reason']}\\n"
+                "This is not proof of message origin or dossier completeness."
+            )
+        self.regional_profile_summary.setText(summary)
 
     @staticmethod
     def _pair(left: QLineEdit, right: QLineEdit):
@@ -1202,6 +1296,7 @@ class V4MessageIntelligenceDialog(QDialog):
                     "document_id": event.document_id,
                 } for event in lifecycle_result.events],
                 "application_histories": self._history_review_records,
+                "regional_history_profile": self._regional_history_profile_payload(),
                 "dossier_discovery": ({
                     "root": str(self.discovery_result.root),
                     "inspected_xml_files": self.discovery_result.inspected_xml_files,
