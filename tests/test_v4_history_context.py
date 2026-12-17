@@ -1,4 +1,5 @@
 from dataclasses import replace
+from pathlib import Path
 
 import pytest
 
@@ -19,6 +20,7 @@ def _item(sequence=1, message_id="message-1"):
         message_id=message_id,
         application_id="app-1",
         implementation_guide_version="1.7",
+        source_xml=Path(__file__),
         submission_unit=V4SubmissionUnit(
             submission_unit_id=f"unit-{message_id}",
             sequence_number=sequence,
