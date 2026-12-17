@@ -214,7 +214,11 @@ The ICH eCTD v4.0 Implementation Guide defines the priority number as the
 ordering value for Context of Use elements. A context group is defined by the
 Context of Use code and code system together with the Keyword code and code
 system combination(s). The implementation therefore does not compare
-priority values across unrelated headings or keyword combinations.
+priority values across unrelated headings or keyword combinations. Suspended
+Contexts of Use are excluded from this ordering check: ICH permits a suspended
+CoU to contain only its priority number, identifier and suspended status, with
+its code, keywords and Document Reference omitted. It is a removal instruction,
+not an active context-group member whose display order is being evaluated.
 
 The handler:
 - Reads every local `submissionunit.xml` under the selected package root.
