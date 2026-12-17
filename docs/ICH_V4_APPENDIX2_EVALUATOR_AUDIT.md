@@ -290,3 +290,36 @@ Added `v4/history_review.py` and a separate workbench panel for snapshot-level r
 **Critical boundary:** these decisions are audit annotations only. They do not edit or replace either snapshot, select an evaluator input, alter the application-history contract, or promote a history-dependent Appendix 2 rule. The hash chain detects accidental or unsophisticated edits/reordering; it is not a digital signature, trusted timestamp, transactional database or multi-process concurrency control. A user who can rewrite the entire log can recompute its hashes. Preserve the log and its storage controls as operational evidence, not as cryptographically authenticated regulatory evidence.
 
 Regression tests cover decision identity/rationale requirements, snapshot identity matching, immutable source snapshots, hash-chain append/read, tampering and stale log heads. Workbench tests cover side-by-side conflict display and recording a reviewer decision without mutating either snapshot.
+
+
+## v4.0 historical snapshot source verification and admission (2026-12-17)
+
+Added `v4/history_admission.py` as a separate evidence gate for previously
+stored snapshots.
+
+- Treats the stored source filename as untrusted and resolves it only under an
+  operator-selected dossier root. Missing and ambiguous matches are rejected.
+- Rejects snapshots without an original source filename and source SHA-256.
+- Recomputes the original XML SHA-256 before parsing.
+- Validates the original XML against the operator-selected local ICH XSD from
+  the selected schema package.
+- Reparses the XML and checks application, sequence, message and Submission
+  Unit identity, plus the normalized-message SHA-256.
+- Produces a structured verification result with status, source path,
+  fingerprints, schema package inventory fingerprint and errors.
+- Separates verification from admission. Admission requires a valid reviewer
+  decision selecting the exact discovered or stored snapshot, matching
+  identity/fingerprints and a successful verification. Deferred decisions
+  cannot admit content.
+
+**Current boundary:** the API is implemented independently of the workbench;
+the UI action and durable admission-ledger persistence are not yet integrated.
+Verification does not mutate source files or snapshots and does not add records
+to evaluator input. It does not prove that the selected dossier contains every
+historical submission, and it does not promote any of the eight
+history-dependent Appendix 2 catalogue entries. The result is evidence of
+revalidation of one located source file against one selected schema package,
+not a digital signature or regulatory acceptance.
+
+Regression coverage is being added for valid verification/admission, changed
+source bytes, missing/ambiguous source resolution and deferred decisions.
