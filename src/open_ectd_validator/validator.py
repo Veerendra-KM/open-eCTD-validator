@@ -1492,12 +1492,18 @@ def validate_fda_v4_criterion_505(
                 )
                 document_id = identifier_key(references[0]) if len(references) == 1 else None
                 app_matches = document_to_applications.get(document_id or "", set())
-                if len(app_matches) != 1:
+                if len(app_matches) == 1:
+                    app_id = next(iter(app_matches))
+                elif document_id is None and len(applications) == 1:
+                    # Suspended Contexts of Use may legitimately have no
+                    # Document Reference. A single application in the unit
+                    # is an unambiguous application scope in that case.
+                    app_id = next(iter(applications))
+                else:
                     unevaluable.append(
                         f"{relative}: Context of Use Document Reference does not resolve to exactly one application."
                     )
                     continue
-                app_id = next(iter(app_matches))
                 app_sequences = sequences_by_app.get(app_id, set())
                 if len(app_sequences) != 1:
                     unevaluable.append(
