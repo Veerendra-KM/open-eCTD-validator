@@ -372,6 +372,7 @@ class V4JsonlSnapshotStore:
         if not self.path.exists():
             return ()
         records: list[V4ApplicationSnapshot] = []
+        seen_identities: set[tuple[str, int | None, str]] = set()
         with self.path.open("r", encoding="utf-8") as stream:
             for line_number, line in enumerate(stream, start=1):
                 if not line.strip():
@@ -384,8 +385,9 @@ class V4JsonlSnapshotStore:
                     )
                     validate_snapshot_integrity(snapshot)
                     identity = self._identity(snapshot)
-                    if any(self._identity(item) == identity for item in records):
+                    if identity in seen_identities:
                         raise ValueError("Duplicate snapshot identity in JSONL store.")
+                    seen_identities.add(identity)
                     records.append(snapshot)
                 except (TypeError, ValueError, KeyError, json.JSONDecodeError) as exc:
                     raise ValueError(f"Invalid history snapshot at line {line_number}: {exc}") from exc
