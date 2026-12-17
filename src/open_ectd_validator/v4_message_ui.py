@@ -538,12 +538,12 @@ class V4MessageIntelligenceDialog(QDialog):
         )):
             current = discovered.get(identity)
             prior = stored.get(identity)
-            if current is not None and prior is not None and current == prior:
-                continue
             if current is None:
                 status = "Stored only"
             elif prior is None:
                 status = "Discovered only"
+            elif current == prior:
+                status = "Matched"
             else:
                 status = "Conflict"
             rows.append({
@@ -1339,6 +1339,7 @@ class V4MessageIntelligenceDialog(QDialog):
 
     def _run_analysis(self) -> None:
         self._last_history_snapshots = ()
+        self._last_validated_messages = ()
         self._populate_history_review([])
         if self.package_root is None or not self.schema_picker.currentData():
             QMessageBox.information(self, "Schema package required", "Select the official package and message entry-point XSD.")
