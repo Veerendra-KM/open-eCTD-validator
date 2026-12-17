@@ -546,10 +546,12 @@ Before the scoped evaluator can execute, the workbench requires:
 1. A selected exact-ID regional profile whose scope gate is permitted.
 2. An operator population attestation for that profile.
 3. A loaded admission ledger that has passed its hash-chain and record-digest checks.
-4. An exact ledger admission match for every currently selected message, including normalized/source SHA-256 and application, sequence, message and Submission Unit identity.
-5. The latest matching ledger admission to be admitted.
-6. Fresh source resolution and schema validation under an operator-selected dossier root, followed by reparsing and comparison to the selected snapshot.
-7. A separate operator history-completeness attestation.
+4. A separately loaded reviewer decision log that has passed its hash-chain and decision-fingerprint checks.
+5. An exact ledger admission match for every currently selected message, including normalized/source SHA-256 and application, sequence, message and Submission Unit identity.
+6. The admission decision ID must resolve to the exact reviewer decision, including matching identity, decision type, reviewer, rationale and selected snapshot fingerprints.
+7. The latest matching ledger admission must be admitted.
+8. Fresh source resolution and schema validation under an operator-selected dossier root, followed by reparsing and comparison to the selected snapshot.
+9. A separate operator history-completeness attestation.
 
 If any selected message lacks exact admitted evidence, has a non-admitted latest record, or fails fresh revalidation, the entire evaluation is withheld and no history rules execute. A successful evaluation reports findings alongside reviewer decision IDs, source fingerprints, normalized fingerprints, schema-package fingerprints and the completeness attestation.
 
@@ -559,4 +561,4 @@ The UI now retains identical discovered/stored snapshots in the comparison table
 
 Two-way histories remain blocked because sender/party XML mapping and its authoritative semantics have not been independently verified. No rule catalogue status changed: eCTD4-014, -015, -025, -026, -068, -076, -078 and -080 remain `requires_history`. This UI integration is not evidence of regulatory compliance or complete history coverage.
 
-CI evidence: run [#949](https://github.com/Veerendra-KM/open-ectd-validator/actions/runs/50034954264), tested commit `7cd5a50c645fc93cc8ea05dcfa0aa142dc63049c`: **544 passed, 3 skipped, 0 failed** (`pytest -q`, Python 3.11). This is automated test evidence only; it does not verify official regional source packages or establish regulatory completeness.
+CI evidence: run [#957](https://github.com/Veerendra-KM/open-ectd-validator/actions/runs/50035587285), tested executable-code commit `427024c55a13454303989186e343559f1cb13db2`: **544 passed, 3 skipped, 0 failed** (`pytest -q`, Python 3.11). Subsequent branch commits update documentation only. This is automated test evidence only; it does not verify official regional source packages or establish regulatory completeness.
