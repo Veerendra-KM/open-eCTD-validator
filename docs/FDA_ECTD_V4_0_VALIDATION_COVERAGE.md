@@ -31,7 +31,7 @@ The FDA-specific rule IDs below are taken from Section 3, Summary of eCTD v4.0 V
 | US-eCTD4-560 | Submission Unit Type is unique in the application for the regulatory activity | Warning | not_implemented |
 | US-eCTD4-503 | Sequence number matches the sequence number folder | High Error | implemented_independent_precheck |
 | US-eCTD4-504 | More than one sequence number value is referenced for the same application number | High Error | implemented_independent_precheck |
-| US-eCTD4-505 | Context of Use Priority Number is a duplicate for the context group | Warning | not_implemented |
+| US-eCTD4-505 | Context of Use Priority Number is a duplicate for the context group | Warning | implemented_independent_precheck |
 | US-eCTD4-506 | The submission identifier referenced is valid | High Error | not_implemented |
 | US-eCTD4-507 | All grouped submission submission-type values are the same | High Error | not_implemented |
 | US-eCTD4-508 | Submission-type is valid for application-type | High Error | not_implemented |
@@ -200,3 +200,53 @@ Implementation:
 Sources:
 - [FDA Specifications for eCTD v4.0 Validation Criteria v1.7](https://www.fda.gov/media/194434/download), US-eCTD4-504.
 - [FDA Regional eCTD v4.0 Module 1 Implementation Guide v1.9](https://www.fda.gov/media/194432/download), sections 8.2.10 and 8.3.
+
+
+## US-eCTD4-505 implementation and evidence
+
+US-eCTD4-505 is a Warning with an effective date of 2024-09-16. The FDA
+criteria v1.7 description identifies a duplicate Context of Use priority
+number within a context group. FDA's corrective action notes that display
+ordering falls back to the most recent sequence values first, then document
+title alphabetically.
+
+The ICH eCTD v4.0 Implementation Guide defines the priority number as the
+ordering value for Context of Use elements. A context group is defined by the
+Context of Use code and code system together with the Keyword code and code
+system combination(s). The implementation therefore does not compare
+priority values across unrelated headings or keyword combinations.
+
+The handler:
+- Reads every local `submissionunit.xml` under the selected package root.
+- Resolves each Context of Use Document Reference to exactly one application.
+- Groups records by application identity, Context of Use code/codeSystem,
+  and the complete sorted set of Keyword code/codeSystem pairs.
+- Warns when distinct Context of Use identifiers in one group share a
+  priority number.
+- Treats repeated occurrences of the same Context of Use identifier across
+  sequences as one logical Context of Use and retains its most recent sequence.
+- Records the FDA ordering fallback (most recent sequence, then document
+  title) in diagnostic details.
+- Returns `not_evaluable` if a Context of Use cannot be reliably associated
+  with its application or its context-group identity cannot be resolved.
+
+Scope boundary: this is a local-package-history pre-check. It cannot establish
+that the selected package contains the complete application history, so a
+zero-finding result must not be interpreted as proof that no duplicate exists
+in omitted prior sequences. It does not replace full FDA or ICH message/schema
+validation.
+
+Implementation:
+- Handler: `validate_fda_v4_criterion_505` in `src/open_ectd_validator/validator.py`.
+- Runtime dispatch: FDA eCTD v4.0 profile only.
+- Severity: `WARNING` (FDA Warning).
+- Effective date: `2024-09-16`.
+- Regression fixtures cover duplicate priorities, different Context of Use
+  codes, different Keyword combinations, order-independent keyword grouping,
+  cross-sequence local history, application separation, unresolved Document
+  References, and profile-pipeline dispatch.
+
+Sources:
+- [FDA Specifications for eCTD v4.0 Validation Criteria v1.7](https://www.fda.gov/media/194434/download), US-eCTD4-505.
+- [ICH eCTD v4.0 Implementation Guide v1.7](https://admin.ich.org/page/ich-electronic-common-technical-document-ectd-v40), section 9.2.5.
+- [FDA eCTD v4.0 Technical Conformance Guide v1.5](https://www.fda.gov/media/179700/download), section 1.5.2.
