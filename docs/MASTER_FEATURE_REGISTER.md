@@ -80,7 +80,7 @@ The exact-ID registry in `src/open_ectd_validator/profile_registry.py` discovers
 
 | Authority / region | Status | Scope / remaining work |
 |---|---|---|
-| FDA | Partial | See [FDA v4.0 coverage](FDA_ECTD_V4_0_VALIDATION_COVERAGE.md). Only explicitly listed criteria with handlers and fixtures count as implemented. Most FDA-specific criteria remain pending. |
+| FDA | Partial | See [FDA v4.0 coverage](FDA_ECTD_V4_0_VALIDATION_COVERAGE.md). US-eCTD4-501, -502, -503 and -558 have scoped independent pre-checks with criterion-specific boundaries; most FDA-specific criteria remain pending. |
 | EU | Partial / verification required | Workbook mapping work is documented in [EU CV workbook implementation](EU_CV_V4_WORKBOOK_IMPLEMENTATION.md). Regional IG v1.3 is a draft baseline; final requirements and complete M1 checks remain outstanding. |
 | Japan PMDA | Blocked on source evidence | See [PMDA package inventory](PMDA_JP_ECTD4_PACKAGE_INVENTORY.md). Public-index metadata is recorded; archive extraction, hashes, workbook/Genericode/OID mapping and checklist transcription remain pending. |
 | Australia/TGA | Partial | Profile exists. Complete M1 rule coverage and validation against current authoritative package evidence remain outstanding. |
