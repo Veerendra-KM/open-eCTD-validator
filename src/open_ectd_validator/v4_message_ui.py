@@ -395,6 +395,14 @@ class V4MessageIntelligenceDialog(QDialog):
         }
 
     def _populate_history_comparison_rows(self) -> None:
+        self._history_comparison_rows = []
+        self.history_comparison_table.setRowCount(0)
+        self.history_comparison_details.clear()
+        if self._loaded_history_store_path is None:
+            self.history_comparison_details.setPlainText(
+                "Load a saved JSONL history store to compare discovered and stored snapshot versions."
+            )
+            return
         discovered = {
             (item.application_id, item.sequence_number, item.message_id): item
             for item in self._last_history_snapshots
