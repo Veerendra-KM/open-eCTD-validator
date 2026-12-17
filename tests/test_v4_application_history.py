@@ -182,7 +182,7 @@ def test_store_read_rejects_normalized_payload_fingerprint_tampering(tmp_path: P
 
     payload = asdict(snapshot)
     payload["normalized_payload"] = payload["normalized_payload"].replace('"message_id":"message-1"', '"message_id":"tampered"')
-    store.path.write_text(json.dumps(payload) + "\\n", encoding="utf-8")
+    store.path.write_text(json.dumps(payload) + "\n", encoding="utf-8")
 
     with pytest.raises(ValueError, match="fingerprint does not match"):
         store.read_all()
