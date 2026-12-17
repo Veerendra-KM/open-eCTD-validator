@@ -187,12 +187,14 @@ The following order minimizes building downstream intelligence on incomplete sou
 | Capability | Status | Scope / remaining work |
 |---|---|---|
 | Reviewer-controlled snapshot conflict decisions | Implemented (code + workbench UI) | Audit annotations only; do not alter snapshots or evaluator input. |
-| Source-backed historical snapshot revalidation | Implemented (API; CI verification pending) | Requires unique source resolution within selected dossier root, source and normalized fingerprints, selected ICH schema and identity checks. |
-| Explicit reviewer-linked snapshot admission | Implemented (API; CI verification pending) | Exact snapshot selection plus successful verification required; workbench action and durable admission ledger remain pending. |
+| Source-backed historical snapshot revalidation | Verified (CI run #916) | Requires unique source resolution within selected dossier root, source and normalized fingerprints, selected ICH schema and identity checks. |
+| Explicit reviewer-linked snapshot admission | Verified (CI run #916) | Exact snapshot selection plus successful verification required; workbench action and durable admission ledger remain pending. |
 | Full historical dossier completeness | Not established | Discovery remains bounded and cannot prove all prior sequences are present. |
 
 
 | Capability | Status | Scope / remaining work |
 |---|---|---|
-| Historical snapshot revalidation and admission workbench | Implemented (UI/API; CI pending) | Requires operator-selected dossier root, selected official schema, matching reviewer decision and separate evidence ledger. Admission does not yet feed evaluator input. |
-| Admission evidence JSONL ledger | Implemented (API/UI; CI pending) | Hash-chained and tamper-evident; not signed, trusted-time or multi-process transaction safe. |
+| Historical snapshot revalidation and admission workbench | Verified (CI run #916) | Requires operator-selected dossier root, selected official schema, matching reviewer decision and separate evidence ledger. Admission does not yet feed evaluator input. |
+| Admission evidence JSONL ledger | Verified (CI run #916) | Hash-chained and tamper-evident; not signed, trusted-time or multi-process transaction safe. |
+
+CI evidence: run [#916](https://github.com/Veerendra-KM/open-ectd-validator/actions/runs/50014292008), tested PR head `53056fc5ed70f7662a24b4617dfe33187ee865e4`; 508 passed, 3 skipped, 0 failed.
