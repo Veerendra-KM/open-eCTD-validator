@@ -180,3 +180,13 @@ The following order minimizes building downstream intelligence on incomplete sou
 5. Distinguish authority validation criteria from implementation-guide recommendations, local operational checklists and application-specific pre-checks.
 6. Keep official source versions and effective dates attached to each rule.
 7. Reconcile this document with README and CI status before every release.
+
+
+### v4.0 historical evidence admission
+
+| Capability | Status | Scope / remaining work |
+|---|---|---|
+| Reviewer-controlled snapshot conflict decisions | Implemented (code + workbench UI) | Audit annotations only; do not alter snapshots or evaluator input. |
+| Source-backed historical snapshot revalidation | Implemented (API; CI verification pending) | Requires unique source resolution within selected dossier root, source and normalized fingerprints, selected ICH schema and identity checks. |
+| Explicit reviewer-linked snapshot admission | Implemented (API; CI verification pending) | Exact snapshot selection plus successful verification required; workbench action and durable admission ledger remain pending. |
+| Full historical dossier completeness | Not established | Discovery remains bounded and cannot prove all prior sequences are present. |
