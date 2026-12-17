@@ -417,3 +417,16 @@ The current history evaluator is safe only for an explicitly applicant-only hist
 - ICH Implementation Guide section 4.7.2, excluded `sender.device.id` element: same TGA-hosted guide link above.
 
 This is a deliberate safety boundary, not a claim that the party-identity problem is solved. The official ICH page confirms v1.7 is current; the exact v1.7 regional two-way communication mapping remains to be inspected before changing executable sequence logic.
+
+### Regional scope evidence added after the initial review
+
+- **FDA:** the current FDA Regional eCTD v4.0 Module 1 Implementation Guide v1.9 (August 2026) records that two-way communications and their associated data elements were removed in v1.3 (2021). Its current submission-folder instructions describe applicant-submitted Submission Units. This means FDA's current applicant submission profile does not, by itself, provide a reason to mix authority response messages into the applicant sequence-history evaluator.
+- **PMDA/Japan:** PMDA's currently listed domestic guide is JP IG v1.6.0 (March 2025), included in the domestic package v1.6.0.4 updated 12 November 2026. Its stated purpose and scope describe electronic submission of approval-application information from applicant to review authority. It is not evidence that PMDA applicant submission histories should be mixed with authority-originated communications.
+- **EU and other profiles:** no current regional two-way communication mapping has yet been verified in this audit. Keep the generic model conservative until those applicable guides are inspected.
+
+These findings narrow the risk by region but do not justify a universal party discriminator or a global promotion of eCTD4-014/-015. A profile-specific rule may be considered only after its own source, message population and fixture set are verified.
+
+Additional official sources:
+- FDA Regional eCTD v4.0 Module 1 Implementation Guide v1.9 (August 2026): https://www.fda.gov/media/194432/download
+- PMDA JP IG v1.6.0 (March 2025): https://www.pmda.go.jp/files/000274378.pdf
+- PMDA domestic package page, current package v1.6.0.4 updated 12 November 2026: https://www.pmda.go.jp/int-activities/int-harmony/ich/0092.html
