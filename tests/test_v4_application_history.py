@@ -238,3 +238,22 @@ def test_store_comparison_reports_duplicate_discovered_identity():
         "DUPLICATE_DISCOVERED_SNAPSHOT_IDENTITY",
         "DISCOVERED_NOT_STORED",
     }
+
+
+def test_source_fingerprint_change_is_a_snapshot_conflict_even_when_normalized_model_is_same(tmp_path: Path):
+    source = tmp_path / "submissionunit.xml"
+    source.write_text("<message>first</message>", encoding="utf-8")
+    original = snapshot_message(_message(1, source=source))
+    source.write_text("<message>second</message>", encoding="utf-8")
+    changed_source = snapshot_message(_message(1, source=source))
+
+    assert original.provenance.normalized_sha256 == changed_source.provenance.normalized_sha256
+    assert original.provenance.source_sha256 != changed_source.provenance.source_sha256
+
+    comparison, = compare_application_snapshots((changed_source,), (original,))
+    assert [issue.code for issue in comparison.issues] == ["SNAPSHOT_CONFLICT"]
+
+    store = V4JsonlSnapshotStore(tmp_path / "history.jsonl")
+    store.append(original)
+    with pytest.raises(ValueError, match="Conflicting snapshot"):
+        store.append_many((changed_source,))
