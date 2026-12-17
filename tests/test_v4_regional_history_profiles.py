@@ -103,3 +103,10 @@ def test_registry_lookup_is_exact_not_case_insensitive():
     assert resolve_v4_regional_history_profile(
         "fda-ectd-4.0-regional-ig-1.9"
     ) is None
+
+
+
+def test_profile_rejects_untyped_population_values():
+    base = BUILTIN_V4_REGIONAL_HISTORY_PROFILES.get("FDA-ECTD-4.0-REGIONAL-IG-1.9")
+    with pytest.raises(ValueError, match="V4HistoryPopulation"):
+        replace(base, population="applicant_only")
