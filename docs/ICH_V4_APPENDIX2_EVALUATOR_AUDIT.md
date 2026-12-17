@@ -188,7 +188,7 @@ This audit separates **message-local validation** from **application-history val
 
 ### Catalogue rules gated on history
 
-The runtime YAML catalogue continues to classify eight rules as history-dependent. The public history evaluator now has executable paths for several of these criteria, but the ordinary validate_v4_ich_rules() message/package pipeline does not yet accept or load application history. The catalogue therefore remains the authoritative conditional gate, and no rule is promoted solely because a separate history API exists.
+The runtime YAML catalogue continues to classify eight rules as history-dependent. The desktop multi-message workbench parses and schema-validates the selected submission-unit messages, then invokes the separate application-history evaluator over the accepted messages. The per-message validate_v4_ich_rules() engine remains independent and does not itself receive cross-message history. The catalogue therefore remains the authoritative conditional gate, and no rule is promoted solely because a history-aware workbench path exists.
 
 | Rule | Requirement represented by catalogue | Current engineering state | Remaining boundary |
 |---|---|---|---|
@@ -203,7 +203,7 @@ The runtime YAML catalogue continues to classify eight rules as history-dependen
 
 The shared history contract sorts messages numerically and marks missing, duplicate, non-positive or gapped sequence inventories incomplete. The public history evaluator now orders supplied messages before lifecycle analysis. If the supplied sequence inventory is incomplete or ambiguous, Context of Use history checks for eCTD4-025, -026 and -080 emit warnings that the criteria could not be evaluated; they do not treat the partial history as proof of a pass or invent missing events.
 
-These checks are available through the separate validate_v4_history_rules() API. They are not yet invoked by the standard message/package validation route, and the append-only JSONL snapshot store is not yet connected to GUI or package ingestion. The YAML catalogue remains unchanged: all eight history-dependent entries remain requires_history.
+The desktop multi-message workbench invokes validate_v4_history_rules() after parsing and schema validation. Its JSON report now includes application-scoped history completeness, sequence inventory, message snapshots, source and normalized SHA-256 fingerprints, IG version, contract version and explicit history issues. This is report-only provenance: the append-only JSONL snapshot store is not yet automatically written, and the workbench currently relies on the operator selecting the relevant message files rather than discovering a complete dossier history automatically. The per-message rule engine remains separate. The YAML catalogue remains unchanged: all eight history-dependent entries remain requires_history.
 
 ### Related partial rule
 
