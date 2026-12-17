@@ -1100,9 +1100,10 @@ def validate_fda_v4_criterion_503(
                 # lexical forms (for example, "020" and "20") before comparing.
                 sequence_value = str(int(sequence_value))
             except ValueError:
+                malformed_group = True
                 malformed = (
                     "the Submission sequenceNumber@value is not an integer; "
-                    "US-eCTD4-504 cannot compare it reliably"
+                    "US-eCTD4-503 cannot compare it reliably"
                 )
                 break
             application_nodes = submission_nodes[0].xpath(
@@ -1242,7 +1243,14 @@ def validate_fda_v4_criterion_504(
                     "sequenceNumber and one direct submission"
                 )
                 break
-            sequence_value = (sequence_nodes[0].get("value") or "").strip()
+            raw_sequence_value = (sequence_nodes[0].get("value") or "").strip()
+            try:
+                sequence_value = str(int(raw_sequence_value))
+            except ValueError:
+                malformed = (
+                    "each Submission must contain an integer sequenceNumber@value"
+                )
+                break
             application_nodes = submission_nodes[0].xpath(
                 "./*[local-name()='componentOf']/*[local-name()='application']"
             )
