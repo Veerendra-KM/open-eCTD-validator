@@ -112,6 +112,31 @@ class ValidationProfileRegistry:
             and profile.ectd_version.strip() == version_key
         )
 
+    def execute(
+        self,
+        profile_id: str,
+        submission_root: str | Path,
+        *,
+        handlers=None,
+        generic_rule_ids: frozenset[str] = frozenset(),
+        options: Mapping[str, object] | None = None,
+    ):
+        """Execute the exact registered profile through the shared rule engine.
+
+        Import is local to avoid coupling profile discovery to the rule engine.
+        The engine's execution ledger still reports unimplemented rules as
+        skipped; registry lookup never promotes their status.
+        """
+        from .rule_engine import execute_profile
+
+        return execute_profile(
+            self.require(profile_id),
+            submission_root,
+            handlers=handlers,
+            generic_rule_ids=generic_rule_ids,
+            options=options,
+        )
+
     def coverage_summary(self, profile_id: str) -> ProfileCoverageSummary:
         """Summarize declared statuses without promoting pre-checks to full coverage."""
         profile = self.require(profile_id)
