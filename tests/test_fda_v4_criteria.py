@@ -435,12 +435,15 @@ def test_fda_505_is_wired_through_the_selected_fda_profile(tmp_path):
     assert any(item.rule_id == "US-eCTD4-505" for item in findings)
 
 
-def test_fda_505_resolves_suspended_context_without_document_reference_in_single_application(tmp_path):
+def test_fda_505_ignores_suspended_context_without_document_reference_or_group_codes(tmp_path):
+    # ICH permits suspended CoUs to contain only priorityNumber, id and
+    # statusCode. They are removal instructions, not active context-group
+    # members whose display ordering is evaluated by US-eCTD4-505.
     xml = (
         "<message><submissionUnit>"
         "<component><priorityNumber value='1000'/><contextOfUse>"
-        "<id root='cou-suspended'/><code code='heading-1' codeSystem='1.2.3'/>"
-        "<statusCode code='suspended'/></contextOfUse></component>"
+        "<id root='cou-suspended'/><statusCode code='suspended'/>"
+        "</contextOfUse></component>"
         "<componentOf1><sequenceNumber value='1'/><submission><componentOf>"
         "<application><id><item root='app-root' extension='123'/></id></application>"
         "</componentOf></submission></componentOf1>"
