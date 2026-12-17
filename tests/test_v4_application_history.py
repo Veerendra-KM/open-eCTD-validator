@@ -5,6 +5,7 @@ import pytest
 from open_ectd_validator.v4.application_history import (
     V4JsonlSnapshotStore,
     build_application_history,
+    compare_application_snapshots,
     snapshot_message,
 )
 from open_ectd_validator.v4.models import (
@@ -170,3 +171,67 @@ def test_jsonl_store_batch_rejects_conflicting_duplicate_inside_batch(tmp_path: 
     with pytest.raises(ValueError, match="Conflicting snapshot"):
         store.append_many((original, snapshot_message(changed_message)))
     assert store.read_all() == ()
+
+
+def test_store_read_rejects_normalized_payload_fingerprint_tampering(tmp_path: Path):
+    store = V4JsonlSnapshotStore(tmp_path / "history.jsonl")
+    snapshot = snapshot_message(_message(1))
+    store.path.parent.mkdir(parents=True, exist_ok=True)
+    from dataclasses import asdict
+    import json
+
+    payload = asdict(snapshot)
+    payload["normalized_payload"] = payload["normalized_payload"].replace('"message_id":"message-1"', '"message_id":"tampered"')
+    store.path.write_text(json.dumps(payload) + "\\n", encoding="utf-8")
+
+    with pytest.raises(ValueError, match="fingerprint does not match"):
+        store.read_all()
+
+
+def test_store_comparison_reports_matches_discovered_only_and_stored_only():
+    discovered_first = snapshot_message(_message(1))
+    discovered_second = snapshot_message(_message(2))
+    stored_first = snapshot_message(_message(1))
+    stored_third = snapshot_message(_message(3))
+
+    comparison, = compare_application_snapshots(
+        (discovered_first, discovered_second),
+        (stored_first, stored_third),
+    )
+
+    assert comparison.application_id == "app-1"
+    assert comparison.matched_count == 1
+    assert {issue.code for issue in comparison.issues} == {
+        "DISCOVERED_NOT_STORED", "STORED_NOT_IN_DISCOVERY",
+    }
+
+
+def test_store_comparison_reports_changed_content_as_conflict():
+    discovered = snapshot_message(_message(1))
+    changed_message = V4Message(
+        message_id="message-1",
+        application_id="app-1",
+        implementation_guide_version="1.7",
+        submission_unit=V4SubmissionUnit(
+            submission_unit_id="unit-1",
+            sequence_number=1,
+            context_of_use=(V4ContextOfUse(
+                context_of_use_id="changed-context",
+                document_reference_id="changed-document",
+                code="ich_2.5",
+                code_system="example",
+            ),),
+        ),
+    )
+    stored = snapshot_message(changed_message)
+
+    comparison, = compare_application_snapshots((discovered,), (stored,))
+
+    assert comparison.matched_count == 0
+    assert [issue.code for issue in comparison.issues] == ["SNAPSHOT_CONFLICT"]
+
+
+def test_store_comparison_rejects_duplicate_discovered_identity():
+    snapshot = snapshot_message(_message(1))
+    with pytest.raises(ValueError, match="Duplicate discovered snapshot identity"):
+        compare_application_snapshots((snapshot, snapshot), ())
