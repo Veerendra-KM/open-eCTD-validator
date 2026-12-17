@@ -182,7 +182,7 @@ Continue the evaluator trace for delegated package, controlled-vocabulary, schem
 - Keep history and regional criteria conditional until source-backed history stores and authority-specific CV/profile packages are connected.
 
 
-## v4.0 application-history boundary audit (2026-12-16)
+## v4.0 application-history boundary audit (updated 2026-12-17)
 
 This audit separates **message-local validation** from **application-history validation**. The v3.2.2 lifecycle reconstruction module is not a v4.0 history provider: its module contract explicitly limits it to v3.2.2 and `build_sequence_history(..., ectd_version="4.0")` raises `ValueError`. It reconstructs document lifecycle from four-digit `index.xml` sequence folders; it does not model v4.0 Context of Use identity, relationships, keyword definitions, or message-level sequence history.
 
@@ -192,8 +192,8 @@ The runtime YAML catalogue continues to classify eight rules as history-dependen
 
 | Rule | Requirement represented by catalogue | Current engineering state | Remaining boundary |
 |---|---|---|---|
-| eCTD4-014 | Initial sequence number is one | Implemented in the public validate_v4_history_rules() API using the shared application-history contract; numeric ordering is tested | Still requires_history in the message/package dispatcher; no GUI/package-history ingestion |
-| eCTD4-015 | Sequence number unique in application | Implemented in the public history API; duplicate sequence regression tested | Same integration boundary as eCTD4-014 |
+| eCTD4-014 | Initial sequence number is one | Implemented in the public validate_v4_history_rules() API using the shared application-history contract; numeric ordering is tested | Still requires_history in the standard message/package dispatcher; the workbench accepts operator-selected messages and offers explicit snapshot export, but automatic dossier discovery and store-backed evaluation are not implemented |
+| eCTD4-015 | Sequence number unique in application | Implemented in the public history API; duplicate sequence regression tested | Same standard-dispatcher and automatic-discovery boundary as eCTD4-014 |
 | eCTD4-025 | Related Context of Use context group matches | Lifecycle signature comparison maps to this rule; positive and mismatch fixtures added | Full normative context-group semantics and regional forward-compatibility mapping require source-specific verification |
 | eCTD4-026 | Related Context of Use references prior active context | Prior-ID resolution, active-state checks and legacy forward-compatibility warning map to this rule; positive/negative fixtures added | Regional forward-compatibility mapping and package-history integration remain outstanding |
 | eCTD4-068 | Keyword Definition display name matches previously submitted value | Basic application-scoped comparison exists in the public history API | Needs criterion-specific coverage, complete-history behavior and package-history integration |
@@ -221,18 +221,19 @@ This is useful source material for shared concepts such as sequence ordering, im
 
 ### Recommended implementation sequence
 
-1. Define a versioned, application-scoped v4.0 history data contract. Store message sequence, message identity, source package fingerprint, Context of Use IDs and status, related Context of Use references, Document IDs, Keyword Definition codes/values/display names, and event provenance.
-2. Add an ingestion layer that validates and snapshots each v4.0 message without mutating prior snapshots. Reject duplicate sequence identities and preserve incomplete/unresolved history as explicit states.
-3. Implement sequence rules eCTD4-014 and eCTD4-015 first; they establish the application timeline required by later rules.
-4. Implement Context of Use rules eCTD4-025, eCTD4-026 and eCTD4-080 against prior snapshots, with positive, negative, missing-history and out-of-order fixtures.
-5. Implement Document Reference history resolution for eCTD4-076 and complete the prior-document portion of eCTD4-082.
-6. Implement Keyword Definition historical consistency for eCTD4-068 and explicit transition mapping for eCTD4-078.
-7. Only update catalogue statuses after rule-specific tests demonstrate the full criterion. Missing history must remain a reported skip/conditional state, never a silent pass.
+1. Add explicit application-history store loading and review. Verify contract version, source and normalized fingerprints, duplicate identities and gaps before any stored record is admitted to an evaluator run.
+2. Add dossier-level message discovery as a separate, read-only workflow. Discover candidate submission-unit messages, group by application identity, and require schema validation before they are included in the history set.
+3. Make the history review workspace distinguish operator-selected messages, discovered messages, persisted snapshots and missing sequence ranges. Never imply that a partial folder selection is a complete application history.
+4. Complete criterion-specific coverage for eCTD4-014 and eCTD4-015, including authoritative applicability and forward-compatibility review, before considering catalogue status changes.
+5. Implement Context of Use rules eCTD4-025, eCTD4-026 and eCTD4-080 against verified prior snapshots, with positive, negative, missing-history and out-of-order fixtures.
+6. Implement Document Reference history resolution for eCTD4-076 and complete the prior-document portion of eCTD4-082.
+7. Implement Keyword Definition historical consistency for eCTD4-068 and explicit transition mapping for eCTD4-078.
+8. Only update catalogue statuses after rule-specific tests demonstrate the full criterion. Missing history must remain a reported skip/conditional state, never a silent pass.
 
-**Decision:** no v4.0 history rule is promoted in this audit. The next engineering milestone is the versioned v4.0 application-history contract and ingestion/snapshot layer, not an adapter around the v3.2.2 lifecycle engine.
+**Decision:** no v4.0 history rule is promoted in this audit. The contract and explicit JSONL export foundation are in place; the next milestone is safe store loading, dossier-level discovery and a history review workspace, not an adapter around the v3.2.2 lifecycle engine.
 
 
-## v4.0 application history contract foundation (2026-12-16)
+## v4.0 application history contract and explicit persistence (updated 2026-12-17)
 
 Added `v4/application_history.py` as a separate v4.0 history boundary. It consumes normalized `V4Message` records and does not parse v3.2.2 `index.xml` or reuse New/Replace/Append/Delete semantics.
 
