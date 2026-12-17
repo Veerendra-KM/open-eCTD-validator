@@ -44,6 +44,19 @@ class V4AdmittedHistoryContext:
 
 
 @dataclass(frozen=True, slots=True)
+class V4HistoryFindingEvidence:
+    """Rule-level link from a history finding to its admitted source evidence."""
+
+    finding: V4Finding
+    evidence_ids: tuple[str, ...]
+    source_sha256s: tuple[str, ...]
+    normalized_sha256s: tuple[str, ...]
+    schema_package_sha256s: tuple[str, ...]
+    reviewer_ids: tuple[str, ...]
+    completeness_attestation: str
+
+
+@dataclass(frozen=True, slots=True)
 class V4AdmittedHistoryEvaluation:
     application_id: str
     executed: bool
