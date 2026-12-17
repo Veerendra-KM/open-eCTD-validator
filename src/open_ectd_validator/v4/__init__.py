@@ -77,6 +77,15 @@ from .lifecycle import (
     analyze_v4_relationships,
     validate_v4_history_rules,
 )
+
+from .history_context import (
+    V4AdmittedHistoryContext,
+    V4AdmittedHistoryEvaluation,
+    V4AdmittedHistoryItem,
+    build_admitted_history_context,
+    evaluate_v4_admitted_history,
+)
+
 from .fda_cv_validation import (
     FDACVApplicability,
     FDASubmissionUnitTypeFinding,
