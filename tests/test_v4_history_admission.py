@@ -179,3 +179,46 @@ def test_admission_ledger_detects_tampering(tmp_path, monkeypatch):
     ledger_path.write_text(ledger_path.read_text(encoding="utf-8").replace('"admitted":true', '"admitted":false'), encoding="utf-8")
     with pytest.raises(ValueError, match="digest"):
         ledger.read_all()
+
+def test_explicit_original_xml_selection_is_confined_to_dossier_and_matches_recorded_name(tmp_path, monkeypatch):
+    dossier = tmp_path / "dossier"
+    dossier.mkdir()
+    source = dossier / "submissionunit.xml"
+    source.write_text("<message/>", encoding="utf-8")
+    outside = tmp_path / "submissionunit.xml"
+    outside.write_text("<message/>", encoding="utf-8")
+    package = tmp_path / "package"
+    _prepare_schema(monkeypatch, package)
+    message = _message(source)
+    snapshot = snapshot_message(message)
+    monkeypatch.setattr(history_admission, "parse_v4_message", lambda *a, **k: message)
+
+    verified = history_admission.verify_history_snapshot_source(
+        snapshot,
+        dossier_root=dossier,
+        schema_file=package / "schema" / "entry.xsd",
+        schema_package_root=package,
+        source_file=source,
+    )
+    assert verified.verified
+    assert Path(verified.source_path) == source.resolve()
+
+    with pytest.raises(ValueError, match="inside the selected dossier root"):
+        history_admission.verify_history_snapshot_source(
+            snapshot,
+            dossier_root=dossier,
+            schema_file=package / "schema" / "entry.xsd",
+            schema_package_root=package,
+            source_file=outside,
+        )
+
+    wrong_name = dossier / "different.xml"
+    wrong_name.write_text(source.read_text(encoding="utf-8"), encoding="utf-8")
+    with pytest.raises(ValueError, match="match the snapshot's recorded source filename"):
+        history_admission.verify_history_snapshot_source(
+            snapshot,
+            dossier_root=dossier,
+            schema_file=package / "schema" / "entry.xsd",
+            schema_package_root=package,
+            source_file=wrong_name,
+        )
