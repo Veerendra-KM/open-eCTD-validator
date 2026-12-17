@@ -7,6 +7,7 @@ history gate. Two-way and unknown populations remain blocked.
 from __future__ import annotations
 
 from dataclasses import dataclass
+from datetime import date
 from types import MappingProxyType
 from typing import Mapping
 
@@ -29,6 +30,30 @@ class V4RegionalHistoryProfile:
     review_status: str
     approved_for_scope_gate: bool
     review_note: str
+
+    def __post_init__(self) -> None:
+        if not isinstance(self.population, V4HistoryPopulation):
+            raise ValueError("Regional history profile population must use V4HistoryPopulation.")
+        required = (
+            self.profile_id, self.authority, self.procedure_scope,
+            self.source_title, self.source_version, self.source_url,
+            self.source_reviewed_on, self.review_status, self.review_note,
+        )
+        if any(not value.strip() for value in required):
+            raise ValueError("Regional history profile metadata must be non-empty.")
+        if not self.source_url.startswith("https://"):
+            raise ValueError("Regional history profile sources must use HTTPS URLs.")
+        try:
+            date.fromisoformat(self.source_reviewed_on)
+        except ValueError as exc:
+            raise ValueError("source_reviewed_on must be an ISO date.") from exc
+        if self.review_status not in {"draft", "reviewed", "withdrawn"}:
+            raise ValueError("Unsupported regional history profile review status.")
+        if self.approved_for_scope_gate and (
+            self.review_status != "reviewed"
+            or self.population is not V4HistoryPopulation.APPLICANT_ONLY
+        ):
+            raise ValueError("Only reviewed applicant-only profiles may be approved.")
 
     def to_scope(self, operator_attestation: str) -> V4RegionalHistoryScope:
         """Build a scope declaration from this immutable registry record."""
@@ -59,11 +84,8 @@ class V4RegionalHistoryProfileRegistry:
                 raise ValueError("Regional history profile IDs must be non-empty.")
             if key in indexed:
                 raise ValueError(f"Duplicate regional history profile ID: {key}")
-            if profile.population is V4HistoryPopulation.TWO_WAY:
-                # No two-way profile is currently approved because no verified
-                # sender/party partition mapping is available in the model.
-                if profile.approved_for_scope_gate:
-                    raise ValueError("Two-way profiles cannot be approved without verified sender mapping.")
+            if profile.population is V4HistoryPopulation.TWO_WAY and profile.approved_for_scope_gate:
+                raise ValueError("Two-way profiles cannot be approved without verified sender mapping.")
             indexed[key] = profile
         self._profiles: Mapping[str, V4RegionalHistoryProfile] = MappingProxyType(indexed)
 
