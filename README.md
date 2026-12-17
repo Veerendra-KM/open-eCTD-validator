@@ -1135,3 +1135,38 @@ references and reviewer names are retained as supplied, not independently
 authenticated. Reviewer decisions are workflow annotations, not regulatory
 determinations. The report deliberately does not infer semantic equivalence,
 regulatory impact, submission applicability, or migration instructions.
+
+
+### Historical snapshot source verification and evidence admission
+
+The v4.0 history API now includes a separate source-backed verification layer:
+
+```python
+from open_ectd_validator.v4 import (
+    verify_history_snapshot_source,
+    admit_verified_history_snapshot,
+)
+
+verification = verify_history_snapshot_source(
+    stored_snapshot,
+    dossier_root="/path/to/operator-selected/dossier",
+    schema_file="/path/to/official/ich/message-entry.xsd",
+    schema_package_root="/path/to/official/ich/package",
+)
+# A reviewer decision is still required; verification alone does not admit.
+admission = admit_verified_history_snapshot(
+    stored_snapshot, verification, reviewer_decision
+)
+```
+
+Resolution treats the stored source filename as untrusted and searches only
+within the operator-selected dossier root. No match, multiple matches, changed
+source bytes, schema errors, identity differences, or normalized-content
+differences prevent verification. A snapshot can be admitted only when the
+review decision selects that exact snapshot and source/schema verification
+succeeds. A deferred decision never admits content.
+
+This API does not modify the dossier, snapshot store, reviewer log, or evaluator
+input. It is not a signed provenance system. Workbench integration and durable
+admission-ledger persistence remain follow-up work; do not treat a verification
+result as automatic rule-engine history.
