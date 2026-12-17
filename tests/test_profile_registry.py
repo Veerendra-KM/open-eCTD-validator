@@ -96,3 +96,36 @@ def test_registry_execution_rejects_unknown_profile_id(tmp_path):
 
     with pytest.raises(KeyError, match="Unknown validation profile"):
         registry.execute("FDA-ECTD-5.0", tmp_path)
+
+
+
+def test_desktop_profile_selector_uses_exact_registry_ids():
+    import os
+
+    os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
+    from PySide6.QtWidgets import QApplication
+    from open_ectd_validator.app import MainWindow
+
+    application = QApplication.instance() or QApplication([])
+    window = MainWindow()
+    selected_ids = [
+        window.profile_selector.itemData(index)
+        for index in range(window.profile_selector.count())
+    ]
+
+    assert selected_ids[0] is None
+    assert set(selected_ids[1:]) == {
+        "FDA-ECTD-3.2.2",
+        "FDA-ECTD-4.0",
+        "EU-ECTD-3.2.2",
+        "EU-ECTD-4.0",
+        "AU-ECTD-3.2.2",
+        "AU-ECTD-4.0",
+        "HC-ECTD-3.2.2",
+        "JP-ECTD-4.0",
+    }
+    assert window.profile_selector.itemText(1).startswith("AU-ECTD-3.2.2 |") or (
+        window.profile_selector.itemText(1).startswith("AU-ECTD-4.0 |")
+    )
+    window.close()
+    application.processEvents()
