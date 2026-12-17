@@ -19,6 +19,13 @@ from .application_history import (
     validate_snapshot_integrity,
 )
 from .sequence_identity import validate_v4_sequence_identity_history
+from .history_review import (
+    REVIEW_DECISION_SCHEMA_VERSION,
+    V4HistoryReviewDecision,
+    V4HistoryReviewDecisionStore,
+    create_review_decision,
+    validate_review_decision,
+)
 from .history_discovery import (
     V4DossierDiscovery,
     V4DiscoveryIssue,
@@ -129,6 +136,11 @@ __all__ = [
     "snapshot_message",
     "validate_snapshot_integrity",
     "validate_v4_sequence_identity_history",
+    "REVIEW_DECISION_SCHEMA_VERSION",
+    "V4HistoryReviewDecision",
+    "V4HistoryReviewDecisionStore",
+    "create_review_decision",
+    "validate_review_decision",
     "ReviewDecision",
     "build_vocabulary_change_report",
     "export_change_report_csv",
