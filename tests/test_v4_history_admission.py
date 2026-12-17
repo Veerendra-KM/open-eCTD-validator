@@ -176,6 +176,6 @@ def test_admission_ledger_detects_tampering(tmp_path, monkeypatch):
     ledger_path = tmp_path / "admissions.jsonl"
     ledger = history_admission.V4HistoryAdmissionStore(ledger_path)
     ledger.append(admission)
-    ledger_path.write_text(ledger_path.read_text(encoding="utf-8").replace("ADMITTED", "ALTERED"), encoding="utf-8")
+    ledger_path.write_text(ledger_path.read_text(encoding="utf-8").replace('"admitted":true', '"admitted":false'), encoding="utf-8")
     with pytest.raises(ValueError, match="digest"):
         ledger.read_all()
