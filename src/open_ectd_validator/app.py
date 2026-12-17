@@ -37,7 +37,7 @@ from .spec_comparator_ui import SpecificationComparatorDialog
 from .rule_studio_ui import RuleChangeStudioDialog
 from .portfolio import build_portfolio_metrics, write_portfolio_html
 from .portfolio_registry import (add_snapshot, load_registry, materialize_projects, register_project, save_registry)
-from .profiles import load_profile
+from .profile_registry import ValidationProfileRegistry
 from .resolution import (
     attach_resolutions, compare_reports, default_store_path,
     load_resolutions, save_resolutions, update_resolution,
@@ -73,18 +73,18 @@ class MainWindow(QMainWindow):
         self.last_report: dict | None = None
         self.profile_selector = QComboBox()
         self.profile_selector.addItem("Generic checks only", None)
-        profile_directory = Path(__file__).resolve().parents[2] / "profiles"
-        if profile_directory.is_dir():
-            for profile_file in sorted(profile_directory.glob("*.yaml")):
-                try:
-                    profile = load_profile(profile_file)
-                except ValueError:
-                    continue
-                label = (
-                    f"{profile.authority} | eCTD {profile.ectd_version} | "
-                    f"M1 {profile.module_1_version}"
-                )
-                self.profile_selector.addItem(label, str(profile_file))
+        self.profile_directory = Path(__file__).resolve().parents[2] / "profiles"
+        self.profile_registry = (
+            ValidationProfileRegistry.from_directory(self.profile_directory)
+            if self.profile_directory.is_dir()
+            else ValidationProfileRegistry(())
+        )
+        for profile in self.profile_registry.all_profiles():
+            label = (
+                f"{profile.profile_id} | {profile.authority} | "
+                f"eCTD {profile.ectd_version} | M1 {profile.module_1_version}"
+            )
+            self.profile_selector.addItem(label, profile.profile_id)
         self.folder_label = QLabel("No submission folder selected")
         self.schema_label = QLabel("XSD: not selected")
         self.eu_dtd_label = QLabel("EU regional DTD: not selected")
@@ -297,22 +297,31 @@ class MainWindow(QMainWindow):
             return
 
         execution_log: list[dict[str, str | int]] = []
-        selected_profile = self.profile_selector.currentData()
+        selected_profile_id = self.profile_selector.currentData()
+        selected_profile_path = None
         try:
+            if selected_profile_id:
+                selected_profile = self.profile_registry.require(selected_profile_id)
+                source_name = self.profile_registry.source_path(selected_profile_id)
+                if not source_name:
+                    raise ValueError(
+                        f"No manifest path is registered for profile {selected_profile_id}."
+                    )
+                selected_profile_path = self.profile_directory / source_name
             findings = validate_submission(
                 self.selected_folder,
                 self.selected_xsd,
                 self.selected_xml_target,
                 include_fda_criterion_2=(
-                    self.fda_criterion_2.isChecked() if not selected_profile else False
+                    self.fda_criterion_2.isChecked() if not selected_profile_id else False
                 ),
                 include_eu_m1_precheck=(
-                    self.eu_m1_precheck.isChecked() if not selected_profile else False
+                    self.eu_m1_precheck.isChecked() if not selected_profile_id else False
                 ),
                 eu_dtd_path=self.selected_eu_dtd,
                 v3_dtd_path=self.selected_v3_dtd,
                 stf_dtd_path=self.selected_stf_dtd,
-                profile_path=selected_profile,
+                profile_path=selected_profile_path,
                 execution_log=execution_log,
                 fda_cv_package_path=self.selected_fda_cv_package,
             )
@@ -321,13 +330,14 @@ class MainWindow(QMainWindow):
             return
 
         self.last_report = build_report(findings, self.selected_folder)
-        if selected_profile:
+        if selected_profile_id:
             counts: dict[str, int] = {}
             for execution in execution_log:
                 status = str(execution["status"])
                 counts[status] = counts.get(status, 0) + 1
             self.last_report["profile_execution"] = {
-                "profile_path": selected_profile,
+                "profile_id": selected_profile_id,
+                "profile_path": str(selected_profile_path),
                 "summary": counts,
                 "rules": execution_log,
             }
