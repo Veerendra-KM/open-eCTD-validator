@@ -90,7 +90,10 @@ def test_missing_or_ambiguous_source_is_not_verified(tmp_path, monkeypatch):
     dossier.mkdir()
     package = tmp_path / "package"
     _prepare_schema(monkeypatch, package)
-    missing_snapshot = snapshot_message(_message(dossier / "submissionunit.xml"))
+    original = dossier / "submissionunit.xml"
+    original.write_text("<original/>", encoding="utf-8")
+    missing_snapshot = snapshot_message(_message(original))
+    original.unlink()
 
     missing = history_admission.verify_history_snapshot_source(
         missing_snapshot, dossier_root=dossier,
