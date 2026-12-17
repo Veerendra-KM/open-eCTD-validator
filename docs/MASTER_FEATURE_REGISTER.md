@@ -32,10 +32,16 @@ This register is the project-level index of capabilities, implementation boundar
 
 ## Feature inventory
 
+### Profile registry foundation
+
+The exact-ID registry in `src/open_ectd_validator/profile_registry.py` discovers versioned authority manifests, rejects duplicate profile IDs, resolves profiles without fuzzy authority/version guessing, and reports declared rule-status counts while separating generic checks from regulatory criteria. The [Regulatory Profile Registry and Support Matrix](REGULATORY_PROFILE_REGISTRY.md) records the eight current manifests and their source/evidence boundaries. This registry is selection and coverage-governance infrastructure, not proof of runtime dispatch or complete validation.
+
+
 ### 1. Desktop application and package inspection
 
 | Capability | Status | Scope / remaining work |
 |---|---|---|
+| Exact-ID authority/version profile registry | Implemented (code present) | Discovers eight versioned manifests, rejects duplicate IDs, resolves exact IDs, exposes exact authority/version matching, reports generic versus regulatory rule status counts, dispatches an exact profile into the shared rule engine, and supplies the desktop profile selector. Source-package verification and criterion completeness remain separate gates. |
 | PySide6 desktop application and workspaces | Implemented (code present) | Continue usability, packaging and end-to-end workflow verification. |
 | Select and inventory submission folders/files | Implemented (code present) | Preserve read-only handling of source submission packages. |
 | XML discovery and malformed/unreadable XML diagnostics | Implemented (code present) | Broaden parser edge-case and large-package tests. |
@@ -152,7 +158,8 @@ This register is the project-level index of capabilities, implementation boundar
 
 The following order minimizes building downstream intelligence on incomplete source data:
 
-1. **Maintain the green CI baseline.** Re-run the full suite after each material code change and keep this register and README synchronized with the exact run and commit.
+1. **Restore and maintain a green CI baseline.** Recent post-history-inclusion workflows remain stuck in `pytest -q`; diagnose the runner/test hang before claiming verification. Re-run the full suite after each material code change and keep this register and README synchronized with the exact run and commit.
+2. **Connect the exact-ID profile registry to runtime selection.** Add source-release lifecycle metadata, effective dates, package fingerprints and profile-specific execution dispatch. Keep provisional/draft profiles visibly distinct from established profiles.
 2. **Establish evidence-backed coverage governance.** Keep this register and each authority-specific ledger aligned. Every implemented rule should have source/version/effective date, applicability, severity, handler, positive and negative fixtures, and execution evidence.
 3. **Complete ICH v1.7 Appendix 2.** Resolve partial, history-dependent, regional-data-dependent and schema-dependent rules with criterion-level fixtures.
 4. **Complete FDA v4.0 M1 coverage.** Prioritize message, application/submission relationships, package/file checks, study-data checks and PDF checks; keep each criterion independently tracked.
