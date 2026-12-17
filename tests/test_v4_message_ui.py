@@ -3,7 +3,7 @@ os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
 
 from pathlib import Path
 
-from PySide6.QtWidgets import QApplication, QFileDialog, QMessageBox, QPushButton
+from PySide6.QtWidgets import QApplication, QFileDialog, QMessageBox, QPushButton, QTableWidgetItem
 
 from open_ectd_validator.v4.application_history import snapshot_message
 from open_ectd_validator.v4.history_discovery import V4DossierDiscovery
@@ -469,7 +469,9 @@ def test_admitted_history_execution_revalidates_exact_ledger_evidence(tmp_path, 
     monkeypatch.setattr(ui_module, "verify_history_snapshot_source", lambda *args, **kwargs: verification)
     monkeypatch.setattr(ui_module, "parse_v4_message", lambda *args, **kwargs: message)
     notices = []
+    errors = []
     monkeypatch.setattr(QMessageBox, "information", lambda *args: notices.append(args[2]))
+    monkeypatch.setattr(QMessageBox, "critical", lambda *args: errors.append(args[2]))
 
     dialog._evaluate_admitted_history()
 
@@ -582,6 +584,8 @@ def test_stored_only_snapshot_is_explicitly_revalidated_and_added_to_session_can
         "status": "Stored only",
     }]
     dialog.history_comparison_table.setRowCount(1)
+    for column, value in enumerate(("app-1", "2", "stored-message", "Stored only")):
+        dialog.history_comparison_table.setItem(0, column, QTableWidgetItem(value))
     dialog.history_comparison_table.selectRow(0)
     dialog._loaded_review_decisions = (decision,)
     dialog._admission_ledger_path = tmp_path / "admissions.jsonl"
@@ -591,7 +595,9 @@ def test_stored_only_snapshot_is_explicitly_revalidated_and_added_to_session_can
     monkeypatch.setattr(ui_module, "verify_history_snapshot_source", lambda *args, **kwargs: verification)
     monkeypatch.setattr(ui_module, "parse_v4_message", lambda *args, **kwargs: message)
     notices = []
+    errors = []
     monkeypatch.setattr(QMessageBox, "information", lambda *args: notices.append(args[2]))
+    monkeypatch.setattr(QMessageBox, "critical", lambda *args: errors.append(args[2]))
 
     dialog._verify_and_admit_history_snapshot()
 
@@ -600,6 +606,7 @@ def test_stored_only_snapshot_is_explicitly_revalidated_and_added_to_session_can
     assert dialog._loaded_admission_records[-1]["admission"]["admitted"] is True
     assert dialog._loaded_admission_records[-1]["admission"]["decision_id"] == decision.decision_id
     assert notices and "ADMITTED" in notices[0]
+    assert not errors, errors
     dialog.close()
 
 
@@ -690,6 +697,7 @@ def test_explicit_stored_only_message_can_be_evaluated_after_all_evidence_gates(
     assert evaluation["admitted_message_count"] == 1
     assert evaluation["applications"][0]["evidence_ids"] == [decision.decision_id]
     assert notices
+    assert not errors, errors
     dialog.close()
 
 
