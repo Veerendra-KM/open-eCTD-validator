@@ -12,10 +12,18 @@ from .application_history import (
     V4HistoryIssue,
     V4HistoryProvenance,
     V4JsonlSnapshotStore,
+    V4HistoryStoreComparison,
     build_application_history,
+    compare_application_snapshots,
     snapshot_message,
+    validate_snapshot_integrity,
 )
 from .sequence_identity import validate_v4_sequence_identity_history
+from .history_discovery import (
+    V4DossierDiscovery,
+    V4DiscoveryIssue,
+    discover_v4_message_paths,
+)
 from .vocabulary_change_intelligence import (
     ReviewDecision,
     build_vocabulary_change_report,
@@ -112,8 +120,14 @@ __all__ = [
     "V4HistoryIssue",
     "V4HistoryProvenance",
     "V4JsonlSnapshotStore",
+    "V4HistoryStoreComparison",
+    "V4DossierDiscovery",
+    "V4DiscoveryIssue",
     "build_application_history",
+    "compare_application_snapshots",
+    "discover_v4_message_paths",
     "snapshot_message",
+    "validate_snapshot_integrity",
     "validate_v4_sequence_identity_history",
     "ReviewDecision",
     "build_vocabulary_change_report",
