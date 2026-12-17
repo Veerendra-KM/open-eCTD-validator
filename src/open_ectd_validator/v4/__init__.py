@@ -139,7 +139,14 @@ from .vocabulary_mapping import (
 )
 
 
-from .regional_history_profiles import (\n    BUILTIN_V4_REGIONAL_HISTORY_PROFILES,\n    V4RegionalHistoryProfile,\n    V4RegionalHistoryProfileRegistry,\n    build_v4_registered_history_scope,\n    resolve_v4_regional_history_profile,\n)\nfrom .regional_history_scope import (
+from .regional_history_profiles import (
+    BUILTIN_V4_REGIONAL_HISTORY_PROFILES,
+    V4RegionalHistoryProfile,
+    V4RegionalHistoryProfileRegistry,
+    build_v4_registered_history_scope,
+    resolve_v4_regional_history_profile,
+)
+from .regional_history_scope import (
     V4HistoryPopulation,
     V4RegionalHistoryScope,
     V4RegionalHistoryScopeDecision,
