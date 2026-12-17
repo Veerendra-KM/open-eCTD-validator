@@ -322,6 +322,12 @@ def _priority_message(app_root, app_number, sequence, contexts):
             "</keyword></referencedBy>"
             for keyword_system, keyword_code in item.get("keywords", [])
         )
+        replacements = "".join(
+            "<replacementOf typeCode='RPLC'><relatedContextOfUse>"
+            f"<id root='{replaced_id}'/>"
+            "</relatedContextOfUse></replacementOf>"
+            for replaced_id in item.get("replaces", [])
+        )
         context_components.append(
             "<component>"
             f"<priorityNumber value='{item['priority']}'/>"
@@ -329,6 +335,7 @@ def _priority_message(app_root, app_number, sequence, contexts):
             f"<id root='{item['context_id']}'/>"
             f"<code code='{item['code']}' codeSystem='{item['code_system']}'/>"
             "<statusCode code='active'/>"
+            f"{replacements}"
             "<derivedFrom><documentReference>"
             f"<id root='{item['document_id']}'/>"
             "</documentReference></derivedFrom>"
@@ -443,8 +450,9 @@ def test_fda_505_latest_context_state_replaces_older_priority(tmp_path):
          "code_system": "1.2.3", "priority": 1000, "title": "Beta"},
     ]
     newer = [
-        {"context_id": "cou-a", "document_id": "doc-a", "code": "heading-1",
-         "code_system": "1.2.3", "priority": 2000, "title": "Alpha"},
+        {"context_id": "cou-a-new", "document_id": "doc-a", "code": "heading-1",
+         "code_system": "1.2.3", "priority": 2000, "title": "Alpha",
+         "replaces": ["cou-a"]},
     ]
     _write_message(tmp_path, "1", _priority_message("app-root", "123", 1, older))
     _write_message(tmp_path, "2", _priority_message("app-root", "123", 2, newer))
@@ -462,8 +470,9 @@ def test_fda_505_latest_context_state_replaces_older_context_group(tmp_path):
          "code_system": "1.2.3", "priority": 1000, "title": "Beta"},
     ]
     newer = [
-        {"context_id": "cou-a", "document_id": "doc-a", "code": "heading-2",
-         "code_system": "1.2.3", "priority": 1000, "title": "Alpha"},
+        {"context_id": "cou-a-new", "document_id": "doc-a", "code": "heading-2",
+         "code_system": "1.2.3", "priority": 1000, "title": "Alpha",
+         "replaces": ["cou-a"]},
     ]
     _write_message(tmp_path, "1", _priority_message("app-root", "123", 1, older))
     _write_message(tmp_path, "2", _priority_message("app-root", "123", 2, newer))
@@ -471,6 +480,43 @@ def test_fda_505_latest_context_state_replaces_older_context_group(tmp_path):
     # The current CoU has moved to another context group. Its former membership
     # must not remain in the older group's duplicate-priority calculation.
     assert validate_fda_v4_criterion_505(tmp_path) == []
+
+
+def test_fda_505_replacement_makes_prior_context_obsolete(tmp_path):
+    older = [
+        {"context_id": "cou-old", "document_id": "doc-old", "code": "heading-1",
+         "code_system": "1.2.3", "priority": 1000, "title": "Old"},
+    ]
+    newer = [
+        {"context_id": "cou-new", "document_id": "doc-new", "code": "heading-1",
+         "code_system": "1.2.3", "priority": 1000, "title": "New",
+         "replaces": ["cou-old"]},
+    ]
+    _write_message(tmp_path, "1", _priority_message("app-root", "123", 1, older))
+    _write_message(tmp_path, "2", _priority_message("app-root", "123", 2, newer))
+
+    # The old CoU becomes obsolete when the new, uniquely identified CoU
+    # references it through replacementOf/relatedContextOfUse.
+    assert validate_fda_v4_criterion_505(tmp_path) == []
+
+
+def test_fda_505_repeated_context_identifier_is_not_evaluable(tmp_path):
+    older = [
+        {"context_id": "cou-reused", "document_id": "doc-old", "code": "heading-1",
+         "code_system": "1.2.3", "priority": 1000, "title": "Old"},
+    ]
+    newer = [
+        {"context_id": "cou-reused", "document_id": "doc-new", "code": "heading-1",
+         "code_system": "1.2.3", "priority": 2000, "title": "New"},
+    ]
+    _write_message(tmp_path, "1", _priority_message("app-root", "123", 1, older))
+    _write_message(tmp_path, "2", _priority_message("app-root", "123", 2, newer))
+
+    result = validate_fda_v4_criterion_505(tmp_path)
+
+    assert isinstance(result, RuleHandlerOutcome)
+    assert result.status == "not_evaluable"
+    assert "unique identifier" in result.detail
 
 
 def test_fda_505_keeps_applications_separate(tmp_path):
