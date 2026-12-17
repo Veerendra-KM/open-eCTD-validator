@@ -71,3 +71,28 @@ def test_registry_rejects_duplicate_profile_ids():
     first = load_profile(PROFILE_DIR / "fda_ectd_4_0.yaml")
     with pytest.raises(ValueError, match="Duplicate validation profile ID"):
         ValidationProfileRegistry((first, first))
+
+
+
+def test_registry_executes_only_the_exact_profile_and_preserves_unimplemented_states(tmp_path):
+    registry = ValidationProfileRegistry.from_directory(PROFILE_DIR)
+
+    result = registry.execute(
+        "FDA-ECTD-4.0",
+        tmp_path,
+        handlers={"US-eCTD4-501": lambda _context: []},
+    )
+
+    executions = {item.rule_id: item for item in result.executions}
+    assert result.profile_id == "FDA-ECTD-4.0"
+    assert executions["US-eCTD4-501"].status == "executed"
+    assert executions["US-eCTD4-502"].status == "skipped_no_handler"
+    assert executions["FDA-ECTD4-VAL-001"].status == "skipped_not_implemented"
+    assert executions["FDA-ECTD4-M1-001"].status == "skipped_not_implemented"
+
+
+def test_registry_execution_rejects_unknown_profile_id(tmp_path):
+    registry = ValidationProfileRegistry.from_directory(PROFILE_DIR)
+
+    with pytest.raises(KeyError, match="Unknown validation profile"):
+        registry.execute("FDA-ECTD-5.0", tmp_path)
