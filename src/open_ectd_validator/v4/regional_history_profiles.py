@@ -53,7 +53,7 @@ class V4RegionalHistoryProfile:
             self.review_status != "reviewed"
             or self.population is not V4HistoryPopulation.APPLICANT_ONLY
         ):
-            raise ValueError("Only reviewed applicant-only profiles may be approved.")
+            raise ValueError("Only reviewed applicant-only profiles may be approved; two-way profiles require verified sender mapping.")
 
     def to_scope(self, operator_attestation: str) -> V4RegionalHistoryScope:
         """Build a scope declaration from this immutable registry record."""
