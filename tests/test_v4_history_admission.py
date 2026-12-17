@@ -222,3 +222,24 @@ def test_explicit_original_xml_selection_is_confined_to_dossier_and_matches_reco
             schema_package_root=package,
             source_file=wrong_name,
         )
+
+def test_explicit_source_symlink_components_are_rejected(tmp_path, monkeypatch):
+    dossier = tmp_path / "dossier"
+    real_folder = dossier / "real"
+    real_folder.mkdir(parents=True)
+    source = real_folder / "submissionunit.xml"
+    source.write_text("<message/>", encoding="utf-8")
+    alias = dossier / "alias"
+    alias.symlink_to(real_folder, target_is_directory=True)
+    package = tmp_path / "package"
+    _prepare_schema(monkeypatch, package)
+    snapshot = snapshot_message(_message(source))
+
+    with pytest.raises(ValueError, match="symbolic-link path components"):
+        history_admission.verify_history_snapshot_source(
+            snapshot,
+            dossier_root=dossier,
+            schema_file=package / "schema" / "entry.xsd",
+            schema_package_root=package,
+            source_file=alias / "submissionunit.xml",
+        )
