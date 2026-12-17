@@ -28,7 +28,7 @@ This register is the project-level index of capabilities, implementation boundar
 - EU v4.0 controlled-vocabulary workbook work is documented, but the supplied EU Implementation Guide v1.3 is explicitly draft. Do not treat draft-derived checks as final authority requirements.
 - PMDA package metadata is inventoried. The actual package binaries, workbook layouts, OID mappings and domestic checklist rules still require package-level inspection. No PMDA criterion should be represented as implemented based only on the public index.
 - Health Canada currently has a v3.2.2 profile, not a verified v4.0 regional package implementation.
-- Latest verified PR-head Actions run: [run #882](https://github.com/Veerendra-KM/open-ectd-validator/actions/runs/49994286036), head `8d4459cbaefbe5d195e9024704d3d1660567713e`: **495 passed, 3 skipped, 0 failed** (`pytest -q`, Python 3.11; 6.24 seconds). CI setup/cleanup logs contain dependency/tooling deprecation notices; the test job completed successfully. This is automated test evidence only and does not establish official-package integration coverage or regulatory completeness.
+- Latest verified PR-head Actions run: [run #883](https://github.com/Veerendra-KM/open-ectd-validator/actions/runs/49994823076), head `be3e8a777a2ec146e13885d91485937f0ff4b75a`: **495 passed, 3 skipped, 0 failed** (`pytest -q`, Python 3.11; 6.14 seconds). CI setup/cleanup logs contain dependency/tooling deprecation notices; the test job completed successfully. This is automated test evidence only and does not establish official-package integration coverage or regulatory completeness.
 
 ## Feature inventory
 
