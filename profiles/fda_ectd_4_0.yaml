@@ -164,7 +164,7 @@ rules:
     effective_date: "2024-09-16"
     description: >
       Compares the primary Submission Unit sequence number in
-      submissionunit.xml with the exact top-level sequence folder name.
+      submissionunit.xml with the sequence folder name.
       FDA Regional IG v1.9 specifies the actual sequence number as the folder
       name, without leading zeros. For grouped submissions, the primary
       application is identified by the single application element containing
