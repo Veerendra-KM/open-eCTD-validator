@@ -536,3 +536,27 @@ The desktop v4.0 Message Intelligence dialog now exposes the built-in regional h
 This is deliberately a **profile applicability panel**, not a completed admitted-history execution workflow. Its report states `history_evaluation: not_executed`; selecting a profile does not itself construct admitted evidence, prove message origin, prove dossier completeness, or run the eight history-dependent Appendix 2 rules. The separate admitted-history evidence and completeness gates remain mandatory. No catalogue status was changed.
 
 CI evidence for the registry and workbench integration: run [#947](https://github.com/Veerendra-KM/open-ectd-validator/actions/runs/50032363820), tested code commit `7ef4a603eff83754420f6e01780fb56c3c2e7935`: **541 passed, 3 skipped, 0 failed** (`pytest -q`, Python 3.11). This verifies automated repository tests only, not official regional package integration or regulatory completeness.
+
+## Admitted-history execution workflow in Message Intelligence (2026-12-17)
+
+The Message Intelligence workbench now has a separate **Evaluate admitted history** action. The standard schema-validated message analysis no longer invokes `validate_v4_history_rules()` directly against the current selection. It records history evaluation as `not_executed` until the operator explicitly starts the gated workflow.
+
+Before the scoped evaluator can execute, the workbench requires:
+
+1. A selected exact-ID regional profile whose scope gate is permitted.
+2. An operator population attestation for that profile.
+3. A loaded admission ledger that has passed its hash-chain and record-digest checks.
+4. An exact ledger admission match for every currently selected message, including normalized/source SHA-256 and application, sequence, message and Submission Unit identity.
+5. The latest matching ledger admission to be admitted.
+6. Fresh source resolution and schema validation under an operator-selected dossier root, followed by reparsing and comparison to the selected snapshot.
+7. A separate operator history-completeness attestation.
+
+If any selected message lacks exact admitted evidence, has a non-admitted latest record, or fails fresh revalidation, the entire evaluation is withheld and no history rules execute. A successful evaluation reports findings alongside reviewer decision IDs, source fingerprints, normalized fingerprints, schema-package fingerprints and the completeness attestation.
+
+The execution population is intentionally limited to the messages currently loaded and schema-validated in the workbench. Stored-only JSONL snapshots remain comparison evidence and are not automatically imported into evaluator input. To include a prior message, the operator must select its original XML in the current message set and complete the same review/admission workflow. The completeness attestation is an operator assertion, not independent evidence that no omitted submission exists. Fresh source revalidation establishes the identity and schema validity of selected files, not the completeness or origin of omitted messages.
+
+The UI now retains identical discovered/stored snapshots in the comparison table as `Matched` rows, allowing an explicit reviewer decision and admission record to be created for those snapshots as well as conflicts and one-sided records.
+
+Two-way histories remain blocked because sender/party XML mapping and its authoritative semantics have not been independently verified. No rule catalogue status changed: eCTD4-014, -015, -025, -026, -068, -076, -078 and -080 remain `requires_history`. This UI integration is not evidence of regulatory compliance or complete history coverage.
+
+CI evidence: run [#949](https://github.com/Veerendra-KM/open-ectd-validator/actions/runs/50034954264), tested commit `7cd5a50c645fc93cc8ea05dcfa0aa142dc63049c`: **544 passed, 3 skipped, 0 failed** (`pytest -q`, Python 3.11). This is automated test evidence only; it does not verify official regional source packages or establish regulatory completeness.
