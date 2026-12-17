@@ -187,3 +187,5 @@ rules:
       does not validate identifierName or the separate ICH IG OID. If no
       submissionunit.xml is found, the check is recorded as not evaluable.
     source_ids: [fda_regional_implementation_guide, fda_validation_criteria]
+    regulatory_severity: High Error
+    effective_date: "2025-02-18"
