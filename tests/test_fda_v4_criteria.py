@@ -433,3 +433,21 @@ def test_fda_505_is_wired_through_the_selected_fda_profile(tmp_path):
     assert execution["status"] == "executed"
     assert execution["finding_count"] == 1
     assert any(item.rule_id == "US-eCTD4-505" for item in findings)
+
+
+def test_fda_505_resolves_suspended_context_without_document_reference_in_single_application(tmp_path):
+    xml = (
+        "<message><submissionUnit>"
+        "<component><priorityNumber value='1000'/><contextOfUse>"
+        "<id root='cou-suspended'/><code code='heading-1' codeSystem='1.2.3'/>"
+        "<statusCode code='suspended'/></contextOfUse></component>"
+        "<componentOf1><sequenceNumber value='1'/><submission><componentOf>"
+        "<application><id><item root='app-root' extension='123'/></id></application>"
+        "</componentOf></submission></componentOf1>"
+        "</submissionUnit></message>"
+    )
+    _write_message(tmp_path, "1", xml)
+
+    result = validate_fda_v4_criterion_505(tmp_path)
+
+    assert result == []
