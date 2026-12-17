@@ -271,3 +271,32 @@ def test_profile_rejects_configured_inventory_without_explicit_files(tmp_path: P
     )
     with pytest.raises(ValueError, match="must contain at least one"):
         load_profile(profile_path)
+
+
+
+def test_fda_v4_503_profile_preserves_official_severity_and_effective_date() -> None:
+    profile = load_profile(FDA_V4_PROFILE)
+    rule = next(item for item in profile.rules if item.rule_id == "US-eCTD4-503")
+
+    assert rule.status == "implemented_independent_precheck"
+    assert rule.regulatory_severity == "High Error"
+    assert rule.effective_date == "2024-09-16"
+    assert rule.source_ids == (
+        "fda_validation_criteria",
+        "fda_regional_implementation_guide",
+    )
+
+
+def test_profile_rejects_invalid_regulatory_effective_date(tmp_path: Path) -> None:
+    invalid = tmp_path / "invalid-effective-date.yaml"
+    invalid.write_text(
+        "profile_id: test\nname: Test\nauthority: Test\nectd_version: '4.0'\n"
+        "module_1_version: '1'\ndescription: Test\n"
+        "sources:\n  SRC: {title: Spec, version: '1', url: 'https://example.test'}\n"
+        "rules:\n  - rule_id: R1\n    title: Rule\n    status: not_implemented\n"
+        "    regulatory_criterion: true\n    regulatory_severity: High Error\n"
+        "    effective_date: 2026-13-40\n    description: Test\n    source_ids: [SRC]\n",
+        encoding="utf-8",
+    )
+    with pytest.raises(ValueError, match="effective_date"):
+        load_profile(invalid)
