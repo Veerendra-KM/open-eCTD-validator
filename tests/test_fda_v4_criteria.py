@@ -121,6 +121,25 @@ def test_fda_503_invalid_sequence_in_later_group_entry_is_not_evaluable(tmp_path
     assert "not an integer" in result.detail
 
 
+def test_fda_503_does_not_accept_nested_sequence_number_as_submission_value(tmp_path):
+    xml = (
+        "<message><submissionUnit><componentOf1>"
+        "<metadata><sequenceNumber value='1'/></metadata>"
+        "<submission><componentOf><application>"
+        "<id><item root='app-root' extension='123'/></id>"
+        "<component><document><id root='doc-1'/></document></component>"
+        "</application></componentOf></submission>"
+        "</componentOf1></submissionUnit></message>"
+    )
+    _write_message(tmp_path, "1", xml)
+
+    result = validate_fda_v4_criterion_503(tmp_path)
+
+    assert isinstance(result, RuleHandlerOutcome)
+    assert result.status == "not_evaluable"
+    assert "primary Submission sequence" in result.detail
+
+
 def test_fda_503_malformed_xml_is_a_failed_execution_not_a_pass(tmp_path):
     _write_message(tmp_path, "1", "<submissionUnit>")
 
