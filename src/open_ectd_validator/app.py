@@ -359,7 +359,7 @@ class MainWindow(QMainWindow):
             self.finding_context_picker.addItem(label, index)
         summary = self.last_report["summary"]
         profile_header = ""
-        if selected_profile:
+        if selected_profile_id:
             profile_header = (
                 f"Profile rules: {len(execution_log)} | "
                 f"Executed: {sum(item['status'] == 'executed' for item in execution_log)} | "
