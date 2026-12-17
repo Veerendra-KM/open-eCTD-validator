@@ -19,6 +19,12 @@ from .application_history import (
     validate_snapshot_integrity,
 )
 from .sequence_identity import validate_v4_sequence_identity_history
+from .history_admission import (
+    V4HistoryAdmission,
+    V4SnapshotVerification,
+    admit_verified_history_snapshot,
+    verify_history_snapshot_source,
+)
 from .history_review import (
     REVIEW_DECISION_SCHEMA_VERSION,
     V4HistoryReviewDecision,
