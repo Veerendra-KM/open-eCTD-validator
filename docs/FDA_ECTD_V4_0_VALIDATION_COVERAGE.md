@@ -228,7 +228,11 @@ The handler:
 - Warns when distinct Context of Use identifiers in one group share a
   priority number.
 - Treats repeated occurrences of the same Context of Use identifier across
-  sequences as one logical Context of Use and retains its most recent sequence.
+  sequences as one logical Context of Use and retains its complete latest state,
+  including its priority number and context-group membership. A superseded
+  priority or group assignment is removed from the duplicate calculation.
+- Treats conflicting priority or context-group values for the same Context of
+  Use identifier within one sequence as not evaluable.
 - Records the FDA ordering fallback (most recent sequence, then document
   title) in diagnostic details.
 - Returns `not_evaluable` if a Context of Use cannot be reliably associated
