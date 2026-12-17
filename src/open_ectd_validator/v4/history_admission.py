@@ -29,6 +29,7 @@ class V4SnapshotVerification:
     application_id: str
     sequence_number: int | None
     message_id: str
+    submission_unit_id: str
     source_path: str | None
     expected_source_sha256: str | None
     actual_source_sha256: str | None
@@ -118,6 +119,7 @@ def verify_history_snapshot_source(
         application_id=snapshot.application_id,
         sequence_number=snapshot.sequence_number,
         message_id=snapshot.message_id,
+        submission_unit_id=snapshot.submission_unit_id,
         expected_source_sha256=expected_source,
         expected_normalized_sha256=expected_normalized,
         schema_file=str(Path(schema_file).resolve()),
@@ -239,6 +241,7 @@ def admit_verified_history_snapshot(
         and verification.application_id == snapshot.application_id
         and verification.sequence_number == snapshot.sequence_number
         and verification.message_id == snapshot.message_id
+        and verification.submission_unit_id == snapshot.submission_unit_id
         and verification.expected_source_sha256 == snapshot.provenance.source_sha256
         and verification.expected_normalized_sha256 == snapshot.provenance.normalized_sha256
     )
