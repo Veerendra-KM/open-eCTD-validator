@@ -442,7 +442,7 @@ def test_fda_505_checks_context_group_across_local_submissionunit_history(tmp_pa
     assert "Zeta" in result[0].technical_detail
 
 
-def test_fda_505_latest_context_state_replaces_older_priority(tmp_path):
+def test_fda_505_explicit_replacement_replaces_older_priority(tmp_path):
     older = [
         {"context_id": "cou-a", "document_id": "doc-a", "code": "heading-1",
          "code_system": "1.2.3", "priority": 1000, "title": "Alpha"},
@@ -457,12 +457,12 @@ def test_fda_505_latest_context_state_replaces_older_priority(tmp_path):
     _write_message(tmp_path, "1", _priority_message("app-root", "123", 1, older))
     _write_message(tmp_path, "2", _priority_message("app-root", "123", 2, newer))
 
-    # The newest state of cou-a has priority 2000. Its obsolete priority 1000
-    # must not create a false duplicate with cou-b.
+    # The new, uniquely identified CoU replaces cou-a. Its obsolete priority
+    # 1000 must not create a false duplicate with cou-b.
     assert validate_fda_v4_criterion_505(tmp_path) == []
 
 
-def test_fda_505_latest_context_state_replaces_older_context_group(tmp_path):
+def test_fda_505_explicit_replacement_replaces_older_context_group(tmp_path):
     older = [
         {"context_id": "cou-a", "document_id": "doc-a", "code": "heading-1",
          "code_system": "1.2.3", "priority": 1000, "title": "Alpha"},
@@ -477,8 +477,8 @@ def test_fda_505_latest_context_state_replaces_older_context_group(tmp_path):
     _write_message(tmp_path, "1", _priority_message("app-root", "123", 1, older))
     _write_message(tmp_path, "2", _priority_message("app-root", "123", 2, newer))
 
-    # The current CoU has moved to another context group. Its former membership
-    # must not remain in the older group's duplicate-priority calculation.
+    # The replacement CoU has moved to another context group. The replaced
+    # CoU must not remain in the older group's duplicate-priority calculation.
     assert validate_fda_v4_criterion_505(tmp_path) == []
 
 
@@ -498,6 +498,43 @@ def test_fda_505_replacement_makes_prior_context_obsolete(tmp_path):
     # The old CoU becomes obsolete when the new, uniquely identified CoU
     # references it through replacementOf/relatedContextOfUse.
     assert validate_fda_v4_criterion_505(tmp_path) == []
+
+
+def test_fda_505_replacement_must_reference_an_earlier_sequence(tmp_path):
+    contexts = [
+        {"context_id": "cou-old", "document_id": "doc-old", "code": "heading-1",
+         "code_system": "1.2.3", "priority": 1000, "title": "Old"},
+        {"context_id": "cou-new", "document_id": "doc-new", "code": "heading-1",
+         "code_system": "1.2.3", "priority": 1000, "title": "New",
+         "replaces": ["cou-old"]},
+    ]
+    _write_message(tmp_path, "2", _priority_message("app-root", "123", 2, contexts))
+
+    result = validate_fda_v4_criterion_505(tmp_path)
+
+    assert isinstance(result, RuleHandlerOutcome)
+    assert result.status == "not_evaluable"
+    assert "earlier sequence" in result.detail
+
+
+def test_fda_505_replacement_cannot_cross_application_identity(tmp_path):
+    old = [
+        {"context_id": "cou-old", "document_id": "doc-old", "code": "heading-1",
+         "code_system": "1.2.3", "priority": 1000, "title": "Old"},
+    ]
+    new = [
+        {"context_id": "cou-new", "document_id": "doc-new", "code": "heading-1",
+         "code_system": "1.2.3", "priority": 1000, "title": "New",
+         "replaces": ["cou-old"]},
+    ]
+    _write_message(tmp_path, "1", _priority_message("app-a", "123", 1, old))
+    _write_message(tmp_path, "2", _priority_message("app-b", "456", 2, new))
+
+    result = validate_fda_v4_criterion_505(tmp_path)
+
+    assert isinstance(result, RuleHandlerOutcome)
+    assert result.status == "not_evaluable"
+    assert "different application" in result.detail
 
 
 def test_fda_505_repeated_context_identifier_is_not_evaluable(tmp_path):
