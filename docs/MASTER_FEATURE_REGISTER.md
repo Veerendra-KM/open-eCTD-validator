@@ -211,3 +211,17 @@ CI evidence: run [#916](https://github.com/Veerendra-KM/open-ectd-validator/acti
 | EU MRP, DCP and NP history profiles | Not implemented | Centralised Procedure profile must not be extrapolated to other procedure types. |
 
 CI evidence: run [#947](https://github.com/Veerendra-KM/open-ectd-validator/actions/runs/50032363820), commit `7ef4a603eff83754420f6e01780fb56c3c2e7935`: 541 passed, 3 skipped, 0 failed. No Appendix 2 history-dependent rule was promoted.
+
+### Admitted-history execution in Message Intelligence (2026-12-17)
+
+| Capability | Status | Scope / remaining work |
+|---|---|---|
+| Exact admitted-evidence assembly from the loaded message set | Verified (CI run #949) | Requires an exact normalized/source fingerprint and identity match to the latest ledger admission record for every selected message. |
+| Fresh source and schema revalidation before execution | Verified (CI run #949) | Revalidates the selected source under an operator-selected dossier root, reparses it and checks that it reproduces the selected snapshot. |
+| Regional profile + population + completeness execution gates | Verified (CI run #949) | The UI invokes the scoped history evaluator only after all gates pass. Two-way histories remain blocked. |
+| Per-finding reviewer/source/schema traceability | Verified (CI run #949) | Reports reviewer decision IDs, source hashes, normalized hashes, schema-package hashes and the completeness attestation. |
+| Inclusion of stored-only snapshots in evaluator input | Not implemented | Stored-only records remain comparison evidence. To evaluate them, their original XML must be selected and validated in the current workbench message set, then reviewed and admitted. |
+| Independent proof of complete dossier history and message origin | Not established | Completeness and population attestations remain operator assertions; they are not independent proof. |
+| Two-way sender/party partitioning and rule promotion | Not implemented | Requires independently verified XML mapping, authoritative sender semantics and criterion-specific fixtures. |
+
+CI evidence: run [#949](https://github.com/Veerendra-KM/open-ectd-validator/actions/runs/50034954264), commit `7cd5a50c645fc93cc8ea05dcfa0aa142dc63049c`: 544 passed, 3 skipped, 0 failed. The three skipped tests are not passes. No Appendix 2 history-dependent catalogue status was promoted.
