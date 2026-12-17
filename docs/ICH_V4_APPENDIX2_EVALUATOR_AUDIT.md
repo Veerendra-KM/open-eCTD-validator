@@ -463,3 +463,13 @@ This is a bounded conclusion about the reviewed Centralised Procedure Practical 
 - EU eCTD v4.0 Practical Guidance v1.0, December 2025, especially Purpose and Scope and sections 1, 3 and 4.1: https://esubmission.ema.europa.eu/eCTD%20NMV/docs/EU%20eCTD%20v4.0%20Practical%20Guidance%20v1.pdf
 
 This review narrows the supported EU applicant-submission scope but does not solve the general sender identity problem. No executable sequence rule or catalogue status was changed.
+
+
+## Regional history scope contract (2026-12-17)
+
+- Added a standalone, explicit regional history-scope declaration and decision API in `v4/regional_history_scope.py`.
+- The contract requires profile ID, authority, procedure scope, verified profile-scope status, source references, and an operator attestation that the selected messages match the declared population.
+- Applicant-only history can pass this scope gate only when those declarations are present. This is not independent proof of message origin or dossier completeness.
+- Unknown populations are withheld. Two-way populations are always withheld at this stage, even if a caller supplies a proposed sender field and source citation: the XML mapping and sender semantics are not yet independently verified.
+- The API is intentionally separate from `evaluate_v4_admitted_history()`; existing sequence evaluator behavior is unchanged. No catalogue status is promoted and no history rule is newly claimed as implemented.
+- Added focused tests for applicant-only permission, missing/unverified scope, unknown populations, and two-way sender mapping safeguards.
