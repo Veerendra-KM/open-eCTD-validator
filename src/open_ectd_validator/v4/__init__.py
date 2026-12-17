@@ -136,8 +136,20 @@ from .vocabulary_mapping import (
     validate_v4_message_vocabularies,
 )
 
+
+from .regional_history_scope import (
+    V4HistoryPopulation,
+    V4RegionalHistoryScope,
+    V4RegionalHistoryScopeDecision,
+    evaluate_v4_regional_history_scope,
+)
+
 __all__ = [
     "HISTORY_CONTRACT_VERSION",
+    "V4HistoryPopulation",
+    "V4RegionalHistoryScope",
+    "V4RegionalHistoryScopeDecision",
+    "evaluate_v4_regional_history_scope",
     "V4ApplicationHistory",
     "V4ApplicationSnapshot",
     "V4HistoryIssue",
