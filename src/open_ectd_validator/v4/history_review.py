@@ -60,6 +60,8 @@ def validate_review_decision(decision: V4HistoryReviewDecision) -> None:
         raise ValueError("A written rationale is required.")
     if not decision.application_id.strip() or not decision.message_id.strip():
         raise ValueError("Application and message identities are required.")
+    if not decision.submission_unit_id.strip() or not decision.recorded_at.strip():
+        raise ValueError("Submission Unit identity and decision timestamp are required.")
     if decision.sequence_number is not None and decision.sequence_number < 1:
         raise ValueError("Sequence number must be positive when supplied.")
     for label, digest in (
@@ -94,8 +96,14 @@ def create_review_decision(
     recorded_at: str | None = None,
 ) -> V4HistoryReviewDecision:
     """Create a fingerprinted decision without mutating either source snapshot."""
+    if decision not in ALLOWED_DECISIONS:
+        raise ValueError(f"Unsupported reviewer decision: {decision}.")
     if discovered is None and stored is None:
         raise ValueError("At least one compared snapshot is required.")
+    if decision == "retain_stored" and stored is None:
+        raise ValueError("Cannot retain a stored version when no stored snapshot exists.")
+    if decision == "prefer_discovered" and discovered is None:
+        raise ValueError("Cannot prefer a discovered version when no discovered snapshot exists.")
     for snapshot in (discovered, stored):
         if snapshot is not None:
             validate_snapshot_integrity(snapshot)
