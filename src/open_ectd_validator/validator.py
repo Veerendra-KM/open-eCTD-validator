@@ -1563,6 +1563,7 @@ def validate_submission(
                 "US-eCTD4-558": lambda context: validate_fda_v4_criterion_558(context.submission_root),
                 "US-eCTD4-502": _validate_fda_v4_502_profile,
                 "US-eCTD4-503": lambda context: validate_fda_v4_criterion_503(context.submission_root),
+                "US-eCTD4-504": lambda context: validate_fda_v4_criterion_504(context.submission_root),
                 "FDA-CRIT-0002": lambda context: validate_fda_criterion_2(context.submission_root),
                 "FDA-CRIT-0004": lambda context: validate_fda_criterion_4(context.submission_root),
                 "FDA-CRIT-1306": lambda context: validate_fda_criterion_1306(
