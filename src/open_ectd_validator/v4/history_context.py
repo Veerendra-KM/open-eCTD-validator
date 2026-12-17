@@ -227,3 +227,25 @@ def evaluate_v4_scoped_admitted_history(
         )
     result = evaluate_v4_admitted_history(context)
     return replace(result, scope_decision=decision)
+
+
+
+def evaluate_v4_registered_scoped_admitted_history(
+    context: V4AdmittedHistoryContext,
+    profile_id: str,
+    *,
+    operator_attestation: str,
+) -> V4AdmittedHistoryEvaluation:
+    """Evaluate using an exact built-in reviewed regional profile ID.
+
+    Unknown profile IDs fail closed. The operator must still attest that the
+    supplied messages belong to the registered population, and the separate
+    completeness attestation on the context remains mandatory.
+    """
+    from .regional_history_profiles import build_v4_registered_history_scope
+
+    scope = build_v4_registered_history_scope(
+        profile_id,
+        operator_attestation=operator_attestation,
+    )
+    return evaluate_v4_scoped_admitted_history(context, scope)
