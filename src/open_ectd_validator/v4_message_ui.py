@@ -16,10 +16,15 @@ from .v4.application_history import (
     V4JsonlSnapshotStore,
     build_application_history,
     compare_application_snapshots,
+    snapshot_message,
 )
 from .v4.history_admission import (
-    V4HistoryAdmissionStore, admit_verified_history_snapshot,
-    verify_history_snapshot_source,
+    V4HistoryAdmission, V4HistoryAdmissionStore, V4SnapshotVerification,
+    admit_verified_history_snapshot, verify_history_snapshot_source,
+)
+from .v4.history_context import (
+    V4AdmittedHistoryItem, build_admitted_history_context,
+    evaluate_v4_scoped_admitted_history,
 )
 from .v4.history_review import (
     V4HistoryReviewDecisionStore,
@@ -30,7 +35,6 @@ from .v4.ich_cv_package import load_ich_cv_package
 from .v4.lifecycle import (
     analyze_v4_lifecycle,
     analyze_v4_relationships,
-    validate_v4_history_rules,
 )
 from .v4.message_parser import parse_v4_message, validate_and_parse_v4_message
 from .v4.regional_history_profiles import (
@@ -64,6 +68,7 @@ class V4MessageIntelligenceDialog(QDialog):
         )
         self.vocabulary_registry = V4VocabularyRegistry()
         self._last_history_snapshots = ()
+        self._last_validated_messages = ()
         self._last_history_review_records = []
         self._loaded_history_store_path: Path | None = None
         self._loaded_history_store_snapshots = ()
@@ -119,6 +124,11 @@ class V4MessageIntelligenceDialog(QDialog):
         self.regional_profile_summary.setWordWrap(True)
         regional_form.addRow("Regional history profile", self.regional_profile_picker)
         regional_form.addRow("Population attestation", self.regional_population_attestation)
+        self.history_completeness_attestation = QLineEdit()
+        self.history_completeness_attestation.setPlaceholderText(
+            "Separately attest that the selected admitted set is complete for this application"
+        )
+        regional_form.addRow("History completeness attestation", self.history_completeness_attestation)
         regional_form.addRow("Profile scope and gate", self.regional_profile_summary)
         layout.addLayout(regional_form)
         self.regional_profile_picker.currentIndexChanged.connect(
@@ -158,6 +168,9 @@ class V4MessageIntelligenceDialog(QDialog):
         run_button = QPushButton("Validate, parse and analyse selected messages")
         run_button.clicked.connect(self._run_analysis)
         layout.addWidget(run_button)
+        evaluate_history_button = QPushButton("Evaluate admitted history…")
+        evaluate_history_button.clicked.connect(self._evaluate_admitted_history)
+        layout.addWidget(evaluate_history_button)
         save_history_button = QPushButton("Save application-history snapshots to JSONL…")
         save_history_button.clicked.connect(self._save_history_snapshots)
         layout.addWidget(save_history_button)
@@ -899,6 +912,224 @@ class V4MessageIntelligenceDialog(QDialog):
             "admission": asdict(admission), "ledger": str(ledger_path),
         }, indent=2, ensure_ascii=False))
 
+
+    def _evaluate_admitted_history(self) -> None:
+        """Execute history rules only against the exact source-revalidated admitted set."""
+        if not self._last_validated_messages:
+            QMessageBox.information(
+                self, "Validated messages required",
+                "Run the standard schema-validated message analysis first.",
+            )
+            return
+
+        profile_payload = self._regional_history_profile_payload()
+        if not profile_payload["profile_selected"] or not profile_payload["scope_gate"]["permitted"]:
+            QMessageBox.warning(
+                self, "Regional scope gate is closed",
+                profile_payload["scope_gate"]["reason"],
+            )
+            return
+        completeness = self.history_completeness_attestation.text().strip()
+        if not completeness:
+            QMessageBox.warning(
+                self, "Completeness attestation required",
+                "A separate operator completeness attestation is required. Individual admissions do not prove that no historical messages are missing.",
+            )
+            return
+        if not self._loaded_admission_records:
+            QMessageBox.warning(
+                self, "Admission evidence required",
+                "Load the integrity-checked admission evidence ledger before evaluating history.",
+            )
+            return
+        if self.package_root is None or not self.schema_picker.currentData():
+            QMessageBox.warning(
+                self, "Official schema required",
+                "Select the official ICH schema package and exact message entry-point XSD.",
+            )
+            return
+
+        suggested_root = str(self.discovery_result.root) if self.discovery_result is not None else ""
+        dossier_root = QFileDialog.getExistingDirectory(
+            self, "Select dossier root for fresh source revalidation", suggested_root,
+        )
+        if not dossier_root:
+            return
+
+        try:
+            grouped_items: dict[str, list[V4AdmittedHistoryItem]] = {}
+            missing_evidence: list[str] = []
+            rejected_evidence: list[dict] = []
+            for message in self._last_validated_messages:
+                snapshot = snapshot_message(message)
+                matching_records = []
+                for record in self._loaded_admission_records:
+                    admission_data = record.get("admission", {})
+                    if (
+                        admission_data.get("snapshot_normalized_sha256")
+                        == snapshot.provenance.normalized_sha256
+                        and admission_data.get("snapshot_source_sha256")
+                        == snapshot.provenance.source_sha256
+                        and admission_data.get("verification", {}).get("application_id")
+                        == snapshot.application_id
+                        and admission_data.get("verification", {}).get("sequence_number")
+                        == snapshot.sequence_number
+                        and admission_data.get("verification", {}).get("message_id")
+                        == snapshot.message_id
+                        and admission_data.get("verification", {}).get("submission_unit_id")
+                        == snapshot.submission_unit_id
+                    ):
+                        matching_records.append(record)
+
+                if not matching_records:
+                    missing_evidence.append(
+                        f"{snapshot.application_id} / {snapshot.sequence_number} / {snapshot.message_id}: no exact admission record"
+                    )
+                    continue
+
+                # The last ledger entry for this exact snapshot is authoritative.
+                admission_data = matching_records[-1]["admission"]
+                if not admission_data.get("admitted"):
+                    rejected_evidence.append({
+                        "message_id": snapshot.message_id,
+                        "reason": "Latest matching ledger record is not admitted.",
+                    })
+                    continue
+
+                verification = verify_history_snapshot_source(
+                    snapshot,
+                    dossier_root=dossier_root,
+                    schema_file=self.schema_picker.currentData(),
+                    schema_package_root=self.package_root,
+                )
+                if not verification.verified:
+                    rejected_evidence.append({
+                        "message_id": snapshot.message_id,
+                        "reason": verification.status,
+                        "errors": list(verification.errors),
+                    })
+                    continue
+
+                reparsed = parse_v4_message(
+                    verification.source_path,
+                    implementation_guide_version=message.implementation_guide_version,
+                )
+                if snapshot_message(reparsed) != snapshot:
+                    rejected_evidence.append({
+                        "message_id": snapshot.message_id,
+                        "reason": "Freshly parsed source no longer reproduces the selected snapshot.",
+                    })
+                    continue
+
+                admission = V4HistoryAdmission(
+                    admitted=True,
+                    decision_id=admission_data["decision_id"],
+                    decision=admission_data["decision"],
+                    reviewer=admission_data["reviewer"],
+                    rationale=admission_data["rationale"],
+                    snapshot_normalized_sha256=admission_data["snapshot_normalized_sha256"],
+                    snapshot_source_sha256=admission_data.get("snapshot_source_sha256"),
+                    verification=verification,
+                    reason=admission_data.get("reason", "Previously admitted and freshly revalidated."),
+                )
+                grouped_items.setdefault(snapshot.application_id, []).append(
+                    V4AdmittedHistoryItem(snapshot=snapshot, message=reparsed, admission=admission)
+                )
+
+            if missing_evidence or rejected_evidence:
+                report = {
+                    "status": "withheld",
+                    "reason": "Every selected message must have an exact admitted record and pass fresh source/schema revalidation.",
+                    "missing_evidence": missing_evidence,
+                    "rejected_evidence": rejected_evidence,
+                    "history_rules_executed": False,
+                }
+                self._write_history_evaluation_report(report)
+                QMessageBox.warning(
+                    self, "History evaluation withheld",
+                    "One or more selected messages lack exact admitted evidence or failed fresh source revalidation. No history rules were executed.",
+                )
+                return
+
+            scope = build_v4_registered_history_scope(
+                profile_payload["profile_id"],
+                operator_attestation=self.regional_population_attestation.text().strip(),
+            )
+            application_results = []
+            for application_id, items in sorted(grouped_items.items()):
+                context = build_admitted_history_context(
+                    items,
+                    application_id=application_id,
+                    completeness_attestation=completeness,
+                )
+                result = evaluate_v4_scoped_admitted_history(context, scope)
+                application_results.append({
+                    "application_id": application_id,
+                    "executed": result.executed,
+                    "reason": result.reason,
+                    "scope_gate": ({
+                        "permitted": result.scope_decision.permitted,
+                        "status": result.scope_decision.status,
+                        "reason": result.scope_decision.reason,
+                        "profile_id": result.scope_decision.profile_id,
+                        "population": result.scope_decision.population.value,
+                    } if result.scope_decision else None),
+                    "evidence_ids": list(result.evidence_ids),
+                    "findings": [{
+                        "rule_id": finding.rule_id,
+                        "severity": finding.severity,
+                        "message": finding.message,
+                        "context_of_use_id": finding.context_of_use_id,
+                        "document_id": finding.document_id,
+                    } for finding in result.findings],
+                    "finding_evidence": [{
+                        "rule_id": evidence.finding.rule_id,
+                        "evidence_ids": list(evidence.evidence_ids),
+                        "source_sha256s": list(evidence.source_sha256s),
+                        "normalized_sha256s": list(evidence.normalized_sha256s),
+                        "schema_package_sha256s": list(evidence.schema_package_sha256s),
+                        "reviewer_ids": list(evidence.reviewer_ids),
+                        "completeness_attestation": evidence.completeness_attestation,
+                    } for evidence in result.finding_evidence],
+                })
+
+            report = {
+                "status": (
+                    "executed" if application_results and all(item["executed"] for item in application_results)
+                    else "withheld"
+                ),
+                "profile_id": profile_payload["profile_id"],
+                "selected_message_count": len(self._last_validated_messages),
+                "admitted_message_count": sum(len(items) for items in grouped_items.values()),
+                "completeness_attestation": completeness,
+                "applications": application_results,
+                "limitations": [
+                    "The selected message set is the set currently loaded in the workspace; the operator attestation is not independent proof that no historical submissions are missing.",
+                    "Fresh source and schema revalidation confirms the selected files, not the completeness or origin of omitted messages.",
+                    "Two-way history remains blocked until sender/party mapping is independently verified.",
+                    "The evaluator's existing history rule implementations remain subject to their individual regulatory applicability and fixture review.",
+                ],
+            }
+            self._write_history_evaluation_report(report)
+            QMessageBox.information(
+                self, "Admitted history evaluation complete",
+                f"Status: {report['status']}\n"
+                f"Applications: {len(application_results)}\n"
+                f"Messages freshly revalidated: {report['admitted_message_count']}",
+            )
+        except (OSError, ValueError, KeyError, TypeError) as exc:
+            QMessageBox.critical(self, "History evaluation failed safely", str(exc))
+
+    def _write_history_evaluation_report(self, evaluation: dict) -> None:
+        try:
+            report = json.loads(self.output.toPlainText())
+            if not isinstance(report, dict):
+                report = {}
+        except (TypeError, json.JSONDecodeError):
+            report = {}
+        report["appendix2_history_evaluation"] = evaluation
+        self.output.setPlainText(json.dumps(report, indent=2, ensure_ascii=False))
+
     def _choose_mapping(self) -> None:
         filename, _ = QFileDialog.getOpenFileName(
             self, "Select vocabulary field mapping YAML", "",
@@ -1151,7 +1382,7 @@ class V4MessageIntelligenceDialog(QDialog):
 
             relationship_result = analyze_v4_relationships(messages)
             lifecycle_result = analyze_v4_lifecycle(messages)
-            appendix_history_findings = validate_v4_history_rules(messages)
+            self._last_validated_messages = tuple(messages)
             messages_by_application: dict[str, list] = {}
             for message in messages:
                 messages_by_application.setdefault(message.application_id, []).append(message)
@@ -1315,13 +1546,13 @@ class V4MessageIntelligenceDialog(QDialog):
                     "note": "Stored-only snapshots are comparison evidence and are not added to evaluator input.",
                     "applications": self._history_review_records,
                 } if self._loaded_history_store_path is not None else None),
-                "appendix2_history_findings": [{
-                    "rule_id": finding.rule_id,
-                    "severity": finding.severity,
-                    "message": finding.message,
-                    "context_of_use_id": finding.context_of_use_id,
-                    "document_id": finding.document_id,
-                } for finding in appendix_history_findings],
+                "appendix2_history_evaluation": {
+                    "status": "not_executed",
+                    "reason": (
+                        "History-dependent rules require the separate Evaluate admitted history workflow, "
+                        "including exact source-revalidated admissions, regional scope and completeness attestations."
+                    ),
+                },
                 "lifecycle_findings": [{
                     "rule_id": finding.rule_id,
                     "severity": finding.severity,
