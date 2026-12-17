@@ -357,3 +357,6 @@ Added `v4/history_context.py` as an opt-in boundary between verified admission e
 - The ordinary per-message `validate_v4_ich_rules()` path does not read admission records. No YAML catalogue status changes, and all eight history-dependent rules remain `requires_history`.
 
 Focused tests cover successful attested execution, withholding without attestation, unadmitted/unverified evidence rejection, cross-application and changed-message rejection, numeric ordering and duplicate identity rejection. This is an explicit evidence bridge, not a claim that the admission ledger is a signed or concurrency-safe provenance system.
+
+
+The admitted-history evaluation result now includes one `V4HistoryFindingEvidence` record for each emitted history finding. Each record links the rule finding to the selected reviewer decision IDs, original-source SHA-256 fingerprints, normalized-message SHA-256 fingerprints, schema-package SHA-256 fingerprints, reviewer identities and the completeness attestation. This is an explicit traceability envelope over the admitted input set; it does not claim that every input record is independently causal for every finding or prove that the dossier is complete.
