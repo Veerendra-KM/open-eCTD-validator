@@ -1,0 +1,21 @@
+# Explicit OID registrations verified from the ICH eCTD v4.0 CV package
+# 1.0.3. This registry is intentionally not a complete ICH or regional OID
+# catalogue. PMDA registrations are withheld pending inspection of its official
+# OID listing and Genericode package.
+registrations:
+  - authority: ICH
+    region: GLOBAL
+    vocabulary_id: ich-context-of-use
+    version: "6"
+    oid: "2.16.840.1.113883.3.989.2.2.1.1.6"
+    source_name: ICH_eCTD_v4_0_CV_Package_v1.0.3.zip
+    source_version: "1.0.3"
+    source_sha256: bc17f6d8db8edc20427261637fb48d5408873f93cb8e54459e6496419a78a78e
+  - authority: ICH
+    region: GLOBAL
+    vocabulary_id: ich-keyword-definition-type
+    version: "4"
+    oid: "2.16.840.1.113883.3.989.2.2.1.5.4"
+    source_name: ICH_eCTD_v4_0_CV_Package_v1.0.3.zip
+    source_version: "1.0.3"
+    source_sha256: 0379b3c78bc69e26af943142c91027ca084b88daa7d1af5a01cf8a6dd830da8b

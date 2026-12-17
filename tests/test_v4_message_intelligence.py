@@ -29,6 +29,7 @@ def _xml_message(
     include_document=True,
     sequence=1,
     keyword_display_name=None,
+    message_id="message-1",
 ):
     related = (
         f"<replacementOf><relatedContextOfUse><id root='{related_id}'/>"
@@ -60,7 +61,7 @@ def _xml_message(
     )
     return f"""<?xml version="1.0" encoding="UTF-8"?>
     <PORP_IN000001UV xmlns="urn:hl7-org:v3">
-      <id root="message-1"/>
+      <id root="{message_id}"/>
       <controlActProcess><subject><submissionUnit>
         <id root="unit-1"/>
         <code code="regional_sub_unit_type_1" codeSystem="2.16.840.1.113883.3.989.x.x.x"/>
@@ -616,11 +617,11 @@ def test_v4_regression_runner_executes_multi_sequence_history_fixtures(tmp_path:
     )
     (fixtures / "seq2-valid.xml").write_text(
         _xml_message(context_id="cou-new", document_id="doc-new",
-                     related_id="cou-old", sequence=2), encoding="utf-8"
+                     related_id="cou-old", sequence=2, message_id="message-2"), encoding="utf-8"
     )
     (fixtures / "seq2-wrong-group.xml").write_text(
         _xml_message(context_id="cou-new", document_id="doc-new",
-                     related_id="cou-old", code="ich_2.4", sequence=2), encoding="utf-8"
+                     related_id="cou-old", code="ich_2.4", sequence=2, message_id="message-2"), encoding="utf-8"
     )
     manifest = fixtures / "manifest.yaml"
     manifest.write_text(yaml.safe_dump({

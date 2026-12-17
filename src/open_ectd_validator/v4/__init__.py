@@ -5,6 +5,52 @@ Authority-specific regulatory rules remain separate from the harmonized
 ICH message schema and controlled-vocabulary packages.
 """
 
+from .application_history import (
+    HISTORY_CONTRACT_VERSION,
+    V4ApplicationHistory,
+    V4ApplicationSnapshot,
+    V4HistoryIssue,
+    V4HistoryProvenance,
+    V4JsonlSnapshotStore,
+    V4HistoryStoreComparison,
+    build_application_history,
+    compare_application_snapshots,
+    snapshot_message,
+    validate_snapshot_integrity,
+)
+from .sequence_identity import validate_v4_sequence_identity_history
+from .history_admission import (
+    V4HistoryAdmission,
+    V4SnapshotVerification,
+    admit_verified_history_snapshot,
+    verify_history_snapshot_source,
+)
+from .history_review import (
+    REVIEW_DECISION_SCHEMA_VERSION,
+    V4HistoryReviewDecision,
+    V4HistoryReviewDecisionStore,
+    create_review_decision,
+    validate_review_decision,
+)
+from .history_discovery import (
+    V4DossierDiscovery,
+    V4DiscoveryIssue,
+    discover_v4_message_paths,
+)
+from .vocabulary_change_intelligence import (
+    ReviewDecision,
+    build_vocabulary_change_report,
+    export_change_report_csv,
+    export_change_report_json,
+)
+from .oid_registry import (
+    OIDRegistration,
+    OIDRegistry,
+    VocabularyChange,
+    VocabularyComparison,
+    compare_vocabularies,
+    load_oid_registry,
+)
 from .coverage import (
     build_v4_rule_coverage_report,
     render_v4_rule_coverage_markdown,
@@ -31,6 +77,18 @@ from .lifecycle import (
     analyze_v4_relationships,
     validate_v4_history_rules,
 )
+
+from .history_context import (
+    V4AdmittedHistoryContext,
+    V4AdmittedHistoryEvaluation,
+    V4AdmittedHistoryItem,
+    V4HistoryFindingEvidence,
+    build_admitted_history_context,
+    evaluate_v4_admitted_history,
+    evaluate_v4_scoped_admitted_history,
+    evaluate_v4_registered_scoped_admitted_history,
+)
+
 from .fda_cv_validation import (
     FDACVApplicability,
     FDASubmissionUnitTypeFinding,
@@ -80,7 +138,63 @@ from .vocabulary_mapping import (
     validate_v4_message_vocabularies,
 )
 
+
+from .regional_history_profiles import (
+    BUILTIN_V4_REGIONAL_HISTORY_PROFILES,
+    V4RegionalHistoryProfile,
+    V4RegionalHistoryProfileRegistry,
+    build_v4_registered_history_scope,
+    resolve_v4_regional_history_profile,
+)
+from .regional_history_scope import (
+    V4HistoryPopulation,
+    V4RegionalHistoryScope,
+    V4RegionalHistoryScopeDecision,
+    evaluate_v4_regional_history_scope,
+)
+
 __all__ = [
+    "HISTORY_CONTRACT_VERSION",
+    "V4HistoryPopulation",
+    "V4RegionalHistoryScope",
+    "V4RegionalHistoryScopeDecision",
+    "evaluate_v4_regional_history_scope",
+    "evaluate_v4_scoped_admitted_history",
+    "evaluate_v4_registered_scoped_admitted_history",
+    "V4RegionalHistoryProfile",
+    "V4RegionalHistoryProfileRegistry",
+    "BUILTIN_V4_REGIONAL_HISTORY_PROFILES",
+    "build_v4_registered_history_scope",
+    "resolve_v4_regional_history_profile",
+    "V4ApplicationHistory",
+    "V4ApplicationSnapshot",
+    "V4HistoryIssue",
+    "V4HistoryProvenance",
+    "V4JsonlSnapshotStore",
+    "V4HistoryStoreComparison",
+    "V4DossierDiscovery",
+    "V4DiscoveryIssue",
+    "build_application_history",
+    "compare_application_snapshots",
+    "discover_v4_message_paths",
+    "snapshot_message",
+    "validate_snapshot_integrity",
+    "validate_v4_sequence_identity_history",
+    "REVIEW_DECISION_SCHEMA_VERSION",
+    "V4HistoryReviewDecision",
+    "V4HistoryReviewDecisionStore",
+    "create_review_decision",
+    "validate_review_decision",
+    "ReviewDecision",
+    "build_vocabulary_change_report",
+    "export_change_report_csv",
+    "export_change_report_json",
+    "OIDRegistration",
+    "OIDRegistry",
+    "VocabularyChange",
+    "VocabularyComparison",
+    "compare_vocabularies",
+    "load_oid_registry",
     "FDACVApplicability",
     "FDASubmissionUnitTypeFinding",
     "load_fda_cv_applicability",

@@ -6,9 +6,9 @@ An independent, offline-first desktop application for inspecting eCTD submission
 
 ## Implementation and verification status
 
-**Repository verification snapshot: 2026-12-16**
+**Repository verification snapshot: 2026-12-17**
 
-- Latest GitHub Actions test run: [run 49622246473](https://github.com/Veerendra-KM/open-ectd-validator/actions/runs/49622246473), commit `ccdb136410ce7ea87ef742992c8e0f158a9740ca`: **380 passed, 3 skipped**. The run is green.
+- Latest verified baseline before the stored-only inclusion increment: [run #961](https://github.com/Veerendra-KM/open-ectd-validator/actions/runs/50036085567), commit `8efb98b631f7e863aa2d11b83023ab077b1a959c`: **544 passed, 3 skipped, 0 failed** (`pytest -q`, Python 3.11; 6.09 seconds). The new explicit stored-only source-selection and evaluator-inclusion changes are not covered by this earlier run; CI verification for the new code is pending. This automated baseline does not establish official-package integration coverage or regulatory completeness.
 - The three skipped tests include opt-in or environment-dependent coverage. In particular, the official FDA CV v1.2 package integration test is not exercised by the standard CI job unless `FDA_CV_PACKAGE_V1_2` points to the official ZIP.
 - US-eCTD4-502 has an implemented profile handler, desktop package-selection wiring, explicit execution outcomes, synthetic-package regression coverage and an opt-in official-package integration test. The handler reads the active CL13 Submission Unit Type values and the Submission Type-to-Submission Unit Type matrix from the supplied FDA CV package.
 - **Official-package execution is still pending:** the opt-in integration test is written to exercise all 11 × 7 compatibility combinations, valid and invalid cases through `validate_submission()`, and JSON/CSV/HTML report output. Do not describe that package-level or full application-level test as passed until it has been run with the actual official ZIP and its output reviewed.
@@ -34,8 +34,11 @@ pytest -q tests/integration/test_fda_cv_v12_official_package.py
 
 The integration test checks the package version and workbook version, expects seven active CL13 values and eleven active Submission Type mappings, evaluates every compatibility pair, runs allowed and prohibited examples through the application validation pipeline, and checks the resulting report exports. A missing package causes the test to skip; a skip is not a pass.
 
+[Master Feature Register](docs/MASTER_FEATURE_REGISTER.md) is the project-wide capability and backlog index. It distinguishes code presence from verified behavior and records authority-specific coverage boundaries.
+
 ## Current capabilities
 
+- Select a reviewed regional history profile in the v4.0 Message Intelligence workbench and inspect its exact procedure scope, source version/review date and scope-gate result. The separate admitted-history workflow requires both the integrity-checked admission ledger and reviewer decision log, exact snapshot-to-decision matches, fresh source/schema revalidation, a regional population attestation and a separate history-completeness attestation before executing history-dependent checks. Findings include reviewer decision IDs and source/schema fingerprints. The evaluator uses messages currently loaded and validated in the workbench plus stored-only snapshots explicitly selected as original XML, reviewer-approved with `retain_stored`, revalidated and admitted during the session. Stored-only snapshots are never silently imported, and the operator attestation is not independent proof of dossier completeness.
 - Select a submission folder in a PySide6 desktop interface.
 - Inventory files and directories without modifying the submission.
 - Identify XML documents and report malformed or unreadable XML.
@@ -234,9 +237,11 @@ The isolated \`open_ectd_validator.v4\` package now includes:
 - Context of Use relationship checks and v4-specific lifecycle reconstruction, including suspension, replacement relationships and document reuse. Document entities are not assigned v3.2.2 New/Replace/Append/Delete operations.
 - A declarative ICH Appendix 2 rule catalogue and execution engine. The desktop **Analyze eCTD v4.0 messages and Context of Use** workspace now runs schema validation and the implemented harmonized checks and displays findings, executed rules and skipped rules.
 
-**Important release-provenance boundary:** the ICH website lists Implementation Guide v1.7, endorsed June 2026, and CV package v1.0.3 / Code List v7.0. The current v1.7 ZIP could not be retrieved for a direct Appendix 2 text comparison during this implementation. Therefore, the initial executable rule catalogue records its source text as the publicly accessible ICH Implementation Guide v1.5 Appendix 2 and marks v1.7 verification as pending. The engine reports both the source rule-pack version and the operator-selected target version; it does not silently label v1.5 text as verified v1.7 rules.
+The v4.0 workbench can recursively discover candidate XML messages under an operator-selected dossier root using a secure, read-only scan. It identifies XML containing exactly one `submissionUnit`, excludes symlinks, reports malformed/multiple-unit files, and stops after a configurable internal scan ceiling (currently 25,000 XML files). Every discovered candidate must still pass the operator-selected local ICH XSD before semantic analysis. The application-history review table summarizes validated application histories, sequence numbers, snapshot counts and issues; selecting an application displays sequence gaps and duplicate identities. The review warns that a clean result does not prove the dossier contains every historical submission. Source and normalized fingerprints remain in the JSON report. An explicit **Save application-history snapshots to JSONL…** action appends snapshots to a separately selected local store. An operator can also load an existing JSONL store; records are checked for contract version, normalized-content fingerprint and envelope identity before comparison. The comparison reports matching, discovered-only, stored-only and conflicting snapshots. Stored-only snapshots are not silently added to evaluator input. Existing identical snapshots are skipped on append; conflicting identities are rejected before batch writing. The destination is blocked when it falls inside a selected source submission folder. Persistence is never automatic. The JSONL store is append-only but is not transactionally or multi-process concurrency safe. A snapshot-level comparison panel displays differing discovered and stored versions, including both normalized payloads and source/normalized fingerprints. A reviewer can record **Prefer discovered**, **Retain stored**, or **Defer / unresolved**, with reviewer identity and mandatory rationale. Decisions are written to a separate, append-only, hash-chained JSONL audit log; existing logs are verified before appending. The decision captures both snapshot fingerprints and does not edit either snapshot, overwrite the snapshot store, or authorize evaluator input. The audit log detects content edits and record reordering but is not a digital signature, trusted timestamp or multi-process transaction system. Reviewer decision logs are also blocked from source dossier folders and must be kept separate from the snapshot store.
 
-The initial executable catalogue covers selected message-level checks for submission-unit identity and status, sequence number, Context of Use identifiers/status/priority, related-context identifier presence, Document Reference presence, keyword code-system syntax, Submission and Application identifiers/codes, and Document identifiers/title/checksum/path. When a package root is supplied, it also checks the exact `submissionunit.xml` name, the adjacent `sha256.txt`, the message checksum, sequence-folder placement, document file existence and SHA-256 integrity, and selected file/folder/path length and character constraints. Some rules remain deliberately skipped because they require an exact regional vocabulary, application history, forward-compatibility mapping, or further source verification. The unassociated-file check (eCTD4-069) remains unimplemented because complete regional package inventory rules are needed to avoid false positives. Rule failures are reported as errors because Appendix 2 states that a submission unit failing one or more message validation criteria is returned for correction and resubmission.
+**Source provenance:** the official ICH Implementation Guide v1.7 package was inspected on 2026-12-12. Its archive and PDF SHA-256 fingerprints, schema inventory and local schema preflight results are recorded in `profiles/ectd_v4_0_package_manifest.yaml`. The declarative catalogue is reconciled against Appendix 2 of that v1.7 guide. The official ICH page identifies v1.7 as the current Step 4 implementation guide endorsed in June 2026. The engine reports both the source rule-pack version and operator-selected target version; it does not silently relabel a different source version.
+
+The initial executable catalogue covers selected message-level checks for submission-unit identity and status, sequence number, Context of Use identifiers/status/priority, related-context identifier presence, Document Reference presence, keyword code-system syntax, Submission and Application identifiers/codes, and Document identifiers/title/checksum/path. When a package root is supplied, it also checks the exact `submissionunit.xml` name, the adjacent `sha256.txt`, the message checksum, sequence-folder placement, document file existence and SHA-256 integrity, and selected file/folder/path length and character constraints. Some rules remain deliberately skipped because they require an exact regional vocabulary, application history, forward-compatibility mapping, or further source verification. The unassociated-file check (eCTD4-069) is conditional on a selected submission root and explicit regional package allow-list. Results without a verified regional inventory remain provisional to avoid false positives. Rule failures are reported as errors because Appendix 2 states that a submission unit failing one or more message validation criteria is returned for correction and resubmission.
 
 The engine can optionally validate the message against the selected local ICH XSD before executing business checks. Schema validation is reported separately from business-rule execution. The current implementation is a partial independent validator, not complete ICH v4.0 validation and not a regulator-certified tool.
 
@@ -833,6 +838,10 @@ To run it, select the **ICH STF DTD v2.2** separately in the desktop application
 **Limitations:** the current STF adapter targets DTD 2.2 and the documented filename convention. It does not implement every FDA STF validation criterion, all regional applicability rules, the STF controlled-vocabulary catalogue, or a complete cross-document study-tag consistency engine. The leaf-version comparison is a conservative metadata pre-check, not a complete implementation of FDA criteria 1765/1782. No submission content is changed.
 
 
+### ICH Appendix 2 evaluator traceability
+
+The 85-rule catalogue has a dedicated [evaluator-to-execution-to-test audit](docs/ICH_V4_APPENDIX2_EVALUATOR_AUDIT.md). It distinguishes message-level evaluators from XML/schema, controlled-vocabulary, package and history-dependent execution paths, and records where focused regression evidence is explicit versus shared or still missing. The runtime YAML catalogue currently classifies 44 rules as implemented and 12 as partial; the remaining rules are conditional on history, regional data, a schema package or a submission root. This is a testability and scope register, not a claim of complete regulatory validation.
+
 ### ICH v4.0 Appendix 2 rule execution and v1.7 verification
 
 The repository now includes a declarative catalogue of all **85 unique validation rule identifiers** in Appendix 2 of the ICH Implementation Guide v1.7. The catalogue records each rule's category, title, printed guide page, evaluator, applicability and implementation status. See [the full rule-by-rule coverage matrix](docs/ICH_V4_0_V1_7_APPENDIX_2_COVERAGE.md).
@@ -1032,3 +1041,189 @@ complete FDA or regional validation.
 Reference: ICH, [eCTD v4.0 Implementation Guide Package v1.7](https://ich.org/guidelines-products/estri/ich-electronic-common-technical-document-ectd-v4-0/),
 section 5.2.1, Allowable Characters. FDA lists eCTD4-074 as a high-severity
 business rule in its [October 2026 eCTD v4.0 Validation Criteria](https://www.fda.gov/media/194434/download).
+
+
+### Genericode importer regression coverage
+
+The shared eCTD v4.0 Genericode importer has a focused regression suite in
+`tests/test_genericode_importer.py`. It covers namespaced and non-namespaced
+CodeLists, both supported ColumnRef representations, explicit code-column
+selection, label/status preservation, duplicate codes, malformed or incorrect
+XML roots, invalid inputs, and a negative external-entity expansion test.
+
+These are importer-behaviour tests using synthetic fixtures. They do not
+establish that any regional authority's official Genericode package has been
+ingested or validated. Regional vocabulary identifiers, versions, OIDs,
+column mappings, and regulatory meaning must still be sourced from the
+corresponding official package and recorded with provenance.
+
+
+### Version-aware OID registry and vocabulary comparison
+
+The v4.0 infrastructure now includes `open_ectd_validator.v4.oid_registry`:
+
+- `OIDRegistry` stores explicit authority, region, vocabulary ID, release, OID and optional source provenance. Resolution requires the exact authority/region/vocabulary/release key.
+- `find_oid()` returns all exact registrations for an OID rather than silently choosing one when an identifier is shared.
+- `compare_vocabularies()` reports added codes, removed codes, changed labels and changed declared statuses between two releases, and separately flags an explicitly supplied OID change.
+- Duplicate registrations, missing identity/version fields and malformed dotted-decimal OIDs are rejected.
+
+The comparison is descriptive, not a regulatory impact decision. A removed code is not automatically equivalent to a retired code, and a changed label does not establish semantic equivalence. The engine does not infer mappings between authority vocabularies, does not assign PMDA OIDs from public-index metadata, and does not yet consume the PMDA OID workbook. Official regional source files and their exact field layouts remain required before registering real PMDA records.
+
+
+### Version-aware eCTD v4.0 OID registry
+
+The OID registry implementation is in `open_ectd_validator.v4.oid_registry`.
+It supports exact authority/region/vocabulary/release registration keys,
+dotted-decimal OID validation, source provenance, exact OID lookup without
+implicit precedence, and conflict auditing within an authority/region/release
+track. YAML registries can be loaded with `load_oid_registry(path)`.
+
+The starter registry at `profiles/ectd_v4_0_oid_registry.yaml` contains only
+two ICH registrations whose OIDs and source fingerprints are recorded in the
+repository's imported ICH CV package manifest. It is deliberately not presented
+as a complete ICH catalogue. PMDA OID registrations remain pending inspection
+of the official Japanese OID listing and associated Genericode package.
+
+The vocabulary comparison function reports added and removed codes, label
+changes, status changes, and OID changes between two explicitly selected
+releases of the same vocabulary. A changed label or status is surfaced as a
+difference for review; it is not automatically interpreted as a regulatory
+rule change or migration instruction.
+
+### Vocabulary Change Intelligence and review evidence
+
+The v4.0 vocabulary change-intelligence API compares two explicitly selected
+releases of the same vocabulary and produces deterministic JSON and CSV reports.
+It records added and removed codes, label changes, declared-status changes,
+source filenames and SHA-256 fingerprints, release versions, and OID changes
+as a separate record. CSV output includes a distinct OID-change row so an OID
+change cannot be mistaken for a code addition or removal.
+
+Example:
+
+```python
+from open_ectd_validator.v4 import (
+    ReviewDecision,
+    build_vocabulary_change_report,
+    export_change_report_csv,
+    export_change_report_json,
+)
+
+report = build_vocabulary_change_report(
+    previous_release,
+    current_release,
+    authority="ICH",
+    region="GLOBAL",
+    decisions=[
+        ReviewDecision(
+            change_type="removed",
+            code="EXAMPLE",
+            decision="needs_investigation",
+            rationale="Confirm the release note and submission applicability.",
+            evidence_reference="release-notes.pdf#page=4",
+            reviewer="Regulatory reviewer",
+        )
+    ],
+)
+export_change_report_json(report, "vocabulary-changes.json")
+export_change_report_csv(report, "vocabulary-changes.csv")
+```
+
+Review decisions are limited to pending, accepted, rejected, and
+needs-investigation. A non-pending decision requires a rationale; decisions
+must refer to a detected change and duplicates are rejected. Evidence
+references and reviewer names are retained as supplied, not independently
+authenticated. Reviewer decisions are workflow annotations, not regulatory
+determinations. The report deliberately does not infer semantic equivalence,
+regulatory impact, submission applicability, or migration instructions.
+
+
+### Historical snapshot source verification and evidence admission
+
+The v4.0 history API now includes a separate source-backed verification layer:
+
+```python
+from open_ectd_validator.v4 import (
+    verify_history_snapshot_source,
+    admit_verified_history_snapshot,
+)
+
+verification = verify_history_snapshot_source(
+    stored_snapshot,
+    dossier_root="/path/to/operator-selected/dossier",
+    schema_file="/path/to/official/ich/message-entry.xsd",
+    schema_package_root="/path/to/official/ich/package",
+)
+# A reviewer decision is still required; verification alone does not admit.
+admission = admit_verified_history_snapshot(
+    stored_snapshot, verification, reviewer_decision
+)
+```
+
+Resolution treats the stored source filename as untrusted and searches only
+within the operator-selected dossier root. The workbench can instead accept an
+operator-selected exact XML path, but only when the file is inside that root,
+has no symlink path component, and matches the recorded filename. No match,
+multiple matches, changed source bytes, schema errors, identity differences,
+or normalized-content differences prevent verification. A snapshot can be
+admitted only when the review decision selects that exact snapshot and
+source/schema verification succeeds. A deferred decision never admits content.
+
+This API does not modify the dossier, snapshot store, reviewer log, or evaluator
+input. It is not a signed provenance system. The workbench integration is
+documented below; do not treat a verification result alone as automatic
+rule-engine history.
+
+
+### Workbench admission workflow
+
+The v4.0 Message Intelligence workbench now exposes the separate historical
+evidence workflow:
+
+1. Load the snapshot JSONL store and the reviewer decision log.
+2. Select the discovered-versus-stored comparison row.
+3. Select the official ICH schema package and exact message entry-point XSD.
+4. Choose the source dossier root and explicitly select the exact original
+   XML file. The selected file must remain within the dossier root, must not
+   traverse symlinks, and must match the snapshot's recorded source filename.
+5. Revalidate source bytes, schema validity, message identity and normalized
+   fingerprint. A post-validation source hash check detects changes during
+   verification.
+6. Record the result in a separate append-only, hash-chained admission evidence
+   JSONL ledger.
+
+The comparison table distinguishes **Not verified**, **Verified, not admitted**
+and **Admitted**. Failed verification attempts are retained as evidence too.
+Only a reviewer-selected snapshot with successful verification can be admitted.
+Deferred decisions cannot admit. The ledger is separate from the source dossier,
+snapshot store and reviewer decision log. It is tamper-evident bookkeeping, not
+a digital signature or concurrency-safe database.
+
+For a **stored-only** comparison row, the operator can select the exact
+original XML, record or load a reviewer decision to retain the stored version,
+and revalidate/admit that snapshot. A successful admission adds the reparsed
+message to a separate, session-scoped explicit-history candidate set. The
+Evaluate admitted history action then combines those explicitly admitted
+stored-only candidates with the currently loaded schema-validated messages,
+rechecks the exact reviewer decision and admission ledger, and revalidates the
+same selected XML path again before execution. A new standard analysis run
+clears the session-scoped additions. Stored JSONL records are never imported
+automatically.
+
+The workflow still requires the regional profile/population gate and a separate
+operator completeness attestation. The attestation is not independent proof
+that the dossier history is complete. Two-way histories remain blocked pending
+verified sender/party mapping. No history-dependent Appendix 2 rule is promoted
+by this increment.
+
+CI evidence for the historical admission workflow: [run #916](https://github.com/Veerendra-KM/open-ectd-validator/actions/runs/50014292008), commit `53056fc5ed70f7662a24b4617dfe33187ee865e4`: 508 passed, 3 skipped, 0 failed.
+
+
+### Explicit admitted-history evaluator boundary
+
+The v4.0 history workbench now has a separate programmatic bridge in `v4/history_context.py`. Callers must provide the exact parsed message, its integrity-checked snapshot, and its successful source-revalidation/admission result. The context builder rechecks snapshot integrity, recomputes the normalized message fingerprint, requires the original source SHA-256, checks the admission and verification identities/fingerprints, rejects unadmitted or unverified records, rejects cross-application evidence and duplicate sequence/message identities, and orders accepted entries numerically.
+
+The explicit `evaluate_v4_admitted_history()` entry point executes no history rules unless the operator also supplies a non-empty application-history completeness attestation. Individual source-file admissions do not prove that all historical submissions have been supplied. The returned evaluation carries the reviewer decision IDs used as evidence references and states that completeness remains an operator assertion. This bridge is opt-in and does not make the standard per-message validator read an admission ledger. No Appendix 2 catalogue status is promoted by this increment.
+
+
+The admitted-history evaluation result now includes one `V4HistoryFindingEvidence` record for each emitted history finding. Each record links the rule finding to the selected reviewer decision IDs, original-source SHA-256 fingerprints, normalized-message SHA-256 fingerprints, schema-package SHA-256 fingerprints, reviewer identities and the completeness attestation. This is an explicit traceability envelope over the admitted input set; it does not claim that every input record is independently causal for every finding or prove that the dossier is complete.

@@ -9,8 +9,8 @@
 | Status | Rules |
 |---|---:|
 | `implemented` | 44 |
-| `not_implemented` | 1 |
-| `partial` | 9 |
+| `not_implemented` | 0 |
+| `partial` | 12 |
 | `requires_history` | 8 |
 | `requires_regional_data` | 11 |
 | `requires_schema_package` | 1 |
@@ -63,7 +63,7 @@
 | `eCTD4-041` | Schema | Application code system required | 118 | `implemented` | all messages |
 | `eCTD4-042` | Business Rule | Application code system valid OID | 119 | `partial` | OID registry |
 | `eCTD4-043` | Schema | Document identifier required | 119 | `implemented` | all messages |
-| `eCTD4-044` | Business Rule | Document identifier valid | 119 | `not_implemented` | all messages |
+| `eCTD4-044` | Business Rule | Document identifier root value required | 119 | `implemented` | all messages |
 | `eCTD4-045` | Business Rule | Document identifier root UUID | 119 | `implemented` | all messages |
 | `eCTD4-046` | Business Rule | Document identifier unique | 119 | `implemented` | all messages |
 | `eCTD4-047` | Business Rule | Document title required | 119 | `implemented` | all messages |
@@ -89,9 +89,9 @@
 | `eCTD4-067` | Business Rule | Folder path length is met | 124 | `partial` | selected submission package root; first-level regional folder inclusion is not yet independently resolved |
 | `eCTD4-068` | Business Rule | Keyword Definition display name matches previously submitted value | 121 | `requires_history` | application history |
 | `eCTD4-069` | Business Rule | Unassociated file found | 124 | `requires_submission_root` | selected package root plus explicit regional allow-list; unlisted files are reported provisionally |
-| `eCTD4-070` | Business Rule | Required keywords for a Context of Use code are included | 117 | `requires_regional_data` | exact ICH and regional heading-to-keyword mapping |
-| `eCTD4-071` | Business Rule | Keyword Type is valid for the Context of Use heading | 117 | `requires_regional_data` | exact ICH and regional heading-to-keyword mapping |
-| `eCTD4-072` | Business Rule | Each Keyword Type is used only once per Context of Use | 117 | `implemented` | all messages |
+| `eCTD4-070` | Business Rule | Required keywords for a Context of Use code are included | 117 | `partial` | exact ICH and regional heading-to-keyword mapping |
+| `eCTD4-071` | Business Rule | Keyword Type is valid for the Context of Use heading | 117 | `partial` | exact ICH and regional heading-to-keyword mapping |
+| `eCTD4-072` | Business Rule | Each Keyword Type is used only once per Context of Use | 117 | `partial` | all messages |
 | `eCTD4-073` | Business Rule | Study Id and Study Title keyword definition follows the required format | 122 | `implemented` | ich_keyword_type_8 |
 | `eCTD4-074` | Business Rule | Folder path contains only allowable special characters | 124 | `requires_submission_root` | selected submission package root; ICH IG 1.7 section 5.2.1 character set |
 | `eCTD4-075` | Business Rule | Context of Use code valid for code system | 115 | `requires_regional_data` | exact controlled vocabulary release |
@@ -169,3 +169,20 @@ complete regional Module 1 validation, certify the draft TGA exception, or
 claim complete FDA, EU, Australia or PMDA validation coverage. eCTD4-069
 findings for profiles without verified exceptions remain provisional and
 should be reviewed against the applicable authority package specification.
+
+
+### Document identifier rule separation (eCTD4-043 to eCTD4-046)
+
+The document identifier checks have separate executable responsibilities:
+
+- **eCTD4-043:** the `document/id` container element is present.
+- **eCTD4-044:** the `document/id@root` attribute is present and non-empty.
+- **eCTD4-045:** a supplied `document/id@root` value is a UUID.
+- **eCTD4-046:** document root identifiers are unique within the message.
+
+The focused regression tests independently cover a missing `id` element, an `id` element without `@root`, and a malformed UUID root. The selected ICH v1.7 schema validation remains a separate check (eCTD4-002); these message-level checks do not replace schema validation.
+
+
+### Status synchronization note (2026-12-16)
+
+The Markdown matrix is synchronized to the runtime YAML catalogue. Current counts are 44 implemented, 12 partial, 8 requiring history, 9 requiring regional data, 1 requiring the schema package and 11 requiring the submission root (85 total). eCTD4-070 and eCTD4-071 are partial because their CV-dependent checks are conditional on supplying the ICH CV package; eCTD4-072 is partial because the message-level duplicate-type check does not alone establish full vocabulary applicability. See [the evaluator-to-execution-to-test audit](ICH_V4_APPENDIX2_EVALUATOR_AUDIT.md).

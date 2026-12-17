@@ -18,6 +18,9 @@ jobs:
           python-version: "3.11"
       - name: Install Qt runtime libraries for offscreen GUI tests
         run: |
+          # The hosted runner may contain a Microsoft apt feed that returns 403.
+          # Qt test dependencies are available from Ubuntu's own repositories.
+          sudo find /etc/apt/sources.list.d -maxdepth 1 -type f -iname '*microsoft*' -print -delete
           sudo apt-get update
           sudo apt-get install -y libegl1 libgl1 libxkbcommon-x11-0
       - name: Install package and test dependencies

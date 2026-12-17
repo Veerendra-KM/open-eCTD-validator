@@ -1,0 +1,243 @@
+# Master Feature Register
+
+**Repository:** [open-ectd-validator](https://github.com/Veerendra-KM/open-ectd-validator)  
+**Branch reviewed:** `work/pmda-v4-package-foundation`  
+**Review snapshot:** 2026-12-17  
+**Reviewed executable-code head:** `29a6f638fb53c138e2b5c528bb9e54fa5e825e0a`
+
+This register is the project-level index of capabilities, implementation boundaries and remaining work. It is an engineering inventory, not a regulatory compliance declaration. A module or UI screen existing in the repository does not by itself prove that its workflow is complete, that every rule is implemented, or that an authority would accept the result.
+
+
+- **ICH Appendix 2 evaluator audit:** [docs/ICH_V4_APPENDIX2_EVALUATOR_AUDIT.md](ICH_V4_APPENDIX2_EVALUATOR_AUDIT.md) records the evaluator audit and the implemented separation of eCTD4-043 through eCTD4-046. eCTD4-044 now checks the non-empty `document.id@root` value with dedicated regression coverage.
+
+## Status vocabulary
+
+| Status | Meaning |
+|---|---|
+| Implemented (code present) | A corresponding module, UI or profile exists. This does not imply exhaustive coverage. |
+| Partial | Some workflow or rule families are implemented, with documented limitations. |
+| Pending | The capability is not yet implemented to the required scope. |
+| Blocked on source evidence | Work depends on inspecting an authoritative package or source artifact not yet verified. |
+| Verification required | Code and/or tests exist, but the relevant end-to-end or official-source verification has not been demonstrated. |
+
+## Executive status
+
+- The repository contains a working desktop application, a profile-driven validation path, eCTD v3.2.2 structural/lifecycle checks, selected eCTD v4.0 checks, reporting, review workflows, analytics and regulatory change-management workspaces.
+- The v4.0 engine is an incremental framework. It is **not** complete ICH or regional validation.
+- FDA-specific v4.0 coverage is narrow and explicitly tracked criterion by criterion. The coverage document is the authoritative status ledger for that scope.
+- EU v4.0 controlled-vocabulary workbook work is documented, but the supplied EU Implementation Guide v1.3 is explicitly draft. Do not treat draft-derived checks as final authority requirements.
+- PMDA package metadata is inventoried. The actual package binaries, workbook layouts, OID mappings and domestic checklist rules still require package-level inspection. No PMDA criterion should be represented as implemented based only on the public index.
+- Health Canada currently has a v3.2.2 profile, not a verified v4.0 regional package implementation.
+- Latest verified baseline before the stored-only inclusion increment: [run #961](https://github.com/Veerendra-KM/open-ectd-validator/actions/runs/50036085567), executable-code commit `8efb98b631f7e863aa2d11b83023ab077b1a959c`: **544 passed, 3 skipped, 0 failed** (`pytest -q`, Python 3.11; 6.09 seconds). The explicit stored-only source-selection and evaluator-inclusion increment is pending CI verification. This automated baseline does not establish official-package integration coverage or regulatory completeness.
+
+## Feature inventory
+
+### 1. Desktop application and package inspection
+
+| Capability | Status | Scope / remaining work |
+|---|---|---|
+| PySide6 desktop application and workspaces | Implemented (code present) | Continue usability, packaging and end-to-end workflow verification. |
+| Select and inventory submission folders/files | Implemented (code present) | Preserve read-only handling of source submission packages. |
+| XML discovery and malformed/unreadable XML diagnostics | Implemented (code present) | Broaden parser edge-case and large-package tests. |
+| Optional local XSD validation | Implemented (code present) | Correctness depends on operator selecting the authoritative, version-matched schema and companions. |
+| Self-contained offline operating model | Partial | Verify all workflows, exports and dependencies remain offline; add clean-machine tests. |
+
+### 2. eCTD v3.2.2
+
+| Capability | Status | Scope / remaining work |
+|---|---|---|
+| Generic structural checks for index.xml, leaves, xlink references and titles | Partial | Independent pre-checks only; not full ICH v3.2.2 technical validation. |
+| Lifecycle operation checks (New, Replace, Append, Delete) | Partial | Selected operation and modified-file checks are implemented; broaden against authoritative lifecycle cases. |
+| Cross-sequence history and modified-file resolution | Partial | Improve complex lineage, ambiguous references and multi-sequence regression evidence. |
+| Local ICH DTD validation | Implemented (code present) | Opt-in and operator-supplied. Verify DTD plus companion modules and provenance. |
+| FDA v3.2.2 regional profile / package manifest | Partial | Expand criterion-specific rules and actual-package fixtures. |
+| EU v3.2.2 regional profile / local DTD pre-check | Partial | Verify complete regional DTD package behavior and broaden Module 1 criteria. |
+| Australia/TGA v3.2.2 profile | Partial | Expand official rule coverage and source-backed regression fixtures. |
+| Health Canada v3.2.2 profile | Partial | Profile exists; implement and verify complete applicable regional rule set. |
+
+### 3. eCTD v4.0 harmonized engine
+
+| Capability | Status | Scope / remaining work |
+|---|---|---|
+| v4 message parsing and model | Implemented (code present) | Expand edge cases and full official message-schema validation. |
+| v4 package and path checks | Partial | Selected checks exist; complete criteria only with exact rule handlers and fixtures. |
+| ICH v1.7 Appendix 2 catalogue | Partial | See the detailed [Appendix 2 coverage ledger](ICH_V4_0_V1_7_APPENDIX_2_COVERAGE.md). Catalogue status is not proof of execution against real submissions. |
+| ICH v4 controlled-vocabulary package ingestion | Partial | Continue source-version, package-integrity, vocabulary completeness and runtime enforcement verification. |
+| ICH v4 OID registry | Partial | Registry loader and conflict checks exist; checked-in entries are a small provenance-backed subset, not a complete OID catalogue. |
+| ICH v4 sequence/lifecycle semantics | Partial | Expand history-aware checks, cross-sequence fixtures and rule-by-rule evidence. |
+| v4 workbench / message UI | Implemented (code present) | Schema-gated message analysis, application-history review, explicit JSONL export, bounded dossier discovery and saved-store comparison are present; verify full operator workflows and real dossier layouts. |
+| v4 application-history contract and JSONL store | Partial | Versioned snapshots, source/normalized fingerprints, append-only persistence and integrity-checked loading exist. The store is not transactional or multi-process concurrency-safe and is not automatically used as evaluator input. |
+| v4 dossier discovery and history reconciliation | Partial | Bounded read-only XML discovery finds exactly-one-Submission-Unit candidates and requires selected-XSD validation. Store reconciliation reports matches, discovered-only, stored-only and conflicts. It does not prove full dossier-history completeness or resolve conflicts automatically. |
+| v4 reviewer-controlled history conflict decisions | Partial | Side-by-side snapshot review, mandatory reviewer/rationale, immutable decision annotations and a hash-chained JSONL audit log are implemented. Decisions do not alter snapshots or evaluator input; the log is not a digital signature or transactional store. |
+
+### 4. Regional eCTD v4.0 profiles
+
+| Authority / region | Status | Scope / remaining work |
+|---|---|---|
+| FDA | Partial | See [FDA v4.0 coverage](FDA_ECTD_V4_0_VALIDATION_COVERAGE.md). Only explicitly listed criteria with handlers and fixtures count as implemented. Most FDA-specific criteria remain pending. |
+| EU | Partial / verification required | Workbook mapping work is documented in [EU CV workbook implementation](EU_CV_V4_WORKBOOK_IMPLEMENTATION.md). Regional IG v1.3 is a draft baseline; final requirements and complete M1 checks remain outstanding. |
+| Japan PMDA | Blocked on source evidence | See [PMDA package inventory](PMDA_JP_ECTD4_PACKAGE_INVENTORY.md). Public-index metadata is recorded; archive extraction, hashes, workbook/Genericode/OID mapping and checklist transcription remain pending. |
+| Australia/TGA | Partial | Profile exists. Complete M1 rule coverage and validation against current authoritative package evidence remain outstanding. |
+| Health Canada | Pending for v4.0 | Repository currently contains a Health Canada v3.2.2 profile; do not infer a v4.0 profile or allow-list. |
+
+### 5. Vocabulary, code lists and OID intelligence
+
+| Capability | Status | Scope / remaining work |
+|---|---|---|
+| Genericode import foundation | Implemented (code present) | Extend with real authority package fixtures and complete code-set mapping. |
+| ICH CV package manifest and field mappings | Partial | Verify all package members, versions, OIDs and active/inactive semantics. |
+| EU controlled-vocabulary workbook mapping | Partial | Validate every relevant worksheet, row, field mapping and runtime enforcement against the source workbook. |
+| FDA regional CV v1.2 loader / US-eCTD4-502 pre-check | Partial / verification required | Handler and integration test exist; actual official ZIP execution through the full application and report exports must be confirmed. |
+| OID registry loading and conflict detection | Implemented (code present) | Populate complete source-backed authority registries and validate them against official packages. |
+| Vocabulary release comparison and reviewer decisions | Implemented (code present) | Added/removed/label/status changes, OID changes, JSON/CSV export and rationale-backed review decisions are present. Integrate with package ingestion and downstream impact workflows. |
+| Vocabulary impact analysis across rules, submissions and portfolios | Pending / partial foundation | Build dependency graph and impact propagation only after authoritative vocabulary inventories and mappings are complete. |
+
+### 6. Document Content Intelligence
+
+| Capability | Status | Scope / remaining work |
+|---|---|---|
+| Document analysis and content extraction foundation | Partial | Validate supported formats, extraction quality and failure modes. |
+| PDF/document comparison and semantic change candidates | Partial | Expand page-level and structured content comparisons; preserve source coordinates and evidence. |
+| Table extraction and structured comparison | Pending / partial | Improve table reconstruction, cell-level comparison and confidence/evidence handling. |
+| Page-by-page visual change review | Pending / partial | Provide reliable page alignment and reviewer-facing before/after evidence. |
+| Document-to-regulatory-impact linkage | Partial | Connect candidate document changes to controlled rules and reviewer decisions; avoid asserting regulatory impact automatically. |
+
+### 7. Regulatory knowledge and rule engineering
+
+| Capability | Status | Scope / remaining work |
+|---|---|---|
+| Regulatory knowledge-base data and query layer | Implemented (code present) | Expand source citations, effective dates, versioning and provenance for each entry. |
+| Knowledge explorer UI | Implemented (code present) | Improve source navigation and change history. |
+| Rule engine and rule studio | Implemented (code present) | Complete executable rule lifecycle, authority-specific applicability and evidence traceability. |
+| Implementation planning workspace | Implemented (code present) | Validate planning outputs against real rule dependencies and project status. |
+| Rule change development / effective-date management | Partial | Build governed source-to-rule change intake, approval and release workflow. |
+| Automated rule regression lab | Partial | Expand authority-derived positive/negative fixtures and reproducible baselines. |
+
+### 8. Change management, impact review and traceability
+
+| Capability | Status | Scope / remaining work |
+|---|---|---|
+| Change impact and semantic comparison foundations | Partial | Improve evidence-backed relationship modelling and avoid speculative causal claims. |
+| Reviewer impact decisions and rationale | Implemented (code present) | Complete assignment, evidence attachment, audit history and lifecycle integration. |
+| Portfolio impact analysis | Partial | Expand cross-application/product/submission relationships and dependency coverage. |
+| Regulatory traceability | Partial | Link source requirement → rule → finding → document/sequence → review decision → release evidence. |
+| Change-to-submission traceability | Pending / partial | Complete end-to-end provenance and auditable impact confirmation. |
+
+### 9. Sequence history, reporting and quality management
+
+| Capability | Status | Scope / remaining work |
+|---|---|---|
+| Sequence history reconstruction | Partial | Expand lineage and lifecycle edge cases using realistic multi-sequence packages. |
+| Finding reports (HTML, CSV, JSON) | Implemented (code present) | Verify consistency, large exports and stable schemas. |
+| Diagnostic fingerprints and duplicate summaries | Implemented (code present) | Fingerprints are grouping aids, not root-cause determinations. |
+| Reviewer statuses, comments and resolution sidecar | Implemented (code present) | Add robust migration, concurrency, audit and recovery tests. |
+| Before/after report comparison | Implemented (code present) | “Not reproduced” must not be treated as proof of correction or regulatory acceptance. |
+| Module/sequence analytics and heatmaps | Implemented (code present) | Diagnostic workload metrics only, not compliance or quality certification. |
+| Reviewer workload/performance analytics | Implemented (code present) | Descriptive metrics only; improve governance and interpretation. |
+| Management HTML/CSV exports | Implemented (code present) | Expand export regression and large-data tests. |
+| Transparent submission quality score | Pending | Define transparent, non-compliance metrics and avoid implying regulator acceptance. |
+
+### 10. Release, deployment and operational readiness
+
+| Capability | Status | Scope / remaining work |
+|---|---|---|
+| Automated test suite / GitHub Actions | Verified (CI baseline) | PR-head run 49745571861 on `520047b9f2e8e86df74d029cc28bef8af2186cec`: 443 passed, 3 skipped, 0 failed. Re-run after subsequent code changes. |
+| Official-package integration testing | Verification required | Ensure real official packages are executed, not only synthetic fixtures. |
+| Windows installer and clean-machine installation | Pending | Build, sign if applicable, test upgrades and offline installation. |
+| Offline dependency and update strategy | Pending / partial | Verify no hidden network dependency and document controlled updates. |
+| Security and robustness review | Pending / partial | Review XML parser hardening, archive path traversal, untrusted files, resource limits and report export safety. |
+| Release documentation and support matrix | Partial | Maintain versioned supported authority/package matrix with explicit exclusions. |
+
+## Priority backlog
+
+The following order minimizes building downstream intelligence on incomplete source data:
+
+1. **Maintain the green CI baseline.** Re-run the full suite after each material code change and keep this register and README synchronized with the exact run and commit.
+2. **Establish evidence-backed coverage governance.** Keep this register and each authority-specific ledger aligned. Every implemented rule should have source/version/effective date, applicability, severity, handler, positive and negative fixtures, and execution evidence.
+3. **Complete ICH v1.7 Appendix 2.** Resolve partial, history-dependent, regional-data-dependent and schema-dependent rules with criterion-level fixtures.
+4. **Complete FDA v4.0 M1 coverage.** Prioritize message, application/submission relationships, package/file checks, study-data checks and PDF checks; keep each criterion independently tracked.
+5. **Finish EU v4.0 source verification and M1.** Treat the draft IG as provisional until an authoritative final source is available.
+6. **Inspect the PMDA v1.6.0.4 archive.** Hash the archive and extracted components; map all Genericode, workbook and OID data; transcribe domestic checklist requirements separately from PMDA system validation rules.
+7. **Complete TGA and Health Canada regional coverage.** Use current official packages and avoid inferring v4.0 rules from v3.2.2 profiles.
+8. **Integrate vocabulary change intelligence.** Build the vocabulary → field mapping → rule → message/document → submission/portfolio dependency graph, then generate explainable impact candidates with reviewer approval.
+9. **Complete document intelligence and end-to-end regulatory traceability.**
+10. **Release hardening.** Windows packaging, offline verification, security review, migration, recovery and clean-machine acceptance tests.
+
+## Evidence and source ledgers
+
+- [ICH eCTD v4.0 Appendix 2 coverage](ICH_V4_0_V1_7_APPENDIX_2_COVERAGE.md)
+- [ICH eCTD v4.0 CV package implementation](ICH_V4_CV_V1_0_3_IMPLEMENTATION.md)
+- [FDA eCTD v4.0 validation coverage](FDA_ECTD_V4_0_VALIDATION_COVERAGE.md)
+- [EU eCTD v4.0 CV workbook implementation](EU_CV_V4_WORKBOOK_IMPLEMENTATION.md)
+- [PMDA Japan eCTD v4.0 package inventory](PMDA_JP_ECTD4_PACKAGE_INVENTORY.md)
+
+## Maintenance rules
+
+1. Update this register in the same pull request that materially changes a feature's status.
+2. Never change a feature to **Implemented** solely because a profile, parser, UI control or placeholder exists.
+3. Use **Verified** only when the exact test command, source package/version, fixture or package hash, result and commit are recorded.
+4. Record unsupported criteria explicitly. Do not infer coverage from adjacent generic checks.
+5. Distinguish authority validation criteria from implementation-guide recommendations, local operational checklists and application-specific pre-checks.
+6. Keep official source versions and effective dates attached to each rule.
+7. Reconcile this document with README and CI status before every release.
+
+
+### v4.0 historical evidence admission
+
+| Capability | Status | Scope / remaining work |
+|---|---|---|
+| Reviewer-controlled snapshot conflict decisions | Implemented (code + workbench UI) | Audit annotations only; do not alter snapshots or evaluator input. |
+| Source-backed historical snapshot revalidation | Verified (CI run #916) | Requires unique source resolution within selected dossier root, source and normalized fingerprints, selected ICH schema and identity checks. |
+| Explicit reviewer-linked snapshot admission | Verified (CI run #916) | Exact snapshot selection plus successful verification required; workbench action and durable admission ledger remain pending. |
+| Full historical dossier completeness | Not established | Discovery remains bounded and cannot prove all prior sequences are present. |
+
+
+| Capability | Status | Scope / remaining work |
+|---|---|---|
+| Historical snapshot revalidation and admission workbench | Verified (CI run #916) | Requires operator-selected dossier root, selected official schema, matching reviewer decision and separate evidence ledger. Admission does not yet feed evaluator input. |
+| Admission evidence JSONL ledger | Verified (CI run #916) | Hash-chained and tamper-evident; not signed, trusted-time or multi-process transaction safe. |
+
+CI evidence: run [#916](https://github.com/Veerendra-KM/open-ectd-validator/actions/runs/50014292008), tested PR head `53056fc5ed70f7662a24b4617dfe33187ee865e4`; 508 passed, 3 skipped, 0 failed.
+
+
+### v4.0 regional history profile registry and workbench
+
+| Capability | Status | Scope / remaining work |
+|---|---|---|
+| Exact-ID regional history profile registry | Verified (CI run #947) | FDA Regional IG v1.9 applicant scope, PMDA JP IG v1.6.0 applicant-to-authority scope, and EU Centralised Procedure Practical Guidance v1.0 applicant scope. Source versions/review dates are recorded. No automated source withdrawal detection or cryptographic source verification. |
+| Registry-backed regional history evaluator entry point | Verified (CI run #947) | Requires operator population attestation and the separate admitted-history completeness attestation. Two-way populations remain blocked. |
+| Message Intelligence regional profile selector | Verified (CI run #947) | Displays exact profile boundary, source metadata and live scope-gate decision; emits profile evidence in JSON report. The profile panel does not itself execute admitted-history rules. |
+| Two-way sender/party partition support | Not implemented | Requires verified XML mapping, authoritative semantics and criterion-specific fixtures. |
+| EU MRP, DCP and NP history profiles | Not implemented | Centralised Procedure profile must not be extrapolated to other procedure types. |
+
+CI evidence: run [#947](https://github.com/Veerendra-KM/open-ectd-validator/actions/runs/50032363820), commit `7ef4a603eff83754420f6e01780fb56c3c2e7935`: 541 passed, 3 skipped, 0 failed. No Appendix 2 history-dependent rule was promoted.
+
+### Admitted-history execution in Message Intelligence (2026-12-17)
+
+| Capability | Status | Scope / remaining work |
+|---|---|---|
+| Exact admitted-evidence assembly from the loaded message set | Verified (CI run #949) | Requires an exact normalized/source fingerprint and identity match to the latest ledger admission record for every selected message, plus an exact match to the integrity-checked reviewer decision log (decision ID, identity, reviewer, rationale and selected snapshot fingerprints). |
+| Fresh source and schema revalidation before execution | Verified (CI run #949) | Revalidates the selected source under an operator-selected dossier root, reparses it and checks that it reproduces the selected snapshot. |
+| Regional profile + population + completeness execution gates | Verified (CI run #949) | The UI invokes the scoped history evaluator only after all gates pass. Two-way histories remain blocked. |
+| Per-finding reviewer/source/schema traceability | Verified (CI run #949) | Reports reviewer decision IDs, source hashes, normalized hashes, schema-package hashes and the completeness attestation. |
+| Explicit original-XML selection for stored-only snapshots | Implemented (code; CI pending) | Operator selects the exact source file. The verifier confines it to the selected dossier root, rejects symlink path components, checks the recorded basename, source bytes, schema, identity and normalized fingerprint. |
+| Session-scoped inclusion of admitted stored-only messages | Implemented (code; CI pending) | Only after an exact retain-stored reviewer decision and successful admission are the reparsed messages added to the session candidate set. They are revalidated again during evaluation. A new standard analysis run clears these additions. JSONL records are never imported automatically. |
+| Independent proof of complete dossier history and message origin | Not established | Completeness and population attestations remain operator assertions; they are not independent proof. |
+| Two-way sender/party partitioning and rule promotion | Not implemented | Requires independently verified XML mapping, authoritative sender semantics and criterion-specific fixtures. |
+
+CI evidence: run [#961](https://github.com/Veerendra-KM/open-ectd-validator/actions/runs/50036085567), executable-code commit `8efb98b631f7e863aa2d11b83023ab077b1a959c`: 544 passed, 3 skipped, 0 failed. Subsequent branch commits update documentation only. The three skipped tests are not passes. No Appendix 2 history-dependent catalogue status was promoted.
+
+### Explicit stored-only history inclusion (2026-12-17)
+
+The Message Intelligence workflow now supports the previously stored-only branch of history reconciliation:
+
+1. The operator selects a stored-only comparison row.
+2. A reviewer decision must explicitly select `retain_stored`; the decision remains hash-chained and immutable.
+3. The operator selects the exact original XML file, not merely a filename match. The file must be inside the selected dossier root, must not traverse symlinks and must match the source basename in the stored snapshot.
+4. The source is checked against the stored source SHA-256, the selected ICH schema, application/sequence/message/Submission Unit identity and normalized-message SHA-256.
+5. A successful admission is appended to the separate admission ledger. The reparsed message is added to a session-scoped explicit-history candidate set.
+6. On Evaluate admitted history, the same explicit source path is revalidated again, the reviewer decision and admission record are matched, and only then can the message enter the application history context.
+
+The explicit candidate set is separate from ordinary message analysis and is cleared when a new standard analysis run starts. It does not mutate the snapshot store or source dossier, and stored JSONL records are not automatically evaluator input. A conflict between a session candidate and a currently loaded message with the same identity but different snapshot is withheld.
+
+Remaining boundaries: the user-supplied completeness attestation is not independent proof of a complete dossier; two-way histories remain blocked pending verified sender/party mapping; no Appendix 2 history-dependent rule status has been promoted. CI verification is pending for this increment.

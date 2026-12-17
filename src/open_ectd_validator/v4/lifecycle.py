@@ -381,29 +381,29 @@ def validate_v4_history_rules(messages: Iterable[V4Message]) -> tuple[V4Finding,
         if message.application_id:
             applications.setdefault(message.application_id, []).append(message)
 
+    ordered_applications: dict[str, tuple[V4Message, ...]] = {}
     for application_id, history in applications.items():
-        sequence_numbers = [
-            message.submission_unit.sequence_number
-            for message in history
-            if message.submission_unit.sequence_number is not None
-        ]
-        if sequence_numbers and sequence_numbers[0] != 1:
-            findings.append(V4Finding(
-                "eCTD4-014", "error",
-                f"The first supplied Submission Unit for application {application_id} "
-                f"has sequence {sequence_numbers[0]}; the initial sequence must be 1.",
-            ))
-        seen_sequences: set[int] = set()
-        for sequence in sequence_numbers:
-            if sequence in seen_sequences:
-                findings.append(V4Finding(
-                    "eCTD4-015", "error",
-                    f"Sequence number {sequence} is duplicated within application {application_id}.",
-                ))
-            seen_sequences.add(sequence)
+        # The shared contract is the authority for ordering and completeness.
+        # Lifecycle checks must never infer a prior state from a partial
+        # application timeline. Import locally to avoid a module-level cycle.
+        from .application_history import build_application_history
+        from .sequence_identity import validate_v4_sequence_identity_history
+
+        history_contract = build_application_history(history)
+        ordered_history = tuple(sorted(
+            history,
+            key=lambda message: (
+                message.submission_unit.sequence_number is None,
+                message.submission_unit.sequence_number
+                if message.submission_unit.sequence_number is not None else 0,
+                message.message_id,
+            ),
+        ))
+        ordered_applications[application_id] = ordered_history
+        findings.extend(validate_v4_sequence_identity_history(ordered_history))
 
         prior_keyword_display_names: dict[tuple[str | None, str | None, str | None, str | None], str | None] = {}
-        for message in history:
+        for message in ordered_history:
             for definition in message.keyword_definitions:
                 for value in definition.values:
                     key = (
@@ -421,6 +421,38 @@ def validate_v4_history_rules(messages: Iterable[V4Message]) -> tuple[V4Finding,
                     else:
                         prior_keyword_display_names[key] = value.display_name
 
+        if not history_contract.complete:
+            has_related_contexts = any(
+                context.related_context_of_use_ids
+                for message in ordered_history
+                for context in message.submission_unit.context_of_use
+            )
+            has_suspensions = any(
+                _status(context) == "suspended"
+                for message in ordered_history
+                for context in message.submission_unit.context_of_use
+            )
+            if has_related_contexts:
+                findings.extend((
+                    V4Finding(
+                        "eCTD4-025", "warning",
+                        "Context-group comparison was not evaluated because the supplied "
+                        "application history is incomplete or ambiguous.",
+                    ),
+                    V4Finding(
+                        "eCTD4-026", "warning",
+                        "Prior-active Context of Use resolution was not evaluated because "
+                        "the supplied application history is incomplete or ambiguous.",
+                    ),
+                ))
+            if has_suspensions:
+                findings.append(V4Finding(
+                    "eCTD4-080", "warning",
+                    "Suspended Context of Use history was not evaluated because the "
+                    "supplied application history is incomplete or ambiguous.",
+                ))
+            continue
+
     mapping = {
         "ICH4-LC-007": "eCTD4-025",
         "ICH4-LC-005": "eCTD4-026",
@@ -429,7 +461,7 @@ def validate_v4_history_rules(messages: Iterable[V4Message]) -> tuple[V4Finding,
         "ICH4-LC-001": "eCTD4-080",
         "ICH4-LC-002": "eCTD4-080",
     }
-    for history in applications.values():
+    for history in ordered_applications.values():
         relationships = analyze_v4_relationships(history)
         for finding in relationships.findings:
             if finding.rule_id == "ICH4-COU-007":
