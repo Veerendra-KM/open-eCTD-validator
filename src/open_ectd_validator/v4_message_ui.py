@@ -283,6 +283,23 @@ class V4MessageIntelligenceDialog(QDialog):
             )
         self._populate_history_review(records)
 
+        # Keep the visible JSON report synchronized when a store is loaded
+        # after the last analysis run.
+        try:
+            report = json.loads(self.output.toPlainText())
+        except (TypeError, json.JSONDecodeError):
+            return
+        if not isinstance(report, dict) or "implementation_guide_version" not in report:
+            return
+        report["application_histories"] = self._history_review_records
+        report["history_store_comparison"] = ({
+            "path": str(self._loaded_history_store_path),
+            "loaded_snapshot_count": len(self._loaded_history_store_snapshots),
+            "note": "Stored-only snapshots are comparison evidence and are not added to evaluator input.",
+            "applications": self._history_review_records,
+        } if self._loaded_history_store_path is not None else None)
+        self.output.setPlainText(json.dumps(report, indent=2, ensure_ascii=False))
+
     def _choose_mapping(self) -> None:
         filename, _ = QFileDialog.getOpenFileName(
             self, "Select vocabulary field mapping YAML", "",
