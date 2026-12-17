@@ -16,6 +16,10 @@ from .v4.application_history import (
     build_application_history,
     compare_application_snapshots,
 )
+from .v4.history_admission import (
+    V4HistoryAdmissionStore, admit_verified_history_snapshot,
+    verify_history_snapshot_source,
+)
 from .v4.history_review import (
     V4HistoryReviewDecisionStore,
     create_review_decision,
@@ -59,6 +63,8 @@ class V4MessageIntelligenceDialog(QDialog):
         self._history_comparison_rows: list[dict] = []
         self._review_decision_log_path: Path | None = None
         self._loaded_review_decisions = ()
+        self._admission_ledger_path: Path | None = None
+        self._loaded_admission_records = ()
         self.discovery_result: V4DossierDiscovery | None = None
 
         layout = QVBoxLayout(self)
@@ -143,9 +149,10 @@ class V4MessageIntelligenceDialog(QDialog):
         layout.addWidget(self.history_issue_details)
 
         layout.addWidget(QLabel("Snapshot-level comparison and reviewer decision log"))
-        self.history_comparison_table = QTableWidget(0, 6)
+        self.history_comparison_table = QTableWidget(0, 7)
         self.history_comparison_table.setHorizontalHeaderLabels([
-            "Application", "Sequence", "Message ID", "Comparison", "Discovered SHA-256", "Stored SHA-256",
+            "Application", "Sequence", "Message ID", "Comparison",
+            "Discovered SHA-256", "Stored SHA-256", "Evidence status",
         ])
         self.history_comparison_table.setSelectionBehavior(QAbstractItemView.SelectRows)
         self.history_comparison_table.setSelectionMode(QAbstractItemView.SingleSelection)
@@ -185,8 +192,14 @@ class V4MessageIntelligenceDialog(QDialog):
         load_decision_log.clicked.connect(self._load_review_decision_log)
         record_decision = QPushButton("Record reviewer decision…")
         record_decision.clicked.connect(self._record_history_review_decision)
+        load_admission_ledger = QPushButton("Load admission evidence ledger…")
+        load_admission_ledger.clicked.connect(self._load_history_admission_ledger)
+        verify_admit = QPushButton("Revalidate and record admission…")
+        verify_admit.clicked.connect(self._verify_and_admit_history_snapshot)
         review_actions.addWidget(load_decision_log)
         review_actions.addWidget(record_decision)
+        review_actions.addWidget(load_admission_ledger)
+        review_actions.addWidget(verify_admit)
         layout.addLayout(review_actions)
 
         self.output = QPlainTextEdit()
@@ -450,6 +463,7 @@ class V4MessageIntelligenceDialog(QDialog):
                 record["status"],
                 record["discovered"].provenance.normalized_sha256[:16] if record["discovered"] else "—",
                 record["stored"].provenance.normalized_sha256[:16] if record["stored"] else "—",
+                self._admission_status_for_row(record),
             )
             for column, value in enumerate(values):
                 self.history_comparison_table.setItem(row, column, QTableWidgetItem(value))
@@ -626,6 +640,168 @@ class V4MessageIntelligenceDialog(QDialog):
                 "decision_sha256": decision.decision_sha256,
             },
             "note": "Audit-only decision; snapshots remain immutable and no evaluator eligibility changes.",
+        }, indent=2, ensure_ascii=False))
+
+    def _admission_status_for_row(self, row: dict) -> str:
+        hashes = {
+            item.provenance.normalized_sha256
+            for item in (row.get("discovered"), row.get("stored")) if item is not None
+        }
+        matching = [
+            item for item in self._loaded_admission_records
+            if item.get("admission", {}).get("snapshot_normalized_sha256") in hashes
+        ]
+        if not matching:
+            return "Not verified"
+        latest = matching[-1].get("admission", {})
+        verification = latest.get("verification", {})
+        if latest.get("admitted"):
+            return "Admitted"
+        if verification.get("status") == "verified":
+            return "Verified, not admitted"
+        return f"Not verified: {verification.get('status', 'unknown')}"
+
+    def _load_history_admission_ledger(self) -> None:
+        filename, _ = QFileDialog.getOpenFileName(
+            self, "Load v4.0 history admission evidence ledger", "",
+            "JSON Lines (*.jsonl);;All files (*)",
+        )
+        if not filename:
+            return
+        path = Path(filename).expanduser().resolve()
+        try:
+            records = V4HistoryAdmissionStore(path).read_all()
+        except (OSError, ValueError) as exc:
+            QMessageBox.critical(self, "Admission ledger rejected", str(exc))
+            return
+        self._admission_ledger_path = path
+        self._loaded_admission_records = records
+        self._populate_history_comparison_rows()
+        QMessageBox.information(
+            self, "Admission ledger verified",
+            f"Loaded and integrity-checked {len(records)} evidence record(s). "
+            "The ledger does not change evaluator input.",
+        )
+
+    def _verify_and_admit_history_snapshot(self) -> None:
+        selected = self.history_comparison_table.selectionModel().selectedRows()
+        if not selected:
+            QMessageBox.information(
+                self, "Select a comparison first",
+                "Select the discovered-versus-stored row whose reviewer decision should be revalidated.",
+            )
+            return
+        if self.package_root is None or not self.schema_picker.currentData():
+            QMessageBox.warning(
+                self, "Official schema required",
+                "Select the official ICH schema package and exact message entry-point XSD first.",
+            )
+            return
+        row_index = selected[0].row()
+        if row_index >= len(self._history_comparison_rows):
+            return
+        row = self._history_comparison_rows[row_index]
+        matching_decisions = [
+            item for item in self._loaded_review_decisions
+            if item.application_id == row["application_id"]
+            and item.sequence_number == row["sequence_number"]
+            and item.message_id == row["message_id"]
+            and item.submission_unit_id == row["submission_unit_id"]
+        ]
+        if not matching_decisions:
+            QMessageBox.warning(
+                self, "Reviewer decision required",
+                "Load or record a reviewer decision for this exact snapshot identity before admission.",
+            )
+            return
+        decision = matching_decisions[-1]
+        if decision.decision == "prefer_discovered":
+            snapshot = row["discovered"]
+        elif decision.decision == "retain_stored":
+            snapshot = row["stored"]
+        else:
+            QMessageBox.information(
+                self, "Decision deferred",
+                "The latest reviewer decision is deferred. No snapshot can be admitted.",
+            )
+            return
+        if snapshot is None:
+            QMessageBox.warning(
+                self, "Selected snapshot unavailable",
+                "The snapshot selected by the reviewer decision is not present in this comparison.",
+            )
+            return
+
+        suggested_root = str(self.discovery_result.root) if self.discovery_result is not None else ""
+        dossier_root = QFileDialog.getExistingDirectory(
+            self, "Select the source dossier root for read-only revalidation", suggested_root,
+        )
+        if not dossier_root:
+            return
+        try:
+            verification = verify_history_snapshot_source(
+                snapshot, dossier_root=dossier_root,
+                schema_file=self.schema_picker.currentData(),
+                schema_package_root=self.package_root,
+            )
+            admission = admit_verified_history_snapshot(snapshot, verification, decision)
+        except (OSError, ValueError) as exc:
+            QMessageBox.critical(self, "History revalidation failed", str(exc))
+            return
+
+        if self._admission_ledger_path is None:
+            filename, _ = QFileDialog.getSaveFileName(
+                self, "Choose a separate admission evidence JSONL ledger", "",
+                "JSON Lines (*.jsonl);;All files (*)",
+            )
+            if not filename:
+                return
+            ledger_path = Path(filename).expanduser().resolve()
+            if ledger_path.suffix.lower() != ".jsonl":
+                ledger_path = ledger_path.with_suffix(".jsonl")
+            self._admission_ledger_path = ledger_path
+        ledger_path = self._admission_ledger_path
+
+        protected_paths = {
+            path for path in (self._loaded_history_store_path, self._review_decision_log_path)
+            if path is not None
+        }
+        if ledger_path in protected_paths:
+            QMessageBox.warning(
+                self, "Separate evidence ledger required",
+                "Admission evidence must use a separate file from the snapshot store and reviewer decision log.",
+            )
+            return
+        try:
+            Path(ledger_path).relative_to(Path(dossier_root).expanduser().resolve())
+        except ValueError:
+            pass
+        else:
+            QMessageBox.warning(
+                self, "External ledger location required",
+                "The admission ledger cannot be written inside the source dossier.",
+            )
+            return
+
+        try:
+            store = V4HistoryAdmissionStore(ledger_path)
+            store.append(admission)
+            self._loaded_admission_records = store.read_all()
+        except (OSError, ValueError) as exc:
+            QMessageBox.critical(self, "Admission evidence not recorded", str(exc))
+            return
+
+        self._populate_history_comparison_rows()
+        status = "ADMITTED" if admission.admitted else "NOT ADMITTED"
+        QMessageBox.information(
+            self, "Historical snapshot revalidation complete",
+            f"Result: {status}\nVerification: {verification.status}\n"
+            f"Evidence ledger: {ledger_path}\nReason: {admission.reason}\n"
+            "No source XML, snapshot record, or evaluator input was modified.",
+        )
+        self.history_comparison_details.setPlainText(json.dumps({
+            "status": status, "verification": asdict(verification),
+            "admission": asdict(admission), "ledger": str(ledger_path),
         }, indent=2, ensure_ascii=False))
 
     def _choose_mapping(self) -> None:
