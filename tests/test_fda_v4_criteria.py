@@ -344,6 +344,16 @@ def _priority_message(app_root, app_number, sequence, contexts):
     context_components = []
     documents = []
     for item in contexts:
+        if item.get("status", "active") == "suspended":
+            context_components.append(
+                "<component>"
+                f"<priorityNumber value='{item['priority']}'/>"
+                "<contextOfUse>"
+                f"<id root='{item['context_id']}'/>"
+                "<statusCode code='suspended'/>"
+                "</contextOfUse></component>"
+            )
+            continue
         keywords = "".join(
             "<referencedBy><keyword>"
             f"<code code='{keyword_code}' codeSystem='{keyword_system}'/>"
@@ -765,3 +775,58 @@ def test_fda_505_ignores_suspended_context_without_document_reference_or_group_c
     result = validate_fda_v4_criterion_505(tmp_path)
 
     assert result == []
+
+
+def test_fda_505_suspension_retires_prior_active_context(tmp_path):
+    older = [
+        {"context_id": "cou-suspend", "document_id": "doc-a", "code": "heading-1",
+         "code_system": "1.2.3", "priority": 1000},
+        {"context_id": "cou-b", "document_id": "doc-b", "code": "heading-1",
+         "code_system": "1.2.3", "priority": 1000},
+    ]
+    suspended = [{"context_id": "cou-suspend", "priority": 1000, "status": "suspended"}]
+    _write_message(tmp_path, "1", _priority_message("app-root", "123", 1, older))
+    _write_message(tmp_path, "2", _priority_message("app-root", "123", 2, suspended))
+    assert validate_fda_v4_criterion_505(tmp_path) == []
+
+
+def test_fda_505_suspension_requires_prior_active_context(tmp_path):
+    suspended = [{"context_id": "cou-missing", "priority": 1000, "status": "suspended"}]
+    _write_message(tmp_path, "2", _priority_message("app-root", "123", 2, suspended))
+    result = validate_fda_v4_criterion_505(tmp_path)
+    assert isinstance(result, RuleHandlerOutcome)
+    assert result.status == "not_evaluable"
+    assert "no matching prior active record" in result.detail
+
+
+def test_fda_505_suspension_must_preserve_prior_priority(tmp_path):
+    older = [
+        {"context_id": "cou-suspend", "document_id": "doc-a", "code": "heading-1",
+         "code_system": "1.2.3", "priority": 1000},
+    ]
+    suspended = [{"context_id": "cou-suspend", "priority": 2000, "status": "suspended"}]
+    _write_message(tmp_path, "1", _priority_message("app-root", "123", 1, older))
+    _write_message(tmp_path, "2", _priority_message("app-root", "123", 2, suspended))
+    result = validate_fda_v4_criterion_505(tmp_path)
+    assert isinstance(result, RuleHandlerOutcome)
+    assert result.status == "not_evaluable"
+    assert "changes its priorityNumber" in result.detail
+
+
+def test_fda_505_suspended_identifier_cannot_be_reactivated(tmp_path):
+    older = [
+        {"context_id": "cou-suspend", "document_id": "doc-a", "code": "heading-1",
+         "code_system": "1.2.3", "priority": 1000},
+    ]
+    suspended = [{"context_id": "cou-suspend", "priority": 1000, "status": "suspended"}]
+    reactivated = [
+        {"context_id": "cou-suspend", "document_id": "doc-a", "code": "heading-1",
+         "code_system": "1.2.3", "priority": 1000},
+    ]
+    _write_message(tmp_path, "1", _priority_message("app-root", "123", 1, older))
+    _write_message(tmp_path, "2", _priority_message("app-root", "123", 2, suspended))
+    _write_message(tmp_path, "3", _priority_message("app-root", "123", 3, reactivated))
+    result = validate_fda_v4_criterion_505(tmp_path)
+    assert isinstance(result, RuleHandlerOutcome)
+    assert result.status == "not_evaluable"
+    assert "repeated" in result.detail
