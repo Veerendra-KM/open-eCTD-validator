@@ -16,6 +16,10 @@ from .v4.application_history import (
     build_application_history,
     compare_application_snapshots,
 )
+from .v4.history_review import (
+    V4HistoryReviewDecisionStore,
+    create_review_decision,
+)
 from .v4.controlled_vocabulary import V4VocabularyRegistry, import_genericode
 from .v4.ich_cv_package import load_ich_cv_package
 from .v4.lifecycle import (
@@ -52,6 +56,9 @@ class V4MessageIntelligenceDialog(QDialog):
         self._last_history_review_records = []
         self._loaded_history_store_path: Path | None = None
         self._loaded_history_store_snapshots = ()
+        self._history_comparison_rows: list[dict] = []
+        self._review_decision_log_path: Path | None = None
+        self._loaded_review_decisions = ()
         self.discovery_result: V4DossierDiscovery | None = None
 
         layout = QVBoxLayout(self)
@@ -134,6 +141,53 @@ class V4MessageIntelligenceDialog(QDialog):
             "Select an application row to inspect sequence-history issues and limitations."
         )
         layout.addWidget(self.history_issue_details)
+
+        layout.addWidget(QLabel("Snapshot-level comparison and reviewer decision log"))
+        self.history_comparison_table = QTableWidget(0, 6)
+        self.history_comparison_table.setHorizontalHeaderLabels([
+            "Application", "Sequence", "Message ID", "Comparison", "Discovered SHA-256", "Stored SHA-256",
+        ])
+        self.history_comparison_table.setSelectionBehavior(QAbstractItemView.SelectRows)
+        self.history_comparison_table.setSelectionMode(QAbstractItemView.SingleSelection)
+        self.history_comparison_table.horizontalHeader().setSectionResizeMode(QHeaderView.ResizeToContents)
+        self.history_comparison_table.horizontalHeader().setStretchLastSection(True)
+        self.history_comparison_table.setMaximumHeight(170)
+        self.history_comparison_table.itemSelectionChanged.connect(self._show_selected_comparison_details)
+        layout.addWidget(self.history_comparison_table)
+
+        self.history_comparison_details = QPlainTextEdit()
+        self.history_comparison_details.setReadOnly(True)
+        self.history_comparison_details.setMaximumHeight(170)
+        self.history_comparison_details.setPlaceholderText(
+            "Select a comparison row to inspect both immutable snapshot versions."
+        )
+        layout.addWidget(self.history_comparison_details)
+
+        review_form = QFormLayout()
+        self.review_reviewer = QLineEdit()
+        self.review_reviewer.setPlaceholderText("Reviewer name or controlled reviewer ID")
+        self.review_decision = QComboBox()
+        self.review_decision.addItem("Prefer discovered version (review record only)", "prefer_discovered")
+        self.review_decision.addItem("Retain stored version (review record only)", "retain_stored")
+        self.review_decision.addItem("Defer / unresolved", "defer_unresolved")
+        self.review_rationale = QPlainTextEdit()
+        self.review_rationale.setPlaceholderText(
+            "Explain the evidence reviewed and why this decision was selected."
+        )
+        self.review_rationale.setMaximumHeight(65)
+        review_form.addRow("Reviewer", self.review_reviewer)
+        review_form.addRow("Decision", self.review_decision)
+        review_form.addRow("Rationale (required)", self.review_rationale)
+        layout.addLayout(review_form)
+
+        review_actions = QHBoxLayout()
+        load_decision_log = QPushButton("Load reviewer decision log…")
+        load_decision_log.clicked.connect(self._load_review_decision_log)
+        record_decision = QPushButton("Record reviewer decision…")
+        record_decision.clicked.connect(self._record_history_review_decision)
+        review_actions.addWidget(load_decision_log)
+        review_actions.addWidget(record_decision)
+        layout.addLayout(review_actions)
 
         self.output = QPlainTextEdit()
         self.output.setReadOnly(True)
@@ -302,6 +356,7 @@ class V4MessageIntelligenceDialog(QDialog):
                 f"{comparison.matched_count} matched; {len(store_issues)} difference(s)"
             )
         self._populate_history_review(records)
+        self._populate_history_comparison_rows()
 
         # Keep the visible JSON report synchronized when a store is loaded
         # after the last analysis run.
@@ -319,6 +374,250 @@ class V4MessageIntelligenceDialog(QDialog):
             "applications": self._history_review_records,
         } if self._loaded_history_store_path is not None else None)
         self.output.setPlainText(json.dumps(report, indent=2, ensure_ascii=False))
+
+
+    @staticmethod
+    def _snapshot_review_payload(snapshot) -> dict | None:
+        if snapshot is None:
+            return None
+        return {
+            "application_id": snapshot.application_id,
+            "sequence_number": snapshot.sequence_number,
+            "submission_unit_id": snapshot.submission_unit_id,
+            "message_id": snapshot.message_id,
+            "source_name": snapshot.provenance.source_name,
+            "source_sha256": snapshot.provenance.source_sha256,
+            "normalized_sha256": snapshot.provenance.normalized_sha256,
+            "implementation_guide_version": snapshot.provenance.implementation_guide_version,
+            "contract_version": snapshot.provenance.contract_version,
+            "normalized_payload": json.loads(snapshot.normalized_payload),
+        }
+
+    def _populate_history_comparison_rows(self) -> None:
+        discovered = {
+            (item.application_id, item.sequence_number, item.message_id): item
+            for item in self._last_history_snapshots
+        }
+        stored = {
+            (item.application_id, item.sequence_number, item.message_id): item
+            for item in self._loaded_history_store_snapshots
+        }
+        rows = []
+        for identity in sorted(set(discovered) | set(stored), key=lambda item: (
+            item[0], item[1] is None, item[1] if item[1] is not None else 0, item[2],
+        )):
+            current = discovered.get(identity)
+            prior = stored.get(identity)
+            if current is not None and prior is not None and current == prior:
+                continue
+            if current is None:
+                status = "Stored only"
+            elif prior is None:
+                status = "Discovered only"
+            else:
+                status = "Conflict"
+            rows.append({
+                "application_id": identity[0],
+                "sequence_number": identity[1],
+                "message_id": identity[2],
+                "submission_unit_id": (
+                    current.submission_unit_id if current is not None
+                    else prior.submission_unit_id
+                ),
+                "status": status,
+                "discovered": current,
+                "stored": prior,
+            })
+        self._history_comparison_rows = rows
+        self.history_comparison_table.setRowCount(0)
+        self.history_comparison_details.clear()
+        for record in rows:
+            row = self.history_comparison_table.rowCount()
+            self.history_comparison_table.insertRow(row)
+            values = (
+                record["application_id"],
+                str(record["sequence_number"]) if record["sequence_number"] is not None else "Unknown",
+                record["message_id"],
+                record["status"],
+                record["discovered"].provenance.normalized_sha256[:16] if record["discovered"] else "—",
+                record["stored"].provenance.normalized_sha256[:16] if record["stored"] else "—",
+            )
+            for column, value in enumerate(values):
+                self.history_comparison_table.setItem(row, column, QTableWidgetItem(value))
+        self.history_comparison_table.resizeColumnsToContents()
+        if rows:
+            self.history_comparison_table.selectRow(0)
+        else:
+            self.history_comparison_details.setPlainText(
+                "No discovered-versus-stored differences are available. Load a history store and run analysis."
+            )
+
+    def _show_selected_comparison_details(self) -> None:
+        selected = self.history_comparison_table.selectionModel().selectedRows()
+        if not selected:
+            return
+        row = selected[0].row()
+        if row >= len(self._history_comparison_rows):
+            return
+        record = self._history_comparison_rows[row]
+        discovered = self._snapshot_review_payload(record["discovered"])
+        stored = self._snapshot_review_payload(record["stored"])
+        self.history_comparison_details.setPlainText(json.dumps({
+            "comparison": record["status"],
+            "identity": {
+                "application_id": record["application_id"],
+                "sequence_number": record["sequence_number"],
+                "submission_unit_id": record["submission_unit_id"],
+                "message_id": record["message_id"],
+            },
+            "discovered_version": discovered,
+            "stored_version": stored,
+            "review_boundary": (
+                "A reviewer decision records a preference for subsequent human review only. "
+                "It does not edit either snapshot, overwrite the store, or authorize evaluator input."
+            ),
+        }, indent=2, ensure_ascii=False))
+
+    def _load_review_decision_log(self) -> None:
+        filename, _ = QFileDialog.getOpenFileName(
+            self, "Load append-only reviewer decision log", "",
+            "JSON Lines (*.jsonl);;All files (*)",
+        )
+        if not filename:
+            return
+        path = Path(filename).expanduser().resolve()
+        try:
+            decisions = V4HistoryReviewDecisionStore(path).read_all()
+        except (OSError, ValueError) as exc:
+            QMessageBox.critical(self, "Reviewer decision log rejected", str(exc))
+            return
+        self._review_decision_log_path = path
+        self._loaded_review_decisions = decisions
+        QMessageBox.information(
+            self, "Reviewer decision log verified",
+            f"Verified {len(decisions)} append-only decision record(s). "
+            "The audit log is separate from the snapshot store and does not alter evaluator input.",
+        )
+
+    def _record_history_review_decision(self) -> None:
+        selected = self.history_comparison_table.selectionModel().selectedRows()
+        if not selected:
+            QMessageBox.information(
+                self, "Select a comparison first",
+                "Select a discovered-versus-stored comparison row before recording a decision.",
+            )
+            return
+        row = selected[0].row()
+        if row >= len(self._history_comparison_rows):
+            return
+        record = self._history_comparison_rows[row]
+        reviewer = self.review_reviewer.text().strip()
+        rationale = self.review_rationale.toPlainText().strip()
+        decision_kind = self.review_decision.currentData()
+        if not reviewer or not rationale:
+            QMessageBox.warning(
+                self, "Reviewer and rationale required",
+                "Enter the reviewer identity and a written rationale before recording the decision.",
+            )
+            return
+        if decision_kind == "retain_stored" and record["stored"] is None:
+            QMessageBox.warning(
+                self, "No stored version",
+                "This comparison has no stored snapshot to retain. Choose another decision.",
+            )
+            return
+        if decision_kind == "prefer_discovered" and record["discovered"] is None:
+            QMessageBox.warning(
+                self, "No discovered version",
+                "This comparison has no discovered snapshot to prefer. Choose another decision.",
+            )
+            return
+
+        if self._review_decision_log_path is None:
+            filename, _ = QFileDialog.getSaveFileName(
+                self, "Choose a separate reviewer decision JSONL log", "",
+                "JSON Lines (*.jsonl);;All files (*)",
+            )
+            if not filename:
+                return
+            path = Path(filename).expanduser().resolve()
+            if path.suffix.lower() != ".jsonl":
+                path = path.with_suffix(".jsonl")
+            self._review_decision_log_path = path
+        path = self._review_decision_log_path
+
+        if self._loaded_history_store_path is not None and path == self._loaded_history_store_path:
+            QMessageBox.warning(
+                self, "Separate audit log required",
+                "Reviewer decisions must be stored in a separate file from the snapshot history store.",
+            )
+            return
+        source_roots = set()
+        if self.discovery_result is not None:
+            source_roots.add(self.discovery_result.root.expanduser().resolve())
+        for message_path in self.message_paths:
+            resolved = message_path.expanduser().resolve()
+            source_roots.add(
+                resolved.parent.parent if resolved.parent.name.isdigit() else resolved.parent
+            )
+        for root in source_roots:
+            try:
+                path.relative_to(root)
+            except ValueError:
+                continue
+            QMessageBox.warning(
+                self, "Choose an external audit-log location",
+                "The reviewer decision log cannot be written inside a source dossier. "
+                "Choose a separate workspace or application-data folder.",
+            )
+            return
+
+        try:
+            store = V4HistoryReviewDecisionStore(path)
+            existing = store.read_all()
+            decision = create_review_decision(
+                reviewer=reviewer,
+                rationale=rationale,
+                decision=decision_kind,
+                application_id=record["application_id"],
+                sequence_number=record["sequence_number"],
+                message_id=record["message_id"],
+                submission_unit_id=record["submission_unit_id"],
+                discovered=record["discovered"],
+                stored=record["stored"],
+                previous_record_sha256=(
+                    existing[-1].decision_sha256 if existing else None
+                ),
+            )
+            store.append(decision)
+            self._loaded_review_decisions = store.read_all()
+        except (OSError, ValueError) as exc:
+            QMessageBox.critical(self, "Reviewer decision not recorded", str(exc))
+            return
+
+        QMessageBox.information(
+            self, "Reviewer decision recorded",
+            f"Decision {decision.decision_id} appended to:\n{path}\n"
+            f"Audit records: {len(self._loaded_review_decisions)}\n"
+            "Neither snapshot was changed, and this decision does not authorize evaluator input.",
+        )
+        self.output.setPlainText(json.dumps({
+            "review_decision_log": str(path),
+            "verified_decision_count": len(self._loaded_review_decisions),
+            "latest_decision": {
+                "decision_id": decision.decision_id,
+                "recorded_at": decision.recorded_at,
+                "reviewer": decision.reviewer,
+                "decision": decision.decision,
+                "application_id": decision.application_id,
+                "sequence_number": decision.sequence_number,
+                "message_id": decision.message_id,
+                "discovered_normalized_sha256": decision.discovered_normalized_sha256,
+                "stored_normalized_sha256": decision.stored_normalized_sha256,
+                "decision_sha256": decision.decision_sha256,
+            },
+            "note": "Audit-only decision; snapshots remain immutable and no evaluator eligibility changes.",
+        }, indent=2, ensure_ascii=False))
 
     def _choose_mapping(self) -> None:
         filename, _ = QFileDialog.getOpenFileName(
