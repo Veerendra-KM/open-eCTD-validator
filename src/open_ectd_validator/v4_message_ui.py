@@ -940,10 +940,26 @@ class V4MessageIntelligenceDialog(QDialog):
 
     def _evaluate_admitted_history(self) -> None:
         """Execute history rules only against the exact source-revalidated admitted set."""
-        if not self._last_validated_messages:
+        candidate_messages = list(self._last_validated_messages)
+        candidate_by_identity = {
+            (item.application_id, item.submission_unit.sequence_number, item.message_id): item
+            for item in candidate_messages
+        }
+        candidate_conflicts: list[dict] = []
+        for identity, explicit_message in self._explicit_history_messages.items():
+            current = candidate_by_identity.get(identity)
+            if current is None:
+                candidate_messages.append(explicit_message)
+                candidate_by_identity[identity] = explicit_message
+            elif snapshot_message(current) != snapshot_message(explicit_message):
+                candidate_conflicts.append({
+                    "message_id": identity[2],
+                    "reason": "The explicitly admitted stored snapshot conflicts with the currently loaded message for the same identity.",
+                })
+        if not candidate_messages:
             QMessageBox.information(
                 self, "Validated messages required",
-                "Run the standard schema-validated message analysis first.",
+                "Run standard schema-validated analysis or explicitly revalidate a stored-only snapshot first.",
             )
             return
 
@@ -990,8 +1006,8 @@ class V4MessageIntelligenceDialog(QDialog):
         try:
             grouped_items: dict[str, list[V4AdmittedHistoryItem]] = {}
             missing_evidence: list[str] = []
-            rejected_evidence: list[dict] = []
-            for message in self._last_validated_messages:
+            rejected_evidence: list[dict] = list(candidate_conflicts)
+            for message in candidate_messages:
                 snapshot = snapshot_message(message)
                 matching_records = []
                 for record in self._loaded_admission_records:
@@ -1168,13 +1184,14 @@ class V4MessageIntelligenceDialog(QDialog):
                     else "withheld"
                 ),
                 "profile_id": profile_payload["profile_id"],
-                "selected_message_count": len(self._last_validated_messages),
+                "selected_message_count": len(candidate_messages),
+                "explicitly_included_stored_only_count": len(self._explicit_history_messages),
                 "admitted_message_count": sum(len(items) for items in grouped_items.values()),
                 "completeness_attestation": completeness,
                 "applications": application_results,
                 "limitations": [
-                    "The selected message set is the set currently loaded in the workspace; the operator attestation is not independent proof that no historical submissions are missing.",
-                    "Fresh source and schema revalidation confirms the selected files, not the completeness or origin of omitted messages.",
+                    "The evaluator set consists of currently loaded schema-validated messages plus stored-only snapshots explicitly selected as original XML, freshly revalidated, reviewer-decided and admitted during this workbench session.",
+                    "The operator completeness attestation is not independent proof that no historical submissions are missing; fresh source/schema revalidation confirms selected files, not omitted messages.",
                     "Two-way history remains blocked until sender/party mapping is independently verified.",
                     "The evaluator's existing history rule implementations remain subject to their individual regulatory applicability and fixture review.",
                 ],
