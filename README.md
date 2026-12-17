@@ -6,9 +6,9 @@ An independent, offline-first desktop application for inspecting eCTD submission
 
 ## Implementation and verification status
 
-**Repository verification snapshot: 2026-12-16**
+**Repository verification snapshot: 2026-12-17**
 
-- Latest verified PR-head run: [run 49745571861](https://github.com/Veerendra-KM/open-ectd-validator/actions/runs/49745571861), commit `520047b9f2e8e86df74d029cc28bef8af2186cec`: **443 passed, 3 skipped, 0 failed** (`pytest -q`, Python 3.11; 7.25 seconds). The single test job completed successfully. This confirms the repository's automated test suite at this commit, not official-package integration coverage or regulatory completeness. Re-run CI after subsequent code changes.
+- Latest verified PR-head run: [run #947](https://github.com/Veerendra-KM/open-ectd-validator/actions/runs/50032363820), commit `7ef4a603eff83754420f6e01780fb56c3c2e7935`: **541 passed, 3 skipped, 0 failed** (`pytest -q`, Python 3.11; 6.71 seconds). The single test job completed successfully. This verifies the automated repository suite at this commit, not official-package integration coverage or regulatory completeness. Re-run CI after subsequent code changes.
 - The three skipped tests include opt-in or environment-dependent coverage. In particular, the official FDA CV v1.2 package integration test is not exercised by the standard CI job unless `FDA_CV_PACKAGE_V1_2` points to the official ZIP.
 - US-eCTD4-502 has an implemented profile handler, desktop package-selection wiring, explicit execution outcomes, synthetic-package regression coverage and an opt-in official-package integration test. The handler reads the active CL13 Submission Unit Type values and the Submission Type-to-Submission Unit Type matrix from the supplied FDA CV package.
 - **Official-package execution is still pending:** the opt-in integration test is written to exercise all 11 × 7 compatibility combinations, valid and invalid cases through `validate_submission()`, and JSON/CSV/HTML report output. Do not describe that package-level or full application-level test as passed until it has been run with the actual official ZIP and its output reviewed.
@@ -38,6 +38,7 @@ The integration test checks the package version and workbook version, expects se
 
 ## Current capabilities
 
+- Select a reviewed regional history profile in the v4.0 Message Intelligence workbench; inspect its exact procedure scope, source version/review date and scope-gate result. The profile and decision are included in the JSON analysis report; profile selection alone does not execute admitted-history rules.
 - Select a submission folder in a PySide6 desktop interface.
 - Inventory files and directories without modifying the submission.
 - Identify XML documents and report malformed or unreadable XML.

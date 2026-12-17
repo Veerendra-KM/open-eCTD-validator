@@ -198,3 +198,16 @@ The following order minimizes building downstream intelligence on incomplete sou
 | Admission evidence JSONL ledger | Verified (CI run #916) | Hash-chained and tamper-evident; not signed, trusted-time or multi-process transaction safe. |
 
 CI evidence: run [#916](https://github.com/Veerendra-KM/open-ectd-validator/actions/runs/50014292008), tested PR head `53056fc5ed70f7662a24b4617dfe33187ee865e4`; 508 passed, 3 skipped, 0 failed.
+
+
+### v4.0 regional history profile registry and workbench
+
+| Capability | Status | Scope / remaining work |
+|---|---|---|
+| Exact-ID regional history profile registry | Verified (CI run #947) | FDA Regional IG v1.9 applicant scope, PMDA JP IG v1.6.0 applicant-to-authority scope, and EU Centralised Procedure Practical Guidance v1.0 applicant scope. Source versions/review dates are recorded. No automated source withdrawal detection or cryptographic source verification. |
+| Registry-backed regional history evaluator entry point | Verified (CI run #947) | Requires operator population attestation and the separate admitted-history completeness attestation. Two-way populations remain blocked. |
+| Message Intelligence regional profile selector | Verified (CI run #947) | Displays exact profile boundary, source metadata and live scope-gate decision; emits profile evidence in JSON report. The profile panel does not itself execute admitted-history rules. |
+| Two-way sender/party partition support | Not implemented | Requires verified XML mapping, authoritative semantics and criterion-specific fixtures. |
+| EU MRP, DCP and NP history profiles | Not implemented | Centralised Procedure profile must not be extrapolated to other procedure types. |
+
+CI evidence: run [#947](https://github.com/Veerendra-KM/open-ectd-validator/actions/runs/50032363820), commit `7ef4a603eff83754420f6e01780fb56c3c2e7935`: 541 passed, 3 skipped, 0 failed. No Appendix 2 history-dependent rule was promoted.

@@ -521,3 +521,18 @@ entry point for production-facing regional history use.
 No Appendix 2 catalogue status was changed. eCTD4-014, -015, -025, -026, -068,
 -076, -078 and -080 remain `requires_history`. No rule promotion or regulatory
 completeness claim is made.
+
+
+## Regional profile selector in Message Intelligence workbench (2026-12-17)
+
+The desktop v4.0 Message Intelligence dialog now exposes the built-in regional history profile registry:
+
+- The profile picker lists the three exact reviewed profile IDs and their authorities.
+- Selecting a profile displays its bounded procedure scope, governing source title/version, review date and current scope-gate status.
+- An operator population attestation is required before an applicant-only profile's scope gate can pass.
+- The selected profile, source metadata and scope decision are included in the JSON analysis report.
+- With no selection, an unknown profile or missing attestation, the UI displays a blocked status and the reason.
+
+This is deliberately a **profile applicability panel**, not a completed admitted-history execution workflow. Its report states `history_evaluation: not_executed`; selecting a profile does not itself construct admitted evidence, prove message origin, prove dossier completeness, or run the eight history-dependent Appendix 2 rules. The separate admitted-history evidence and completeness gates remain mandatory. No catalogue status was changed.
+
+CI evidence for the registry and workbench integration: run [#947](https://github.com/Veerendra-KM/open-ectd-validator/actions/runs/50032363820), tested code commit `7ef4a603eff83754420f6e01780fb56c3c2e7935`: **541 passed, 3 skipped, 0 failed** (`pytest -q`, Python 3.11). This verifies automated repository tests only, not official regional package integration or regulatory completeness.
