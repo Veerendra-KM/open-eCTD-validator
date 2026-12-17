@@ -512,6 +512,27 @@ def test_fda_505_replacement_cannot_change_context_group(tmp_path):
     assert "same context group" in result.detail
 
 
+def test_fda_505_replacement_cannot_change_keyword_group(tmp_path):
+    older = [
+        {"context_id": "cou-a", "document_id": "doc-a", "code": "heading-1",
+         "code_system": "1.2.3", "priority": 1000,
+         "keywords": [("4.5.6", "manufacturer-a")]},
+    ]
+    newer = [
+        {"context_id": "cou-a-new", "document_id": "doc-a", "code": "heading-1",
+         "code_system": "1.2.3", "priority": 2000,
+         "keywords": [("4.5.6", "manufacturer-b")], "replaces": ["cou-a"]},
+    ]
+    _write_message(tmp_path, "1", _priority_message("app-root", "123", 1, older))
+    _write_message(tmp_path, "2", _priority_message("app-root", "123", 2, newer))
+
+    result = validate_fda_v4_criterion_505(tmp_path)
+
+    assert isinstance(result, RuleHandlerOutcome)
+    assert result.status == "not_evaluable"
+    assert "same context group" in result.detail
+
+
 def test_fda_505_obsolete_context_cannot_be_replaced_again(tmp_path):
     first = [
         {"context_id": "cou-a", "document_id": "doc-a", "code": "heading-1",
