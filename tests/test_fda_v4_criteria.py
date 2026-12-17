@@ -6,6 +6,7 @@ from open_ectd_validator.rule_engine import RuleHandlerOutcome
 from open_ectd_validator.validator import (
     validate_fda_v4_criterion_503,
     validate_fda_v4_criterion_504,
+    validate_fda_v4_criterion_505,
     validate_submission,
 )
 
@@ -252,3 +253,183 @@ def test_fda_504_compares_sequence_number_values_not_xml_lexical_format(tmp_path
     )
 
     assert validate_fda_v4_criterion_504(tmp_path) == []
+
+
+def _priority_message(app_root, app_number, sequence, contexts):
+    """Create a message with Context of Use records linked to application documents."""
+    context_components = []
+    documents = []
+    for item in contexts:
+        keywords = "".join(
+            "<referencedBy><keyword>"
+            f"<code code='{keyword_code}' codeSystem='{keyword_system}'/>"
+            "</keyword></referencedBy>"
+            for keyword_system, keyword_code in item.get("keywords", [])
+        )
+        context_components.append(
+            "<component>"
+            f"<priorityNumber value='{item['priority']}'/>"
+            "<contextOfUse>"
+            f"<id root='{item['context_id']}'/>"
+            f"<code code='{item['code']}' codeSystem='{item['code_system']}'/>"
+            "<statusCode code='active'/>"
+            "<derivedFrom><documentReference>"
+            f"<id root='{item['document_id']}'/>"
+            "</documentReference></derivedFrom>"
+            f"{keywords}"
+            "</contextOfUse></component>"
+        )
+        documents.append(
+            "<component><document>"
+            f"<id root='{item['document_id']}'/>"
+            f"<title value='{item.get('title', '')}'/>"
+            "</document></component>"
+        )
+    return (
+        "<message><submissionUnit>"
+        + "".join(context_components)
+        + "<componentOf1><sequenceNumber value='"
+        + str(sequence)
+        + "'/><submission><componentOf><application>"
+        + f"<id><item root='{app_root}' extension='{app_number}'/></id>"
+        + "".join(documents)
+        + "</application></componentOf></submission></componentOf1>"
+        + "</submissionUnit></message>"
+    )
+
+
+def test_fda_505_warns_when_priority_is_duplicated_in_same_context_group(tmp_path):
+    contexts = [
+        {"context_id": "cou-a", "document_id": "doc-a", "code": "heading-1",
+         "code_system": "1.2.3", "priority": 1000, "title": "Alpha"},
+        {"context_id": "cou-b", "document_id": "doc-b", "code": "heading-1",
+         "code_system": "1.2.3", "priority": 1000, "title": "Beta"},
+    ]
+    _write_message(tmp_path, "1", _priority_message("app-root", "123", 1, contexts))
+
+    result = validate_fda_v4_criterion_505(tmp_path)
+
+    assert len(result) == 1
+    assert result[0].rule_id == "US-eCTD4-505"
+    assert result[0].severity == "WARNING"
+    assert "1000" in result[0].message
+    assert "Alpha" in result[0].technical_detail
+    assert "Beta" in result[0].technical_detail
+
+
+def test_fda_505_does_not_mix_different_context_of_use_codes(tmp_path):
+    contexts = [
+        {"context_id": "cou-a", "document_id": "doc-a", "code": "heading-1",
+         "code_system": "1.2.3", "priority": 1000},
+        {"context_id": "cou-b", "document_id": "doc-b", "code": "heading-2",
+         "code_system": "1.2.3", "priority": 1000},
+    ]
+    _write_message(tmp_path, "1", _priority_message("app-root", "123", 1, contexts))
+
+    assert validate_fda_v4_criterion_505(tmp_path) == []
+
+
+def test_fda_505_does_not_mix_different_keyword_combinations(tmp_path):
+    contexts = [
+        {"context_id": "cou-a", "document_id": "doc-a", "code": "heading-1",
+         "code_system": "1.2.3", "priority": 1000,
+         "keywords": [("4.5.6", "manufacturer-a")]},
+        {"context_id": "cou-b", "document_id": "doc-b", "code": "heading-1",
+         "code_system": "1.2.3", "priority": 1000,
+         "keywords": [("4.5.6", "manufacturer-b")]},
+    ]
+    _write_message(tmp_path, "1", _priority_message("app-root", "123", 1, contexts))
+
+    assert validate_fda_v4_criterion_505(tmp_path) == []
+
+
+def test_fda_505_normalizes_keyword_order_within_context_group(tmp_path):
+    contexts = [
+        {"context_id": "cou-a", "document_id": "doc-a", "code": "heading-1",
+         "code_system": "1.2.3", "priority": 1000,
+         "keywords": [("4.5.6", "manufacturer-a"), ("4.5.7", "product-a")]},
+        {"context_id": "cou-b", "document_id": "doc-b", "code": "heading-1",
+         "code_system": "1.2.3", "priority": 1000,
+         "keywords": [("4.5.7", "product-a"), ("4.5.6", "manufacturer-a")]},
+    ]
+    _write_message(tmp_path, "1", _priority_message("app-root", "123", 1, contexts))
+
+    result = validate_fda_v4_criterion_505(tmp_path)
+
+    assert len(result) == 1
+    assert result[0].rule_id == "US-eCTD4-505"
+
+
+def test_fda_505_checks_context_group_across_local_submissionunit_history(tmp_path):
+    older = [
+        {"context_id": "cou-old", "document_id": "doc-old", "code": "heading-1",
+         "code_system": "1.2.3", "priority": 1000, "title": "Zeta"},
+    ]
+    newer = [
+        {"context_id": "cou-new", "document_id": "doc-new", "code": "heading-1",
+         "code_system": "1.2.3", "priority": 1000, "title": "Alpha"},
+    ]
+    _write_message(tmp_path, "1", _priority_message("app-root", "123", 1, older))
+    _write_message(tmp_path, "2", _priority_message("app-root", "123", 2, newer))
+
+    result = validate_fda_v4_criterion_505(tmp_path)
+
+    assert len(result) == 1
+    assert "Alpha" in result[0].technical_detail
+    assert "Zeta" in result[0].technical_detail
+
+
+def test_fda_505_keeps_applications_separate(tmp_path):
+    first = [
+        {"context_id": "cou-a", "document_id": "doc-a", "code": "heading-1",
+         "code_system": "1.2.3", "priority": 1000},
+    ]
+    second = [
+        {"context_id": "cou-b", "document_id": "doc-b", "code": "heading-1",
+         "code_system": "1.2.3", "priority": 1000},
+    ]
+    _write_message(tmp_path, "1", _priority_message("center-a", "123", 1, first))
+    _write_message(tmp_path, "2", _priority_message("center-b", "123", 2, second))
+
+    assert validate_fda_v4_criterion_505(tmp_path) == []
+
+
+def test_fda_505_is_not_evaluable_when_document_reference_cannot_resolve(tmp_path):
+    xml = (
+        "<message><submissionUnit><component><priorityNumber value='1000'/>"
+        "<contextOfUse><id root='cou-a'/><code code='heading-1' codeSystem='1.2.3'/>"
+        "<derivedFrom><documentReference><id root='missing-doc'/></documentReference>"
+        "</derivedFrom></contextOfUse></component></submissionUnit></message>"
+    )
+    _write_message(tmp_path, "1", xml)
+
+    result = validate_fda_v4_criterion_505(tmp_path)
+
+    assert isinstance(result, RuleHandlerOutcome)
+    assert result.status == "not_evaluable"
+    assert "does not resolve" in result.detail
+
+
+def test_fda_505_is_wired_through_the_selected_fda_profile(tmp_path):
+    contexts = [
+        {"context_id": "cou-a", "document_id": "doc-a", "code": "heading-1",
+         "code_system": "1.2.3", "priority": 1000},
+        {"context_id": "cou-b", "document_id": "doc-b", "code": "heading-1",
+         "code_system": "1.2.3", "priority": 1000},
+    ]
+    _write_message(tmp_path, "1", _priority_message("app-root", "123", 1, contexts))
+    profile = Path(__file__).resolve().parents[1] / "profiles" / "fda_ectd_4_0.yaml"
+    execution_log = []
+
+    findings = validate_submission(
+        tmp_path,
+        profile_path=profile,
+        execution_log=execution_log,
+    )
+
+    execution = next(
+        item for item in execution_log if item["rule_id"] == "US-eCTD4-505"
+    )
+    assert execution["status"] == "executed"
+    assert execution["finding_count"] == 1
+    assert any(item.rule_id == "US-eCTD4-505" for item in findings)
