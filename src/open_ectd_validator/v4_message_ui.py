@@ -1083,11 +1083,18 @@ class V4MessageIntelligenceDialog(QDialog):
                     })
                     continue
 
+                identity = (snapshot.application_id, snapshot.sequence_number, snapshot.message_id)
+                explicit_source = (
+                    message.source_xml
+                    if identity in self._explicit_history_messages
+                    else None
+                )
                 verification = verify_history_snapshot_source(
                     snapshot,
                     dossier_root=dossier_root,
                     schema_file=self.schema_picker.currentData(),
                     schema_package_root=self.package_root,
+                    source_file=explicit_source,
                 )
                 if not verification.verified:
                     rejected_evidence.append({
