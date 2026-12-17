@@ -52,6 +52,9 @@ profile = registry.get("FDA-ECTD-4.0")
 # A status inventory; generic checks are not counted as regulatory criteria.
 summary = registry.coverage_summary("FDA-ECTD-4.0")
 print(summary.regulatory_rule_status_counts)
+
+# Execution uses the exact profile ID and preserves skipped rule states.
+result = registry.execute("FDA-ECTD-4.0", "path/to/submission", handlers={})
 ```
 
 The registry rejects duplicate profile IDs. `matching(authority, ectd_version)`
@@ -78,7 +81,9 @@ Before a profile or criterion is described as fully supported:
 7. Record the test command, fixture/package fingerprints, result and commit.
 8. Keep unsupported and not-evaluable states distinct from pass.
 
-The registry currently inventories manifest status. It does not independently
-verify source URLs, package hashes, source withdrawal, runtime dispatch,
-criterion completeness or regulator acceptance. Those capabilities remain
-part of the implementation programme.
+The registry currently inventories manifest status and provides an exact-ID
+entry point into the shared rule engine. The desktop UI is not yet wired to
+select profiles through this registry. It does not independently verify
+source URLs, package hashes, source withdrawal, criterion completeness or
+regulator acceptance. Those capabilities remain part of the implementation
+programme.
