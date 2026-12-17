@@ -14,6 +14,7 @@ from .v4.application_history import (
     HISTORY_CONTRACT_VERSION,
     V4JsonlSnapshotStore,
     build_application_history,
+    compare_application_snapshots,
 )
 from .v4.controlled_vocabulary import V4VocabularyRegistry, import_genericode
 from .v4.ich_cv_package import load_ich_cv_package
@@ -23,6 +24,7 @@ from .v4.lifecycle import (
     validate_v4_history_rules,
 )
 from .v4.message_parser import parse_v4_message, validate_and_parse_v4_message
+from .v4.history_discovery import V4DossierDiscovery, discover_v4_message_paths
 from .v4.schema import inspect_schema_package
 from .v4.vocabulary_mapping import (
     load_v4_vocabulary_field_mappings,
@@ -47,7 +49,10 @@ class V4MessageIntelligenceDialog(QDialog):
         )
         self.vocabulary_registry = V4VocabularyRegistry()
         self._last_history_snapshots = ()
-        self._history_review_records = []
+        self._last_history_review_records = []
+        self._loaded_history_store_path: Path | None = None
+        self._loaded_history_store_snapshots = ()
+        self.discovery_result: V4DossierDiscovery | None = None
 
         layout = QVBoxLayout(self)
         form = QFormLayout()
@@ -93,6 +98,15 @@ class V4MessageIntelligenceDialog(QDialog):
             actions.addWidget(button)
         layout.addLayout(actions)
 
+        history_actions = QHBoxLayout()
+        discover_button = QPushButton("Discover messages in dossier folder…")
+        discover_button.clicked.connect(self._discover_dossier)
+        load_store_button = QPushButton("Load saved JSONL history store…")
+        load_store_button.clicked.connect(self._load_history_store)
+        history_actions.addWidget(discover_button)
+        history_actions.addWidget(load_store_button)
+        layout.addLayout(history_actions)
+
         run_button = QPushButton("Validate, parse and analyse selected messages")
         run_button.clicked.connect(self._run_analysis)
         layout.addWidget(run_button)
@@ -101,9 +115,9 @@ class V4MessageIntelligenceDialog(QDialog):
         layout.addWidget(save_history_button)
 
         layout.addWidget(QLabel("Application history review"))
-        self.history_table = QTableWidget(0, 5)
+        self.history_table = QTableWidget(0, 6)
         self.history_table.setHorizontalHeaderLabels([
-            "Application ID", "Sequence review", "Sequences", "Snapshots", "Issues",
+            "Application ID", "Sequence review", "Sequences", "Snapshots", "Issues", "Store comparison",
         ])
         self.history_table.setSelectionBehavior(QAbstractItemView.SelectRows)
         self.history_table.setSelectionMode(QAbstractItemView.SingleSelection)
@@ -164,8 +178,110 @@ class V4MessageIntelligenceDialog(QDialog):
             "XML files (*.xml);;All files (*)",
         )
         if filenames:
+            self.discovery_result = None
             self.message_paths = [Path(value) for value in filenames]
             self.message_label.setText(f"{len(self.message_paths)} XML file(s) selected")
+
+    def _discover_dossier(self) -> None:
+        if self.package_root is None or not self.schema_picker.currentData():
+            QMessageBox.information(
+                self, "Schema package required",
+                "Select the official ICH v4.0 schema package and message entry-point XSD before discovery.",
+            )
+            return
+        folder = QFileDialog.getExistingDirectory(self, "Select the read-only eCTD v4.0 dossier root")
+        if not folder:
+            return
+        try:
+            self.discovery_result = discover_v4_message_paths(folder)
+        except (OSError, ValueError) as exc:
+            QMessageBox.critical(self, "Dossier discovery failed", str(exc))
+            return
+
+        self.message_paths = list(self.discovery_result.candidate_paths)
+        self.message_label.setText(
+            f"{len(self.message_paths)} candidate message(s) discovered under "
+            f"{self.discovery_result.root}"
+        )
+        if not self.message_paths:
+            self._last_history_snapshots = ()
+            self._last_history_review_records = []
+            self._populate_history_review([])
+            QMessageBox.warning(
+                self, "No v4.0 message candidates",
+                "No XML file containing exactly one Submission Unit was discovered. "
+                "The source dossier was not modified.",
+            )
+            return
+        self._run_analysis()
+
+    def _load_history_store(self) -> None:
+        filename, _ = QFileDialog.getOpenFileName(
+            self, "Select an existing v4.0 JSONL history store", "",
+            "JSON Lines (*.jsonl);;All files (*)",
+        )
+        if not filename:
+            return
+        path = Path(filename).expanduser().resolve()
+        try:
+            snapshots = V4JsonlSnapshotStore(path).read_all()
+        except (OSError, ValueError) as exc:
+            QMessageBox.critical(self, "History store rejected", str(exc))
+            return
+        self._loaded_history_store_path = path
+        self._loaded_history_store_snapshots = snapshots
+        self._refresh_history_store_comparison()
+        QMessageBox.information(
+            self, "History store loaded",
+            f"Loaded and integrity-checked {len(snapshots)} snapshot(s). "
+            "Stored-only snapshots are shown for review and are not added to evaluator input.",
+        )
+
+    def _refresh_history_store_comparison(self) -> None:
+        records = [dict(record) for record in self._last_history_review_records]
+        if self._loaded_history_store_path is None:
+            self._populate_history_review(records)
+            return
+
+        comparisons = compare_application_snapshots(
+            self._last_history_snapshots,
+            self._loaded_history_store_snapshots,
+        )
+        comparison_by_application = {
+            item.application_id: item for item in comparisons
+        }
+        known_applications = {record.get("application_id") for record in records}
+        for comparison in comparisons:
+            if comparison.application_id not in known_applications:
+                records.append({
+                    "application_id": comparison.application_id,
+                    "contract_version": HISTORY_CONTRACT_VERSION,
+                    "complete": False,
+                    "sequence_numbers": [],
+                    "snapshots": [],
+                    "issues": [],
+                    "stored_only_application": True,
+                })
+
+        for record in records:
+            comparison = comparison_by_application.get(record.get("application_id"))
+            if comparison is None:
+                record["store_matched_count"] = 0
+                record["store_issues"] = []
+                record["store_status"] = "No stored records"
+                continue
+            store_issues = [{
+                "code": issue.code,
+                "severity": issue.severity,
+                "message": issue.message,
+                "sequence_number": issue.sequence_number,
+            } for issue in comparison.issues]
+            record["store_matched_count"] = comparison.matched_count
+            record["store_issues"] = store_issues
+            record["store_status"] = (
+                f"{comparison.matched_count} matched; {len(store_issues)} difference(s)"
+            )
+        self._populate_history_review(records)
 
     def _choose_mapping(self) -> None:
         filename, _ = QFileDialog.getOpenFileName(
@@ -243,9 +359,10 @@ class V4MessageIntelligenceDialog(QDialog):
             values = (
                 record.get("application_id", ""),
                 "No detected issues" if record.get("complete") else "Issues detected",
-                ", ".join(str(value) for value in sequences) if sequences else "No valid sequence numbers",
+                ", ".join(str(value) for value in sequences) if sequences else "No validated sequence numbers",
                 str(len(record.get("snapshots", []))),
                 str(len(issues)),
+                record.get("store_status", "Not compared"),
             )
             for column, value in enumerate(values):
                 self.history_table.setItem(row, column, QTableWidgetItem(value))
@@ -287,6 +404,24 @@ class V4MessageIntelligenceDialog(QDialog):
             "Scope limitation: this review covers only the messages selected and accepted in this run. "
             "A clean sequence review does not prove that every historical submission for the application was supplied.",
             "Source and normalized SHA-256 fingerprints are available in the JSON report.",
+        ])
+        store_issues = record.get("store_issues", [])
+        if record.get("store_status"):
+            lines.extend(["", f"Saved-store comparison: {record.get('store_status')}"])
+            for issue in store_issues:
+                sequence = issue.get("sequence_number")
+                suffix = f" (sequence {sequence})" if sequence is not None else ""
+                lines.append(
+                    f"- [{issue.get('severity', 'unknown')}] "
+                    f"{issue.get('code', 'UNKNOWN')}{suffix}: {issue.get('message', '')}"
+                )
+            if record.get("stored_only_application"):
+                lines.append(
+                    "This application exists in the loaded store but has no message in the current discovery set."
+                )
+        lines.extend([
+            "",
+            "Stored-only snapshots are comparison evidence only; they are not automatically admitted to evaluator input.",
         ])
         self.history_issue_details.setPlainText("\n".join(lines))
 
@@ -538,7 +673,25 @@ class V4MessageIntelligenceDialog(QDialog):
                     "related_context_ids": list(event.related_context_ids),
                     "document_id": event.document_id,
                 } for event in lifecycle_result.events],
-                "application_histories": application_history_results,
+                "application_histories": self._history_review_records,
+                "dossier_discovery": ({
+                    "root": str(self.discovery_result.root),
+                    "inspected_xml_files": self.discovery_result.inspected_xml_files,
+                    "candidate_message_files": len(self.discovery_result.candidate_paths),
+                    "skipped_non_message_xml": self.discovery_result.skipped_non_message_xml,
+                    "scan_limit_reached": self.discovery_result.scan_limit_reached,
+                    "issues": [{
+                        "path": issue.path,
+                        "code": issue.code,
+                        "message": issue.message,
+                    } for issue in self.discovery_result.issues],
+                } if self.discovery_result is not None else None),
+                "history_store_comparison": ({
+                    "path": str(self._loaded_history_store_path),
+                    "loaded_snapshot_count": len(self._loaded_history_store_snapshots),
+                    "note": "Stored-only snapshots are comparison evidence and are not added to evaluator input.",
+                    "applications": self._history_review_records,
+                } if self._loaded_history_store_path is not None else None),
                 "appendix2_history_findings": [{
                     "rule_id": finding.rule_id,
                     "severity": finding.severity,
@@ -569,7 +722,8 @@ class V4MessageIntelligenceDialog(QDialog):
                 ],
             }
             self.output.setPlainText(json.dumps(report, indent=2, ensure_ascii=False))
-            self._populate_history_review(application_history_results)
+            self._last_history_review_records = application_history_results
             self._last_history_snapshots = tuple(history_snapshots)
+            self._refresh_history_store_comparison()
         except (OSError, ValueError) as exc:
             QMessageBox.critical(self, "v4.0 analysis failed", str(exc))
