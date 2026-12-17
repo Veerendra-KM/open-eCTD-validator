@@ -4,11 +4,11 @@ authority: US FDA CDER/CBER
 ectd_version: "4.0"
 module_1_version: "FDA Regional eCTD v4.0 IG 1.9"
 description: >
-  Incremental FDA eCTD v4.0 profile. It executes US-eCTD4-501 and
-  US-eCTD4-558 as independent pre-checks. US-eCTD4-502 is executed against
-  the FDA Regional CV v1.2 package when that ZIP is selected in the desktop
-  workbench. Full v4.0 business validation, the remaining FDA Regional
-  Module 1 checks, and complete FDA validation criteria remain unimplemented.
+  Incremental FDA eCTD v4.0 profile. It executes scoped independent
+  pre-checks for US-eCTD4-501, -502 (when the FDA Regional CV v1.2 package
+  is supplied), -503, -504, -505 and -558. Full v4.0 business validation,
+  the remaining FDA Regional Module 1 checks, and complete FDA validation
+  criteria remain unimplemented.
   It must not be used to imply complete regulatory validation coverage.
 
 sources:
@@ -117,6 +117,8 @@ rules:
       message-level pre-check only; it does not assess truncation performed
       by receiving systems or other FDA validation criteria.
     source_ids: [fda_validation_criteria, fda_technical_conformance]
+    regulatory_severity: Warning
+    effective_date: "2024-09-16"
     executable_rule:
       rule_id: US-eCTD4-501
       severity: WARNING
@@ -151,6 +153,61 @@ rules:
       US-eCTD4-508. A message without the FDA CL13 OID is outside this
       criterion handler and is not treated as a 502 pass.
     source_ids: [fda_validation_criteria, fda_regional_implementation_guide, fda_regional_controlled_vocabulary]
+    regulatory_severity: High Error
+    effective_date: "2024-09-16"
+
+  - rule_id: US-eCTD4-503
+    title: FDA sequence number matches the sequence folder
+    status: implemented_independent_precheck
+    regulatory_criterion: true
+    regulatory_severity: High Error
+    effective_date: "2024-09-16"
+    description: >
+      Compares the primary Submission Unit sequence number in
+      submissionunit.xml with the sequence folder name.
+      FDA Regional IG v1.9 specifies the actual sequence number as the folder
+      name, without leading zeros. For grouped submissions, the primary
+      application is identified by the single application element containing
+      submitted documents. Ambiguous grouped messages are reported as
+      not_evaluable rather than passed. This does not implement the separate
+      ICH application-history uniqueness criteria or FDA grouped-submission
+      cross-sequence criteria.
+    source_ids: [fda_validation_criteria, fda_regional_implementation_guide]
+
+  - rule_id: US-eCTD4-504
+    title: FDA grouped submissions use one sequence number per application
+    status: implemented_independent_precheck
+    regulatory_criterion: true
+    regulatory_severity: High Error
+    effective_date: "2024-09-16"
+    description: >
+      In a grouped Submission Unit, groups Submission entries by the FDA
+      application identifier (application.id.item root and extension) and
+      verifies that all regulatory activities for the same application use
+      one sequence number. Different applications may use different sequence
+      numbers. Missing or ambiguous application identifiers are not_evaluable.
+    source_ids: [fda_validation_criteria, fda_regional_implementation_guide]
+
+  - rule_id: US-eCTD4-505
+    title: FDA duplicate Context of Use priority within a context group
+    status: implemented_independent_precheck
+    regulatory_criterion: true
+    regulatory_severity: Warning
+    effective_date: "2024-09-16"
+    description: >
+      Inspects all submissionunit.xml messages supplied under the selected
+      package root. Context groups are identified by the Context of Use
+      code/codeSystem and the complete Keyword code/codeSystem combination,
+      within the application resolved through the Context of Use Document
+      Reference. Warns when distinct active Context of Use identifiers in the
+      same application context group share a priority number. Each submitted
+      Context of Use identifier must be unique in the supplied history.
+      Explicit replacementOf/relatedContextOfUse relationships retire prior
+      Contexts of Use from the active priority calculation; repeated IDs or
+      invalid replacement relationships are not evaluable. This is limited
+      to the local message history supplied to the validator; it cannot
+      establish completeness of omitted application history.
+    source_ids: [fda_validation_criteria, ich_implementation_guide]
 
   - rule_id: US-eCTD4-558
     title: FDA Regional Implementation Guide OID in message header
@@ -165,3 +222,5 @@ rules:
       does not validate identifierName or the separate ICH IG OID. If no
       submissionunit.xml is found, the check is recorded as not evaluable.
     source_ids: [fda_regional_implementation_guide, fda_validation_criteria]
+    regulatory_severity: High Error
+    effective_date: "2025-02-18"
