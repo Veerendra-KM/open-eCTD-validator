@@ -19,8 +19,8 @@ from .v4.application_history import (
     snapshot_message,
 )
 from .v4.history_admission import (
-    V4HistoryAdmission, V4HistoryAdmissionStore, V4SnapshotVerification,
-    admit_verified_history_snapshot, verify_history_snapshot_source,
+    V4HistoryAdmissionStore, admit_verified_history_snapshot,
+    verify_history_snapshot_source,
 )
 from .v4.history_context import (
     V4AdmittedHistoryItem, build_admitted_history_context,
@@ -1067,17 +1067,15 @@ class V4MessageIntelligenceDialog(QDialog):
                     })
                     continue
 
-                admission = V4HistoryAdmission(
-                    admitted=True,
-                    decision_id=admission_data["decision_id"],
-                    decision=admission_data["decision"],
-                    reviewer=admission_data["reviewer"],
-                    rationale=admission_data["rationale"],
-                    snapshot_normalized_sha256=admission_data["snapshot_normalized_sha256"],
-                    snapshot_source_sha256=admission_data.get("snapshot_source_sha256"),
-                    verification=verification,
-                    reason=admission_data.get("reason", "Previously admitted and freshly revalidated."),
+                admission = admit_verified_history_snapshot(
+                    snapshot, verification, decision_record
                 )
+                if not admission.admitted:
+                    rejected_evidence.append({
+                        "message_id": snapshot.message_id,
+                        "reason": admission.reason,
+                    })
+                    continue
                 grouped_items.setdefault(snapshot.application_id, []).append(
                     V4AdmittedHistoryItem(snapshot=snapshot, message=reparsed, admission=admission)
                 )
