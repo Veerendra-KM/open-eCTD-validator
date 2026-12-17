@@ -41,7 +41,7 @@ The exact-ID registry in `src/open_ectd_validator/profile_registry.py` discovers
 
 | Capability | Status | Scope / remaining work |
 |---|---|---|
-| Exact-ID authority/version profile registry | Implemented (code present) | Discovers eight versioned manifests, rejects duplicate IDs, resolves exact IDs, exposes exact authority/version matching, reports generic versus regulatory rule status counts, and can dispatch an exact profile into the shared rule engine. Desktop UI integration and source-package verification remain separate gates. |
+| Exact-ID authority/version profile registry | Implemented (code present) | Discovers eight versioned manifests, rejects duplicate IDs, resolves exact IDs, exposes exact authority/version matching, reports generic versus regulatory rule status counts, dispatches an exact profile into the shared rule engine, and supplies the desktop profile selector. Source-package verification and criterion completeness remain separate gates. |
 | PySide6 desktop application and workspaces | Implemented (code present) | Continue usability, packaging and end-to-end workflow verification. |
 | Select and inventory submission folders/files | Implemented (code present) | Preserve read-only handling of source submission packages. |
 | XML discovery and malformed/unreadable XML diagnostics | Implemented (code present) | Broaden parser edge-case and large-package tests. |
