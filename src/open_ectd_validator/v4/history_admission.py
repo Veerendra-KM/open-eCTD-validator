@@ -96,11 +96,14 @@ def verify_history_snapshot_source(
     dossier_root: str | Path,
     schema_file: str | Path,
     schema_package_root: str | Path,
+    source_file: str | Path | None = None,
 ) -> V4SnapshotVerification:
     """Revalidate one stored snapshot against its original source XML.
 
-    The source filename is treated as an untrusted basename. Resolution is
-    confined to the selected dossier root and ambiguous matches are rejected.
+    By default, the source filename is treated as an untrusted basename and
+    must resolve uniquely under the dossier root. When an operator explicitly
+    selects a source file, that exact file is accepted only if it is contained
+    in the root, has no symlink component, and matches the recorded basename.
     """
     validate_snapshot_integrity(snapshot)
     root_input = Path(dossier_root).expanduser()
@@ -136,7 +139,25 @@ def verify_history_snapshot_source(
             **common,
         )
 
-    candidates = _safe_candidates(root, snapshot.provenance.source_name)
+    if source_file is not None:
+        selected_input = Path(source_file).expanduser()
+        if selected_input.is_symlink():
+            raise ValueError("Explicitly selected source XML must not be a symbolic link.")
+        selected = selected_input.resolve()
+        try:
+            selected.relative_to(root)
+        except ValueError as exc:
+            raise ValueError("Explicitly selected source XML must be inside the selected dossier root.") from exc
+        cursor = root
+        for part in selected.relative_to(root).parts:
+            cursor = cursor / part
+            if cursor.is_symlink():
+                raise ValueError("Explicitly selected source XML has a symbolic-link path component.")
+        if not selected.is_file() or selected.name != snapshot.provenance.source_name:
+            raise ValueError("Explicitly selected source XML must exist and match the snapshot's recorded source filename.")
+        candidates = (selected,)
+    else:
+        candidates = _safe_candidates(root, snapshot.provenance.source_name)
     if not candidates:
         return V4SnapshotVerification(
             status="missing_source", source_path=None, actual_source_sha256=None,
