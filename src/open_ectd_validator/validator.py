@@ -1167,6 +1167,146 @@ def validate_fda_v4_criterion_503(
     return findings
 
 
+def validate_fda_v4_criterion_504(
+    root: str | Path,
+) -> list[Finding] | RuleHandlerOutcome:
+    """Check grouped FDA submissions for one sequence number per application.
+
+    FDA Regional IG v1.9 section 8.3 requires all regulatory activities
+    within the same application in a grouped Submission Unit to use the
+    same sequence number. Different applications may have different values.
+    The FDA application identity is the application id.item root + extension.
+    """
+    package_root = Path(root).expanduser().resolve()
+    if not package_root.is_dir():
+        return RuleHandlerOutcome(
+            "not_evaluable",
+            detail="The selected package root is not a directory; US-eCTD4-504 was not evaluated.",
+        )
+
+    message_files = sorted(
+        path for path in package_root.rglob("*")
+        if path.is_file() and not path.is_symlink()
+        and path.name.casefold() == "submissionunit.xml"
+    )
+    if not message_files:
+        return RuleHandlerOutcome(
+            "not_evaluable",
+            detail="No submissionunit.xml was found; US-eCTD4-504 could not be evaluated.",
+        )
+
+    findings: list[Finding] = []
+    unevaluable: list[str] = []
+    for message_path in message_files:
+        relative = _relative_path(message_path, package_root)
+        try:
+            message_path.resolve().relative_to(package_root)
+            document = etree.parse(str(message_path), _safe_xml_parser())
+        except (ValueError, etree.XMLSyntaxError, OSError) as exc:
+            raise ValueError(
+                f"Could not inspect US-eCTD4-504 in {relative}: {exc}"
+            ) from exc
+
+        units = document.xpath("//*[local-name()='submissionUnit']")
+        if len(units) != 1:
+            unevaluable.append(
+                f"{relative}: expected one submissionUnit; found {len(units)}."
+            )
+            continue
+
+        components = units[0].xpath("./*[local-name()='componentOf1']")
+        if not components:
+            unevaluable.append(
+                f"{relative}: no componentOf1 Submission entries were found."
+            )
+            continue
+
+        grouped: dict[tuple[str, str], set[str]] = {}
+        malformed = None
+        for component in components:
+            sequence_nodes = component.xpath("./*[local-name()='sequenceNumber']")
+            submission_nodes = component.xpath("./*[local-name()='submission']")
+            if len(sequence_nodes) != 1 or len(submission_nodes) != 1:
+                malformed = (
+                    "each componentOf1 must contain exactly one direct "
+                    "sequenceNumber and one direct submission"
+                )
+                break
+            sequence_value = (sequence_nodes[0].get("value") or "").strip()
+            application_nodes = submission_nodes[0].xpath(
+                "./*[local-name()='componentOf']/*[local-name()='application']"
+            )
+            if not sequence_value or len(application_nodes) != 1:
+                malformed = (
+                    "each Submission must resolve to exactly one application "
+                    "and one non-empty sequence number"
+                )
+                break
+            id_nodes = application_nodes[0].xpath("./*[local-name()='id']")
+            item_nodes = (
+                id_nodes[0].xpath("./*[local-name()='item']")
+                if len(id_nodes) == 1 else []
+            )
+            if len(item_nodes) != 1:
+                malformed = (
+                    "each FDA application must contain exactly one id.item "
+                    "to identify its application number"
+                )
+                break
+            application_root = (item_nodes[0].get("root") or "").strip()
+            application_number = (item_nodes[0].get("extension") or "").strip()
+            if not application_root or not application_number:
+                malformed = (
+                    "FDA application id.item must contain both root and extension"
+                )
+                break
+            grouped.setdefault(
+                (application_root, application_number), set()
+            ).add(sequence_value)
+
+        if malformed:
+            unevaluable.append(f"{relative}: {malformed}.")
+            continue
+
+        for (application_root, application_number), sequence_values in sorted(grouped.items()):
+            if len(sequence_values) > 1:
+                ordered_values = sorted(sequence_values, key=lambda value: (len(value), value))
+                findings.append(Finding(
+                    rule_id="US-eCTD4-504",
+                    severity="ERROR",
+                    message=(
+                        "FDA validation criterion US-eCTD4-504 (High Error): "
+                        f"application number {application_number!r} is referenced "
+                        f"with more than one sequence number: {', '.join(ordered_values)}."
+                    ),
+                    path=relative,
+                    recommendation=(
+                        "For a grouped Submission Unit, use the same sequence "
+                        "number for every Submission/regulatory activity belonging "
+                        "to the same FDA application. Different applications in "
+                        "the group may retain their own sequence numbers."
+                    ),
+                    category="FDA eCTD v4.0 validation criterion",
+                    source=(
+                        "FDA Specifications for eCTD v4.0 Validation Criteria v1.7 "
+                        "(US-eCTD4-504); FDA Regional eCTD v4.0 Module 1 IG v1.9, section 8.3"
+                    ),
+                    technical_detail=(
+                        f"application_id_root={application_root}; "
+                        f"application_number={application_number}; "
+                        f"sequence_numbers={ordered_values}"
+                    ),
+                ))
+
+    if unevaluable:
+        return RuleHandlerOutcome(
+            "not_evaluable",
+            findings=tuple(findings),
+            detail="US-eCTD4-504 was not evaluable for: " + " | ".join(unevaluable),
+        )
+    return findings
+
+
 FDA_V4_REGIONAL_IG_OID = "2.16.840.1.113883.3.989.5.1.2.2.1.18.6"
 
 
