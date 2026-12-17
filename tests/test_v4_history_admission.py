@@ -1,0 +1,135 @@
+from pathlib import Path
+
+import pytest
+
+from open_ectd_validator.v4.application_history import snapshot_message
+from open_ectd_validator.v4.history_review import create_review_decision
+from open_ectd_validator.v4.models import V4Message, V4SubmissionUnit
+from open_ectd_validator.v4 import history_admission
+
+
+def _message(path):
+    return V4Message(
+        message_id="message-1",
+        application_id="app-1",
+        implementation_guide_version="1.7",
+        submission_unit=V4SubmissionUnit(
+            submission_unit_id="unit-1",
+            sequence_number=1,
+        ),
+        source_xml=path,
+    )
+
+
+def _prepare_schema(monkeypatch, package_root):
+    package_root.mkdir()
+    (package_root / "coreschemas").mkdir()
+    (package_root / "schema").mkdir()
+    monkeypatch.setattr(history_admission, "load_v4_schema", lambda *a, **k: object())
+    monkeypatch.setattr(
+        history_admission, "inspect_schema_package",
+        lambda root: type("Package", (), {"package_sha256": "a" * 64})(),
+    )
+    monkeypatch.setattr(history_admission, "validate_v4_message", lambda *a: [])
+
+
+def test_snapshot_source_is_revalidated_and_admitted_only_with_matching_reviewer_decision(tmp_path, monkeypatch):
+    dossier = tmp_path / "dossier"
+    dossier.mkdir()
+    source = dossier / "submissionunit.xml"
+    source.write_text("<message/>", encoding="utf-8")
+    package = tmp_path / "package"
+    _prepare_schema(monkeypatch, package)
+    message = _message(source)
+    snapshot = snapshot_message(message)
+    monkeypatch.setattr(history_admission, "parse_v4_message", lambda *a, **k: message)
+
+    verification = history_admission.verify_history_snapshot_source(
+        snapshot, dossier_root=dossier, schema_file=package / "schema" / "entry.xsd",
+        schema_package_root=package,
+    )
+
+    assert verification.verified
+    assert verification.actual_source_sha256 == snapshot.provenance.source_sha256
+    assert verification.actual_normalized_sha256 == snapshot.provenance.normalized_sha256
+
+    decision = create_review_decision(
+        reviewer="Reviewer A", rationale="Source bytes and schema evidence checked.",
+        decision="prefer_discovered", application_id=snapshot.application_id,
+        sequence_number=snapshot.sequence_number, message_id=snapshot.message_id,
+        submission_unit_id=snapshot.submission_unit_id, discovered=snapshot,
+        stored=None, previous_record_sha256=None,
+    )
+    admission = history_admission.admit_verified_history_snapshot(
+        snapshot, verification, decision,
+    )
+    assert admission.admitted
+
+
+def test_changed_source_is_not_verified_or_admitted(tmp_path, monkeypatch):
+    dossier = tmp_path / "dossier"
+    dossier.mkdir()
+    source = dossier / "submissionunit.xml"
+    source.write_text("<message/>", encoding="utf-8")
+    package = tmp_path / "package"
+    _prepare_schema(monkeypatch, package)
+    snapshot = snapshot_message(_message(source))
+    source.write_text("<message changed='yes'/>", encoding="utf-8")
+
+    result = history_admission.verify_history_snapshot_source(
+        snapshot, dossier_root=dossier, schema_file=package / "schema" / "entry.xsd",
+        schema_package_root=package,
+    )
+
+    assert result.status == "source_changed"
+    assert not result.verified
+
+
+def test_missing_or_ambiguous_source_is_not_verified(tmp_path, monkeypatch):
+    dossier = tmp_path / "dossier"
+    dossier.mkdir()
+    package = tmp_path / "package"
+    _prepare_schema(monkeypatch, package)
+    missing_snapshot = snapshot_message(_message(dossier / "submissionunit.xml"))
+
+    missing = history_admission.verify_history_snapshot_source(
+        missing_snapshot, dossier_root=dossier,
+        schema_file=package / "schema" / "entry.xsd", schema_package_root=package,
+    )
+    assert missing.status == "missing_source"
+
+    (dossier / "one").mkdir()
+    (dossier / "two").mkdir()
+    (dossier / "one" / "submissionunit.xml").write_text("<one/>", encoding="utf-8")
+    (dossier / "two" / "submissionunit.xml").write_text("<two/>", encoding="utf-8")
+    ambiguous = history_admission.verify_history_snapshot_source(
+        missing_snapshot, dossier_root=dossier,
+        schema_file=package / "schema" / "entry.xsd", schema_package_root=package,
+    )
+    assert ambiguous.status == "ambiguous_source"
+
+
+def test_deferred_or_nonmatching_reviewer_choice_never_admits(tmp_path, monkeypatch):
+    dossier = tmp_path / "dossier"
+    dossier.mkdir()
+    source = dossier / "submissionunit.xml"
+    source.write_text("<message/>", encoding="utf-8")
+    package = tmp_path / "package"
+    _prepare_schema(monkeypatch, package)
+    message = _message(source)
+    snapshot = snapshot_message(message)
+    monkeypatch.setattr(history_admission, "parse_v4_message", lambda *a, **k: message)
+    verification = history_admission.verify_history_snapshot_source(
+        snapshot, dossier_root=dossier, schema_file=package / "schema" / "entry.xsd",
+        schema_package_root=package,
+    )
+    decision = create_review_decision(
+        reviewer="Reviewer A", rationale="Need more evidence.",
+        decision="defer_unresolved", application_id=snapshot.application_id,
+        sequence_number=snapshot.sequence_number, message_id=snapshot.message_id,
+        submission_unit_id=snapshot.submission_unit_id, discovered=snapshot,
+        stored=None, previous_record_sha256=None,
+    )
+
+    result = history_admission.admit_verified_history_snapshot(snapshot, verification, decision)
+    assert not result.admitted
