@@ -132,6 +132,9 @@ def test_history_review_panel_compares_loaded_store_without_importing_store_only
     dialog._refresh_history_store_comparison()
 
     assert dialog.history_table.rowCount() == 1
+    assert dialog.history_comparison_table.rowCount() == 2
+    assert dialog.history_comparison_table.item(0, 3).text() == "Matched"
+    assert dialog.history_comparison_table.item(1, 3).text() == "Stored only"
     assert "1 matched; 1 difference(s)" in dialog.history_table.item(0, 5).text()
     details = dialog.history_issue_details.toPlainText()
     assert "STORED_NOT_IN_DISCOVERY" in details
