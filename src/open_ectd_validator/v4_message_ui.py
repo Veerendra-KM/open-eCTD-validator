@@ -942,6 +942,12 @@ class V4MessageIntelligenceDialog(QDialog):
                 "Load the integrity-checked admission evidence ledger before evaluating history.",
             )
             return
+        if not self._loaded_review_decisions:
+            QMessageBox.warning(
+                self, "Reviewer decision log required",
+                "Load the integrity-checked reviewer decision log as well as the admission ledger. Admission records must resolve to a validated reviewer decision.",
+            )
+            return
         if self.package_root is None or not self.schema_picker.currentData():
             QMessageBox.warning(
                 self, "Official schema required",
@@ -989,6 +995,46 @@ class V4MessageIntelligenceDialog(QDialog):
 
                 # The last ledger entry for this exact snapshot is authoritative.
                 admission_data = matching_records[-1]["admission"]
+                decision_record = next((
+                    item for item in self._loaded_review_decisions
+                    if item.decision_id == admission_data.get("decision_id")
+                ), None)
+                if decision_record is None:
+                    rejected_evidence.append({
+                        "message_id": snapshot.message_id,
+                        "reason": "Admission decision ID is absent from the integrity-checked reviewer decision log.",
+                    })
+                    continue
+                selected_normalized_hash = (
+                    decision_record.discovered_normalized_sha256
+                    if decision_record.decision == "prefer_discovered"
+                    else decision_record.stored_normalized_sha256
+                    if decision_record.decision == "retain_stored"
+                    else None
+                )
+                selected_source_hash = (
+                    decision_record.discovered_source_sha256
+                    if decision_record.decision == "prefer_discovered"
+                    else decision_record.stored_source_sha256
+                    if decision_record.decision == "retain_stored"
+                    else None
+                )
+                if (
+                    decision_record.application_id != snapshot.application_id
+                    or decision_record.sequence_number != snapshot.sequence_number
+                    or decision_record.message_id != snapshot.message_id
+                    or decision_record.submission_unit_id != snapshot.submission_unit_id
+                    or decision_record.decision != admission_data.get("decision")
+                    or decision_record.reviewer != admission_data.get("reviewer")
+                    or decision_record.rationale != admission_data.get("rationale")
+                    or selected_normalized_hash != snapshot.provenance.normalized_sha256
+                    or selected_source_hash != snapshot.provenance.source_sha256
+                ):
+                    rejected_evidence.append({
+                        "message_id": snapshot.message_id,
+                        "reason": "Admission does not match the exact identity, reviewer, rationale, decision and selected fingerprints in the verified reviewer decision log.",
+                    })
+                    continue
                 if not admission_data.get("admitted"):
                     rejected_evidence.append({
                         "message_id": snapshot.message_id,
