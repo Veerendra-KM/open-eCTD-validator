@@ -63,6 +63,7 @@ class V4AdmittedHistoryEvaluation:
     findings: tuple[V4Finding, ...]
     evidence_ids: tuple[str, ...]
     reason: str
+    finding_evidence: tuple[V4HistoryFindingEvidence, ...] = ()
 
 
 def build_admitted_history_context(
@@ -164,15 +165,33 @@ def evaluate_v4_admitted_history(
             ),
         )
     findings = validate_v4_history_rules(context.messages)
+    evidence_ids = context.evidence_ids
+    source_hashes = tuple(item.snapshot.provenance.source_sha256 or "" for item in context.items)
+    normalized_hashes = tuple(item.snapshot.provenance.normalized_sha256 for item in context.items)
+    schema_hashes = tuple(item.admission.verification.schema_package_sha256 for item in context.items)
+    reviewer_ids = tuple(item.admission.reviewer for item in context.items)
+    finding_evidence = tuple(
+        V4HistoryFindingEvidence(
+            finding=finding,
+            evidence_ids=evidence_ids,
+            source_sha256s=source_hashes,
+            normalized_sha256s=normalized_hashes,
+            schema_package_sha256s=schema_hashes,
+            reviewer_ids=reviewer_ids,
+            completeness_attestation=context.completeness_attestation or "",
+        )
+        for finding in findings
+    )
     return V4AdmittedHistoryEvaluation(
         application_id=context.application_id,
         executed=True,
         findings=findings,
-        evidence_ids=context.evidence_ids,
+        evidence_ids=evidence_ids,
         reason=(
             "History rules were evaluated against the explicitly admitted message set. "
             "The evidence IDs identify the reviewer decisions supporting this input; "
             "the completeness attestation remains an operator assertion, not an "
             "independent proof that no historical submissions are missing."
         ),
+        finding_evidence=finding_evidence,
     )
