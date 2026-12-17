@@ -111,17 +111,19 @@ def compare_application_snapshots(
     for item in (*discovered_items, *stored_items):
         validate_snapshot_integrity(item)
 
-    def _index(items, label):
+    def _index(items):
         indexed = {}
+        duplicates = []
         for item in items:
             identity = (item.application_id, item.sequence_number, item.message_id)
             if identity in indexed:
-                raise ValueError(f"Duplicate {label} snapshot identity: {identity}.")
-            indexed[identity] = item
-        return indexed
+                duplicates.append(identity)
+            else:
+                indexed[identity] = item
+        return indexed, duplicates
 
-    discovered_by_id = _index(discovered_items, "discovered")
-    stored_by_id = _index(stored_items, "stored")
+    discovered_by_id, discovered_duplicates = _index(discovered_items)
+    stored_by_id, stored_duplicates = _index(stored_items)
     application_ids = sorted({
         item.application_id for item in (*discovered_items, *stored_items)
     })
@@ -129,6 +131,20 @@ def compare_application_snapshots(
 
     for application_id in application_ids:
         issues: list[V4HistoryIssue] = []
+        for identity in discovered_duplicates:
+            if identity[0] == application_id:
+                issues.append(V4HistoryIssue(
+                    "DUPLICATE_DISCOVERED_SNAPSHOT_IDENTITY", "error",
+                    f"Discovery returned duplicate message identity {identity[2]}.",
+                    identity[1],
+                ))
+        for identity in stored_duplicates:
+            if identity[0] == application_id:
+                issues.append(V4HistoryIssue(
+                    "DUPLICATE_STORED_SNAPSHOT_IDENTITY", "error",
+                    f"The supplied store data contains duplicate message identity {identity[2]}.",
+                    identity[1],
+                ))
         matched = 0
         identities = sorted(
             identity for identity in set(discovered_by_id) | set(stored_by_id)
