@@ -1356,6 +1356,10 @@ def validate_fda_v4_criterion_505(
     # corresponding Document. This avoids incorrectly mixing context groups
     # from separate applications in a grouped Submission Unit.
     records: dict[tuple[str, str, tuple[tuple[str, str], ...]], dict[int, dict[str, dict]]] = {}
+    # A replacement makes the referenced prior CoU obsolete in the receiving
+    # system. Keep those references separate from the new CoU's own identifier.
+    replaced_contexts: set[tuple[str, str]] = set()
+    seen_context_ids: set[tuple[str, str]] = set()
     unevaluable: list[str] = []
 
     def identifier_key(element: etree._Element | None) -> str | None:
@@ -1549,46 +1553,58 @@ def validate_fda_v4_criterion_505(
                     "path": relative,
                     "document_id": document_id,
                 }
-                # A later occurrence supersedes the complete earlier CoU
-                # state, including its priority and context-group membership.
-                # Search every group for this application before inserting it.
-                previous_states = []
-                for old_group_key, old_buckets in list(records.items()):
-                    if old_group_key[0] != app_id:
-                        continue
-                    for old_priority, old_records in list(old_buckets.items()):
-                        old_candidate = old_records.get(context_id)
-                        if old_candidate is not None:
-                            previous_states.append(
-                                (old_group_key, old_priority, old_candidate)
-                            )
-                latest_sequence = max(
-                    (state[2]["sequence"] for state in previous_states),
-                    default=-1,
-                )
-                if candidate["sequence"] < latest_sequence:
+                identity = (app_id, context_id)
+                if identity in seen_context_ids:
+                    unevaluable.append(
+                        f"{relative}: Context of Use identifier {context_id!r} is repeated "
+                        "in the supplied history; each submitted Context of Use must have "
+                        "a unique identifier, so its active state cannot be inferred."
+                    )
                     continue
-                if candidate["sequence"] == latest_sequence:
-                    conflicting = [
-                        state for state in previous_states
-                        if state[2]["sequence"] == latest_sequence
-                        and (state[0] != group_key or state[1] != priority)
-                    ]
-                    if conflicting:
-                        unevaluable.append(
-                            f"{relative}: Context of Use {context_id!r} has conflicting "
-                            "priority or context-group values in the same sequence."
-                        )
-                        continue
-                for old_group_key, old_priority, old_candidate in previous_states:
-                    if old_candidate["sequence"] <= candidate["sequence"]:
-                        old_records = records[old_group_key][old_priority]
-                        del old_records[context_id]
-                        if not old_records:
-                            del records[old_group_key][old_priority]
-                        if not records[old_group_key]:
-                            del records[old_group_key]
+
+                replacement_nodes = context.xpath(
+                    "./*[local-name()='replacementOf']/*[local-name()='relatedContextOfUse']"
+                )
+                replacement_ids: list[str] = []
+                replacement_invalid = False
+                for related in replacement_nodes:
+                    related_ids = related.xpath("./*[local-name()='id']")
+                    related_id = identifier_key(related_ids[0]) if len(related_ids) == 1 else None
+                    if not related_id:
+                        replacement_invalid = True
+                        break
+                    replacement_ids.append(related_id)
+                if replacement_invalid:
+                    unevaluable.append(
+                        f"{relative}: replacementOf contains a relatedContextOfUse "
+                        "without exactly one resolvable identifier."
+                    )
+                    continue
+
+                candidate = {
+                    "context_id": context_id,
+                    "sequence": next(iter(app_sequences)),
+                    "title": title,
+                    "path": relative,
+                    "document_id": document_id,
+                }
+                seen_context_ids.add(identity)
+                for replaced_id in replacement_ids:
+                    replaced_contexts.add((app_id, replaced_id))
                 records.setdefault(group_key, {}).setdefault(priority, {})[context_id] = candidate
+
+    # Remove prior CoUs that a later active CoU explicitly replaces. The
+    # replacement receives a new identifier; the old identifier is not reused.
+    for group_key, priorities in list(records.items()):
+        app_id = group_key[0]
+        for priority, context_records in list(priorities.items()):
+            for context_id in list(context_records):
+                if (app_id, context_id) in replaced_contexts:
+                    del context_records[context_id]
+            if not context_records:
+                del priorities[priority]
+        if not priorities:
+            del records[group_key]
 
     findings: list[Finding] = []
     for (app_id, context_code, keyword_pairs), priorities in records.items():
