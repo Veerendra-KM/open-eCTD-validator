@@ -111,14 +111,17 @@ def compare_application_snapshots(
     for item in (*discovered_items, *stored_items):
         validate_snapshot_integrity(item)
 
-    discovered_by_id = {
-        (item.application_id, item.sequence_number, item.message_id): item
-        for item in discovered_items
-    }
-    stored_by_id = {
-        (item.application_id, item.sequence_number, item.message_id): item
-        for item in stored_items
-    }
+    def _index(items, label):
+        indexed = {}
+        for item in items:
+            identity = (item.application_id, item.sequence_number, item.message_id)
+            if identity in indexed:
+                raise ValueError(f"Duplicate {label} snapshot identity: {identity}.")
+            indexed[identity] = item
+        return indexed
+
+    discovered_by_id = _index(discovered_items, "discovered")
+    stored_by_id = _index(stored_items, "stored")
     application_ids = sorted({
         item.application_id for item in (*discovered_items, *stored_items)
     })
