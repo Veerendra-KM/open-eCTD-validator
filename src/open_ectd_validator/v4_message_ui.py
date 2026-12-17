@@ -487,6 +487,8 @@ class V4MessageIntelligenceDialog(QDialog):
         # sequence folder belongs to the parent application dossier; otherwise
         # its containing folder is treated as the source root.
         source_roots = set()
+        if self.discovery_result is not None:
+            source_roots.add(self.discovery_result.root.expanduser().resolve())
         for message_path in self.message_paths:
             resolved_message = message_path.expanduser().resolve()
             source_root = (
