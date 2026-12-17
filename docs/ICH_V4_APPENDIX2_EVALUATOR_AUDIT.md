@@ -562,3 +562,18 @@ The UI now retains identical discovered/stored snapshots in the comparison table
 Two-way histories remain blocked because sender/party XML mapping and its authoritative semantics have not been independently verified. No rule catalogue status changed: eCTD4-014, -015, -025, -026, -068, -076, -078 and -080 remain `requires_history`. This UI integration is not evidence of regulatory compliance or complete history coverage.
 
 CI evidence: run [#961](https://github.com/Veerendra-KM/open-ectd-validator/actions/runs/50036085567), tested executable-code commit `8efb98b631f7e863aa2d11b83023ab077b1a959c`: **544 passed, 3 skipped, 0 failed** (`pytest -q`, Python 3.11). Subsequent branch commits update documentation only. This is automated test evidence only; it does not verify official regional source packages or establish regulatory completeness.
+
+## Explicit stored-only snapshot inclusion (2026-12-17)
+
+The Message Intelligence workbench now supports an explicit path for snapshots that exist in the integrity-checked JSONL history store but were not present in the current dossier discovery set.
+
+- The operator selects the stored-only comparison row and a reviewer decision of `retain_stored` must exist for the exact application, sequence, message and Submission Unit identity.
+- The operator selects the exact original XML file. The verifier requires it to be inside the selected dossier root, rejects symlink path components, and checks that its basename matches the stored provenance.
+- Verification checks original source SHA-256, selected ICH schema validity, reparsed identity and normalized-message SHA-256. A source hash is checked again after parsing to detect a change during verification.
+- Only a successful `admit_verified_history_snapshot` result is written to the separate admission ledger. The reparsed message is then added to a session-scoped explicit-history candidate set.
+- During evaluation, the same selected file path is revalidated again. The admission ledger and reviewer decision log must both match the exact snapshot and decision. The explicit candidates are combined with the current standard-analysis messages only for the history evaluator.
+- A new standard analysis run clears the session-scoped explicit-history additions. Stored JSONL records are never automatically loaded into evaluator input. Conflicting session and current messages with the same identity are withheld.
+
+This closes the previous stored-only inclusion gap at the workbench workflow level. It does not prove that every historical sequence has been found. The completeness attestation remains an operator assertion, and two-way history remains blocked pending independently verified sender/party mapping. No history-dependent Appendix 2 catalogue status has changed: eCTD4-014, -015, -025, -026, -068, -076, -078 and -080 remain `requires_history`. No regulatory completeness or compliance claim is made.
+
+CI verification for this increment is pending.
