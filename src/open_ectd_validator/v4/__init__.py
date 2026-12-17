@@ -82,6 +82,7 @@ from .history_context import (
     V4AdmittedHistoryContext,
     V4AdmittedHistoryEvaluation,
     V4AdmittedHistoryItem,
+    V4HistoryFindingEvidence,
     build_admitted_history_context,
     evaluate_v4_admitted_history,
 )
