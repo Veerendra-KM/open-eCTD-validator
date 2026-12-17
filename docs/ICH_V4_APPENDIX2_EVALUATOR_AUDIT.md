@@ -323,3 +323,24 @@ not a digital signature or regulatory acceptance.
 
 Regression coverage is being added for valid verification/admission, changed
 source bytes, missing/ambiguous source resolution and deferred decisions.
+
+
+### Workbench integration and admission evidence ledger (2026-12-17)
+
+The v4.0 Message Intelligence workbench now offers a source revalidation and
+admission action for the selected comparison row. It requires a loaded reviewer
+decision log and the exact official schema package/entry-point XSD. The operator
+selects the dossier root; source resolution is confined to that root and
+ambiguous basename matches are rejected. Verification checks the original
+source SHA-256, local ICH XSD, reparsed application/sequence/message/Submission
+Unit identity and normalized SHA-256, including a second source hash after
+validation/parsing.
+
+Results are recorded in a separate append-only hash-chained JSONL evidence
+ledger. The UI distinguishes not verified, verified-but-not-admitted and
+admitted states. Failed attempts are retained. The ledger is not a digital
+signature or concurrency-safe transactional store.
+
+**Evaluator boundary:** admission remains a reviewer-linked evidence state.
+No historical message is automatically injected into evaluator input and no
+history-dependent Appendix 2 rule is promoted by this feature.
