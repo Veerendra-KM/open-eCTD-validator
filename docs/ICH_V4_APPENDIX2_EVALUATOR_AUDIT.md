@@ -203,7 +203,9 @@ The runtime YAML catalogue continues to classify eight rules as history-dependen
 
 The shared history contract sorts messages numerically and marks missing, duplicate, non-positive or gapped sequence inventories incomplete. The public history evaluator now orders supplied messages before lifecycle analysis. If the supplied sequence inventory is incomplete or ambiguous, Context of Use history checks for eCTD4-025, -026 and -080 emit warnings that the criteria could not be evaluated; they do not treat the partial history as proof of a pass or invent missing events.
 
-The desktop multi-message workbench invokes validate_v4_history_rules() after parsing and schema validation. Its application-history review table summarizes each application, supplied sequence numbers, snapshot counts and issue counts; selecting a row displays sequence gaps, duplicate identities and other history-contract issues with explanations. The JSON report includes message snapshots, source and normalized SHA-256 fingerprints, IG version, contract version and explicit history issues. The operator can explicitly choose **Save application-history snapshots to JSONL** and select a separate store location. Batch persistence preflights existing and intra-batch identities, skips identical snapshots, and rejects conflicting snapshots before writing the batch. The UI blocks a destination located inside the selected source submission folders; it never writes snapshots automatically. The operator must still select the relevant message files: complete dossier-history discovery is not implemented. The per-message rule engine remains separate. The YAML catalogue remains unchanged: all eight history-dependent entries remain requires_history.
+The desktop multi-message workbench invokes validate_v4_history_rules() after parsing and schema validation. Its application-history review table summarizes each application, supplied sequence numbers, snapshot counts and issues; selecting a row displays sequence gaps and duplicate identities. The JSON report includes message snapshots, source and normalized SHA-256 fingerprints, IG version, contract version and explicit history issues. The operator can explicitly save snapshots to a separately selected JSONL store. Batch persistence skips identical snapshots and rejects conflicting identities before writing; the destination is blocked if it is inside selected source submission folders.
+
+The workbench now also offers read-only dossier discovery. It recursively scans XML files under a selected root, identifies candidates containing exactly one Submission Unit, excludes symlinked files/directories, reports malformed XML and ambiguous multi-unit files, and enforces a 25,000-XML scan ceiling. Candidate files are then parsed and validated against the selected local ICH schema before they enter semantic analysis. A separate action loads an existing JSONL store. Loading verifies the history contract version, normalized-content fingerprint and snapshot envelope identity. The workbench compares discovered validated snapshots with the store and reports matches, discovered-only records, stored-only records and changed-content conflicts. Stored-only records are review evidence only and are not added to evaluator input. This comparison does not yet prove that every historical sequence has been discovered, and store-backed evaluation is not implemented. The per-message rule engine remains separate. The YAML catalogue remains unchanged: all eight history-dependent entries remain requires_history.
 
 ### Related partial rule
 
@@ -221,16 +223,16 @@ This is useful source material for shared concepts such as sequence ordering, im
 
 ### Recommended implementation sequence
 
-1. Add explicit application-history store loading and review. Verify contract version, source and normalized fingerprints, duplicate identities and gaps before any stored record is admitted to an evaluator run.
-2. Add dossier-level message discovery as a separate, read-only workflow. Discover candidate submission-unit messages, group by application identity, and require schema validation before they are included in the history set.
-3. Make the history review workspace distinguish operator-selected messages, discovered messages, persisted snapshots and missing sequence ranges. Never imply that a partial folder selection is a complete application history.
-4. Complete criterion-specific coverage for eCTD4-014 and eCTD4-015, including authoritative applicability and forward-compatibility review, before considering catalogue status changes.
-5. Implement Context of Use rules eCTD4-025, eCTD4-026 and eCTD4-080 against verified prior snapshots, with positive, negative, missing-history and out-of-order fixtures.
-6. Implement Document Reference history resolution for eCTD4-076 and complete the prior-document portion of eCTD4-082.
-7. Implement Keyword Definition historical consistency for eCTD4-068 and explicit transition mapping for eCTD4-078.
+1. Verify discovery completeness against representative real-world v4.0 dossier layouts, including nested sequence folders, nonstandard filenames, permission errors and large trees. The current scanner finds XML by content, but the 25,000-file ceiling and ignored non-message XML need operational validation.
+2. Add an explicit operator workflow for resolving discovered-versus-stored conflicts and documenting why a persisted record is retained or superseded. Never auto-select a winner based only on timestamps.
+3. Define the evidence needed to establish that a dossier history is complete, including authority-specific archive conventions and missing-sequence explanations. Discovery of all local XML files alone is not proof of submission history completeness.
+4. Only after these safeguards, add a separate opt-in path to revalidate stored snapshots or their original source XML before using them as historical evaluator input. Do not use normalized JSON payloads as a substitute for official schema validation.
+5. Complete criterion-specific coverage for eCTD4-014 and eCTD4-015, including authoritative applicability and forward-compatibility review, before considering catalogue status changes.
+6. Implement Context of Use rules eCTD4-025, eCTD4-026 and eCTD4-080 against verified prior snapshots, with positive, negative, missing-history and out-of-order fixtures.
+7. Implement Document Reference history resolution for eCTD4-076 and complete the prior-document portion of eCTD4-082; then implement Keyword Definition history for eCTD4-068 and -078.
 8. Only update catalogue statuses after rule-specific tests demonstrate the full criterion. Missing history must remain a reported skip/conditional state, never a silent pass.
 
-**Decision:** no v4.0 history rule is promoted in this audit. The contract and explicit JSONL export foundation are in place; the next milestone is safe store loading, dossier-level discovery and a history review workspace, not an adapter around the v3.2.2 lifecycle engine.
+**Decision:** no v4.0 history rule is promoted in this audit. Read-only discovery and integrity-checked store comparison are now available, but conflict resolution, operational completeness evidence and store-backed evaluator input remain separate, gated milestones. This is not an adapter around the v3.2.2 lifecycle engine.
 
 
 ## v4.0 application history contract and explicit persistence (updated 2026-12-17)
@@ -247,7 +249,7 @@ The initial contract provides:
 
 Regression coverage is in `tests/test_v4_application_history.py`.
 
-**Scope limitation:** the workbench now offers explicit operator-controlled JSONL persistence, but the store is not a transactional database, multi-process concurrency-safe store, signed provenance system, or complete package-ingestion pipeline. Batch conflicts are preflighted before the append operation, but concurrent writers are not coordinated. A normalized snapshot preserves the parsed v4.0 message model; it does not prove the original package was schema-valid. The snapshot store is not automatically written by the GUI or used as an implicit history source by the Appendix 2 evaluator. No history-dependent rule status is promoted by this change.
+**Scope limitation:** discovery is a bounded read-only XML content scan, not proof of dossier completeness. Every candidate still requires the selected schema validation. The JSONL store verifies its own contract version, normalized payload hash and envelope identity, but it is not a signed provenance system, transactional database or multi-process concurrency-safe store. Stored-only records are compared for review and are not evaluator input. No history-dependent rule status is promoted by this change.
 
 
 ## v4.0 sequence identity evaluator integration (2026-12-16)
