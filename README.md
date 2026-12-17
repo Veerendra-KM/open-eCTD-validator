@@ -1200,3 +1200,10 @@ automatically inject history into the Appendix 2 evaluator or promote
 history-dependent rules.
 
 CI evidence for the historical admission workflow: [run #916](https://github.com/Veerendra-KM/open-ectd-validator/actions/runs/50014292008), commit `53056fc5ed70f7662a24b4617dfe33187ee865e4`: 508 passed, 3 skipped, 0 failed.
+
+
+### Explicit admitted-history evaluator boundary
+
+The v4.0 history workbench now has a separate programmatic bridge in `v4/history_context.py`. Callers must provide the exact parsed message, its integrity-checked snapshot, and its successful source-revalidation/admission result. The context builder rechecks snapshot integrity, recomputes the normalized message fingerprint, requires the original source SHA-256, checks the admission and verification identities/fingerprints, rejects unadmitted or unverified records, rejects cross-application evidence and duplicate sequence/message identities, and orders accepted entries numerically.
+
+The explicit `evaluate_v4_admitted_history()` entry point executes no history rules unless the operator also supplies a non-empty application-history completeness attestation. Individual source-file admissions do not prove that all historical submissions have been supplied. The returned evaluation carries the reviewer decision IDs used as evidence references and states that completeness remains an operator assertion. This bridge is opt-in and does not make the standard per-message validator read an admission ledger. No Appendix 2 catalogue status is promoted by this increment.
