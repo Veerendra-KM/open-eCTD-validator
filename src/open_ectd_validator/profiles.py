@@ -4,7 +4,6 @@ Profiles describe scope and rule coverage. Loading a profile does not imply
 that every listed regulatory criterion is implemented.
 """
 from dataclasses import dataclass
-from datetime import date
 from pathlib import Path
 from typing import Any
 
@@ -20,8 +19,6 @@ class ProfileRule:
     description: str
     source_ids: tuple[str, ...]
     executable_rule: dict[str, Any] | None = None
-    regulatory_severity: str | None = None
-    effective_date: str | None = None
 
 
 @dataclass(frozen=True, slots=True)
@@ -135,20 +132,6 @@ def load_profile(path: str | Path) -> ValidationProfile:
             raise ValueError(f"Unsupported status for rule {rule_id}: {item['status']!r}")
         if not isinstance(item["regulatory_criterion"], bool):
             raise ValueError(f"regulatory_criterion for {rule_id} must be boolean.")
-        regulatory_severity = item.get("regulatory_severity")
-        if regulatory_severity is not None:
-            if not item["regulatory_criterion"]:
-                raise ValueError(f"Generic rule {rule_id} cannot declare regulatory_severity.")
-            if regulatory_severity not in {"High Error", "Warning", "Medium"}:
-                raise ValueError(f"Unsupported regulatory severity for {rule_id}: {regulatory_severity!r}")
-        effective_date = item.get("effective_date")
-        if effective_date is not None:
-            if not isinstance(effective_date, str):
-                raise ValueError(f"effective_date for {rule_id} must be an ISO date string.")
-            try:
-                date.fromisoformat(effective_date)
-            except ValueError as exc:
-                raise ValueError(f"effective_date for {rule_id} must be an ISO date.") from exc
         source_ids = item["source_ids"]
         if not isinstance(source_ids, list) or any(
             source_id not in normalized_sources for source_id in source_ids
@@ -173,8 +156,6 @@ def load_profile(path: str | Path) -> ValidationProfile:
             description=item["description"],
             source_ids=tuple(source_ids),
             executable_rule=executable_rule,
-            regulatory_severity=regulatory_severity,
-            effective_date=effective_date,
         ))
 
     for field in ("profile_id", "name", "authority", "ectd_version",
