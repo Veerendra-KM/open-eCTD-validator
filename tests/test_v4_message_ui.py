@@ -340,3 +340,48 @@ def test_history_admission_controls_and_evidence_status_are_exposed():
     dialog._loaded_admission_records[0]["admission"]["admitted"] = True
     assert dialog._admission_status_for_row(row) == "Admitted"
     dialog.close()
+
+
+
+def test_regional_history_profile_picker_exposes_reviewed_scope_and_requires_attestation():
+    _app()
+    dialog = V4MessageIntelligenceDialog()
+    assert dialog.regional_profile_picker.count() == 4
+    initial = dialog._regional_history_profile_payload()
+    assert initial["scope_gate"]["status"] == "blocked_profile_not_selected"
+
+    index = dialog.regional_profile_picker.findData(
+        "EU-ECTD-4.0-CP-PRACTICAL-GUIDANCE-1.0"
+    )
+    assert index > 0
+    dialog.regional_profile_picker.setCurrentIndex(index)
+    blocked = dialog._regional_history_profile_payload()
+    assert blocked["scope_gate"]["status"] == "blocked_missing_population_attestation"
+    assert blocked["source"]["version"] == "v1.0 (December 2025)"
+    assert "Centralised Procedure" in blocked["procedure_scope"]
+
+    dialog.regional_population_attestation.setText(
+        "I confirm all selected messages belong to this EU Centralised Procedure applicant history."
+    )
+    permitted = dialog._regional_history_profile_payload()
+    assert permitted["scope_gate"]["permitted"]
+    assert permitted["scope_gate"]["status"] == "permitted_applicant_only"
+    assert permitted["history_evaluation"].startswith("not_executed")
+    assert "not proof of message origin" in dialog.regional_profile_summary.text()
+    dialog.close()
+
+
+def test_regional_history_profile_report_does_not_claim_history_rules_were_executed():
+    _app()
+    dialog = V4MessageIntelligenceDialog()
+    index = dialog.regional_profile_picker.findData(
+        "FDA-ECTD-4.0-REGIONAL-IG-1.9"
+    )
+    dialog.regional_profile_picker.setCurrentIndex(index)
+    dialog.regional_population_attestation.setText(
+        "All supplied messages are applicant-issued FDA submissions."
+    )
+    payload = dialog._regional_history_profile_payload()
+    assert payload["scope_gate"]["permitted"]
+    assert payload["history_evaluation"].startswith("not_executed")
+    dialog.close()
