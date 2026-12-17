@@ -3,7 +3,7 @@
 **Repository:** [open-ectd-validator](https://github.com/Veerendra-KM/open-ectd-validator)  
 **Branch reviewed:** `work/pmda-v4-package-foundation`  
 **Review snapshot:** 2026-12-17  
-**Reviewed head:** `8d4459cbaefbe5d195e9024704d3d1660567713e`
+**Reviewed head:** `9482aef4ad3d405575f06bebdef8fb10c8314106`
 
 This register is the project-level index of capabilities, implementation boundaries and remaining work. It is an engineering inventory, not a regulatory compliance declaration. A module or UI screen existing in the repository does not by itself prove that its workflow is complete, that every rule is implemented, or that an authority would accept the result.
 
