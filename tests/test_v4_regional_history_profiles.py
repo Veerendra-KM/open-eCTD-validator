@@ -57,12 +57,12 @@ def test_registry_rejects_duplicate_profile_ids():
 
 def test_registry_rejects_approved_two_way_profile():
     base = BUILTIN_V4_REGIONAL_HISTORY_PROFILES.get("FDA-ECTD-4.0-REGIONAL-IG-1.9")
-    two_way = replace(
-        base,
-        profile_id="UNVERIFIED-TWO-WAY",
-        population=V4HistoryPopulation.TWO_WAY,
-    )
     with pytest.raises(ValueError, match="Two-way"):
+        two_way = replace(
+            base,
+            profile_id="UNVERIFIED-TWO-WAY",
+            population=V4HistoryPopulation.TWO_WAY,
+        )
         V4RegionalHistoryProfileRegistry((two_way,))
 
 
