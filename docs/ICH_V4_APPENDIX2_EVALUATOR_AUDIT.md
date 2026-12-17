@@ -430,3 +430,36 @@ Additional official sources:
 - FDA Regional eCTD v4.0 Module 1 Implementation Guide v1.9 (August 2026): https://www.fda.gov/media/194432/download
 - PMDA JP IG v1.6.0 (March 2025): https://www.pmda.go.jp/files/000274378.pdf
 - PMDA domestic package page, current package v1.6.0.4 updated 12 November 2026: https://www.pmda.go.jp/int-activities/int-harmony/ich/0092.html
+
+
+## EU regional sequence-series applicability review (2026-12-17)
+
+### Official regional documents inspected
+
+The EMA's eCTD v4.0 resource page, updated 28 October 2026, lists:
+- EU eCTD v4.0 Practical Guidance v1 (December 2025);
+- EU eCTD v4.0 Implementation Guide draft v1.2 (October 2024);
+- EU eCTD v4.0 Validation Criteria v1.1 (December 2026).
+
+The Practical Guidance v1.0 explicitly says it is to be used with the EU Implementation Guide v1.2 and current ICH guidance. Its stated scope is the initial optional use for Centralised Procedures and practical information for an applicant submitting a Marketing Authorisation Application. The regional business processes it addresses are Application Management/Submission Life Cycle. It describes a Submission Unit as a collection of documents provided to the Regulatory Authority and says a Submission Unit may be in response to one or more lists of questions from the authority. It also states that the first eCTD v4.0 submission has sequence number 1.
+
+### Party-origin conclusion
+
+Within the reviewed EU Centralised Procedure applicant-submission workflow, the Practical Guidance describes applicant-originated Submission Units, including applicant responses to authority questions. It does not define an authority-originated response message series or identify an XML sender/party field for partitioning such a series.
+
+This is a bounded conclusion about the reviewed Centralised Procedure Practical Guidance, not proof that no EU procedure or future EU implementation supports two-way eCTD v4.0 messages. The EMA page identifies the EU Implementation Guide v1.2 as a draft, and the Practical Guidance says it will be updated as pilots and procedure types roll out. The reviewed document therefore cannot be used to establish universal EU two-way communication semantics.
+
+### Engineering decision
+
+- Do not add an inferred sender/party field to the shared ICH message model.
+- Do not partition EU histories using contactParty, applicant contact details, territorialAuthority, message ID, filename, or sequence number. The reviewed guide does not define any of these as the sender discriminator for sequence-series identity.
+- For the narrowly defined EU Centralised Procedure applicant-submission profile, applicant-only sequence evaluation is consistent with the Practical Guidance's stated scope. However, the current validator has no explicit profile-scoped history completeness contract, so this source review alone does not authorize rule promotion or change to shared evaluator behavior.
+- Keep eCTD4-014 and eCTD4-015 at `requires_history` until the implementation can bind the history context to a verified regional profile and prove that every included message belongs to the applicant-issued Submission Unit series.
+- Before supporting EU MRP/DCP/NP, forward-compatibility exchanges, or authority-originated messages, obtain the applicable procedure-specific EU guidance and fixtures. Do not extrapolate Centralised Procedure guidance to those populations.
+
+### Sources
+
+- EMA eSubmissions resource page, dated 28 October 2026, listing the EU Practical Guidance v1, draft EU Implementation Guide v1.2 and Validation Criteria v1.1: https://ec.europa.eu/newsroom/ema/items/963254/en
+- EU eCTD v4.0 Practical Guidance v1.0, December 2025, especially Purpose and Scope and sections 1, 3 and 4.1: https://esubmission.ema.europa.eu/eCTD%20NMV/docs/EU%20eCTD%20v4.0%20Practical%20Guidance%20v1.pdf
+
+This review narrows the supported EU applicant-submission scope but does not solve the general sender identity problem. No executable sequence rule or catalogue status was changed.
