@@ -93,3 +93,80 @@ def test_jsonl_store_rejects_conflicting_snapshot_for_same_identity(tmp_path: Pa
     )
     with pytest.raises(ValueError, match="Conflicting snapshot"):
         store.append(snapshot_message(changed))
+
+
+
+def test_jsonl_store_batch_append_skips_identical_records_and_appends_new_ones(tmp_path: Path):
+    store = V4JsonlSnapshotStore(tmp_path / "history.jsonl")
+    first = snapshot_message(_message(1))
+    second = snapshot_message(_message(2))
+    third = snapshot_message(_message(3))
+
+    assert store.append_many((first, second)) == (first, second)
+    assert store.append_many((first, third)) == (third,)
+    assert store.read_all() == (first, second, third)
+
+
+def test_jsonl_store_batch_conflict_is_rejected_before_any_batch_write(tmp_path: Path):
+    store = V4JsonlSnapshotStore(tmp_path / "history.jsonl")
+    first = snapshot_message(_message(1))
+    store.append(first)
+
+    changed = V4Message(
+        message_id="message-2",
+        application_id="app-1",
+        implementation_guide_version="1.7",
+        submission_unit=V4SubmissionUnit(
+            submission_unit_id="unit-2",
+            sequence_number=2,
+            context_of_use=(V4ContextOfUse(
+                context_of_use_id="cou-changed",
+                document_reference_id="doc-changed",
+                code="ich_2.5",
+                code_system="example",
+            ),),
+        ),
+    )
+    conflicting = V4Message(
+        message_id="message-1",
+        application_id="app-1",
+        implementation_guide_version="1.7",
+        submission_unit=V4SubmissionUnit(
+            submission_unit_id="unit-1",
+            sequence_number=1,
+            context_of_use=(V4ContextOfUse(
+                context_of_use_id="cou-conflict",
+                document_reference_id="doc-conflict",
+                code="ich_2.5",
+                code_system="example",
+            ),),
+        ),
+    )
+
+    with pytest.raises(ValueError, match="Conflicting snapshot"):
+        store.append_many((snapshot_message(changed), snapshot_message(conflicting)))
+    assert store.read_all() == (first,)
+
+
+def test_jsonl_store_batch_rejects_conflicting_duplicate_inside_batch(tmp_path: Path):
+    store = V4JsonlSnapshotStore(tmp_path / "history.jsonl")
+    original = snapshot_message(_message(1))
+    changed_message = V4Message(
+        message_id=original.message_id,
+        application_id=original.application_id,
+        implementation_guide_version="1.7",
+        submission_unit=V4SubmissionUnit(
+            submission_unit_id=original.submission_unit_id,
+            sequence_number=1,
+            context_of_use=(V4ContextOfUse(
+                context_of_use_id="different-context",
+                document_reference_id="different-document",
+                code="ich_2.5",
+                code_system="example",
+            ),),
+        ),
+    )
+
+    with pytest.raises(ValueError, match="Conflicting snapshot"):
+        store.append_many((original, snapshot_message(changed_message)))
+    assert store.read_all() == ()
