@@ -1359,7 +1359,9 @@ def validate_fda_v4_criterion_505(
     # A replacement makes the referenced prior CoU obsolete in the receiving
     # system. Keep those references separate from the new CoU's own identifier.
     replaced_contexts: set[tuple[str, str]] = set()
-    seen_context_ids: set[tuple[str, str]] = set()
+    replacement_links: list[tuple[str, str, int, str, str]] = []
+    seen_context_ids: set[str] = set()
+    context_applications: dict[str, tuple[str, int]] = {}
     unevaluable: list[str] = []
 
     def identifier_key(element: etree._Element | None) -> str | None:
@@ -1553,8 +1555,7 @@ def validate_fda_v4_criterion_505(
                     "path": relative,
                     "document_id": document_id,
                 }
-                identity = (app_id, context_id)
-                if identity in seen_context_ids:
+                if context_id in seen_context_ids:
                     unevaluable.append(
                         f"{relative}: Context of Use identifier {context_id!r} is repeated "
                         "in the supplied history; each submitted Context of Use must have "
@@ -1581,17 +1582,49 @@ def validate_fda_v4_criterion_505(
                     )
                     continue
 
+                sequence_value = next(iter(app_sequences))
+                seen_context_ids.add(context_id)
+                context_applications[context_id] = (app_id, sequence_value)
+                for replaced_id in replacement_ids:
+                    replacement_links.append(
+                        (app_id, context_id, sequence_value, replaced_id, relative)
+                    )
                 candidate = {
                     "context_id": context_id,
-                    "sequence": next(iter(app_sequences)),
+                    "sequence": sequence_value,
                     "title": title,
                     "path": relative,
                     "document_id": document_id,
                 }
-                seen_context_ids.add(identity)
-                for replaced_id in replacement_ids:
-                    replaced_contexts.add((app_id, replaced_id))
                 records.setdefault(group_key, {}).setdefault(priority, {})[context_id] = candidate
+
+    # Resolve explicit replacement links after collecting the supplied
+    # history. A replacement must point to a different CoU from the same
+    # application and, when that prior CoU is present locally, to an earlier
+    # sequence. Missing prior history is allowed because the local package may
+    # be incomplete; the explicit identifier still carries replacement intent.
+    for app_id, new_id, new_sequence, old_id, relative in replacement_links:
+        if old_id == new_id:
+            unevaluable.append(
+                f"{relative}: Context of Use {new_id!r} cannot replace itself."
+            )
+            continue
+        prior = context_applications.get(old_id)
+        if prior is not None:
+            prior_app, prior_sequence = prior
+            if prior_app != app_id:
+                unevaluable.append(
+                    f"{relative}: related Context of Use {old_id!r} belongs to a "
+                    "different application."
+                )
+                continue
+            if prior_sequence >= new_sequence:
+                unevaluable.append(
+                    f"{relative}: replacement of Context of Use {old_id!r} does not "
+                    "reference an earlier sequence."
+                )
+                continue
+        replaced_contexts.add((app_id, old_id))
 
     # Remove prior CoUs that a later active CoU explicitly replaces. The
     # replacement receives a new identifier; the old identifier is not reused.
