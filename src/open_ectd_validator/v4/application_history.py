@@ -236,8 +236,8 @@ class V4JsonlSnapshotStore:
                 json.dumps(asdict(snapshot), sort_keys=True, separators=(",", ":"), ensure_ascii=False)
                 for snapshot in pending
             ]
-            with self.path.open("a", encoding="utf-8", newline="\\n") as stream:
-                stream.write("\\n".join(lines) + "\\n")
+            with self.path.open("a", encoding="utf-8", newline="\n") as stream:
+                stream.write("\n".join(lines) + "\n")
         return tuple(pending)
 
     def append(self, snapshot: V4ApplicationSnapshot) -> None:
