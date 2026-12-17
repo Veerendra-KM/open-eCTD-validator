@@ -131,7 +131,7 @@ Implementation:
 - Runtime dispatch: FDA eCTD v4.0 profile only.
 - Severity: `ERROR` (FDA High Error).
 - Effective date retained in the profile manifest: `2024-09-16`.
-- Regression fixtures cover a matching folder, mismatched sequence, zero-padded folder, grouped primary-application selection, ambiguous grouped message, missing message, malformed XML, and full profile-pipeline dispatch.
+- Regression fixtures cover a matching folder, mismatched sequence, zero-padded folder, grouped primary-application selection, ambiguous grouped message, missing message, malformed XML, nested sequence-number rejection, and full profile-pipeline dispatch.
 
 This is an independent criterion pre-check. It does not implement ICH
 application-history uniqueness, grouped-submission sequence consistency
@@ -235,6 +235,9 @@ The handler:
   Use identifier within one sequence as not evaluable.
 - Records the FDA ordering fallback (most recent sequence, then document
   title) in diagnostic details.
+- Requires exactly one explicit Context of Use statusCode with a value of
+  `active` or `suspended`; missing or unsupported values are not evaluable
+  rather than being assumed active.
 - Returns `not_evaluable` if a Context of Use cannot be reliably associated
   with its application or its context-group identity cannot be resolved.
 
