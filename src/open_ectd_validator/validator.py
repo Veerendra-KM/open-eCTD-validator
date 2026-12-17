@@ -1563,18 +1563,30 @@ def validate_fda_v4_criterion_505(
                     )
                     continue
 
-                replacement_nodes = context.xpath(
-                    "./*[local-name()='replacementOf']/*[local-name()='relatedContextOfUse']"
+                replacement_containers = context.xpath(
+                    "./*[local-name()='replacementOf']"
                 )
                 replacement_ids: list[str] = []
                 replacement_invalid = False
-                for related in replacement_nodes:
-                    related_ids = related.xpath("./*[local-name()='id']")
-                    related_id = identifier_key(related_ids[0]) if len(related_ids) == 1 else None
-                    if not related_id:
+                for replacement in replacement_containers:
+                    if (replacement.get("typeCode") or "").strip().upper() != "RPLC":
                         replacement_invalid = True
                         break
-                    replacement_ids.append(related_id)
+                    replacement_nodes = replacement.xpath(
+                        "./*[local-name()='relatedContextOfUse']"
+                    )
+                    if not replacement_nodes:
+                        replacement_invalid = True
+                        break
+                    for related in replacement_nodes:
+                        related_ids = related.xpath("./*[local-name()='id']")
+                        related_id = identifier_key(related_ids[0]) if len(related_ids) == 1 else None
+                        if not related_id:
+                            replacement_invalid = True
+                            break
+                        replacement_ids.append(related_id)
+                    if replacement_invalid:
+                        break
                 if replacement_invalid:
                     unevaluable.append(
                         f"{relative}: replacementOf contains a relatedContextOfUse "
