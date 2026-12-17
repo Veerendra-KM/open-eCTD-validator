@@ -1170,9 +1170,9 @@ admitted only when the review decision selects that exact snapshot and
 source/schema verification succeeds. A deferred decision never admits content.
 
 This API does not modify the dossier, snapshot store, reviewer log, or evaluator
-input. It is not a signed provenance system. Workbench integration and durable
-admission-ledger persistence remain follow-up work; do not treat a verification
-result as automatic rule-engine history.
+input. It is not a signed provenance system. The workbench integration is
+documented below; do not treat a verification result alone as automatic
+rule-engine history.
 
 
 ### Workbench admission workflow
