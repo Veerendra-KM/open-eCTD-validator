@@ -490,7 +490,7 @@ def test_fda_505_explicit_replacement_replaces_older_priority(tmp_path):
     assert validate_fda_v4_criterion_505(tmp_path) == []
 
 
-def test_fda_505_explicit_replacement_replaces_older_context_group(tmp_path):
+def test_fda_505_replacement_cannot_change_context_group(tmp_path):
     older = [
         {"context_id": "cou-a", "document_id": "doc-a", "code": "heading-1",
          "code_system": "1.2.3", "priority": 1000, "title": "Alpha"},
@@ -505,9 +505,37 @@ def test_fda_505_explicit_replacement_replaces_older_context_group(tmp_path):
     _write_message(tmp_path, "1", _priority_message("app-root", "123", 1, older))
     _write_message(tmp_path, "2", _priority_message("app-root", "123", 2, newer))
 
-    # The replacement CoU has moved to another context group. The replaced
-    # CoU must not remain in the older group's duplicate-priority calculation.
-    assert validate_fda_v4_criterion_505(tmp_path) == []
+    result = validate_fda_v4_criterion_505(tmp_path)
+
+    assert isinstance(result, RuleHandlerOutcome)
+    assert result.status == "not_evaluable"
+    assert "same context group" in result.detail
+
+
+def test_fda_505_obsolete_context_cannot_be_replaced_again(tmp_path):
+    first = [
+        {"context_id": "cou-a", "document_id": "doc-a", "code": "heading-1",
+         "code_system": "1.2.3", "priority": 1000, "title": "First"},
+    ]
+    second = [
+        {"context_id": "cou-b", "document_id": "doc-b", "code": "heading-1",
+         "code_system": "1.2.3", "priority": 2000, "title": "Second",
+         "replaces": ["cou-a"]},
+    ]
+    third = [
+        {"context_id": "cou-c", "document_id": "doc-c", "code": "heading-1",
+         "code_system": "1.2.3", "priority": 3000, "title": "Third",
+         "replaces": ["cou-b"]},
+    ]
+    _write_message(tmp_path, "1", _priority_message("app-root", "123", 1, first))
+    _write_message(tmp_path, "2", _priority_message("app-root", "123", 2, second))
+    _write_message(tmp_path, "3", _priority_message("app-root", "123", 3, third))
+
+    result = validate_fda_v4_criterion_505(tmp_path)
+
+    assert isinstance(result, RuleHandlerOutcome)
+    assert result.status == "not_evaluable"
+    assert "already replaced" in result.detail
 
 
 def test_fda_505_replacement_makes_prior_context_obsolete(tmp_path):
