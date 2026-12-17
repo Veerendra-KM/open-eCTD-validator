@@ -180,3 +180,124 @@ def test_history_export_blocks_destination_inside_discovered_dossier(tmp_path, m
     assert "cannot be written inside" in warnings[0]
     assert not destination.exists()
     dialog.close()
+
+
+def test_reviewer_decision_ui_records_side_by_side_conflict_without_mutating_snapshots(tmp_path, monkeypatch):
+    _app()
+    discovered_message = V4Message(
+        message_id="message-1",
+        application_id="app-1",
+        implementation_guide_version="1.7",
+        submission_unit=V4SubmissionUnit(
+            submission_unit_id="unit-1",
+            sequence_number=1,
+            context_of_use=(V4ContextOfUse(
+                context_of_use_id="cou-discovered",
+                document_reference_id="doc-discovered",
+                code="ich_2.5",
+                code_system="example",
+            ),),
+        ),
+    )
+    stored_message = V4Message(
+        message_id="message-1",
+        application_id="app-1",
+        implementation_guide_version="1.7",
+        submission_unit=V4SubmissionUnit(
+            submission_unit_id="unit-1",
+            sequence_number=1,
+            context_of_use=(V4ContextOfUse(
+                context_of_use_id="cou-stored",
+                document_reference_id="doc-stored",
+                code="ich_2.5",
+                code_system="example",
+            ),),
+        ),
+    )
+    discovered = snapshot_message(discovered_message)
+    stored = snapshot_message(stored_message)
+    original_discovered_payload = discovered.normalized_payload
+    original_stored_payload = stored.normalized_payload
+    store_path = tmp_path / "snapshots.jsonl"
+    decision_path = tmp_path / "review-decisions.jsonl"
+
+    dialog = V4MessageIntelligenceDialog()
+    dialog._last_history_snapshots = (discovered,)
+    dialog._loaded_history_store_path = store_path
+    dialog._loaded_history_store_snapshots = (stored,)
+    dialog._refresh_history_store_comparison()
+
+    assert dialog.history_comparison_table.rowCount() == 1
+    assert dialog.history_comparison_table.item(0, 3).text() == "Conflict"
+    detail = dialog.history_comparison_details.toPlainText()
+    assert "discovered_version" in detail
+    assert "stored_version" in detail
+    assert discovered.provenance.normalized_sha256 in detail
+    assert stored.provenance.normalized_sha256 in detail
+
+    dialog.review_reviewer.setText("Reviewer A")
+    dialog.review_rationale.setPlainText("Compared the source package and confirmed the discovered XML is the intended candidate.")
+    dialog.review_decision.setCurrentIndex(
+        dialog.review_decision.findData("prefer_discovered")
+    )
+    monkeypatch.setattr(
+        QFileDialog, "getSaveFileName",
+        lambda *args: (str(decision_path), ""),
+    )
+    messages = []
+    monkeypatch.setattr(
+        QMessageBox, "information",
+        lambda *args: messages.append(args[2]),
+    )
+
+    dialog._record_history_review_decision()
+
+    assert decision_path.exists()
+    assert "Decision " in messages[0]
+    assert discovered.normalized_payload == original_discovered_payload
+    assert stored.normalized_payload == original_stored_payload
+    from open_ectd_validator.v4.history_review import V4HistoryReviewDecisionStore
+    decisions = V4HistoryReviewDecisionStore(decision_path).read_all()
+    assert len(decisions) == 1
+    assert decisions[0].decision == "prefer_discovered"
+    assert decisions[0].reviewer == "Reviewer A"
+    assert decisions[0].discovered_normalized_sha256 == discovered.provenance.normalized_sha256
+    assert decisions[0].stored_normalized_sha256 == stored.provenance.normalized_sha256
+    dialog.close()
+
+
+def test_reviewer_decision_ui_requires_reviewer_and_rationale(tmp_path, monkeypatch):
+    _app()
+    discovered = snapshot_message(V4Message(
+        message_id="message-1",
+        application_id="app-1",
+        submission_unit=V4SubmissionUnit(
+            submission_unit_id="unit-1",
+            sequence_number=1,
+        ),
+    ))
+    stored_message = V4Message(
+        message_id="message-1",
+        application_id="app-1",
+        submission_unit=V4SubmissionUnit(
+            submission_unit_id="unit-1",
+            sequence_number=1,
+        ),
+    )
+    stored = snapshot_message(stored_message)
+    dialog = V4MessageIntelligenceDialog()
+    dialog._last_history_snapshots = (discovered,)
+    dialog._loaded_history_store_path = tmp_path / "snapshots.jsonl"
+    dialog._loaded_history_store_snapshots = (stored,)
+    dialog._refresh_history_store_comparison()
+    warnings = []
+    monkeypatch.setattr(
+        QMessageBox, "warning",
+        lambda *args: warnings.append(args[2]),
+    )
+
+    dialog._record_history_review_decision()
+
+    assert warnings
+    assert "reviewer identity and a written rationale" in warnings[0]
+    dialog.close()
