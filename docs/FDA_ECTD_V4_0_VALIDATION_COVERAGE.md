@@ -155,7 +155,7 @@ Every criterion must have a source pointer, exact effective date, applicability,
 
 ## Effective-date control
 
-FDA criteria v1.7 assigns **2027-01-16** as the effective date for ICH criteria eCTD4-084 and eCTD4-085. The current date of this baseline is 2026-12-14. Those criteria must be represented with their published future effective dates and must not be described as currently effective before that date. The same document assigns **2027-01-16** as the effective date for FDA criterion **US-eCTD4-560** (Submission Unit Type uniqueness). It is therefore also future-effective on this baseline date. Effective dates must be retained per criterion, not inferred from the PDF publication date.
+FDA criteria v1.7 assigns **2027-01-16** as the effective date for ICH criteria eCTD4-084 and eCTD4-085. The current date of this baseline is 2026-12-17. Those criteria must be represented with their published future effective dates and must not be described as currently effective before that date. The same document assigns **2027-01-16** as the effective date for FDA criterion **US-eCTD4-560** (Submission Unit Type uniqueness). It is therefore also future-effective on this baseline date. Effective dates must be retained per criterion, not inferred from the PDF publication date.
 
 ## Official sources
 
