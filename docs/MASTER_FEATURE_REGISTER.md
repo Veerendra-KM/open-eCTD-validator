@@ -68,6 +68,7 @@ This register is the project-level index of capabilities, implementation boundar
 | v4 workbench / message UI | Implemented (code present) | Schema-gated message analysis, application-history review, explicit JSONL export, bounded dossier discovery and saved-store comparison are present; verify full operator workflows and real dossier layouts. |
 | v4 application-history contract and JSONL store | Partial | Versioned snapshots, source/normalized fingerprints, append-only persistence and integrity-checked loading exist. The store is not transactional or multi-process concurrency-safe and is not automatically used as evaluator input. |
 | v4 dossier discovery and history reconciliation | Partial | Bounded read-only XML discovery finds exactly-one-Submission-Unit candidates and requires selected-XSD validation. Store reconciliation reports matches, discovered-only, stored-only and conflicts. It does not prove full dossier-history completeness or resolve conflicts automatically. |
+| v4 reviewer-controlled history conflict decisions | Partial | Side-by-side snapshot review, mandatory reviewer/rationale, immutable decision annotations and a hash-chained JSONL audit log are implemented. Decisions do not alter snapshots or evaluator input; the log is not a digital signature or transactional store. |
 
 ### 4. Regional eCTD v4.0 profiles
 
