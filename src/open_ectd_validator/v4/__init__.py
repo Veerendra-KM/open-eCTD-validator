@@ -86,6 +86,7 @@ from .history_context import (
     build_admitted_history_context,
     evaluate_v4_admitted_history,
     evaluate_v4_scoped_admitted_history,
+    evaluate_v4_registered_scoped_admitted_history,
 )
 
 from .fda_cv_validation import (
@@ -138,7 +139,7 @@ from .vocabulary_mapping import (
 )
 
 
-from .regional_history_scope import (
+from .regional_history_profiles import (\n    BUILTIN_V4_REGIONAL_HISTORY_PROFILES,\n    V4RegionalHistoryProfile,\n    V4RegionalHistoryProfileRegistry,\n    build_v4_registered_history_scope,\n    resolve_v4_regional_history_profile,\n)\nfrom .regional_history_scope import (
     V4HistoryPopulation,
     V4RegionalHistoryScope,
     V4RegionalHistoryScopeDecision,
@@ -151,7 +152,7 @@ __all__ = [
     "V4RegionalHistoryScope",
     "V4RegionalHistoryScopeDecision",
     "evaluate_v4_regional_history_scope",
-    "evaluate_v4_scoped_admitted_history",
+    "evaluate_v4_scoped_admitted_history",\n    "evaluate_v4_registered_scoped_admitted_history",\n    "V4RegionalHistoryProfile",\n    "V4RegionalHistoryProfileRegistry",\n    "BUILTIN_V4_REGIONAL_HISTORY_PROFILES",\n    "build_v4_registered_history_scope",\n    "resolve_v4_regional_history_profile",
     "V4ApplicationHistory",
     "V4ApplicationSnapshot",
     "V4HistoryIssue",
