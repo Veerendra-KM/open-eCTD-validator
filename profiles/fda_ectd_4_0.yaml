@@ -117,6 +117,8 @@ rules:
       message-level pre-check only; it does not assess truncation performed
       by receiving systems or other FDA validation criteria.
     source_ids: [fda_validation_criteria, fda_technical_conformance]
+    regulatory_severity: Warning
+    effective_date: "2024-09-16"
     executable_rule:
       rule_id: US-eCTD4-501
       severity: WARNING
@@ -151,6 +153,26 @@ rules:
       US-eCTD4-508. A message without the FDA CL13 OID is outside this
       criterion handler and is not treated as a 502 pass.
     source_ids: [fda_validation_criteria, fda_regional_implementation_guide, fda_regional_controlled_vocabulary]
+    regulatory_severity: High Error
+    effective_date: "2024-09-16"
+
+  - rule_id: US-eCTD4-503
+    title: FDA sequence number matches the sequence folder
+    status: implemented_independent_precheck
+    regulatory_criterion: true
+    regulatory_severity: High Error
+    effective_date: "2024-09-16"
+    description: >
+      Compares the primary Submission Unit sequence number in
+      submissionunit.xml with the exact top-level sequence folder name.
+      FDA Regional IG v1.9 specifies the actual sequence number as the folder
+      name, without leading zeros. For grouped submissions, the primary
+      application is identified by the single application element containing
+      submitted documents. Ambiguous grouped messages are reported as
+      not_evaluable rather than passed. This does not implement the separate
+      ICH application-history uniqueness criteria or FDA grouped-submission
+      cross-sequence criteria.
+    source_ids: [fda_validation_criteria, fda_regional_implementation_guide]
 
   - rule_id: US-eCTD4-558
     title: FDA Regional Implementation Guide OID in message header
@@ -165,3 +187,5 @@ rules:
       does not validate identifierName or the separate ICH IG OID. If no
       submissionunit.xml is found, the check is recorded as not evaluable.
     source_ids: [fda_regional_implementation_guide, fda_validation_criteria]
+    regulatory_severity: High Error
+    effective_date: "2025-02-18"
