@@ -194,21 +194,57 @@ class V4JsonlSnapshotStore:
     def __init__(self, path: str | Path):
         self.path = Path(path)
 
+    @staticmethod
+    def _identity(snapshot: V4ApplicationSnapshot) -> tuple[str, int | None, str]:
+        return (
+            snapshot.application_id,
+            snapshot.sequence_number,
+            snapshot.message_id,
+        )
+
+    def append_many(
+        self, snapshots: Iterable[V4ApplicationSnapshot]
+    ) -> tuple[V4ApplicationSnapshot, ...]:
+        """Append a batch after preflighting existing and intra-batch identities.
+
+        Identical records already present are skipped. Conflicting records are
+        rejected before any bytes from this batch are written. This is a
+        single-process append workflow, not a transactional multi-process store.
+        """
+        supplied = tuple(snapshots)
+        if not supplied:
+            return ()
+
+        existing = self.read_all()
+        by_identity = {self._identity(item): item for item in existing}
+        pending: list[V4ApplicationSnapshot] = []
+        for snapshot in supplied:
+            identity = self._identity(snapshot)
+            prior = by_identity.get(identity)
+            if prior is not None:
+                if prior.provenance.normalized_sha256 == snapshot.provenance.normalized_sha256:
+                    continue
+                raise ValueError(
+                    "Conflicting snapshot for the same application, sequence and message identity."
+                )
+            by_identity[identity] = snapshot
+            pending.append(snapshot)
+
+        if pending:
+            self.path.parent.mkdir(parents=True, exist_ok=True)
+            lines = [
+                json.dumps(asdict(snapshot), sort_keys=True, separators=(",", ":"), ensure_ascii=False)
+                for snapshot in pending
+            ]
+            with self.path.open("a", encoding="utf-8", newline="\\n") as stream:
+                stream.write("\\n".join(lines) + "\\n")
+        return tuple(pending)
+
     def append(self, snapshot: V4ApplicationSnapshot) -> None:
-        self.path.parent.mkdir(parents=True, exist_ok=True)
-        existing = self.read_all() if self.path.exists() else ()
-        for record in existing:
-            if (
-                record.application_id == snapshot.application_id
-                and record.sequence_number == snapshot.sequence_number
-                and record.message_id == snapshot.message_id
-            ):
-                if record.provenance.normalized_sha256 == snapshot.provenance.normalized_sha256:
-                    raise ValueError("Identical snapshot already exists; duplicate append rejected.")
-                raise ValueError("Conflicting snapshot for the same application, sequence and message identity.")
-        payload = json.dumps(asdict(snapshot), sort_keys=True, separators=(",", ":"), ensure_ascii=False)
-        with self.path.open("a", encoding="utf-8", newline="\n") as stream:
-            stream.write(payload + "\n")
+        """Append one snapshot, rejecting an identical duplicate as before."""
+        appended = self.append_many((snapshot,))
+        if not appended:
+            raise ValueError("Identical snapshot already exists; duplicate append rejected.")
 
     def read_all(self) -> tuple[V4ApplicationSnapshot, ...]:
         if not self.path.exists():
