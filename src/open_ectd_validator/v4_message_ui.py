@@ -5,8 +5,9 @@ import json
 from pathlib import Path
 
 from PySide6.QtWidgets import (
-    QComboBox, QDialog, QFileDialog, QFormLayout, QHBoxLayout, QLabel,
-    QLineEdit, QMessageBox, QPlainTextEdit, QPushButton, QVBoxLayout,
+    QAbstractItemView, QComboBox, QDialog, QFileDialog, QFormLayout,
+    QHBoxLayout, QHeaderView, QLabel, QLineEdit, QMessageBox,
+    QPlainTextEdit, QPushButton, QTableWidget, QTableWidgetItem, QVBoxLayout,
 )
 
 from .v4.application_history import (
@@ -46,6 +47,7 @@ class V4MessageIntelligenceDialog(QDialog):
         )
         self.vocabulary_registry = V4VocabularyRegistry()
         self._last_history_snapshots = ()
+        self._history_review_records = []
 
         layout = QVBoxLayout(self)
         form = QFormLayout()
@@ -97,6 +99,28 @@ class V4MessageIntelligenceDialog(QDialog):
         save_history_button = QPushButton("Save application-history snapshots to JSONL…")
         save_history_button.clicked.connect(self._save_history_snapshots)
         layout.addWidget(save_history_button)
+
+        layout.addWidget(QLabel("Application history review"))
+        self.history_table = QTableWidget(0, 5)
+        self.history_table.setHorizontalHeaderLabels([
+            "Application ID", "Sequence review", "Sequences", "Snapshots", "Issues",
+        ])
+        self.history_table.setSelectionBehavior(QAbstractItemView.SelectRows)
+        self.history_table.setSelectionMode(QAbstractItemView.SingleSelection)
+        self.history_table.horizontalHeader().setSectionResizeMode(QHeaderView.ResizeToContents)
+        self.history_table.horizontalHeader().setStretchLastSection(True)
+        self.history_table.setMaximumHeight(150)
+        self.history_table.itemSelectionChanged.connect(self._show_selected_history_details)
+        layout.addWidget(self.history_table)
+
+        self.history_issue_details = QPlainTextEdit()
+        self.history_issue_details.setReadOnly(True)
+        self.history_issue_details.setMaximumHeight(120)
+        self.history_issue_details.setPlaceholderText(
+            "Select an application row to inspect sequence-history issues and limitations."
+        )
+        layout.addWidget(self.history_issue_details)
+
         self.output = QPlainTextEdit()
         self.output.setReadOnly(True)
         layout.addWidget(self.output)
@@ -201,6 +225,71 @@ class V4MessageIntelligenceDialog(QDialog):
             f"version {vocabulary.version}.\nSource SHA-256: {vocabulary.source_sha256}"
         )
 
+    def _populate_history_review(self, records: list[dict]) -> None:
+        self._history_review_records = list(records)
+        self.history_table.setRowCount(0)
+        self.history_issue_details.clear()
+        if not records:
+            self.history_issue_details.setPlainText(
+                "No validated application histories are available. Run the v4.0 analysis first."
+            )
+            return
+
+        for record in records:
+            row = self.history_table.rowCount()
+            self.history_table.insertRow(row)
+            sequences = record.get("sequence_numbers", [])
+            issues = record.get("issues", [])
+            values = (
+                record.get("application_id", ""),
+                "No detected issues" if record.get("complete") else "Issues detected",
+                ", ".join(str(value) for value in sequences) if sequences else "No valid sequence numbers",
+                str(len(record.get("snapshots", []))),
+                str(len(issues)),
+            )
+            for column, value in enumerate(values):
+                self.history_table.setItem(row, column, QTableWidgetItem(value))
+
+        self.history_table.resizeColumnsToContents()
+        if self.history_table.rowCount():
+            self.history_table.selectRow(0)
+
+    def _show_selected_history_details(self) -> None:
+        selected = self.history_table.selectionModel().selectedRows()
+        if not selected:
+            return
+        row = selected[0].row()
+        if row >= len(self._history_review_records):
+            return
+        record = self._history_review_records[row]
+        lines = [
+            f"Application: {record.get('application_id', '')}",
+            f"History contract: {record.get('contract_version', '')}",
+            f"Sequence numbers supplied: {record.get('sequence_numbers', [])}",
+            f"Snapshots: {len(record.get('snapshots', []))}",
+        ]
+        issues = record.get("issues", [])
+        if issues:
+            lines.append("History issues:")
+            for issue in issues:
+                sequence = issue.get("sequence_number")
+                suffix = f" (sequence {sequence})" if sequence is not None else ""
+                lines.append(
+                    f"- [{issue.get('severity', 'unknown')}] "
+                    f"{issue.get('code', 'UNKNOWN')}{suffix}: "
+                    f"{issue.get('message', '')}"
+                )
+        else:
+            lines.append("No history-contract issues were detected in the supplied messages.")
+
+        lines.extend([
+            "",
+            "Scope limitation: this review covers only the messages selected and accepted in this run. "
+            "A clean sequence review does not prove that every historical submission for the application was supplied.",
+            "Source and normalized SHA-256 fingerprints are available in the JSON report.",
+        ])
+        self.history_issue_details.setPlainText("\\n".join(lines))
+
     def _save_history_snapshots(self) -> None:
         if not self._last_history_snapshots:
             QMessageBox.information(
@@ -266,6 +355,7 @@ class V4MessageIntelligenceDialog(QDialog):
 
     def _run_analysis(self) -> None:
         self._last_history_snapshots = ()
+        self._populate_history_review([])
         if self.package_root is None or not self.schema_picker.currentData():
             QMessageBox.information(self, "Schema package required", "Select the official package and message entry-point XSD.")
             return
@@ -479,6 +569,7 @@ class V4MessageIntelligenceDialog(QDialog):
                 ],
             }
             self.output.setPlainText(json.dumps(report, indent=2, ensure_ascii=False))
+            self._populate_history_review(application_history_results)
             self._last_history_snapshots = tuple(history_snapshots)
         except (OSError, ValueError) as exc:
             QMessageBox.critical(self, "v4.0 analysis failed", str(exc))
