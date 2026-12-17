@@ -9,7 +9,11 @@ from PySide6.QtWidgets import (
     QLineEdit, QMessageBox, QPlainTextEdit, QPushButton, QVBoxLayout,
 )
 
-from .v4.application_history import HISTORY_CONTRACT_VERSION, build_application_history
+from .v4.application_history import (
+    HISTORY_CONTRACT_VERSION,
+    V4JsonlSnapshotStore,
+    build_application_history,
+)
 from .v4.controlled_vocabulary import V4VocabularyRegistry, import_genericode
 from .v4.ich_cv_package import load_ich_cv_package
 from .v4.lifecycle import (
@@ -41,6 +45,7 @@ class V4MessageIntelligenceDialog(QDialog):
             / "profiles" / "ectd_v4_0_vocabulary_field_mappings.yaml"
         )
         self.vocabulary_registry = V4VocabularyRegistry()
+        self._last_history_snapshots = ()
 
         layout = QVBoxLayout(self)
         form = QFormLayout()
@@ -89,6 +94,9 @@ class V4MessageIntelligenceDialog(QDialog):
         run_button = QPushButton("Validate, parse and analyse selected messages")
         run_button.clicked.connect(self._run_analysis)
         layout.addWidget(run_button)
+        save_history_button = QPushButton("Save application-history snapshots to JSONL…")
+        save_history_button.clicked.connect(self._save_history_snapshots)
+        layout.addWidget(save_history_button)
         self.output = QPlainTextEdit()
         self.output.setReadOnly(True)
         layout.addWidget(self.output)
@@ -193,7 +201,71 @@ class V4MessageIntelligenceDialog(QDialog):
             f"version {vocabulary.version}.\nSource SHA-256: {vocabulary.source_sha256}"
         )
 
+    def _save_history_snapshots(self) -> None:
+        if not self._last_history_snapshots:
+            QMessageBox.information(
+                self, "No history snapshots",
+                "Run a successful v4.0 message analysis before saving history snapshots.",
+            )
+            return
+
+        filename, _ = QFileDialog.getSaveFileName(
+            self,
+            "Choose a JSONL history store outside the source submission folders",
+            "",
+            "JSON Lines (*.jsonl);;All files (*)",
+        )
+        if not filename:
+            return
+
+        destination = Path(filename).expanduser().resolve()
+        if destination.suffix.lower() != ".jsonl":
+            destination = destination.with_suffix(".jsonl")
+
+        # Keep the source dossier read-only. A selected message under a numeric
+        # sequence folder belongs to the parent application dossier; otherwise
+        # its containing folder is treated as the source root.
+        source_roots = set()
+        for message_path in self.message_paths:
+            resolved_message = message_path.expanduser().resolve()
+            source_root = (
+                resolved_message.parent.parent
+                if resolved_message.parent.name.isdigit()
+                else resolved_message.parent
+            )
+            source_roots.add(source_root.resolve())
+
+        for source_root in source_roots:
+            try:
+                destination.relative_to(source_root)
+            except ValueError:
+                continue
+            QMessageBox.warning(
+                self,
+                "Choose a separate history-store location",
+                "The JSONL history store cannot be written inside a selected source submission folder. "
+                "Choose a separate workspace or application-data location. The source dossier remains read-only.",
+            )
+            return
+
+        try:
+            store = V4JsonlSnapshotStore(destination)
+            appended = store.append_many(self._last_history_snapshots)
+        except (OSError, ValueError) as exc:
+            QMessageBox.critical(self, "History persistence failed", str(exc))
+            return
+
+        skipped = len(self._last_history_snapshots) - len(appended)
+        QMessageBox.information(
+            self,
+            "History snapshots saved",
+            f"Added {len(appended)} snapshot(s) to:\n{destination}\n"
+            f"Identical existing snapshots skipped: {skipped}.\n"
+            "The JSONL store is append-only; the source submission files were not modified.",
+        )
+
     def _run_analysis(self) -> None:
+        self._last_history_snapshots = ()
         if self.package_root is None or not self.schema_picker.currentData():
             QMessageBox.information(self, "Schema package required", "Select the official package and message entry-point XSD.")
             return
@@ -241,8 +313,10 @@ class V4MessageIntelligenceDialog(QDialog):
             for message in messages:
                 messages_by_application.setdefault(message.application_id, []).append(message)
             application_history_results = []
+            history_snapshots = []
             for application_id, application_messages in sorted(messages_by_application.items()):
                 history = build_application_history(application_messages)
+                history_snapshots.extend(history.snapshots)
                 application_history_results.append({
                     "application_id": application_id,
                     "contract_version": HISTORY_CONTRACT_VERSION,
@@ -263,8 +337,9 @@ class V4MessageIntelligenceDialog(QDialog):
                         "message": issue.message,
                         "sequence_number": issue.sequence_number,
                     } for issue in history.issues],
-                    "persistence": "report-only; JSONL snapshot store is not automatically written",
+                    "persistence": "operator-controlled JSONL append; not written automatically",
                 })
+            self._last_history_snapshots = tuple(history_snapshots)
             rule_engine_results = []
             for message in messages:
                 if message.source_xml is None:
