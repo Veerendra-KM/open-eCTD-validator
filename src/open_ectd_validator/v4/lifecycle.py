@@ -381,6 +381,7 @@ def validate_v4_history_rules(messages: Iterable[V4Message]) -> tuple[V4Finding,
         if message.application_id:
             applications.setdefault(message.application_id, []).append(message)
 
+    ordered_applications: dict[str, tuple[V4Message, ...]] = {}
     for application_id, history in applications.items():
         # The shared contract is the authority for ordering and completeness.
         # Lifecycle checks must never infer a prior state from a partial
@@ -398,6 +399,7 @@ def validate_v4_history_rules(messages: Iterable[V4Message]) -> tuple[V4Finding,
                 message.message_id,
             ),
         ))
+        ordered_applications[application_id] = ordered_history
         findings.extend(validate_v4_sequence_identity_history(ordered_history))
 
         prior_keyword_display_names: dict[tuple[str | None, str | None, str | None, str | None], str | None] = {}
@@ -459,7 +461,7 @@ def validate_v4_history_rules(messages: Iterable[V4Message]) -> tuple[V4Finding,
         "ICH4-LC-001": "eCTD4-080",
         "ICH4-LC-002": "eCTD4-080",
     }
-    for history in applications.values():
+    for history in ordered_applications.values():
         relationships = analyze_v4_relationships(history)
         for finding in relationships.findings:
             if finding.rule_id == "ICH4-COU-007":
