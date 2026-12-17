@@ -166,7 +166,7 @@ def compare_application_snapshots(
                     f"Discovered snapshot {identity[2]} has no matching stored record.",
                     sequence,
                 ))
-            elif current.provenance.normalized_sha256 != prior.provenance.normalized_sha256:
+            elif current != prior:
                 issues.append(V4HistoryIssue(
                     "SNAPSHOT_CONFLICT", "error",
                     f"Discovered and stored content differ for message {identity[2]}.",
@@ -336,6 +336,8 @@ class V4JsonlSnapshotStore:
         supplied = tuple(snapshots)
         if not supplied:
             return ()
+        for snapshot in supplied:
+            validate_snapshot_integrity(snapshot)
 
         existing = self.read_all()
         by_identity = {self._identity(item): item for item in existing}
@@ -344,7 +346,7 @@ class V4JsonlSnapshotStore:
             identity = self._identity(snapshot)
             prior = by_identity.get(identity)
             if prior is not None:
-                if prior.provenance.normalized_sha256 == snapshot.provenance.normalized_sha256:
+                if prior == snapshot:
                     continue
                 raise ValueError(
                     "Conflicting snapshot for the same application, sequence and message identity."
