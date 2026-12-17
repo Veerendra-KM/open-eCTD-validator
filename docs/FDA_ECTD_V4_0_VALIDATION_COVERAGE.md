@@ -1,6 +1,6 @@
 # FDA eCTD v4.0 Validation Coverage Programme
 
-## Source baseline verified on 2026-12-14
+## Source baseline verified on 2026-12-17
 
 This programme uses the FDA-published versions in force on the verification date:
 
@@ -19,7 +19,7 @@ The FDA standards page identifies the above versions and the 2026 support dates.
 
 The FDA validation-criteria document contains both harmonized ICH criteria and FDA-specific criteria. The harmonized ICH criteria eCTD4-001 through eCTD4-085 are tracked separately in [ICH_V4_0_V1_7_APPENDIX_2_COVERAGE.md](ICH_V4_0_V1_7_APPENDIX_2_COVERAGE.md). That ICH coverage report is not, by itself, proof of FDA regional coverage.
 
-The FDA-specific rule IDs below are taken from Section 3, Summary of eCTD v4.0 Validation Errors, of FDA criteria v1.7. At this baseline, US-eCTD4-501 is implemented as a warning-only message-level pre-check and US-eCTD4-558 is implemented as a High Error message-header OID pre-check. All other FDA-specific criteria in the register remain **not implemented** in the repository. Existing generic XML/schema utilities and ICH checks must not be counted as implementation of an FDA-specific criterion without an explicit handler and criterion-specific regression fixtures.
+The FDA-specific rule IDs below are taken from Section 3, Summary of eCTD v4.0 Validation Errors, of FDA criteria v1.7. US-eCTD4-501 is a warning-only message-level pre-check; US-eCTD4-502 is a CV-backed Submission Unit Type pre-check; US-eCTD4-503 compares the primary sequence number with the actual folder name; and US-eCTD4-558 checks the FDA regional message-header OID. All other FDA-specific criteria in the register remain **not implemented** in the repository. Existing generic XML/schema utilities and ICH checks must not be counted as implementation of an FDA-specific criterion without an explicit handler and criterion-specific regression fixtures.
 
 ## FDA-specific criteria inventory
 
@@ -29,7 +29,7 @@ The FDA-specific rule IDs below are taken from Section 3, Summary of eCTD v4.0 V
 | US-eCTD4-558 | Message Header contains US Regional IG OID (effective 2025-02-18) | High Error | implemented_independent_precheck |
 | US-eCTD4-502 | Submission Unit Type is valid for the submission/regulatory activity | High Error | implemented_independent_precheck |
 | US-eCTD4-560 | Submission Unit Type is unique in the application for the regulatory activity | Warning | not_implemented |
-| US-eCTD4-503 | Sequence number matches the sequence number folder | High Error | not_implemented |
+| US-eCTD4-503 | Sequence number matches the sequence number folder | High Error | implemented_independent_precheck |
 | US-eCTD4-504 | More than one sequence number value is referenced for the same application number | High Error | not_implemented |
 | US-eCTD4-505 | Context of Use Priority Number is a duplicate for the context group | Warning | not_implemented |
 | US-eCTD4-506 | The submission identifier referenced is valid | High Error | not_implemented |
@@ -107,6 +107,39 @@ Implementation:
 - Workbook SHA-256: `a5aaf5a43b1269ee2899f8e4f2e696d83d495053cac25e6f5ac08d34690d6624`.
 
 The CV ZIP is supplied at runtime and is not bundled into the application or downloaded by the validator. Missing or non-FDA message OIDs are left to separate message/schema checks rather than being guessed by this rule.
+
+## US-eCTD4-503 implementation and evidence
+
+US-eCTD4-503 is a High Error with an effective date of 2024-09-16. The
+criterion requires the sequence number in `submissionunit.xml` to match the
+physical sequence folder name. FDA Regional IG v1.9, section 4.1, specifies
+that the folder is named with the actual sequence number (for example, `1`),
+not a zero-padded v3.2.2-style name.
+
+For a non-grouped Submission Unit, the handler compares its single
+`componentOf1.sequenceNumber@value` with the immediate parent folder name.
+For a grouped Submission Unit, the FDA guide states that all submitted
+documents must be referenced under one application element and that this
+primary application's sequence number names the folder. The handler therefore
+identifies the unique application element containing documents and compares
+its associated sequence number. If the grouped message does not identify
+exactly one such application, the rule is reported as `not_evaluable`, not
+passed. Malformed XML produces a failed execution, not a pass.
+
+Implementation:
+- Handler: `validate_fda_v4_criterion_503` in `src/open_ectd_validator/validator.py`.
+- Runtime dispatch: FDA eCTD v4.0 profile only.
+- Severity: `ERROR` (FDA High Error).
+- Effective date retained in the profile manifest: `2024-09-16`.
+- Regression fixtures cover a matching folder, mismatched sequence, zero-padded folder, grouped primary-application selection, ambiguous grouped message, missing message, malformed XML, and full profile-pipeline dispatch.
+
+This is an independent criterion pre-check. It does not implement ICH
+application-history uniqueness, grouped-submission sequence consistency
+across applications, or other FDA grouped-submission criteria.
+
+Sources:
+- [FDA Specifications for eCTD v4.0 Validation Criteria v1.7](https://www.fda.gov/media/194434/download), US-eCTD4-503.
+- [FDA Regional eCTD v4.0 Module 1 Implementation Guide v1.9](https://www.fda.gov/media/194432/download), section 4.1 and section 8.3.
 
 ## Implementation sequence
 
