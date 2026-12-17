@@ -14,7 +14,7 @@ from typing import Literal
 from .application_history import V4ApplicationSnapshot, snapshot_message, validate_snapshot_integrity
 from .history_review import V4HistoryReviewDecision
 from .message_parser import parse_v4_message
-from .schema import load_v4_schema, validate_v4_message
+from .schema import inspect_schema_package, load_v4_schema, validate_v4_message
 
 
 VerificationStatus = Literal[
@@ -110,7 +110,6 @@ def verify_history_snapshot_source(
     package = load_v4_schema(schema_file, package_root=schema_package_root)
     package_root = Path(schema_package_root).expanduser().resolve()
     # Reuse the package inspector's deterministic inventory digest for evidence.
-    from .schema import inspect_schema_package
     package_info = inspect_schema_package(package_root)
     errors: list[str] = []
     expected_source = snapshot.provenance.source_sha256
