@@ -371,6 +371,139 @@ def test_regional_history_profile_picker_exposes_reviewed_scope_and_requires_att
     dialog.close()
 
 
+
+def test_admitted_history_controls_are_exposed_and_require_separate_attestations():
+    _app()
+    dialog = V4MessageIntelligenceDialog()
+    labels = {button.text() for button in dialog.findChildren(QPushButton)}
+    assert "Evaluate admitted history…" in labels
+    assert dialog.history_completeness_attestation.text() == ""
+    assert "selected admitted set is complete" in dialog.history_completeness_attestation.placeholderText()
+    dialog.close()
+
+
+def test_admitted_history_execution_revalidates_exact_ledger_evidence(tmp_path, monkeypatch):
+    from open_ectd_validator.v4.history_admission import V4SnapshotVerification
+    from open_ectd_validator.v4.models import V4Message, V4SubmissionUnit
+    import open_ectd_validator.v4_message_ui as ui_module
+
+    _app()
+    source = tmp_path / "submissionunit.xml"
+    source.write_text("<submission/>", encoding="utf-8")
+    message = V4Message(
+        message_id="message-1",
+        application_id="app-1",
+        implementation_guide_version="1.7",
+        submission_unit=V4SubmissionUnit(
+            submission_unit_id="unit-1",
+            sequence_number=1,
+        ),
+        source_xml=source,
+    )
+    snapshot = snapshot_message(message)
+    verification = V4SnapshotVerification(
+        status="verified",
+        application_id="app-1",
+        sequence_number=1,
+        message_id="message-1",
+        submission_unit_id="unit-1",
+        source_path=str(source),
+        expected_source_sha256=snapshot.provenance.source_sha256,
+        actual_source_sha256=snapshot.provenance.source_sha256,
+        expected_normalized_sha256=snapshot.provenance.normalized_sha256,
+        actual_normalized_sha256=snapshot.provenance.normalized_sha256,
+        schema_file=str(tmp_path / "entry.xsd"),
+        schema_package_root=str(tmp_path),
+        schema_package_sha256="a" * 64,
+        errors=(),
+    )
+    dialog = V4MessageIntelligenceDialog()
+    dialog.package_root = tmp_path
+    dialog.schema_picker.addItem("entry.xsd", str(tmp_path / "entry.xsd"))
+    dialog._last_validated_messages = (message,)
+    dialog._loaded_admission_records = [{
+        "admission": {
+            "admitted": True,
+            "decision_id": "decision-1",
+            "decision": "prefer_discovered",
+            "reviewer": "Reviewer A",
+            "rationale": "Reviewed source and schema.",
+            "snapshot_normalized_sha256": snapshot.provenance.normalized_sha256,
+            "snapshot_source_sha256": snapshot.provenance.source_sha256,
+            "verification": {
+                "application_id": "app-1",
+                "sequence_number": 1,
+                "message_id": "message-1",
+                "submission_unit_id": "unit-1",
+            },
+            "reason": "Admitted.",
+        }
+    }]
+    dialog.regional_profile_picker.setCurrentIndex(
+        dialog.regional_profile_picker.findData("FDA-ECTD-4.0-REGIONAL-IG-1.9")
+    )
+    dialog.regional_population_attestation.setText(
+        "All supplied messages are applicant-issued FDA submissions."
+    )
+    dialog.history_completeness_attestation.setText(
+        "I reviewed the inventory and attest this selected application history is complete."
+    )
+    monkeypatch.setattr(QFileDialog, "getExistingDirectory", lambda *args: str(tmp_path))
+    monkeypatch.setattr(ui_module, "verify_history_snapshot_source", lambda *args, **kwargs: verification)
+    monkeypatch.setattr(ui_module, "parse_v4_message", lambda *args, **kwargs: message)
+    notices = []
+    monkeypatch.setattr(QMessageBox, "information", lambda *args: notices.append(args[2]))
+
+    dialog._evaluate_admitted_history()
+
+    report = __import__("json").loads(dialog.output.toPlainText())
+    evaluation = report["appendix2_history_evaluation"]
+    assert evaluation["status"] == "executed"
+    assert evaluation["admitted_message_count"] == 1
+    assert evaluation["applications"][0]["executed"]
+    assert evaluation["applications"][0]["evidence_ids"] == ["decision-1"]
+    assert notices
+    dialog.close()
+
+
+def test_admitted_history_execution_withholds_when_any_message_lacks_exact_admission(tmp_path, monkeypatch):
+    from open_ectd_validator.v4.models import V4Message, V4SubmissionUnit
+
+    _app()
+    source = tmp_path / "submissionunit.xml"
+    source.write_text("<submission/>", encoding="utf-8")
+    message = V4Message(
+        message_id="message-1",
+        application_id="app-1",
+        implementation_guide_version="1.7",
+        submission_unit=V4SubmissionUnit(
+            submission_unit_id="unit-1",
+            sequence_number=1,
+        ),
+        source_xml=source,
+    )
+    dialog = V4MessageIntelligenceDialog()
+    dialog.package_root = tmp_path
+    dialog.schema_picker.addItem("entry.xsd", str(tmp_path / "entry.xsd"))
+    dialog._last_validated_messages = (message,)
+    dialog.regional_profile_picker.setCurrentIndex(
+        dialog.regional_profile_picker.findData("FDA-ECTD-4.0-REGIONAL-IG-1.9")
+    )
+    dialog.regional_population_attestation.setText(
+        "All supplied messages are applicant-issued FDA submissions."
+    )
+    dialog.history_completeness_attestation.setText("I attest this selected set is complete.")
+    dialog._loaded_admission_records = []
+    warnings = []
+    monkeypatch.setattr(QMessageBox, "warning", lambda *args: warnings.append(args[2]))
+
+    dialog._evaluate_admitted_history()
+
+    assert warnings
+    assert "Load the integrity-checked admission evidence ledger" in warnings[0]
+    dialog.close()
+
+
 def test_regional_history_profile_report_does_not_claim_history_rules_were_executed():
     _app()
     dialog = V4MessageIntelligenceDialog()
