@@ -20,6 +20,15 @@ from .v4.fda_cv_validation import validate_us_ectd4_502
 
 SEQUENCE_NAME = re.compile(r"^\d{4}$")
 MD5_TOKEN = re.compile(r"(?i)(?<![0-9a-f])[0-9a-f]{32}(?![0-9a-f])")
+XML_INTEGER = re.compile(r"^[+-]?[0-9]+$")
+
+
+def _parse_xml_integer(value: str) -> int:
+    """Parse the XML Schema integer lexical form without Python-only syntax."""
+    normalized = value.strip()
+    if not XML_INTEGER.fullmatch(normalized):
+        raise ValueError(f"Not an XML Schema integer lexical value: {value!r}")
+    return int(normalized)
 
 
 def _relative_path(path: Path, root: Path) -> str:
@@ -1098,7 +1107,7 @@ def validate_fda_v4_criterion_503(
             try:
                 # Sequence Number is an integer value. Normalize equivalent
                 # lexical forms (for example, "020" and "20") before comparing.
-                sequence_value = str(int(sequence_value))
+                sequence_value = str(_parse_xml_integer(sequence_value))
             except ValueError:
                 malformed_group = True
                 malformed = (
@@ -1245,7 +1254,7 @@ def validate_fda_v4_criterion_504(
                 break
             raw_sequence_value = (sequence_nodes[0].get("value") or "").strip()
             try:
-                sequence_value = str(int(raw_sequence_value))
+                sequence_value = str(_parse_xml_integer(raw_sequence_value))
             except ValueError:
                 malformed = (
                     "each Submission must contain an integer sequenceNumber@value"
@@ -1437,7 +1446,7 @@ def validate_fda_v4_criterion_505(
                 or "".join(sequence_nodes[0].itertext())
             ).strip()
             try:
-                sequence_value = int(raw_sequence)
+                sequence_value = _parse_xml_integer(raw_sequence)
             except ValueError:
                 continue
             application_nodes = submissions[0].xpath(
@@ -1465,7 +1474,7 @@ def validate_fda_v4_criterion_505(
                 or "".join(priority_nodes[0].itertext())
             ).strip()
             try:
-                priority = int(raw_priority)
+                priority = _parse_xml_integer(raw_priority)
             except ValueError:
                 unevaluable.append(
                     f"{relative}: priorityNumber@value {raw_priority!r} is not an integer."
