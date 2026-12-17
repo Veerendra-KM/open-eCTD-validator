@@ -8,6 +8,9 @@ schema, reparses the message, and compares both source and normalized hashes.
 from __future__ import annotations
 
 from dataclasses import asdict, dataclass
+from datetime import datetime, timezone
+import json
+from hashlib import sha256
 from pathlib import Path
 from typing import Literal
 
@@ -260,3 +263,63 @@ def admit_verified_history_snapshot(
         verification=verification,
         reason=reason,
     )
+
+
+
+def _admission_payload(record: dict) -> str:
+    return json.dumps(record, sort_keys=True, separators=(",", ":"), ensure_ascii=False)
+
+
+class V4HistoryAdmissionStore:
+    """Append-only hash-chained JSONL ledger for verification/admission evidence.
+
+    This is tamper-evident bookkeeping, not a digital signature, trusted
+    timestamp service, or concurrency-safe transactional database.
+    """
+
+    def __init__(self, path: str | Path):
+        self.path = Path(path)
+
+    def read_all(self) -> tuple[dict, ...]:
+        if not self.path.exists():
+            return ()
+        records: list[dict] = []
+        previous_hash = None
+        seen_ids: set[str] = set()
+        with self.path.open("r", encoding="utf-8") as stream:
+            for line_number, line in enumerate(stream, start=1):
+                if not line.strip():
+                    continue
+                try:
+                    record = json.loads(line)
+                    supplied_hash = record.pop("record_sha256")
+                    if record.get("previous_record_sha256") != previous_hash:
+                        raise ValueError("Admission ledger chain is broken.")
+                    record_id = record.get("record_id")
+                    if not record_id or record_id in seen_ids:
+                        raise ValueError("Missing or duplicate admission record ID.")
+                    expected_hash = sha256(_admission_payload(record).encode("utf-8")).hexdigest()
+                    if supplied_hash != expected_hash:
+                        raise ValueError("Admission ledger record digest does not match.")
+                    record["record_sha256"] = supplied_hash
+                    records.append(record)
+                    seen_ids.add(record_id)
+                    previous_hash = supplied_hash
+                except (TypeError, ValueError, KeyError, json.JSONDecodeError) as exc:
+                    raise ValueError(f"Invalid admission ledger at line {line_number}: {exc}") from exc
+        return tuple(records)
+
+    def append(self, admission: V4HistoryAdmission) -> dict:
+        existing = self.read_all()
+        record = {
+            "record_id": __import__("uuid").uuid4().hex,
+            "recorded_at": datetime.now(timezone.utc).isoformat(),
+            "previous_record_sha256": existing[-1]["record_sha256"] if existing else None,
+            "admission": asdict(admission),
+        }
+        digest = sha256(_admission_payload(record).encode("utf-8")).hexdigest()
+        record["record_sha256"] = digest
+        self.path.parent.mkdir(parents=True, exist_ok=True)
+        with self.path.open("a", encoding="utf-8", newline="\n") as stream:
+            stream.write(_admission_payload(record) + "\n")
+        return record
