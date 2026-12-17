@@ -5,6 +5,7 @@ import pytest
 from open_ectd_validator.rule_engine import RuleHandlerOutcome
 from open_ectd_validator.validator import (
     validate_fda_v4_criterion_503,
+    validate_fda_v4_criterion_504,
     validate_submission,
 )
 
@@ -123,3 +124,118 @@ def test_fda_503_is_wired_through_the_selected_fda_profile(tmp_path):
     assert execution["status"] == "executed"
     assert execution["finding_count"] == 1
     assert any(item.rule_id == "US-eCTD4-503" for item in findings)
+
+
+
+def _grouped_message(entries):
+    """Build grouped FDA Submission entries: (app_root, app_number, sequence)."""
+    components = []
+    for app_root, app_number, sequence in entries:
+        components.append(
+            f"<componentOf1><sequenceNumber value='{sequence}'/>"
+            "<submission><componentOf><application><id>"
+            f"<item root='{app_root}' extension='{app_number}'/>"
+            "</id></application></componentOf></submission></componentOf1>"
+        )
+    return "<message><submissionUnit>" + "".join(components) + "</submissionUnit></message>"
+
+
+def test_fda_504_flags_different_sequence_numbers_for_same_application(tmp_path):
+    _write_message(
+        tmp_path,
+        "20",
+        _grouped_message([
+            ("2.16.840.1.113883.3.989.5.1.2.2.1.16.1", "123456", "20"),
+            ("2.16.840.1.113883.3.989.5.1.2.2.1.16.1", "123456", "21"),
+        ]),
+    )
+
+    result = validate_fda_v4_criterion_504(tmp_path)
+
+    assert len(result) == 1
+    assert result[0].rule_id == "US-eCTD4-504"
+    assert result[0].severity == "ERROR"
+    assert "123456" in result[0].message
+    assert "20, 21" in result[0].message
+
+
+def test_fda_504_allows_multiple_regulatory_activities_same_application_same_sequence(tmp_path):
+    _write_message(
+        tmp_path,
+        "20",
+        _grouped_message([
+            ("2.16.840.1.113883.3.989.5.1.2.2.1.16.1", "123456", "20"),
+            ("2.16.840.1.113883.3.989.5.1.2.2.1.16.1", "123456", "20"),
+        ]),
+    )
+
+    assert validate_fda_v4_criterion_504(tmp_path) == []
+
+
+def test_fda_504_allows_different_sequence_numbers_for_different_applications(tmp_path):
+    _write_message(
+        tmp_path,
+        "20",
+        _grouped_message([
+            ("2.16.840.1.113883.3.989.5.1.2.2.1.16.1", "123456", "20"),
+            ("2.16.840.1.113883.3.989.5.1.2.2.1.16.1", "654321", "35"),
+        ]),
+    )
+
+    assert validate_fda_v4_criterion_504(tmp_path) == []
+
+
+def test_fda_504_distinguishes_same_extension_in_different_fda_centers(tmp_path):
+    _write_message(
+        tmp_path,
+        "20",
+        _grouped_message([
+            ("2.16.840.1.113883.3.989.5.1.2.2.1.16.1", "123456", "20"),
+            ("2.16.840.1.113883.3.989.5.1.2.2.1.16.2", "123456", "35"),
+        ]),
+    )
+
+    assert validate_fda_v4_criterion_504(tmp_path) == []
+
+
+def test_fda_504_is_not_evaluable_when_application_number_is_missing(tmp_path):
+    xml = (
+        "<message><submissionUnit><componentOf1>"
+        "<sequenceNumber value='20'/><submission><componentOf><application>"
+        "<id><item root='2.16.840.1.113883.3.989.5.1.2.2.1.16.1'/></id>"
+        "</application></componentOf></submission></componentOf1>"
+        "</submissionUnit></message>"
+    )
+    _write_message(tmp_path, "20", xml)
+
+    result = validate_fda_v4_criterion_504(tmp_path)
+
+    assert isinstance(result, RuleHandlerOutcome)
+    assert result.status == "not_evaluable"
+    assert "root and extension" in result.detail
+
+
+def test_fda_504_is_wired_through_the_selected_fda_profile(tmp_path):
+    _write_message(
+        tmp_path,
+        "20",
+        _grouped_message([
+            ("2.16.840.1.113883.3.989.5.1.2.2.1.16.1", "123456", "20"),
+            ("2.16.840.1.113883.3.989.5.1.2.2.1.16.1", "123456", "21"),
+        ]),
+    )
+    profile = Path(__file__).resolve().parents[1] / "profiles" / "fda_ectd_4_0.yaml"
+    execution_log = []
+
+    findings = validate_submission(
+        tmp_path,
+        profile_path=profile,
+        execution_log=execution_log,
+    )
+
+    execution = next(
+        item for item in execution_log if item["rule_id"] == "US-eCTD4-504"
+    )
+    assert execution["status"] == "executed"
+    assert execution["finding_count"] == 1
+    assert any(item.rule_id == "US-eCTD4-504" for item in findings)
