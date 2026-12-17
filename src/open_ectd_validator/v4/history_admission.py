@@ -256,7 +256,11 @@ def admit_verified_history_snapshot(
         and verification.message_id == snapshot.message_id
         and verification.submission_unit_id == snapshot.submission_unit_id
         and verification.expected_source_sha256 == snapshot.provenance.source_sha256
+        and verification.actual_source_sha256 == snapshot.provenance.source_sha256
         and verification.expected_normalized_sha256 == snapshot.provenance.normalized_sha256
+        and verification.actual_normalized_sha256 == snapshot.provenance.normalized_sha256
+        and bool(verification.source_path)
+        and len(verification.schema_package_sha256) == 64
     )
     reason = (
         "Reviewer-selected snapshot was revalidated against its source XML and selected ICH schema."
