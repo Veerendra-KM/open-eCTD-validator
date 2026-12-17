@@ -300,3 +300,22 @@ def test_profile_rejects_invalid_regulatory_effective_date(tmp_path: Path) -> No
     )
     with pytest.raises(ValueError, match="effective_date"):
         load_profile(invalid)
+
+
+
+def test_implemented_fda_v4_criteria_retain_official_severity_and_effective_dates() -> None:
+    profile = load_profile(FDA_V4_PROFILE)
+    rules = {item.rule_id: item for item in profile.rules}
+
+    assert (rules["US-eCTD4-501"].regulatory_severity, rules["US-eCTD4-501"].effective_date) == (
+        "Warning", "2024-09-16"
+    )
+    assert (rules["US-eCTD4-502"].regulatory_severity, rules["US-eCTD4-502"].effective_date) == (
+        "High Error", "2024-09-16"
+    )
+    assert (rules["US-eCTD4-503"].regulatory_severity, rules["US-eCTD4-503"].effective_date) == (
+        "High Error", "2024-09-16"
+    )
+    assert (rules["US-eCTD4-558"].regulatory_severity, rules["US-eCTD4-558"].effective_date) == (
+        "High Error", "2025-02-18"
+    )
