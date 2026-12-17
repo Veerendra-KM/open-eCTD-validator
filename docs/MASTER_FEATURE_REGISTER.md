@@ -2,8 +2,8 @@
 
 **Repository:** [open-ectd-validator](https://github.com/Veerendra-KM/open-ectd-validator)  
 **Branch reviewed:** `work/pmda-v4-package-foundation`  
-**Review snapshot:** 2026-12-16  
-**Reviewed head:** `4be53e135a49f64af61c0df80f3223d6ca4fa856`
+**Review snapshot:** 2026-12-17  
+**Reviewed head:** `8d4459cbaefbe5d195e9024704d3d1660567713e`
 
 This register is the project-level index of capabilities, implementation boundaries and remaining work. It is an engineering inventory, not a regulatory compliance declaration. A module or UI screen existing in the repository does not by itself prove that its workflow is complete, that every rule is implemented, or that an authority would accept the result.
 
@@ -28,7 +28,7 @@ This register is the project-level index of capabilities, implementation boundar
 - EU v4.0 controlled-vocabulary workbook work is documented, but the supplied EU Implementation Guide v1.3 is explicitly draft. Do not treat draft-derived checks as final authority requirements.
 - PMDA package metadata is inventoried. The actual package binaries, workbook layouts, OID mappings and domestic checklist rules still require package-level inspection. No PMDA criterion should be represented as implemented based only on the public index.
 - Health Canada currently has a v3.2.2 profile, not a verified v4.0 regional package implementation.
-- Latest verified PR-head Actions run: [run 49745571861](https://github.com/Veerendra-KM/open-ectd-validator/actions/runs/49745571861), head `520047b9f2e8e86df74d029cc28bef8af2186cec`: **443 passed, 3 skipped, 0 failed** (`pytest -q`, Python 3.11; 7.25 seconds). The single test job completed successfully. This is an automated test baseline only; it does not establish official-package integration coverage or regulatory completeness.
+- Latest verified PR-head Actions run: [run #882](https://github.com/Veerendra-KM/open-ectd-validator/actions/runs/49994286036), head `8d4459cbaefbe5d195e9024704d3d1660567713e`: **495 passed, 3 skipped, 0 failed** (`pytest -q`, Python 3.11; 6.24 seconds). CI setup/cleanup logs contain dependency/tooling deprecation notices; the test job completed successfully. This is automated test evidence only and does not establish official-package integration coverage or regulatory completeness.
 
 ## Feature inventory
 
@@ -65,7 +65,9 @@ This register is the project-level index of capabilities, implementation boundar
 | ICH v4 controlled-vocabulary package ingestion | Partial | Continue source-version, package-integrity, vocabulary completeness and runtime enforcement verification. |
 | ICH v4 OID registry | Partial | Registry loader and conflict checks exist; checked-in entries are a small provenance-backed subset, not a complete OID catalogue. |
 | ICH v4 sequence/lifecycle semantics | Partial | Expand history-aware checks, cross-sequence fixtures and rule-by-rule evidence. |
-| v4 workbench / message UI | Implemented (code present) | Verify complete operator workflows and error handling. |
+| v4 workbench / message UI | Implemented (code present) | Schema-gated message analysis, application-history review, explicit JSONL export, bounded dossier discovery and saved-store comparison are present; verify full operator workflows and real dossier layouts. |
+| v4 application-history contract and JSONL store | Partial | Versioned snapshots, source/normalized fingerprints, append-only persistence and integrity-checked loading exist. The store is not transactional or multi-process concurrency-safe and is not automatically used as evaluator input. |
+| v4 dossier discovery and history reconciliation | Partial | Bounded read-only XML discovery finds exactly-one-Submission-Unit candidates and requires selected-XSD validation. Store reconciliation reports matches, discovered-only, stored-only and conflicts. It does not prove full dossier-history completeness or resolve conflicts automatically. |
 
 ### 4. Regional eCTD v4.0 profiles
 
