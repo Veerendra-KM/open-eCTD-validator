@@ -12,6 +12,7 @@ from open_ectd_validator.v4.history_context import (
     build_admitted_history_context,
     evaluate_v4_admitted_history,
     evaluate_v4_scoped_admitted_history,
+    evaluate_v4_registered_scoped_admitted_history,
 )
 from open_ectd_validator.v4.models import V4ContextOfUse, V4Message, V4SubmissionUnit
 
@@ -217,3 +218,36 @@ def test_scoped_history_executes_only_after_both_gates_pass():
     assert result.executed
     assert result.scope_decision is not None
     assert result.scope_decision.status == "permitted_applicant_only"
+
+
+
+def test_registered_profile_entry_point_requires_completeness_and_exact_profile():
+    context = build_admitted_history_context(
+        [_item()], application_id="app-1",
+        completeness_attestation="Reviewed the complete selected Centralised Procedure applicant history.",
+    )
+    result = evaluate_v4_registered_scoped_admitted_history(
+        context,
+        "EU-ECTD-4.0-CP-PRACTICAL-GUIDANCE-1.0",
+        operator_attestation="All supplied messages belong to the EU Centralised Procedure applicant submission series.",
+    )
+    assert result.executed
+    assert result.scope_decision is not None
+    assert result.scope_decision.permitted
+    assert result.scope_decision.profile_id == "EU-ECTD-4.0-CP-PRACTICAL-GUIDANCE-1.0"
+
+
+def test_registered_profile_entry_point_withholds_unknown_profile():
+    context = build_admitted_history_context(
+        [_item()], application_id="app-1",
+        completeness_attestation="Reviewed the complete selected history.",
+    )
+    result = evaluate_v4_registered_scoped_admitted_history(
+        context,
+        "EU-ECTD-4.0-MRP",
+        operator_attestation="All messages belong to this unverified profile.",
+    )
+    assert not result.executed
+    assert result.findings == ()
+    assert result.scope_decision is not None
+    assert not result.scope_decision.permitted
