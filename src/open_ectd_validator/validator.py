@@ -1037,6 +1037,560 @@ def validate_fda_criterion_4(submission_root: str | Path) -> list[Finding]:
     )]
 
 
+def validate_fda_v4_criterion_503(
+    root: str | Path,
+) -> list[Finding] | RuleHandlerOutcome:
+    """Check FDA US-eCTD4-503 against the primary Submission Unit sequence.
+
+    FDA Regional IG v1.9 requires the sequence folder to be named with the
+    actual sequence number (for example, "1", not "0001"). For grouped
+    submissions, only the application element containing submitted documents
+    identifies the primary application whose sequence number names the folder.
+    Ambiguous grouped messages are not_evaluable, never passed.
+    """
+    package_root = Path(root).expanduser().resolve()
+    if not package_root.is_dir():
+        return RuleHandlerOutcome(
+            "not_evaluable",
+            detail="The selected package root is not a directory; US-eCTD4-503 was not evaluated.",
+        )
+
+    message_files = sorted(
+        path for path in package_root.rglob("*")
+        if path.is_file() and not path.is_symlink()
+        and path.name.casefold() == "submissionunit.xml"
+    )
+    if not message_files:
+        return RuleHandlerOutcome(
+            "not_evaluable",
+            detail="No submissionunit.xml was found; US-eCTD4-503 could not be evaluated.",
+        )
+
+    findings: list[Finding] = []
+    unevaluable: list[str] = []
+    for message_path in message_files:
+        relative = _relative_path(message_path, package_root)
+        try:
+            message_path.resolve().relative_to(package_root)
+            document = etree.parse(str(message_path), _safe_xml_parser())
+        except (ValueError, etree.XMLSyntaxError, OSError) as exc:
+            raise ValueError(
+                f"Could not inspect US-eCTD4-503 in {relative}: {exc}"
+            ) from exc
+
+        units = document.xpath("//*[local-name()='submissionUnit']")
+        if len(units) != 1:
+            unevaluable.append(
+                f"{relative}: expected one submissionUnit; found {len(units)}."
+            )
+            continue
+
+        components = units[0].xpath("./*[local-name()='componentOf1']")
+        submissions: list[dict[str, object]] = []
+        malformed_group = False
+        for component in components:
+            sequence_nodes = component.xpath(".//*[local-name()='sequenceNumber']")
+            submission_nodes = component.xpath("./*[local-name()='submission']")
+            if len(sequence_nodes) != 1 or len(submission_nodes) != 1:
+                malformed_group = True
+                break
+            sequence_value = (sequence_nodes[0].get("value") or "").strip()
+            try:
+                # Sequence Number is an integer value. Normalize equivalent
+                # lexical forms (for example, "020" and "20") before comparing.
+                sequence_value = str(int(sequence_value))
+            except ValueError:
+                malformed = (
+                    "the Submission sequenceNumber@value is not an integer; "
+                    "US-eCTD4-504 cannot compare it reliably"
+                )
+                break
+            application_nodes = submission_nodes[0].xpath(
+                ".//*[local-name()='application']"
+            )
+            if len(application_nodes) != 1 or not sequence_value:
+                malformed_group = True
+                break
+            has_documents = bool(
+                application_nodes[0].xpath(".//*[local-name()='document']")
+            )
+            submissions.append({
+                "sequence": sequence_value,
+                "has_documents": has_documents,
+            })
+
+        if malformed_group or not submissions:
+            unevaluable.append(
+                f"{relative}: the primary Submission sequence could not be resolved unambiguously."
+            )
+            continue
+
+        if len(submissions) == 1:
+            primary = submissions[0]
+        else:
+            primary_candidates = [
+                item for item in submissions if item["has_documents"]
+            ]
+            if len(primary_candidates) != 1:
+                unevaluable.append(
+                    f"{relative}: grouped submission has {len(primary_candidates)} "
+                    "application elements containing documents; exactly one is required "
+                    "to identify the primary application."
+                )
+                continue
+            primary = primary_candidates[0]
+
+        sequence_value = str(primary["sequence"])
+        folder_name = message_path.parent.name
+        if folder_name != sequence_value:
+            findings.append(Finding(
+                rule_id="US-eCTD4-503",
+                severity="ERROR",
+                message=(
+                    "FDA validation criterion US-eCTD4-503 (High Error): "
+                    f"primary Submission Unit sequence number {sequence_value!r} "
+                    f"does not match its folder name {folder_name!r}."
+                ),
+                path=relative,
+                recommendation=(
+                    "Place the Submission Unit in a sequence folder named with "
+                    "the actual primary sequence number, without leading zeros, "
+                    "as specified by FDA Regional eCTD v4.0 Module 1 IG v1.9."
+                ),
+                category="FDA eCTD v4.0 validation criterion",
+                source=(
+                    "FDA Specifications for eCTD v4.0 Validation Criteria v1.7 "
+                    "(US-eCTD4-503); FDA Regional eCTD v4.0 Module 1 IG v1.9, section 4.1"
+                ),
+                technical_detail=(
+                    f"folder_name={folder_name}; primary_sequence_number={sequence_value}; "
+                    f"grouped_submission={len(submissions) > 1}"
+                ),
+            ))
+
+    if unevaluable:
+        return RuleHandlerOutcome(
+            "not_evaluable",
+            findings=tuple(findings),
+            detail="US-eCTD4-503 was not evaluable for: " + " | ".join(unevaluable),
+        )
+    return findings
+
+
+def validate_fda_v4_criterion_504(
+    root: str | Path,
+) -> list[Finding] | RuleHandlerOutcome:
+    """Check grouped FDA submissions for one sequence number per application.
+
+    FDA Regional IG v1.9 section 8.3 requires all regulatory activities
+    within the same application in a grouped Submission Unit to use the
+    same sequence number. Different applications may have different values.
+    The FDA application identity is the application id.item root + extension.
+    """
+    package_root = Path(root).expanduser().resolve()
+    if not package_root.is_dir():
+        return RuleHandlerOutcome(
+            "not_evaluable",
+            detail="The selected package root is not a directory; US-eCTD4-504 was not evaluated.",
+        )
+
+    message_files = sorted(
+        path for path in package_root.rglob("*")
+        if path.is_file() and not path.is_symlink()
+        and path.name.casefold() == "submissionunit.xml"
+    )
+    if not message_files:
+        return RuleHandlerOutcome(
+            "not_evaluable",
+            detail="No submissionunit.xml was found; US-eCTD4-504 could not be evaluated.",
+        )
+
+    findings: list[Finding] = []
+    unevaluable: list[str] = []
+    for message_path in message_files:
+        relative = _relative_path(message_path, package_root)
+        try:
+            message_path.resolve().relative_to(package_root)
+            document = etree.parse(str(message_path), _safe_xml_parser())
+        except (ValueError, etree.XMLSyntaxError, OSError) as exc:
+            raise ValueError(
+                f"Could not inspect US-eCTD4-504 in {relative}: {exc}"
+            ) from exc
+
+        units = document.xpath("//*[local-name()='submissionUnit']")
+        if len(units) != 1:
+            unevaluable.append(
+                f"{relative}: expected one submissionUnit; found {len(units)}."
+            )
+            continue
+
+        components = units[0].xpath("./*[local-name()='componentOf1']")
+        if not components:
+            unevaluable.append(
+                f"{relative}: no componentOf1 Submission entries were found."
+            )
+            continue
+
+        grouped: dict[tuple[str, str], set[str]] = {}
+        malformed = None
+        for component in components:
+            sequence_nodes = component.xpath("./*[local-name()='sequenceNumber']")
+            submission_nodes = component.xpath("./*[local-name()='submission']")
+            if len(sequence_nodes) != 1 or len(submission_nodes) != 1:
+                malformed = (
+                    "each componentOf1 must contain exactly one direct "
+                    "sequenceNumber and one direct submission"
+                )
+                break
+            sequence_value = (sequence_nodes[0].get("value") or "").strip()
+            application_nodes = submission_nodes[0].xpath(
+                "./*[local-name()='componentOf']/*[local-name()='application']"
+            )
+            if not sequence_value or len(application_nodes) != 1:
+                malformed = (
+                    "each Submission must resolve to exactly one application "
+                    "and one non-empty sequence number"
+                )
+                break
+            id_nodes = application_nodes[0].xpath("./*[local-name()='id']")
+            item_nodes = (
+                id_nodes[0].xpath("./*[local-name()='item']")
+                if len(id_nodes) == 1 else []
+            )
+            if len(item_nodes) != 1:
+                malformed = (
+                    "each FDA application must contain exactly one id.item "
+                    "to identify its application number"
+                )
+                break
+            application_root = (item_nodes[0].get("root") or "").strip()
+            application_number = (item_nodes[0].get("extension") or "").strip()
+            if not application_root or not application_number:
+                malformed = (
+                    "FDA application id.item must contain both root and extension"
+                )
+                break
+            grouped.setdefault(
+                (application_root, application_number), set()
+            ).add(sequence_value)
+
+        if malformed:
+            unevaluable.append(f"{relative}: {malformed}.")
+            continue
+
+        for (application_root, application_number), sequence_values in sorted(grouped.items()):
+            if len(sequence_values) > 1:
+                ordered_values = sorted(sequence_values, key=lambda value: (len(value), value))
+                findings.append(Finding(
+                    rule_id="US-eCTD4-504",
+                    severity="ERROR",
+                    message=(
+                        "FDA validation criterion US-eCTD4-504 (High Error): "
+                        f"application number {application_number!r} is referenced "
+                        f"with more than one sequence number: {', '.join(ordered_values)}."
+                    ),
+                    path=relative,
+                    recommendation=(
+                        "For a grouped Submission Unit, use the same sequence "
+                        "number for every Submission/regulatory activity belonging "
+                        "to the same FDA application. Different applications in "
+                        "the group may retain their own sequence numbers."
+                    ),
+                    category="FDA eCTD v4.0 validation criterion",
+                    source=(
+                        "FDA Specifications for eCTD v4.0 Validation Criteria v1.7 "
+                        "(US-eCTD4-504); FDA Regional eCTD v4.0 Module 1 IG v1.9, section 8.3"
+                    ),
+                    technical_detail=(
+                        f"application_id_root={application_root}; "
+                        f"application_number={application_number}; "
+                        f"sequence_numbers={ordered_values}"
+                    ),
+                ))
+
+    if unevaluable:
+        return RuleHandlerOutcome(
+            "not_evaluable",
+            findings=tuple(findings),
+            detail="US-eCTD4-504 was not evaluable for: " + " | ".join(unevaluable),
+        )
+    return findings
+
+
+def validate_fda_v4_criterion_505(
+    root: str | Path,
+) -> list[Finding] | RuleHandlerOutcome:
+    """Warn on duplicate Context of Use priorities within an application context group.
+
+    A context group is identified by the Context of Use code/codeSystem and
+    the complete set of Keyword code/codeSystem pairs. Application identity
+    is resolved through the Context of Use's Document Reference.
+    """
+    package_root = Path(root).expanduser().resolve()
+    if not package_root.is_dir():
+        return RuleHandlerOutcome(
+            "not_evaluable",
+            detail="The selected package root is not a directory; US-eCTD4-505 was not evaluated.",
+        )
+
+    message_files = sorted(
+        path for path in package_root.rglob("*")
+        if path.is_file() and not path.is_symlink()
+        and path.name.casefold() == "submissionunit.xml"
+    )
+    if not message_files:
+        return RuleHandlerOutcome(
+            "not_evaluable",
+            detail="No submissionunit.xml was found; US-eCTD4-505 could not be evaluated.",
+        )
+
+    # A document reference identifies the application containing the
+    # corresponding Document. This avoids incorrectly mixing context groups
+    # from separate applications in a grouped Submission Unit.
+    records: dict[tuple[str, str, tuple[tuple[str, str], ...]], dict[int, dict[str, dict]]] = {}
+    unevaluable: list[str] = []
+
+    def identifier_key(element: etree._Element | None) -> str | None:
+        if element is None:
+            return None
+        value = element
+        if not (value.get("root") or "").strip():
+            items = value.xpath("./*[local-name()='item']")
+            if len(items) != 1:
+                return None
+            value = items[0]
+        root_value = (value.get("root") or "").strip()
+        extension = (value.get("extension") or "").strip()
+        if not root_value:
+            return None
+        return f"{root_value}#{extension}" if extension else root_value
+
+    def element_code(element: etree._Element | None) -> tuple[str, str] | None:
+        if element is None:
+            return None
+        code = (element.get("code") or "").strip()
+        code_system = (element.get("codeSystem") or "").strip()
+        return (code_system, code) if code and code_system else None
+
+    for message_path in message_files:
+        relative = _relative_path(message_path, package_root)
+        try:
+            document = etree.parse(str(message_path), _safe_xml_parser())
+        except (etree.XMLSyntaxError, OSError) as exc:
+            raise ValueError(
+                f"Could not inspect US-eCTD4-505 in {relative}: {exc}"
+            ) from exc
+
+        units = document.xpath("//*[local-name()='submissionUnit']")
+        if len(units) != 1:
+            unevaluable.append(
+                f"{relative}: expected exactly one submissionUnit; found {len(units)}."
+            )
+            continue
+        unit = units[0]
+
+        applications: dict[str, dict[str, str]] = {}
+        document_to_applications: dict[str, set[str]] = {}
+        for application in unit.xpath(".//*[local-name()='application']"):
+            app_id = identifier_key(
+                application.xpath("./*[local-name()='id']")[0]
+                if len(application.xpath("./*[local-name()='id']")) == 1 else None
+            )
+            if not app_id:
+                continue
+            documents_by_id: dict[str, str] = {}
+            for item in application.xpath(".//*[local-name()='document']"):
+                ids = item.xpath("./*[local-name()='id']")
+                doc_id = identifier_key(ids[0]) if len(ids) == 1 else None
+                if not doc_id:
+                    continue
+                titles = item.xpath("./*[local-name()='title']")
+                title = ""
+                if len(titles) == 1:
+                    title = (titles[0].get("value") or "".join(titles[0].itertext())).strip()
+                documents_by_id[doc_id] = title
+                document_to_applications.setdefault(doc_id, set()).add(app_id)
+            applications[app_id] = documents_by_id
+
+        sequences_by_app: dict[str, set[int]] = {}
+        for component in unit.xpath("./*[local-name()='componentOf1']"):
+            sequence_nodes = component.xpath("./*[local-name()='sequenceNumber']")
+            submissions = component.xpath("./*[local-name()='submission']")
+            if len(sequence_nodes) != 1 or len(submissions) != 1:
+                continue
+            raw_sequence = (
+                sequence_nodes[0].get("value")
+                or "".join(sequence_nodes[0].itertext())
+            ).strip()
+            try:
+                sequence_value = int(raw_sequence)
+            except ValueError:
+                continue
+            application_nodes = submissions[0].xpath(
+                "./*[local-name()='componentOf']/*[local-name()='application']"
+            )
+            if len(application_nodes) != 1:
+                continue
+            ids = application_nodes[0].xpath("./*[local-name()='id']")
+            app_id = identifier_key(ids[0]) if len(ids) == 1 else None
+            if app_id:
+                sequences_by_app.setdefault(app_id, set()).add(sequence_value)
+
+        for component in unit.xpath("./*[local-name()='component']"):
+            context_nodes = component.xpath("./*[local-name()='contextOfUse']")
+            if not context_nodes:
+                continue
+            priority_nodes = component.xpath("./*[local-name()='priorityNumber']")
+            if len(priority_nodes) != 1:
+                unevaluable.append(
+                    f"{relative}: each Context of Use component must have exactly one priorityNumber."
+                )
+                continue
+            raw_priority = (
+                priority_nodes[0].get("value")
+                or "".join(priority_nodes[0].itertext())
+            ).strip()
+            try:
+                priority = int(raw_priority)
+            except ValueError:
+                unevaluable.append(
+                    f"{relative}: priorityNumber@value {raw_priority!r} is not an integer."
+                )
+                continue
+            if not 1 <= priority <= 999999:
+                unevaluable.append(
+                    f"{relative}: priorityNumber@value {raw_priority!r} is outside 1..999999."
+                )
+                continue
+
+            for context in context_nodes:
+                status_nodes = context.xpath("./*[local-name()='statusCode']")
+                is_suspended = (
+                    len(status_nodes) == 1
+                    and (status_nodes[0].get("code") or "").strip().lower() == "suspended"
+                )
+                if is_suspended:
+                    # A suspended Context of Use is a removal instruction.
+                    # ICH permits it to omit code, keywords and Document Reference;
+                    # it is not an active member of a context group for 505 ordering.
+                    continue
+
+                codes = context.xpath("./*[local-name()='code']")
+                context_code = element_code(codes[0]) if len(codes) == 1 else None
+                if context_code is None:
+                    unevaluable.append(
+                        f"{relative}: Context of Use code/codeSystem is missing or ambiguous."
+                    )
+                    continue
+
+                keyword_pairs: list[tuple[str, str]] = []
+                keyword_invalid = False
+                for keyword in context.xpath(".//*[local-name()='keyword']"):
+                    keyword_codes = keyword.xpath("./*[local-name()='code']")
+                    keyword_code = element_code(keyword_codes[0]) if len(keyword_codes) == 1 else None
+                    if keyword_code is None:
+                        keyword_invalid = True
+                        break
+                    keyword_pairs.append(keyword_code)
+                if keyword_invalid:
+                    unevaluable.append(
+                        f"{relative}: a Context of Use keyword has no unambiguous code/codeSystem."
+                    )
+                    continue
+
+                references = context.xpath(
+                    "./*[local-name()='derivedFrom']/*[local-name()='documentReference']/*[local-name()='id']"
+                )
+                document_id = identifier_key(references[0]) if len(references) == 1 else None
+                app_matches = document_to_applications.get(document_id or "", set())
+                if len(app_matches) == 1:
+                    app_id = next(iter(app_matches))
+                else:
+                    unevaluable.append(
+                        f"{relative}: Context of Use Document Reference does not resolve to exactly one application."
+                    )
+                    continue
+                app_sequences = sequences_by_app.get(app_id, set())
+                if len(app_sequences) != 1:
+                    unevaluable.append(
+                        f"{relative}: application {app_id!r} does not resolve to exactly one sequence number."
+                    )
+                    continue
+
+                context_ids = context.xpath("./*[local-name()='id']")
+                context_id = identifier_key(context_ids[0]) if len(context_ids) == 1 else None
+                if not context_id:
+                    unevaluable.append(
+                        f"{relative}: Context of Use identifier is missing or ambiguous."
+                    )
+                    continue
+
+                title = applications.get(app_id, {}).get(document_id or "", "")
+                group_key = (app_id, context_code[0] + "|" + context_code[1], tuple(sorted(keyword_pairs)))
+                priority_records = records.setdefault(group_key, {}).setdefault(priority, {})
+                candidate = {
+                    "context_id": context_id,
+                    "sequence": next(iter(app_sequences)),
+                    "title": title,
+                    "path": relative,
+                    "document_id": document_id,
+                }
+                previous = priority_records.get(context_id)
+                if previous is None or candidate["sequence"] > previous["sequence"]:
+                    priority_records[context_id] = candidate
+
+    findings: list[Finding] = []
+    for (app_id, context_code, keyword_pairs), priorities in records.items():
+        for priority, context_records in priorities.items():
+            if len(context_records) < 2:
+                continue
+            ordered = sorted(
+                context_records.values(),
+                key=lambda item: (-item["sequence"], item["title"].casefold(), item["context_id"]),
+            )
+            titles = [
+                item["title"] or item["document_id"] or item["context_id"]
+                for item in ordered
+            ]
+            paths = sorted({item["path"] for item in ordered})
+            findings.append(Finding(
+                rule_id="US-eCTD4-505",
+                severity="WARNING",
+                message=(
+                    "FDA validation criterion US-eCTD4-505 (Warning): "
+                    f"priority number {priority} is duplicated within one Context of Use group "
+                    f"for application {app_id!r}."
+                ),
+                path="; ".join(paths),
+                recommendation=(
+                    "Assign a unique priority number to each distinct Context of Use in the "
+                    "same application context group. Context groups are defined by the "
+                    "Context of Use code/codeSystem and Keyword code/codeSystem combination."
+                ),
+                category="FDA eCTD v4.0 validation criterion",
+                source=(
+                    "FDA Specifications for eCTD v4.0 Validation Criteria v1.7 "
+                    "(US-eCTD4-505); ICH eCTD v4.0 Implementation Guide v1.7, section 9.2.5"
+                ),
+                technical_detail=(
+                    f"application_id={app_id}; context_code={context_code}; "
+                    f"keyword_pairs={keyword_pairs}; priority={priority}; "
+                    f"resolution_order_most_recent_sequence_then_document_title={titles}"
+                ),
+            ))
+
+    if unevaluable:
+        return RuleHandlerOutcome(
+            "not_evaluable",
+            findings=tuple(findings),
+            detail=(
+                "US-eCTD4-505 could not resolve every supplied Context of Use record: "
+                + " | ".join(unevaluable)
+            ),
+        )
+    return findings
+
+
 FDA_V4_REGIONAL_IG_OID = "2.16.840.1.113883.3.989.5.1.2.2.1.18.6"
 
 
@@ -1292,6 +1846,9 @@ def validate_submission(
             handlers={
                 "US-eCTD4-558": lambda context: validate_fda_v4_criterion_558(context.submission_root),
                 "US-eCTD4-502": _validate_fda_v4_502_profile,
+                "US-eCTD4-503": lambda context: validate_fda_v4_criterion_503(context.submission_root),
+                "US-eCTD4-504": lambda context: validate_fda_v4_criterion_504(context.submission_root),
+                "US-eCTD4-505": lambda context: validate_fda_v4_criterion_505(context.submission_root),
                 "FDA-CRIT-0002": lambda context: validate_fda_criterion_2(context.submission_root),
                 "FDA-CRIT-0004": lambda context: validate_fda_criterion_4(context.submission_root),
                 "FDA-CRIT-1306": lambda context: validate_fda_criterion_1306(

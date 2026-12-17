@@ -1,6 +1,6 @@
 # FDA eCTD v4.0 Validation Coverage Programme
 
-## Source baseline verified on 2026-12-14
+## Source baseline verified on 2026-12-17
 
 This programme uses the FDA-published versions in force on the verification date:
 
@@ -19,7 +19,7 @@ The FDA standards page identifies the above versions and the 2026 support dates.
 
 The FDA validation-criteria document contains both harmonized ICH criteria and FDA-specific criteria. The harmonized ICH criteria eCTD4-001 through eCTD4-085 are tracked separately in [ICH_V4_0_V1_7_APPENDIX_2_COVERAGE.md](ICH_V4_0_V1_7_APPENDIX_2_COVERAGE.md). That ICH coverage report is not, by itself, proof of FDA regional coverage.
 
-The FDA-specific rule IDs below are taken from Section 3, Summary of eCTD v4.0 Validation Errors, of FDA criteria v1.7. At this baseline, US-eCTD4-501 is implemented as a warning-only message-level pre-check and US-eCTD4-558 is implemented as a High Error message-header OID pre-check. All other FDA-specific criteria in the register remain **not implemented** in the repository. Existing generic XML/schema utilities and ICH checks must not be counted as implementation of an FDA-specific criterion without an explicit handler and criterion-specific regression fixtures.
+The FDA-specific rule IDs below are taken from Section 3, Summary of eCTD v4.0 Validation Errors, of FDA criteria v1.7. US-eCTD4-501 is a warning-only message-level pre-check; US-eCTD4-502 is a CV-backed Submission Unit Type pre-check; US-eCTD4-503 compares the primary sequence number with the actual folder name; US-eCTD4-504 checks sequence consistency within each application in a grouped Submission Unit; and US-eCTD4-558 checks the FDA regional message-header OID. All other FDA-specific criteria in the register remain **not implemented** in the repository. Existing generic XML/schema utilities and ICH checks must not be counted as implementation of an FDA-specific criterion without an explicit handler and criterion-specific regression fixtures.
 
 ## FDA-specific criteria inventory
 
@@ -29,9 +29,9 @@ The FDA-specific rule IDs below are taken from Section 3, Summary of eCTD v4.0 V
 | US-eCTD4-558 | Message Header contains US Regional IG OID (effective 2025-02-18) | High Error | implemented_independent_precheck |
 | US-eCTD4-502 | Submission Unit Type is valid for the submission/regulatory activity | High Error | implemented_independent_precheck |
 | US-eCTD4-560 | Submission Unit Type is unique in the application for the regulatory activity | Warning | not_implemented |
-| US-eCTD4-503 | Sequence number matches the sequence number folder | High Error | not_implemented |
-| US-eCTD4-504 | More than one sequence number value is referenced for the same application number | High Error | not_implemented |
-| US-eCTD4-505 | Context of Use Priority Number is a duplicate for the context group | Warning | not_implemented |
+| US-eCTD4-503 | Sequence number matches the sequence number folder | High Error | implemented_independent_precheck |
+| US-eCTD4-504 | More than one sequence number value is referenced for the same application number | High Error | implemented_independent_precheck |
+| US-eCTD4-505 | Context of Use Priority Number is a duplicate for the context group | Warning | implemented_independent_precheck |
 | US-eCTD4-506 | The submission identifier referenced is valid | High Error | not_implemented |
 | US-eCTD4-507 | All grouped submission submission-type values are the same | High Error | not_implemented |
 | US-eCTD4-508 | Submission-type is valid for application-type | High Error | not_implemented |
@@ -108,6 +108,39 @@ Implementation:
 
 The CV ZIP is supplied at runtime and is not bundled into the application or downloaded by the validator. Missing or non-FDA message OIDs are left to separate message/schema checks rather than being guessed by this rule.
 
+## US-eCTD4-503 implementation and evidence
+
+US-eCTD4-503 is a High Error with an effective date of 2024-09-16. The
+criterion requires the sequence number in `submissionunit.xml` to match the
+physical sequence folder name. FDA Regional IG v1.9, section 4.1, specifies
+that the folder is named with the actual sequence number (for example, `1`),
+not a zero-padded v3.2.2-style name.
+
+For a non-grouped Submission Unit, the handler compares its single
+`componentOf1.sequenceNumber@value` with the immediate parent folder name.
+For a grouped Submission Unit, the FDA guide states that all submitted
+documents must be referenced under one application element and that this
+primary application's sequence number names the folder. The handler therefore
+identifies the unique application element containing documents and compares
+its associated sequence number. If the grouped message does not identify
+exactly one such application, the rule is reported as `not_evaluable`, not
+passed. Malformed XML produces a failed execution, not a pass.
+
+Implementation:
+- Handler: `validate_fda_v4_criterion_503` in `src/open_ectd_validator/validator.py`.
+- Runtime dispatch: FDA eCTD v4.0 profile only.
+- Severity: `ERROR` (FDA High Error).
+- Effective date retained in the profile manifest: `2024-09-16`.
+- Regression fixtures cover a matching folder, mismatched sequence, zero-padded folder, grouped primary-application selection, ambiguous grouped message, missing message, malformed XML, and full profile-pipeline dispatch.
+
+This is an independent criterion pre-check. It does not implement ICH
+application-history uniqueness, grouped-submission sequence consistency
+across applications, or other FDA grouped-submission criteria.
+
+Sources:
+- [FDA Specifications for eCTD v4.0 Validation Criteria v1.7](https://www.fda.gov/media/194434/download), US-eCTD4-503.
+- [FDA Regional eCTD v4.0 Module 1 Implementation Guide v1.9](https://www.fda.gov/media/194432/download), section 4.1 and section 8.3.
+
 ## Implementation sequence
 
 1. **Source and rule inventory:** pin the FDA criteria v1.7, Regional IG v1.9 and regional CV v1.2 baselines; keep ICH rules separate from FDA-specific rules.
@@ -130,3 +163,94 @@ FDA criteria v1.7 assigns **2027-01-16** as the effective date for ICH criteria 
 - [FDA Specifications for eCTD v4.0 Validation Criteria, version 1.7 (October 2026)](https://www.fda.gov/media/194434/download?attachment=)
 - [FDA Regional eCTD v4.0 Module 1 Implementation Guide, version 1.9 (August 2026)](https://www.fda.gov/media/194432/download?attachment=)
 - [ICH eCTD v4.0 implementation package and controlled vocabularies](https://admin.ich.org/page/ich-electronic-common-technical-document-ectd-v40)
+
+
+## US-eCTD4-504 implementation and evidence
+
+US-eCTD4-504 is a High Error with an effective date of 2024-09-16. FDA
+Regional IG v1.9 section 8.3 defines a grouped submission as one Submission
+Unit applied to multiple Submissions. It requires all regulatory activities
+within the same application in that group to use the same sequence number.
+The same sequence number is expected when multiple regulatory activities
+within one application are submitted together; different applications in the
+group may have different sequence numbers.
+
+The handler evaluates each local `submissionunit.xml` independently. For
+each direct `componentOf1` Submission entry, it reads the single
+`sequenceNumber@value` and the FDA application identifier under
+`submission/componentOf/application/id/item`. Application identity is the
+pair `id.item@root` (FDA Center namespace) and `id.item@extension`
+(application number). It reports a High Error only when one such application
+identity is associated with more than one distinct sequence number in the
+same Submission Unit.
+
+Missing or ambiguous sequence/application identifiers are reported as
+`not_evaluable`; malformed XML fails execution rather than passing. The
+handler does not compare history across separate Submission Units and does
+not implement ICH sequence uniqueness, grouped submission-type consistency,
+application-type consistency, or primary-application file placement.
+
+Implementation:
+- Handler: `validate_fda_v4_criterion_504` in `src/open_ectd_validator/validator.py`.
+- Runtime dispatch: FDA eCTD v4.0 profile only.
+- Severity: `ERROR` (FDA High Error).
+- Effective date: `2024-09-16`.
+- Regression fixtures cover same-application conflict, same-application same-sequence pass, different applications with different sequences, Center namespace separation, missing application number, and full profile-pipeline dispatch.
+
+Sources:
+- [FDA Specifications for eCTD v4.0 Validation Criteria v1.7](https://www.fda.gov/media/194434/download), US-eCTD4-504.
+- [FDA Regional eCTD v4.0 Module 1 Implementation Guide v1.9](https://www.fda.gov/media/194432/download), sections 8.2.10 and 8.3.
+
+
+## US-eCTD4-505 implementation and evidence
+
+US-eCTD4-505 is a Warning with an effective date of 2024-09-16. The FDA
+criteria v1.7 description identifies a duplicate Context of Use priority
+number within a context group. FDA's corrective action notes that display
+ordering falls back to the most recent sequence values first, then document
+title alphabetically.
+
+The ICH eCTD v4.0 Implementation Guide defines the priority number as the
+ordering value for Context of Use elements. A context group is defined by the
+Context of Use code and code system together with the Keyword code and code
+system combination(s). The implementation therefore does not compare
+priority values across unrelated headings or keyword combinations. Suspended
+Contexts of Use are excluded from this ordering check: ICH permits a suspended
+CoU to contain only its priority number, identifier and suspended status, with
+its code, keywords and Document Reference omitted. It is a removal instruction,
+not an active context-group member whose display order is being evaluated.
+
+The handler:
+- Reads every local `submissionunit.xml` under the selected package root.
+- Resolves each Context of Use Document Reference to exactly one application.
+- Groups records by application identity, Context of Use code/codeSystem,
+  and the complete sorted set of Keyword code/codeSystem pairs.
+- Warns when distinct Context of Use identifiers in one group share a
+  priority number.
+- Treats repeated occurrences of the same Context of Use identifier across
+  sequences as one logical Context of Use and retains its most recent sequence.
+- Records the FDA ordering fallback (most recent sequence, then document
+  title) in diagnostic details.
+- Returns `not_evaluable` if a Context of Use cannot be reliably associated
+  with its application or its context-group identity cannot be resolved.
+
+Scope boundary: this is a local-package-history pre-check. It cannot establish
+that the selected package contains the complete application history, so a
+zero-finding result must not be interpreted as proof that no duplicate exists
+in omitted prior sequences. It does not replace full FDA or ICH message/schema
+validation.
+
+Implementation:
+- Handler: `validate_fda_v4_criterion_505` in `src/open_ectd_validator/validator.py`.
+- Runtime dispatch: FDA eCTD v4.0 profile only.
+- Severity: `WARNING` (FDA Warning).
+- Effective date: `2024-09-16`.
+- Regression fixtures cover duplicate priorities, different Context of Use
+  codes, different Keyword combinations, order-independent keyword grouping,
+  cross-sequence local history, application separation, unresolved Document
+  References, and profile-pipeline dispatch.
+
+Sources:
+- [FDA Specifications for eCTD v4.0 Validation Criteria v1.7](https://www.fda.gov/media/194434/download), US-eCTD4-505.
+- [ICH eCTD v4.0 Implementation Guide v1.7](https://admin.ich.org/page/ich-electronic-common-technical-document-ectd-v40), section 9.2.5.
+- [FDA eCTD v4.0 Technical Conformance Guide v1.5](https://www.fda.gov/media/179700/download), section 1.5.2.
