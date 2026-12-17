@@ -483,3 +483,41 @@ This review narrows the supported EU applicant-submission scope but does not sol
 - Applicant-only scope may pass only as an operator declaration tied to a verified profile and cited regional source. The API explicitly does not prove message origin or dossier completeness.
 - Existing `evaluate_v4_admitted_history()` and shared sequence evaluator behavior remain backward-compatible and unchanged. Consumers that need regional guarantees must use the new scoped entry point.
 - Regression tests cover withheld two-way populations, the independent completeness gate, and execution after both gates pass. CI verification for the new code is pending.
+
+
+## Versioned regional history profile registry (2026-12-17)
+
+A registry-backed path now replaces caller-supplied `profile_scope_verified=True`
+for consumers using `evaluate_v4_registered_scoped_admitted_history()`.
+The exact profile ID resolves to an immutable built-in record; unknown IDs fail
+closed. Each record binds the allowed history population to a narrowly bounded
+authority/procedure scope, source title, version, URL, review date and review
+state. Only reviewed and explicitly approved applicant-only profiles can open
+the regional scope gate.
+
+Initial bounded records:
+
+| Profile ID | Scope admitted by the registry | Source basis | Boundary |
+|---|---|---|---|
+| `FDA-ECTD-4.0-REGIONAL-IG-1.9` | FDA applicant submissions | FDA Regional eCTD v4.0 Module 1 IG v1.9 (August 2026) | Two-way elements were removed in v1.3; re-review on source changes |
+| `PMDA-JP-ECTD-4.0-IG-1.6.0` | Japan applicant-to-authority submissions | PMDA JP IG v1.6.0 (March 2025) | Does not verify domestic package criteria or package extraction |
+| `EU-ECTD-4.0-CP-PRACTICAL-GUIDANCE-1.0` | EU Centralised Procedure applicant submissions | EU Practical Guidance v1.0 (December 2025) | Not valid for MRP, DCP, NP, authority-originated messages or future procedure scope |
+
+The registry is a versioned source-review record, **not** a cryptographic
+verification service. It does not download or hash the source documents, detect
+withdrawn guidance automatically, prove that an operator selected the correct
+profile, or inspect message origin. Profile review dates and source versions
+must be maintained as guidance changes. The operator must still attest that
+the selected messages belong to the exact profile population, and the separate
+application-history completeness attestation remains mandatory.
+
+Two-way profiles cannot be marked approved by this registry until a verified
+sender/party XML mapping and criterion-specific fixtures exist. EU non-Centralised
+Procedure profiles are deliberately absent. Unknown, draft, unapproved and
+out-of-scope profile IDs are withheld. The earlier low-level scope API remains
+available for compatibility, but the registry-backed evaluator is the preferred
+entry point for production-facing regional history use.
+
+No Appendix 2 catalogue status was changed. eCTD4-014, -015, -025, -026, -068,
+-076, -078 and -080 remain `requires_history`. No rule promotion or regulatory
+completeness claim is made.
