@@ -258,8 +258,9 @@ Implementation:
 - Effective date: `2024-09-16`.
 - Regression fixtures cover duplicate priorities, different Context of Use
   codes, different Keyword combinations, order-independent keyword grouping,
-  cross-sequence local history, application separation, unresolved Document
-  References, and profile-pipeline dispatch.
+  cross-sequence replacement lifecycle, repeated identifiers, invalid
+  same-sequence/cross-application replacement links, application separation,
+  unresolved Document References, and profile-pipeline dispatch.
 
 Sources:
 - [FDA Specifications for eCTD v4.0 Validation Criteria v1.7](https://www.fda.gov/media/194434/download), US-eCTD4-505.
