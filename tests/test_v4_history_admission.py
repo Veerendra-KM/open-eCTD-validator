@@ -1,4 +1,5 @@
 from pathlib import Path
+from dataclasses import replace
 
 import pytest
 
@@ -64,6 +65,17 @@ def test_snapshot_source_is_revalidated_and_admitted_only_with_matching_reviewer
         snapshot, verification, decision,
     )
     assert admission.admitted
+
+    ledger = history_admission.V4HistoryAdmissionStore(tmp_path / "admissions.jsonl")
+    first_record = ledger.append(admission)
+    assert len(ledger.read_all()) == 1
+    assert ledger.read_all()[0]["record_sha256"] == first_record["record_sha256"]
+
+    forged_verification = replace(verification, actual_source_sha256="0" * 64)
+    forged_admission = history_admission.admit_verified_history_snapshot(
+        snapshot, forged_verification, decision,
+    )
+    assert not forged_admission.admitted
 
 
 def test_changed_source_is_not_verified_or_admitted(tmp_path, monkeypatch):
@@ -136,3 +148,34 @@ def test_deferred_or_nonmatching_reviewer_choice_never_admits(tmp_path, monkeypa
 
     result = history_admission.admit_verified_history_snapshot(snapshot, verification, decision)
     assert not result.admitted
+
+
+
+def test_admission_ledger_detects_tampering(tmp_path, monkeypatch):
+    dossier = tmp_path / "dossier"
+    dossier.mkdir()
+    source = dossier / "submissionunit.xml"
+    source.write_text("<message/>", encoding="utf-8")
+    package = tmp_path / "package"
+    _prepare_schema(monkeypatch, package)
+    message = _message(source)
+    snapshot = snapshot_message(message)
+    monkeypatch.setattr(history_admission, "parse_v4_message", lambda *a, **k: message)
+    verification = history_admission.verify_history_snapshot_source(
+        snapshot, dossier_root=dossier, schema_file=package / "schema" / "entry.xsd",
+        schema_package_root=package,
+    )
+    decision = create_review_decision(
+        reviewer="Reviewer A", rationale="Checked source and schema.",
+        decision="prefer_discovered", application_id=snapshot.application_id,
+        sequence_number=snapshot.sequence_number, message_id=snapshot.message_id,
+        submission_unit_id=snapshot.submission_unit_id, discovered=snapshot,
+        stored=None, previous_record_sha256=None,
+    )
+    admission = history_admission.admit_verified_history_snapshot(snapshot, verification, decision)
+    ledger_path = tmp_path / "admissions.jsonl"
+    ledger = history_admission.V4HistoryAdmissionStore(ledger_path)
+    ledger.append(admission)
+    ledger_path.write_text(ledger_path.read_text(encoding="utf-8").replace("ADMITTED", "ALTERED"), encoding="utf-8")
+    with pytest.raises(ValueError, match="digest"):
+        ledger.read_all()
