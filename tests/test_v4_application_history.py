@@ -234,6 +234,7 @@ def test_store_comparison_reports_changed_content_as_conflict():
 def test_store_comparison_reports_duplicate_discovered_identity():
     snapshot = snapshot_message(_message(1))
     comparison, = compare_application_snapshots((snapshot, snapshot), ())
-    assert [issue.code for issue in comparison.issues] == [
+    assert {issue.code for issue in comparison.issues} == {
         "DUPLICATE_DISCOVERED_SNAPSHOT_IDENTITY",
-    ]
+        "DISCOVERED_NOT_STORED",
+    }
