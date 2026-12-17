@@ -131,7 +131,7 @@ Implementation:
 - Runtime dispatch: FDA eCTD v4.0 profile only.
 - Severity: `ERROR` (FDA High Error).
 - Effective date retained in the profile manifest: `2024-09-16`.
-- Regression fixtures cover a matching folder, mismatched sequence, zero-padded folder, grouped primary-application selection, ambiguous grouped message, missing message, malformed XML, and full profile-pipeline dispatch.
+- Regression fixtures cover a matching folder, mismatched sequence, zero-padded folder, grouped primary-application selection, ambiguous grouped message, missing message, malformed XML, nested sequence-number rejection, and full profile-pipeline dispatch.
 
 This is an independent criterion pre-check. It does not implement ICH
 application-history uniqueness, grouped-submission sequence consistency
@@ -155,7 +155,7 @@ Every criterion must have a source pointer, exact effective date, applicability,
 
 ## Effective-date control
 
-FDA criteria v1.7 assigns **2027-01-16** as the effective date for ICH criteria eCTD4-084 and eCTD4-085. The current date of this baseline is 2026-12-14. Those criteria must be represented with their published future effective dates and must not be described as currently effective before that date. The same document assigns **2027-01-16** as the effective date for FDA criterion **US-eCTD4-560** (Submission Unit Type uniqueness). It is therefore also future-effective on this baseline date. Effective dates must be retained per criterion, not inferred from the PDF publication date.
+FDA criteria v1.7 assigns **2027-01-16** as the effective date for ICH criteria eCTD4-084 and eCTD4-085. The current date of this baseline is 2026-12-17. Those criteria must be represented with their published future effective dates and must not be described as currently effective before that date. The same document assigns **2027-01-16** as the effective date for FDA criterion **US-eCTD4-560** (Submission Unit Type uniqueness). It is therefore also future-effective on this baseline date. Effective dates must be retained per criterion, not inferred from the PDF publication date.
 
 ## Official sources
 
@@ -225,12 +225,26 @@ The handler:
 - Resolves each Context of Use Document Reference to exactly one application.
 - Groups records by application identity, Context of Use code/codeSystem,
   and the complete sorted set of Keyword code/codeSystem pairs.
-- Warns when distinct Context of Use identifiers in one group share a
-  priority number.
-- Treats repeated occurrences of the same Context of Use identifier across
-  sequences as one logical Context of Use and retains its most recent sequence.
+- Warns when distinct active Context of Use identifiers in one group
+  share a priority number.
+- Treats each submitted Context of Use as a uniquely identified record. A
+  repeated identifier in the supplied history is not silently treated as an
+  update; the 505 evaluation becomes not evaluable for that history.
+- Applies explicit lifecycle replacement only when the referenced prior
+  Context of Use is from the same application, an earlier sequence, and the
+  same Context of Use code/Keyword code combination. A replacement cannot
+  change the context group.
+- Rejects an attempted replacement of a Context of Use that has already been
+  made obsolete by an earlier replacement; ICH does not permit an obsolete
+  Context of Use to be replaced again.
+- Does not infer replacement from a matching document, title, priority, or
+  context-group value. The explicit related Context of Use identifier is
+  required to establish the replacement relationship.
 - Records the FDA ordering fallback (most recent sequence, then document
   title) in diagnostic details.
+- Requires exactly one explicit Context of Use statusCode with a value of
+  `active` or `suspended`; missing or unsupported values are not evaluable
+  rather than being assumed active.
 - Returns `not_evaluable` if a Context of Use cannot be reliably associated
   with its application or its context-group identity cannot be resolved.
 
@@ -247,10 +261,12 @@ Implementation:
 - Effective date: `2024-09-16`.
 - Regression fixtures cover duplicate priorities, different Context of Use
   codes, different Keyword combinations, order-independent keyword grouping,
-  cross-sequence local history, application separation, unresolved Document
-  References, and profile-pipeline dispatch.
+  cross-sequence replacement lifecycle, same-context-group enforcement,
+  obsolete-context replacement rejection, repeated identifiers, invalid
+  same-sequence/cross-application replacement links, application separation,
+  unresolved Document References, and profile-pipeline dispatch.
 
 Sources:
 - [FDA Specifications for eCTD v4.0 Validation Criteria v1.7](https://www.fda.gov/media/194434/download), US-eCTD4-505.
-- [ICH eCTD v4.0 Implementation Guide v1.7](https://admin.ich.org/page/ich-electronic-common-technical-document-ectd-v40), section 9.2.5.
+- [ICH eCTD v4.0 Implementation Guide v1.7](https://admin.ich.org/page/ich-electronic-common-technical-document-ectd-v40), sections 9.2.5, 9.2.6.2.1, and 9.2.11.3.4 (unique CoU identifiers and explicit replacement lifecycle).
 - [FDA eCTD v4.0 Technical Conformance Guide v1.5](https://www.fda.gov/media/179700/download), section 1.5.2.

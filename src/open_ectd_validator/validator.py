@@ -20,6 +20,15 @@ from .v4.fda_cv_validation import validate_us_ectd4_502
 
 SEQUENCE_NAME = re.compile(r"^\d{4}$")
 MD5_TOKEN = re.compile(r"(?i)(?<![0-9a-f])[0-9a-f]{32}(?![0-9a-f])")
+XML_INTEGER = re.compile(r"^[+-]?[0-9]+$")
+
+
+def _parse_xml_integer(value: str) -> int:
+    """Parse the XML Schema integer lexical form without Python-only syntax."""
+    normalized = value.strip()
+    if not XML_INTEGER.fullmatch(normalized):
+        raise ValueError(f"Not an XML Schema integer lexical value: {value!r}")
+    return int(normalized)
 
 
 def _relative_path(path: Path, root: Path) -> str:
@@ -1088,8 +1097,9 @@ def validate_fda_v4_criterion_503(
         components = units[0].xpath("./*[local-name()='componentOf1']")
         submissions: list[dict[str, object]] = []
         malformed_group = False
+        malformed_detail = ""
         for component in components:
-            sequence_nodes = component.xpath(".//*[local-name()='sequenceNumber']")
+            sequence_nodes = component.xpath("./*[local-name()='sequenceNumber']")
             submission_nodes = component.xpath("./*[local-name()='submission']")
             if len(sequence_nodes) != 1 or len(submission_nodes) != 1:
                 malformed_group = True
@@ -1098,15 +1108,16 @@ def validate_fda_v4_criterion_503(
             try:
                 # Sequence Number is an integer value. Normalize equivalent
                 # lexical forms (for example, "020" and "20") before comparing.
-                sequence_value = str(int(sequence_value))
+                sequence_value = str(_parse_xml_integer(sequence_value))
             except ValueError:
-                malformed = (
+                malformed_group = True
+                malformed_detail = (
                     "the Submission sequenceNumber@value is not an integer; "
-                    "US-eCTD4-504 cannot compare it reliably"
+                    "US-eCTD4-503 cannot compare it reliably"
                 )
                 break
             application_nodes = submission_nodes[0].xpath(
-                ".//*[local-name()='application']"
+                "./*[local-name()='componentOf']/*[local-name()='application']"
             )
             if len(application_nodes) != 1 or not sequence_value:
                 malformed_group = True
@@ -1120,9 +1131,10 @@ def validate_fda_v4_criterion_503(
             })
 
         if malformed_group or not submissions:
-            unevaluable.append(
-                f"{relative}: the primary Submission sequence could not be resolved unambiguously."
+            detail = malformed_detail or (
+                "the primary Submission sequence could not be resolved unambiguously."
             )
+            unevaluable.append(f"{relative}: {detail}")
             continue
 
         if len(submissions) == 1:
@@ -1242,7 +1254,14 @@ def validate_fda_v4_criterion_504(
                     "sequenceNumber and one direct submission"
                 )
                 break
-            sequence_value = (sequence_nodes[0].get("value") or "").strip()
+            raw_sequence_value = (sequence_nodes[0].get("value") or "").strip()
+            try:
+                sequence_value = str(_parse_xml_integer(raw_sequence_value))
+            except ValueError:
+                malformed = (
+                    "each Submission must contain an integer sequenceNumber@value"
+                )
+                break
             application_nodes = submission_nodes[0].xpath(
                 "./*[local-name()='componentOf']/*[local-name()='application']"
             )
@@ -1348,6 +1367,12 @@ def validate_fda_v4_criterion_505(
     # corresponding Document. This avoids incorrectly mixing context groups
     # from separate applications in a grouped Submission Unit.
     records: dict[tuple[str, str, tuple[tuple[str, str], ...]], dict[int, dict[str, dict]]] = {}
+    # A replacement makes the referenced prior CoU obsolete in the receiving
+    # system. Keep those references separate from the new CoU's own identifier.
+    replaced_contexts: set[tuple[str, str]] = set()
+    replacement_links: list[tuple[str, str, int, tuple[str, str, tuple[tuple[str, str], ...]], str, str]] = []
+    seen_context_ids: set[str] = set()
+    context_applications: dict[str, tuple[str, int, tuple[str, str, tuple[tuple[str, str], ...]]]] = {}
     unevaluable: list[str] = []
 
     def identifier_key(element: etree._Element | None) -> str | None:
@@ -1423,7 +1448,7 @@ def validate_fda_v4_criterion_505(
                 or "".join(sequence_nodes[0].itertext())
             ).strip()
             try:
-                sequence_value = int(raw_sequence)
+                sequence_value = _parse_xml_integer(raw_sequence)
             except ValueError:
                 continue
             application_nodes = submissions[0].xpath(
@@ -1451,7 +1476,7 @@ def validate_fda_v4_criterion_505(
                 or "".join(priority_nodes[0].itertext())
             ).strip()
             try:
-                priority = int(raw_priority)
+                priority = _parse_xml_integer(raw_priority)
             except ValueError:
                 unevaluable.append(
                     f"{relative}: priorityNumber@value {raw_priority!r} is not an integer."
@@ -1465,14 +1490,23 @@ def validate_fda_v4_criterion_505(
 
             for context in context_nodes:
                 status_nodes = context.xpath("./*[local-name()='statusCode']")
-                is_suspended = (
-                    len(status_nodes) == 1
-                    and (status_nodes[0].get("code") or "").strip().lower() == "suspended"
-                )
-                if is_suspended:
-                    # A suspended Context of Use is a removal instruction.
-                    # ICH permits it to omit code, keywords and Document Reference;
-                    # it is not an active member of a context group for 505 ordering.
+                status_value = None
+                if len(status_nodes) == 1:
+                    status_value = (status_nodes[0].get("code") or "").strip().lower()
+                    if status_value == "suspended":
+                        # A suspended Context of Use is a removal instruction.
+                        # ICH permits it to omit code, keywords and Document Reference.
+                        continue
+                    if status_value != "active":
+                        unevaluable.append(
+                            f"{relative}: Context of Use statusCode {status_value!r} "
+                            "is not an evaluable active/suspended value."
+                        )
+                        continue
+                elif len(status_nodes) > 1:
+                    unevaluable.append(
+                        f"{relative}: Context of Use must contain exactly one statusCode."
+                    )
                     continue
 
                 codes = context.xpath("./*[local-name()='code']")
@@ -1516,6 +1550,11 @@ def validate_fda_v4_criterion_505(
                         f"{relative}: application {app_id!r} does not resolve to exactly one sequence number."
                     )
                     continue
+                if status_value is None:
+                    unevaluable.append(
+                        f"{relative}: Context of Use must contain exactly one statusCode."
+                    )
+                    continue
 
                 context_ids = context.xpath("./*[local-name()='id']")
                 context_id = identifier_key(context_ids[0]) if len(context_ids) == 1 else None
@@ -1527,7 +1566,6 @@ def validate_fda_v4_criterion_505(
 
                 title = applications.get(app_id, {}).get(document_id or "", "")
                 group_key = (app_id, context_code[0] + "|" + context_code[1], tuple(sorted(keyword_pairs)))
-                priority_records = records.setdefault(group_key, {}).setdefault(priority, {})
                 candidate = {
                     "context_id": context_id,
                     "sequence": next(iter(app_sequences)),
@@ -1535,9 +1573,115 @@ def validate_fda_v4_criterion_505(
                     "path": relative,
                     "document_id": document_id,
                 }
-                previous = priority_records.get(context_id)
-                if previous is None or candidate["sequence"] > previous["sequence"]:
-                    priority_records[context_id] = candidate
+                if context_id in seen_context_ids:
+                    unevaluable.append(
+                        f"{relative}: Context of Use identifier {context_id!r} is repeated "
+                        "in the supplied history; each submitted Context of Use must have "
+                        "a unique identifier, so its active state cannot be inferred."
+                    )
+                    continue
+
+                replacement_containers = context.xpath(
+                    "./*[local-name()='replacementOf']"
+                )
+                replacement_ids: list[str] = []
+                replacement_invalid = False
+                for replacement in replacement_containers:
+                    if (replacement.get("typeCode") or "").strip().upper() != "RPLC":
+                        replacement_invalid = True
+                        break
+                    replacement_nodes = replacement.xpath(
+                        "./*[local-name()='relatedContextOfUse']"
+                    )
+                    if not replacement_nodes:
+                        replacement_invalid = True
+                        break
+                    for related in replacement_nodes:
+                        related_ids = related.xpath("./*[local-name()='id']")
+                        related_id = identifier_key(related_ids[0]) if len(related_ids) == 1 else None
+                        if not related_id:
+                            replacement_invalid = True
+                            break
+                        replacement_ids.append(related_id)
+                    if replacement_invalid:
+                        break
+                if replacement_invalid:
+                    unevaluable.append(
+                        f"{relative}: replacementOf contains a relatedContextOfUse "
+                        "without exactly one resolvable identifier."
+                    )
+                    continue
+
+                sequence_value = next(iter(app_sequences))
+                seen_context_ids.add(context_id)
+                context_applications[context_id] = (app_id, sequence_value, group_key)
+                for replaced_id in replacement_ids:
+                    replacement_links.append(
+                        (app_id, context_id, sequence_value, group_key, replaced_id, relative)
+                    )
+                candidate = {
+                    "context_id": context_id,
+                    "sequence": sequence_value,
+                    "title": title,
+                    "path": relative,
+                    "document_id": document_id,
+                }
+                records.setdefault(group_key, {}).setdefault(priority, {})[context_id] = candidate
+
+    # Resolve explicit replacement links after collecting the supplied
+    # history. A replacement must point to a different CoU from the same
+    # application and, when that prior CoU is present locally, to an earlier
+    # sequence. Missing prior history is allowed because the local package may
+    # be incomplete; the explicit identifier still carries replacement intent.
+    replacement_new_ids = {new_id for _, new_id, _, _, _, _ in replacement_links}
+    for app_id, new_id, new_sequence, new_group, old_id, relative in replacement_links:
+        if old_id == new_id:
+            unevaluable.append(
+                f"{relative}: Context of Use {new_id!r} cannot replace itself."
+            )
+            continue
+        if old_id in replacement_new_ids:
+            unevaluable.append(
+                f"{relative}: related Context of Use {old_id!r} was already replaced "
+                "and is obsolete; an obsolete Context of Use cannot be replaced again."
+            )
+            continue
+        prior = context_applications.get(old_id)
+        if prior is not None:
+            prior_app, prior_sequence, prior_group = prior
+            if prior_app != app_id:
+                unevaluable.append(
+                    f"{relative}: related Context of Use {old_id!r} belongs to a "
+                    "different application."
+                )
+                continue
+            if prior_sequence >= new_sequence:
+                unevaluable.append(
+                    f"{relative}: replacement of Context of Use {old_id!r} does not "
+                    "reference an earlier sequence."
+                )
+                continue
+            if prior_group != new_group:
+                unevaluable.append(
+                    f"{relative}: replacement of Context of Use {old_id!r} changes "
+                    "the Context of Use code/Keyword code combination; ICH replacement "
+                    "must remain within the same context group."
+                )
+                continue
+        replaced_contexts.add((app_id, old_id))
+
+    # Remove prior CoUs that a later active CoU explicitly replaces. The
+    # replacement receives a new identifier; the old identifier is not reused.
+    for group_key, priorities in list(records.items()):
+        app_id = group_key[0]
+        for priority, context_records in list(priorities.items()):
+            for context_id in list(context_records):
+                if (app_id, context_id) in replaced_contexts:
+                    del context_records[context_id]
+            if not context_records:
+                del priorities[priority]
+        if not priorities:
+            del records[group_key]
 
     findings: list[Finding] = []
     for (app_id, context_code, keyword_pairs), priorities in records.items():
