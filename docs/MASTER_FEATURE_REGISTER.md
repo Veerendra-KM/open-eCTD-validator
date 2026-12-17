@@ -216,7 +216,7 @@ CI evidence: run [#947](https://github.com/Veerendra-KM/open-ectd-validator/acti
 
 | Capability | Status | Scope / remaining work |
 |---|---|---|
-| Exact admitted-evidence assembly from the loaded message set | Verified (CI run #949) | Requires an exact normalized/source fingerprint and identity match to the latest ledger admission record for every selected message. |
+| Exact admitted-evidence assembly from the loaded message set | Verified (CI run #949) | Requires an exact normalized/source fingerprint and identity match to the latest ledger admission record for every selected message, plus an exact match to the integrity-checked reviewer decision log (decision ID, identity, reviewer, rationale and selected snapshot fingerprints). |
 | Fresh source and schema revalidation before execution | Verified (CI run #949) | Revalidates the selected source under an operator-selected dossier root, reparses it and checks that it reproduces the selected snapshot. |
 | Regional profile + population + completeness execution gates | Verified (CI run #949) | The UI invokes the scoped history evaluator only after all gates pass. Two-way histories remain blocked. |
 | Per-finding reviewer/source/schema traceability | Verified (CI run #949) | Reports reviewer decision IDs, source hashes, normalized hashes, schema-package hashes and the completeness attestation. |
@@ -224,4 +224,4 @@ CI evidence: run [#947](https://github.com/Veerendra-KM/open-ectd-validator/acti
 | Independent proof of complete dossier history and message origin | Not established | Completeness and population attestations remain operator assertions; they are not independent proof. |
 | Two-way sender/party partitioning and rule promotion | Not implemented | Requires independently verified XML mapping, authoritative sender semantics and criterion-specific fixtures. |
 
-CI evidence: run [#949](https://github.com/Veerendra-KM/open-ectd-validator/actions/runs/50034954264), commit `7cd5a50c645fc93cc8ea05dcfa0aa142dc63049c`: 544 passed, 3 skipped, 0 failed. The three skipped tests are not passes. No Appendix 2 history-dependent catalogue status was promoted.
+CI evidence: run [#957](https://github.com/Veerendra-KM/open-ectd-validator/actions/runs/50035587285), executable-code commit `427024c55a13454303989186e343559f1cb13db2`: 544 passed, 3 skipped, 0 failed. Subsequent branch commits update documentation only. The three skipped tests are not passes. No Appendix 2 history-dependent catalogue status was promoted.
