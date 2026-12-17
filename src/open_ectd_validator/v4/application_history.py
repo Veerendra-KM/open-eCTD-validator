@@ -60,6 +60,109 @@ class V4ApplicationHistory:
         )
 
 
+@dataclass(frozen=True, slots=True)
+class V4HistoryStoreComparison:
+    application_id: str
+    matched_count: int
+    issues: tuple[V4HistoryIssue, ...]
+
+
+def validate_snapshot_integrity(snapshot: V4ApplicationSnapshot) -> None:
+    """Validate a stored snapshot's contract version, payload identity and hash."""
+    if snapshot.provenance.contract_version != HISTORY_CONTRACT_VERSION:
+        raise ValueError(
+            f"Unsupported history contract version: {snapshot.provenance.contract_version}."
+        )
+    actual_hash = sha256(snapshot.normalized_payload.encode("utf-8")).hexdigest()
+    if actual_hash != snapshot.provenance.normalized_sha256:
+        raise ValueError("Normalized snapshot fingerprint does not match its payload.")
+    try:
+        payload = json.loads(snapshot.normalized_payload)
+    except json.JSONDecodeError as exc:
+        raise ValueError("Normalized snapshot payload is not valid JSON.") from exc
+
+    unit = payload.get("submission_unit") if isinstance(payload, dict) else None
+    if (
+        not isinstance(payload, dict)
+        or payload.get("application_id") != snapshot.application_id
+        or payload.get("message_id") != snapshot.message_id
+        or not isinstance(unit, dict)
+        or unit.get("submission_unit_id") != snapshot.submission_unit_id
+        or unit.get("sequence_number") != snapshot.sequence_number
+    ):
+        raise ValueError("Snapshot envelope identity does not match its normalized payload.")
+    source_hash = snapshot.provenance.source_sha256
+    if source_hash is not None and (
+        len(source_hash) != 64 or any(character not in "0123456789abcdef" for character in source_hash.lower())
+    ):
+        raise ValueError("Source fingerprint must be a 64-character SHA-256 hex digest.")
+
+
+def compare_application_snapshots(
+    discovered: Iterable[V4ApplicationSnapshot],
+    stored: Iterable[V4ApplicationSnapshot],
+) -> tuple[V4HistoryStoreComparison, ...]:
+    """Compare discovered, schema-validated snapshots with a verified JSONL store.
+
+    Persisted-only records are reported, not silently added to evaluator input.
+    """
+    discovered_items = tuple(discovered)
+    stored_items = tuple(stored)
+    for item in (*discovered_items, *stored_items):
+        validate_snapshot_integrity(item)
+
+    discovered_by_id = {
+        (item.application_id, item.sequence_number, item.message_id): item
+        for item in discovered_items
+    }
+    stored_by_id = {
+        (item.application_id, item.sequence_number, item.message_id): item
+        for item in stored_items
+    }
+    application_ids = sorted({
+        item.application_id for item in (*discovered_items, *stored_items)
+    })
+    results: list[V4HistoryStoreComparison] = []
+
+    for application_id in application_ids:
+        issues: list[V4HistoryIssue] = []
+        matched = 0
+        identities = sorted(
+            identity for identity in set(discovered_by_id) | set(stored_by_id)
+            if identity[0] == application_id
+        )
+        for identity in identities:
+            current = discovered_by_id.get(identity)
+            prior = stored_by_id.get(identity)
+            sequence = identity[1]
+            if current is None:
+                issues.append(V4HistoryIssue(
+                    "STORED_NOT_IN_DISCOVERY", "warning",
+                    f"Stored snapshot {identity[2]} is not present in the current discovery set; it was not added to evaluator input.",
+                    sequence,
+                ))
+            elif prior is None:
+                issues.append(V4HistoryIssue(
+                    "DISCOVERED_NOT_STORED", "info",
+                    f"Discovered snapshot {identity[2]} has no matching stored record.",
+                    sequence,
+                ))
+            elif current.provenance.normalized_sha256 != prior.provenance.normalized_sha256:
+                issues.append(V4HistoryIssue(
+                    "SNAPSHOT_CONFLICT", "error",
+                    f"Discovered and stored content differ for message {identity[2]}.",
+                    sequence,
+                ))
+            else:
+                matched += 1
+        results.append(V4HistoryStoreComparison(
+            application_id=application_id,
+            matched_count=matched,
+            issues=tuple(issues),
+        ))
+    return tuple(results)
+
+
 def _json_value(value):
     if isinstance(value, Path):
         return value.as_posix()
@@ -257,9 +360,14 @@ class V4JsonlSnapshotStore:
                 try:
                     value = json.loads(line)
                     provenance = V4HistoryProvenance(**value.pop("provenance"))
-                    records.append(V4ApplicationSnapshot(
+                    snapshot = V4ApplicationSnapshot(
                         provenance=provenance, **value
-                    ))
+                    )
+                    validate_snapshot_integrity(snapshot)
+                    identity = self._identity(snapshot)
+                    if any(self._identity(item) == identity for item in records):
+                        raise ValueError("Duplicate snapshot identity in JSONL store.")
+                    records.append(snapshot)
                 except (TypeError, ValueError, KeyError, json.JSONDecodeError) as exc:
                     raise ValueError(f"Invalid history snapshot at line {line_number}: {exc}") from exc
         return tuple(records)
