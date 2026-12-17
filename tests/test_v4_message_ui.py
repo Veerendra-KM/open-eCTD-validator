@@ -1,8 +1,12 @@
 import os
 os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
 
+from pathlib import Path
+
 from PySide6.QtWidgets import QApplication
 
+from open_ectd_validator.v4.application_history import snapshot_message
+from open_ectd_validator.v4.models import V4ContextOfUse, V4Message, V4SubmissionUnit
 from open_ectd_validator.v4_message_ui import V4MessageIntelligenceDialog
 
 
@@ -80,4 +84,56 @@ def test_history_review_panel_clears_stale_rows_when_no_histories_are_available(
 
     assert dialog.history_table.rowCount() == 0
     assert "Run the v4.0 analysis first" in dialog.history_issue_details.toPlainText()
+    dialog.close()
+
+
+def test_history_review_panel_compares_loaded_store_without_importing_store_only_messages():
+    _app()
+    dialog = V4MessageIntelligenceDialog()
+    discovered = V4Message(
+        message_id="message-1",
+        application_id="app-1",
+        implementation_guide_version="1.7",
+        submission_unit=V4SubmissionUnit(
+            submission_unit_id="unit-1",
+            sequence_number=1,
+            context_of_use=(V4ContextOfUse(
+                context_of_use_id="cou-1",
+                document_reference_id="doc-1",
+                code="ich_2.5",
+                code_system="example",
+            ),),
+        ),
+    )
+    stored_only = V4Message(
+        message_id="message-2",
+        application_id="app-1",
+        implementation_guide_version="1.7",
+        submission_unit=V4SubmissionUnit(
+            submission_unit_id="unit-2",
+            sequence_number=2,
+        ),
+    )
+    discovered_snapshot = snapshot_message(discovered)
+    stored_snapshot = snapshot_message(stored_only)
+    dialog._last_history_review_records = [{
+        "application_id": "app-1",
+        "contract_version": "1.0",
+        "complete": True,
+        "sequence_numbers": [1],
+        "snapshots": [{"message_id": "message-1"}],
+        "issues": [],
+    }]
+    dialog._last_history_snapshots = (discovered_snapshot,)
+    dialog._loaded_history_store_path = Path("history.jsonl")
+    dialog._loaded_history_store_snapshots = (discovered_snapshot, stored_snapshot)
+
+    dialog._refresh_history_store_comparison()
+
+    assert dialog.history_table.rowCount() == 1
+    assert "1 matched; 1 difference(s)" in dialog.history_table.item(0, 5).text()
+    details = dialog.history_issue_details.toPlainText()
+    assert "STORED_NOT_IN_DISCOVERY" in details
+    assert "not added to evaluator input" in details
+    assert "Application: app-1" in details
     dialog.close()
