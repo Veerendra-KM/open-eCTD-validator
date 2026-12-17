@@ -296,10 +296,10 @@ class V4MessageIntelligenceDialog(QDialog):
         else:
             source = payload["source"]
             summary = (
-                f"{payload['authority']} | {payload['procedure_scope']}\\n"
+                f"{payload['authority']} | {payload['procedure_scope']}\n"
                 f"Source: {source['title']} {source['version']} "
-                f"(reviewed {source['reviewed_on']})\\n"
-                f"Scope gate: {gate['status']}\\n{gate['reason']}\\n"
+                f"(reviewed {source['reviewed_on']})\n"
+                f"Scope gate: {gate['status']}\n{gate['reason']}\n"
                 "This is not proof of message origin or dossier completeness."
             )
         self.regional_profile_summary.setText(summary)
