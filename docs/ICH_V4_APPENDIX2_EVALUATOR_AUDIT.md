@@ -360,3 +360,29 @@ Focused tests cover successful attested execution, withholding without attestati
 
 
 The admitted-history evaluation result now includes one `V4HistoryFindingEvidence` record for each emitted history finding. Each record links the rule finding to the selected reviewer decision IDs, original-source SHA-256 fingerprints, normalized-message SHA-256 fingerprints, schema-package SHA-256 fingerprints, reviewer identities and the completeness attestation. This is an explicit traceability envelope over the admitted input set; it does not claim that every input record is independently causal for every finding or prove that the dossier is complete.
+
+
+
+## eCTD4-014 / eCTD4-015 source review and applicability guard (2026-12-17)
+
+The official ICH eCTD v4.0 Step 4 page identifies Implementation Guide v1.7 and the associated schema package as the current harmonized implementation package, endorsed in June 2026: https://admin.ich.org/page/ich-electronic-common-technical-document-ectd-v40
+
+The rule criteria are stated as:
+- **eCTD4-014:** the sequence number for the initial Submission Unit in the application starts with value `1`.
+- **eCTD4-015:** sequence number is unique in the application for the applicant.
+
+The FDA's published v4.0 validation criteria independently list these two requirements under their corresponding rule IDs and classify them as high-severity errors: https://www.fda.gov/media/179723/download (Appendix validation criteria, sequence-number section). The TGA-hosted ICH v1.5 document also contains the corresponding Appendix 2 wording, but it is not used as a substitute for the current v1.7 source.
+
+### Current evaluator scope
+
+The current implementation:
+- sorts supplied messages by numeric sequence before checking the minimum/initial sequence;
+- reports eCTD4-014 when the earliest supplied positive sequence is not 1;
+- reports eCTD4-015 when a sequence value occurs more than once in the supplied application history;
+- does not mislabel missing sequence values or gaps as either rule; those remain separate history-quality issues.
+
+### Applicability gap that blocks promotion
+
+ICH section 9.2.12 describes sequence numbers as unique within an Application, while noting that two-way communications can have independent sequence series differentiated by the sending party. The current normalized `V4Message` history contract does not yet expose a verified sender/party dimension to the sequence identity evaluator. Therefore, the current uniqueness check is only safe for a history set known to contain one sender's applicant-issued Submission Units. A mixed applicant/authority communication history could otherwise create a false duplicate.
+
+**Decision:** keep eCTD4-014 and eCTD4-015 at `requires_history` in the standard catalogue. Before promotion, add explicit sender/party identity from the source XML, verify its mapping against ICH v1.7 and applicable regional guidance, and add fixtures proving that same-party duplicates fail while independent two-way series do not collide. The operator completeness attestation must also be scoped to the intended application and sender series. This is a source-review finding and an implementation boundary, not a claim of completed normative coverage.
