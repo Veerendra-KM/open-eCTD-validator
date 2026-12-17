@@ -121,6 +121,18 @@ def test_fda_503_invalid_sequence_in_later_group_entry_is_not_evaluable(tmp_path
     assert "not an integer" in result.detail
 
 
+def test_fda_503_rejects_python_only_integer_lexical_syntax(tmp_path):
+    xml = _grouped_message([
+        ("app-root", "123", "1_0"),
+    ])
+    _write_message(tmp_path, "10", xml)
+
+    result = validate_fda_v4_criterion_503(tmp_path)
+
+    assert isinstance(result, RuleHandlerOutcome)
+    assert result.status == "not_evaluable"
+
+
 def test_fda_503_does_not_accept_nested_sequence_number_as_submission_value(tmp_path):
     xml = (
         "<message><submissionUnit><componentOf1>"
@@ -296,6 +308,22 @@ def test_fda_504_invalid_sequence_number_is_not_evaluable(tmp_path):
     assert isinstance(result, RuleHandlerOutcome)
     assert result.status == "not_evaluable"
     assert "integer sequenceNumber" in result.detail
+
+
+def test_fda_504_rejects_python_only_integer_lexical_syntax(tmp_path):
+    _write_message(
+        tmp_path,
+        "20",
+        _grouped_message([
+            ("2.16.840.1.113883.3.989.5.1.2.2.1.16.1", "123456", "20"),
+            ("2.16.840.1.113883.3.989.5.1.2.2.1.16.1", "123456", "2_0"),
+        ]),
+    )
+
+    result = validate_fda_v4_criterion_504(tmp_path)
+
+    assert isinstance(result, RuleHandlerOutcome)
+    assert result.status == "not_evaluable"
 
 
 def test_fda_504_compares_sequence_number_values_not_xml_lexical_format(tmp_path):
@@ -610,6 +638,20 @@ def test_fda_505_is_wired_through_the_selected_fda_profile(tmp_path):
     assert execution["status"] == "executed"
     assert execution["finding_count"] == 1
     assert any(item.rule_id == "US-eCTD4-505" for item in findings)
+
+
+def test_fda_505_rejects_python_only_priority_integer_syntax(tmp_path):
+    contexts = [
+        {"context_id": "cou-a", "document_id": "doc-a", "code": "heading-1",
+         "code_system": "1.2.3", "priority": "1_000"},
+    ]
+    _write_message(tmp_path, "1", _priority_message("app-root", "123", 1, contexts))
+
+    result = validate_fda_v4_criterion_505(tmp_path)
+
+    assert isinstance(result, RuleHandlerOutcome)
+    assert result.status == "not_evaluable"
+    assert "not an integer" in result.detail
 
 
 def test_fda_505_missing_context_status_is_not_evaluable(tmp_path):
