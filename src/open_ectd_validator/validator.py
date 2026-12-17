@@ -1535,7 +1535,6 @@ def validate_fda_v4_criterion_505(
 
                 title = applications.get(app_id, {}).get(document_id or "", "")
                 group_key = (app_id, context_code[0] + "|" + context_code[1], tuple(sorted(keyword_pairs)))
-                group_records = records.setdefault(group_key, {})
                 candidate = {
                     "context_id": context_id,
                     "sequence": next(iter(app_sequences)),
@@ -1543,30 +1542,46 @@ def validate_fda_v4_criterion_505(
                     "path": relative,
                     "document_id": document_id,
                 }
-                # A later occurrence of the same CoU supersedes its earlier
-                # state even when its priority number changed. Remove the old
-                # priority bucket entry before inserting the latest state.
-                previous = None
-                for old_priority, old_records in list(group_records.items()):
-                    old_candidate = old_records.get(context_id)
-                    if old_candidate is None:
+                # A later occurrence supersedes the complete earlier CoU
+                # state, including its priority and context-group membership.
+                # Search every group for this application before inserting it.
+                previous_states = []
+                for old_group_key, old_buckets in list(records.items()):
+                    if old_group_key[0] != app_id:
                         continue
-                    previous = old_candidate
-                    if candidate["sequence"] > old_candidate["sequence"]:
+                    for old_priority, old_records in list(old_buckets.items()):
+                        old_candidate = old_records.get(context_id)
+                        if old_candidate is not None:
+                            previous_states.append(
+                                (old_group_key, old_priority, old_candidate)
+                            )
+                latest_sequence = max(
+                    (state[2]["sequence"] for state in previous_states),
+                    default=-1,
+                )
+                if candidate["sequence"] < latest_sequence:
+                    continue
+                if candidate["sequence"] == latest_sequence:
+                    conflicting = [
+                        state for state in previous_states
+                        if state[2]["sequence"] == latest_sequence
+                        and (state[0] != group_key or state[1] != priority)
+                    ]
+                    if conflicting:
+                        unevaluable.append(
+                            f"{relative}: Context of Use {context_id!r} has conflicting "
+                            "priority or context-group values in the same sequence."
+                        )
+                        continue
+                for old_group_key, old_priority, old_candidate in previous_states:
+                    if old_candidate["sequence"] <= candidate["sequence"]:
+                        old_records = records[old_group_key][old_priority]
                         del old_records[context_id]
                         if not old_records:
-                            del group_records[old_priority]
-                    elif candidate["sequence"] == old_candidate["sequence"]:
-                        if priority != old_priority:
-                            unevaluable.append(
-                                f"{relative}: Context of Use {context_id!r} has conflicting "
-                                "priority numbers in the same sequence."
-                            )
-                        previous = old_candidate
-                    else:
-                        candidate = old_candidate
-                if previous is None or candidate["sequence"] >= previous["sequence"]:
-                    group_records.setdefault(priority, {})[context_id] = candidate
+                            del records[old_group_key][old_priority]
+                        if not records[old_group_key]:
+                            del records[old_group_key]
+                records.setdefault(group_key, {}).setdefault(priority, {})[context_id] = candidate
 
     findings: list[Finding] = []
     for (app_id, context_code, keyword_pairs), priorities in records.items():
