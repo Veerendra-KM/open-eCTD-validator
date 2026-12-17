@@ -239,3 +239,16 @@ def test_fda_504_is_wired_through_the_selected_fda_profile(tmp_path):
     assert execution["status"] == "executed"
     assert execution["finding_count"] == 1
     assert any(item.rule_id == "US-eCTD4-504" for item in findings)
+
+
+def test_fda_504_compares_sequence_number_values_not_xml_lexical_format(tmp_path):
+    _write_message(
+        tmp_path,
+        "20",
+        _grouped_message([
+            ("2.16.840.1.113883.3.989.5.1.2.2.1.16.1", "123456", "020"),
+            ("2.16.840.1.113883.3.989.5.1.2.2.1.16.1", "123456", "20"),
+        ]),
+    )
+
+    assert validate_fda_v4_criterion_504(tmp_path) == []
