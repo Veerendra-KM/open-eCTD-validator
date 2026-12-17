@@ -521,6 +521,88 @@ def test_admitted_history_execution_withholds_when_any_message_lacks_exact_admis
     dialog.close()
 
 
+
+def test_stored_only_snapshot_is_explicitly_revalidated_and_added_to_session_candidates(tmp_path, monkeypatch):
+    from open_ectd_validator.v4.history_admission import V4SnapshotVerification
+    from open_ectd_validator.v4.history_review import create_review_decision
+    import open_ectd_validator.v4_message_ui as ui_module
+
+    _app()
+    source = tmp_path / "submissionunit.xml"
+    source.write_text("<submission/>", encoding="utf-8")
+    message = V4Message(
+        message_id="stored-message",
+        application_id="app-1",
+        implementation_guide_version="1.7",
+        submission_unit=V4SubmissionUnit(
+            submission_unit_id="stored-unit",
+            sequence_number=2,
+        ),
+        source_xml=source,
+    )
+    stored_snapshot = snapshot_message(message)
+    decision = create_review_decision(
+        reviewer="Reviewer B",
+        rationale="The stored-only source was reviewed against the dossier inventory.",
+        decision="retain_stored",
+        application_id=stored_snapshot.application_id,
+        sequence_number=stored_snapshot.sequence_number,
+        message_id=stored_snapshot.message_id,
+        submission_unit_id=stored_snapshot.submission_unit_id,
+        discovered=None,
+        stored=stored_snapshot,
+        previous_record_sha256=None,
+    )
+    verification = V4SnapshotVerification(
+        status="verified",
+        application_id="app-1",
+        sequence_number=2,
+        message_id="stored-message",
+        submission_unit_id="stored-unit",
+        source_path=str(source),
+        expected_source_sha256=stored_snapshot.provenance.source_sha256,
+        actual_source_sha256=stored_snapshot.provenance.source_sha256,
+        expected_normalized_sha256=stored_snapshot.provenance.normalized_sha256,
+        actual_normalized_sha256=stored_snapshot.provenance.normalized_sha256,
+        schema_file=str(tmp_path / "entry.xsd"),
+        schema_package_root=str(tmp_path),
+        schema_package_sha256="b" * 64,
+        errors=(),
+    )
+    dialog = V4MessageIntelligenceDialog()
+    dialog.package_root = tmp_path
+    dialog.schema_picker.addItem("entry.xsd", str(tmp_path / "entry.xsd"))
+    dialog._history_comparison_rows = [{
+        "application_id": "app-1",
+        "sequence_number": 2,
+        "message_id": "stored-message",
+        "submission_unit_id": "stored-unit",
+        "discovered": None,
+        "stored": stored_snapshot,
+        "status": "Stored only",
+    }]
+    dialog.history_comparison_table.setRowCount(1)
+    dialog.history_comparison_table.selectRow(0)
+    dialog._loaded_review_decisions = (decision,)
+    dialog._admission_ledger_path = tmp_path / "admissions.jsonl"
+
+    monkeypatch.setattr(QFileDialog, "getExistingDirectory", lambda *args: str(tmp_path))
+    monkeypatch.setattr(QFileDialog, "getOpenFileName", lambda *args: (str(source), ""))
+    monkeypatch.setattr(ui_module, "verify_history_snapshot_source", lambda *args, **kwargs: verification)
+    monkeypatch.setattr(ui_module, "parse_v4_message", lambda *args, **kwargs: message)
+    notices = []
+    monkeypatch.setattr(QMessageBox, "information", lambda *args: notices.append(args[2]))
+
+    dialog._verify_and_admit_history_snapshot()
+
+    identity = ("app-1", 2, "stored-message")
+    assert dialog._explicit_history_messages[identity] == message
+    assert dialog._loaded_admission_records[-1]["admission"]["admitted"] is True
+    assert dialog._loaded_admission_records[-1]["admission"]["decision_id"] == decision.decision_id
+    assert notices and "ADMITTED" in notices[0]
+    dialog.close()
+
+
 def test_regional_history_profile_report_does_not_claim_history_rules_were_executed():
     _app()
     dialog = V4MessageIntelligenceDialog()
