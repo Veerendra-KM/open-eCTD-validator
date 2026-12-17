@@ -3,9 +3,10 @@ os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
 
 from pathlib import Path
 
-from PySide6.QtWidgets import QApplication
+from PySide6.QtWidgets import QApplication, QFileDialog, QMessageBox
 
 from open_ectd_validator.v4.application_history import snapshot_message
+from open_ectd_validator.v4.history_discovery import V4DossierDiscovery
 from open_ectd_validator.v4.models import V4ContextOfUse, V4Message, V4SubmissionUnit
 from open_ectd_validator.v4_message_ui import V4MessageIntelligenceDialog
 
@@ -136,4 +137,46 @@ def test_history_review_panel_compares_loaded_store_without_importing_store_only
     assert "STORED_NOT_IN_DISCOVERY" in details
     assert "not added to evaluator input" in details
     assert "Application: app-1" in details
+    dialog.close()
+
+
+def test_history_export_blocks_destination_inside_discovered_dossier(tmp_path, monkeypatch):
+    _app()
+    dossier = tmp_path / "dossier"
+    sequence_folder = dossier / "0001"
+    sequence_folder.mkdir(parents=True)
+    message_path = sequence_folder / "submissionunit.xml"
+    message_path.write_text("<message/>", encoding="utf-8")
+    destination = dossier / "history.jsonl"
+
+    dialog = V4MessageIntelligenceDialog()
+    dialog.message_paths = [message_path]
+    dialog.discovery_result = V4DossierDiscovery(
+        root=dossier.resolve(),
+        candidate_paths=(message_path.resolve(),),
+        inspected_xml_files=1,
+        skipped_non_message_xml=0,
+        issues=(),
+    )
+    dialog._last_history_snapshots = (snapshot_message(V4Message(
+        message_id="message-1",
+        application_id="app-1",
+        submission_unit=V4SubmissionUnit(
+            submission_unit_id="unit-1",
+            sequence_number=1,
+        ),
+    )),)
+
+    warnings = []
+    monkeypatch.setattr(QFileDialog, "getSaveFileName", lambda *args: (str(destination), ""))
+    monkeypatch.setattr(
+        QMessageBox, "warning",
+        lambda *args: warnings.append(args[2]),
+    )
+
+    dialog._save_history_snapshots()
+
+    assert warnings
+    assert "cannot be written inside" in warnings[0]
+    assert not destination.exists()
     dialog.close()
