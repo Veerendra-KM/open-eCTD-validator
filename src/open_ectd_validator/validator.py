@@ -1368,7 +1368,7 @@ def validate_fda_v4_criterion_505(
     # A replacement makes the referenced prior CoU obsolete in the receiving
     # system. Keep those references separate from the new CoU's own identifier.
     replaced_contexts: set[tuple[str, str]] = set()
-    replacement_links: list[tuple[str, str, int, str, str]] = []
+    replacement_links: list[tuple[str, str, int, tuple[str, str, tuple[tuple[str, str], ...]], str, str]] = []
     seen_context_ids: set[str] = set()
     context_applications: dict[str, tuple[str, int, tuple[str, str, tuple[tuple[str, str], ...]]]] = {}
     unevaluable: list[str] = []
