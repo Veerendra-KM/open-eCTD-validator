@@ -188,6 +188,25 @@ rules:
       numbers. Missing or ambiguous application identifiers are not_evaluable.
     source_ids: [fda_validation_criteria, fda_regional_implementation_guide]
 
+  - rule_id: US-eCTD4-505
+    title: FDA duplicate Context of Use priority within a context group
+    status: implemented_independent_precheck
+    regulatory_criterion: true
+    regulatory_severity: Warning
+    effective_date: "2024-09-16"
+    description: >
+      Inspects all submissionunit.xml messages supplied under the selected
+      package root. Context groups are identified by the Context of Use
+      code/codeSystem and the complete Keyword code/codeSystem combination,
+      within the application resolved through the Context of Use Document
+      Reference. Warns when distinct Context of Use identifiers in the same
+      application context group share a priority number. Repeated instances
+      of the same Context of Use identifier across sequences are treated as
+      one logical Context of Use and the most recent sequence is retained.
+      This is limited to the local message history supplied to the validator;
+      it cannot establish completeness of omitted application history.
+    source_ids: [fda_validation_criteria, ich_implementation_guide]
+
   - rule_id: US-eCTD4-558
     title: FDA Regional Implementation Guide OID in message header
     status: implemented_independent_precheck
