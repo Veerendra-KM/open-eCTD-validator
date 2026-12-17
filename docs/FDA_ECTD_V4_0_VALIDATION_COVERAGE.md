@@ -225,14 +225,18 @@ The handler:
 - Resolves each Context of Use Document Reference to exactly one application.
 - Groups records by application identity, Context of Use code/codeSystem,
   and the complete sorted set of Keyword code/codeSystem pairs.
-- Warns when distinct Context of Use identifiers in one group share a
-  priority number.
-- Treats repeated occurrences of the same Context of Use identifier across
-  sequences as one logical Context of Use and retains its complete latest state,
-  including its priority number and context-group membership. A superseded
-  priority or group assignment is removed from the duplicate calculation.
-- Treats conflicting priority or context-group values for the same Context of
-  Use identifier within one sequence as not evaluable.
+- Warns when distinct active Context of Use identifiers in one group
+  share a priority number.
+- Treats each submitted Context of Use as a uniquely identified record. A
+  repeated identifier in the supplied history is not silently treated as an
+  update; the 505 evaluation becomes not evaluable for that history.
+- Applies explicit lifecycle replacement: when a newer active Context of Use
+  references one or more prior identifiers through
+  `replacementOf/relatedContextOfUse`, those prior Contexts of Use are treated
+  as obsolete and excluded from the active duplicate-priority calculation.
+- Does not infer replacement from a matching document, title, priority, or
+  context-group value. The explicit related Context of Use identifier is
+  required to establish the replacement relationship.
 - Records the FDA ordering fallback (most recent sequence, then document
   title) in diagnostic details.
 - Requires exactly one explicit Context of Use statusCode with a value of
@@ -259,5 +263,5 @@ Implementation:
 
 Sources:
 - [FDA Specifications for eCTD v4.0 Validation Criteria v1.7](https://www.fda.gov/media/194434/download), US-eCTD4-505.
-- [ICH eCTD v4.0 Implementation Guide v1.7](https://admin.ich.org/page/ich-electronic-common-technical-document-ectd-v40), section 9.2.5.
+- [ICH eCTD v4.0 Implementation Guide v1.7](https://admin.ich.org/page/ich-electronic-common-technical-document-ectd-v40), sections 9.2.5, 9.2.6.2.1, and 9.2.11.3.4 (unique CoU identifiers and explicit replacement lifecycle).
 - [FDA eCTD v4.0 Technical Conformance Guide v1.5](https://www.fda.gov/media/179700/download), section 1.5.2.
