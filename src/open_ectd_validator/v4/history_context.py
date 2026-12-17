@@ -8,13 +8,18 @@ complete application history.
 """
 from __future__ import annotations
 
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from typing import Iterable
 
 from .application_history import V4ApplicationSnapshot, snapshot_message, validate_snapshot_integrity
 from .history_admission import V4HistoryAdmission
 from .lifecycle import V4Finding, validate_v4_history_rules
 from .models import V4Message
+from .regional_history_scope import (
+    V4RegionalHistoryScope,
+    V4RegionalHistoryScopeDecision,
+    evaluate_v4_regional_history_scope,
+)
 
 
 @dataclass(frozen=True, slots=True)
@@ -64,6 +69,7 @@ class V4AdmittedHistoryEvaluation:
     evidence_ids: tuple[str, ...]
     reason: str
     finding_evidence: tuple[V4HistoryFindingEvidence, ...] = ()
+    scope_decision: V4RegionalHistoryScopeDecision | None = None
 
 
 def build_admitted_history_context(
@@ -195,3 +201,29 @@ def evaluate_v4_admitted_history(
         ),
         finding_evidence=finding_evidence,
     )
+
+
+
+def evaluate_v4_scoped_admitted_history(
+    context: V4AdmittedHistoryContext,
+    scope: V4RegionalHistoryScope,
+) -> V4AdmittedHistoryEvaluation:
+    """Evaluate admitted history only after regional population scope passes.
+
+    This is the recommended entry point when a regional profile is known.
+    It composes the regional scope gate with the existing completeness gate.
+    A permitted scope is still an operator declaration, not proof of message
+    origin or dossier completeness.
+    """
+    decision = evaluate_v4_regional_history_scope(scope)
+    if not decision.permitted:
+        return V4AdmittedHistoryEvaluation(
+            application_id=context.application_id,
+            executed=False,
+            findings=(),
+            evidence_ids=context.evidence_ids,
+            reason=f"History evaluation was withheld by regional scope gate: {decision.reason}",
+            scope_decision=decision,
+        )
+    result = evaluate_v4_admitted_history(context)
+    return replace(result, scope_decision=decision)
