@@ -1473,14 +1473,21 @@ def validate_fda_v4_criterion_505(
 
             for context in context_nodes:
                 status_nodes = context.xpath("./*[local-name()='statusCode']")
-                is_suspended = (
-                    len(status_nodes) == 1
-                    and (status_nodes[0].get("code") or "").strip().lower() == "suspended"
-                )
-                if is_suspended:
+                if len(status_nodes) != 1:
+                    unevaluable.append(
+                        f"{relative}: Context of Use must contain exactly one statusCode."
+                    )
+                    continue
+                status_value = (status_nodes[0].get("code") or "").strip().lower()
+                if status_value == "suspended":
                     # A suspended Context of Use is a removal instruction.
-                    # ICH permits it to omit code, keywords and Document Reference;
-                    # it is not an active member of a context group for 505 ordering.
+                    # It is not an active member of a context group for 505 ordering.
+                    continue
+                if status_value != "active":
+                    unevaluable.append(
+                        f"{relative}: Context of Use statusCode {status_value!r} "
+                        "is not an evaluable active/suspended value."
+                    )
                     continue
 
                 codes = context.xpath("./*[local-name()='code']")
