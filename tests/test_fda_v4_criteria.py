@@ -688,7 +688,6 @@ def test_fda_505_is_wired_through_the_selected_fda_profile(tmp_path):
     assert execution["finding_count"] == 1
     assert any(item.rule_id == "US-eCTD4-505" for item in findings)
 
-
 def test_fda_505_rejects_python_only_priority_integer_syntax(tmp_path):
     contexts = [
         {"context_id": "cou-a", "document_id": "doc-a", "code": "heading-1",
@@ -744,7 +743,6 @@ def test_fda_505_invalid_context_status_is_not_evaluable(tmp_path):
     assert isinstance(result, RuleHandlerOutcome)
     assert result.status == "not_evaluable"
     assert "not an evaluable active/suspended value" in result.detail
-
 
 def test_fda_505_ignores_suspended_context_without_document_reference_or_group_codes(
     tmp_path,

@@ -56,6 +56,8 @@ def load_profile(path: str | Path) -> ValidationProfile:
         raw: Any = yaml.safe_load(profile_path.read_text(encoding="utf-8"))
     except (OSError, UnicodeError, yaml.YAMLError) as exc:
         raise ValueError(f"Could not load validation profile: {exc}") from exc
+    except ValueError as exc:
+        raise ValueError(f"effective_date for profile rules must be an ISO date: {exc}") from exc
 
     if not isinstance(raw, dict):
         raise ValueError("Profile document must contain a YAML mapping.")
@@ -148,7 +150,9 @@ def load_profile(path: str | Path) -> ValidationProfile:
             try:
                 date.fromisoformat(effective_date)
             except ValueError as exc:
-                raise ValueError(f"effective_date for {rule_id} must be an ISO date.") from exc
+                raise ValueError(
+                    f"effective_date for {rule_id} must be an ISO date."
+                ) from exc
         source_ids = item["source_ids"]
         if not isinstance(source_ids, list) or any(
             source_id not in normalized_sources for source_id in source_ids

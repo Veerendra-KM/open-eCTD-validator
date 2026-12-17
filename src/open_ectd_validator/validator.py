@@ -1097,6 +1097,7 @@ def validate_fda_v4_criterion_503(
         components = units[0].xpath("./*[local-name()='componentOf1']")
         submissions: list[dict[str, object]] = []
         malformed_group = False
+        malformed_detail = ""
         for component in components:
             sequence_nodes = component.xpath("./*[local-name()='sequenceNumber']")
             submission_nodes = component.xpath("./*[local-name()='submission']")
@@ -1110,7 +1111,7 @@ def validate_fda_v4_criterion_503(
                 sequence_value = str(_parse_xml_integer(sequence_value))
             except ValueError:
                 malformed_group = True
-                malformed = (
+                malformed_detail = (
                     "the Submission sequenceNumber@value is not an integer; "
                     "US-eCTD4-503 cannot compare it reliably"
                 )
@@ -1130,9 +1131,10 @@ def validate_fda_v4_criterion_503(
             })
 
         if malformed_group or not submissions:
-            unevaluable.append(
-                f"{relative}: the primary Submission sequence could not be resolved unambiguously."
+            detail = malformed_detail or (
+                "the primary Submission sequence could not be resolved unambiguously."
             )
+            unevaluable.append(f"{relative}: {detail}")
             continue
 
         if len(submissions) == 1:
@@ -1488,20 +1490,22 @@ def validate_fda_v4_criterion_505(
 
             for context in context_nodes:
                 status_nodes = context.xpath("./*[local-name()='statusCode']")
-                if len(status_nodes) != 1:
+                status_value = None
+                if len(status_nodes) == 1:
+                    status_value = (status_nodes[0].get("code") or "").strip().lower()
+                    if status_value == "suspended":
+                        # A suspended Context of Use is a removal instruction.
+                        # ICH permits it to omit code, keywords and Document Reference.
+                        continue
+                    if status_value != "active":
+                        unevaluable.append(
+                            f"{relative}: Context of Use statusCode {status_value!r} "
+                            "is not an evaluable active/suspended value."
+                        )
+                        continue
+                elif len(status_nodes) > 1:
                     unevaluable.append(
                         f"{relative}: Context of Use must contain exactly one statusCode."
-                    )
-                    continue
-                status_value = (status_nodes[0].get("code") or "").strip().lower()
-                if status_value == "suspended":
-                    # A suspended Context of Use is a removal instruction.
-                    # It is not an active member of a context group for 505 ordering.
-                    continue
-                if status_value != "active":
-                    unevaluable.append(
-                        f"{relative}: Context of Use statusCode {status_value!r} "
-                        "is not an evaluable active/suspended value."
                     )
                     continue
 
@@ -1544,6 +1548,11 @@ def validate_fda_v4_criterion_505(
                 if len(app_sequences) != 1:
                     unevaluable.append(
                         f"{relative}: application {app_id!r} does not resolve to exactly one sequence number."
+                    )
+                    continue
+                if status_value is None:
+                    unevaluable.append(
+                        f"{relative}: Context of Use must contain exactly one statusCode."
                     )
                     continue
 
