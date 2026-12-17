@@ -3,7 +3,7 @@
 **Repository:** [open-ectd-validator](https://github.com/Veerendra-KM/open-ectd-validator)  
 **Branch reviewed:** `work/pmda-v4-package-foundation`  
 **Review snapshot:** 2026-12-17  
-**Reviewed head:** `9482aef4ad3d405575f06bebdef8fb10c8314106`
+**Reviewed head:** `f21c5ecc827cd920faa042e33ca43970a4763949`
 
 This register is the project-level index of capabilities, implementation boundaries and remaining work. It is an engineering inventory, not a regulatory compliance declaration. A module or UI screen existing in the repository does not by itself prove that its workflow is complete, that every rule is implemented, or that an authority would accept the result.
 
@@ -28,7 +28,7 @@ This register is the project-level index of capabilities, implementation boundar
 - EU v4.0 controlled-vocabulary workbook work is documented, but the supplied EU Implementation Guide v1.3 is explicitly draft. Do not treat draft-derived checks as final authority requirements.
 - PMDA package metadata is inventoried. The actual package binaries, workbook layouts, OID mappings and domestic checklist rules still require package-level inspection. No PMDA criterion should be represented as implemented based only on the public index.
 - Health Canada currently has a v3.2.2 profile, not a verified v4.0 regional package implementation.
-- Latest verified PR-head Actions run: [run #883](https://github.com/Veerendra-KM/open-ectd-validator/actions/runs/49994823076), head `be3e8a777a2ec146e13885d91485937f0ff4b75a`: **495 passed, 3 skipped, 0 failed** (`pytest -q`, Python 3.11; 6.14 seconds). CI setup/cleanup logs contain dependency/tooling deprecation notices; the test job completed successfully. This is automated test evidence only and does not establish official-package integration coverage or regulatory completeness.
+- Latest verified PR-head Actions run: [run #898](https://github.com/Veerendra-KM/open-ectd-validator/actions/runs/50003379827), head `f21c5ecc827cd920faa042e33ca43970a4763949`: **502 passed, 3 skipped, 0 failed** (`pytest -q`, Python 3.11; 10.24 seconds). The test job completed successfully. CI setup/cleanup logs contain Node.js 20 deprecation notices from GitHub Actions dependencies. This is automated test evidence only and does not establish official-package integration coverage or regulatory completeness.
 
 ## Feature inventory
 
