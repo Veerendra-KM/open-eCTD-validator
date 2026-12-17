@@ -174,6 +174,20 @@ rules:
       cross-sequence criteria.
     source_ids: [fda_validation_criteria, fda_regional_implementation_guide]
 
+  - rule_id: US-eCTD4-504
+    title: FDA grouped submissions use one sequence number per application
+    status: implemented_independent_precheck
+    regulatory_criterion: true
+    regulatory_severity: High Error
+    effective_date: "2024-09-16"
+    description: >
+      In a grouped Submission Unit, groups Submission entries by the FDA
+      application identifier (application.id.item root and extension) and
+      verifies that all regulatory activities for the same application use
+      one sequence number. Different applications may use different sequence
+      numbers. Missing or ambiguous application identifiers are not_evaluable.
+    source_ids: [fda_validation_criteria, fda_regional_implementation_guide]
+
   - rule_id: US-eCTD4-558
     title: FDA Regional Implementation Guide OID in message header
     status: implemented_independent_precheck
