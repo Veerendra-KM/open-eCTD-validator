@@ -190,3 +190,9 @@ The following order minimizes building downstream intelligence on incomplete sou
 | Source-backed historical snapshot revalidation | Implemented (API; CI verification pending) | Requires unique source resolution within selected dossier root, source and normalized fingerprints, selected ICH schema and identity checks. |
 | Explicit reviewer-linked snapshot admission | Implemented (API; CI verification pending) | Exact snapshot selection plus successful verification required; workbench action and durable admission ledger remain pending. |
 | Full historical dossier completeness | Not established | Discovery remains bounded and cannot prove all prior sequences are present. |
+
+
+| Capability | Status | Scope / remaining work |
+|---|---|---|
+| Historical snapshot revalidation and admission workbench | Implemented (UI/API; CI pending) | Requires operator-selected dossier root, selected official schema, matching reviewer decision and separate evidence ledger. Admission does not yet feed evaluator input. |
+| Admission evidence JSONL ledger | Implemented (API/UI; CI pending) | Hash-chained and tamper-evident; not signed, trusted-time or multi-process transaction safe. |
