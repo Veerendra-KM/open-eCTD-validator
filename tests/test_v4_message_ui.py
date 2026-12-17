@@ -420,14 +420,28 @@ def test_admitted_history_execution_revalidates_exact_ledger_evidence(tmp_path, 
         schema_package_sha256="a" * 64,
         errors=(),
     )
+    from open_ectd_validator.v4.history_review import create_review_decision
+    decision = create_review_decision(
+        reviewer="Reviewer A",
+        rationale="Reviewed source and schema.",
+        decision="prefer_discovered",
+        application_id=snapshot.application_id,
+        sequence_number=snapshot.sequence_number,
+        message_id=snapshot.message_id,
+        submission_unit_id=snapshot.submission_unit_id,
+        discovered=snapshot,
+        stored=None,
+        previous_record_sha256=None,
+    )
     dialog = V4MessageIntelligenceDialog()
     dialog.package_root = tmp_path
     dialog.schema_picker.addItem("entry.xsd", str(tmp_path / "entry.xsd"))
     dialog._last_validated_messages = (message,)
+    dialog._loaded_review_decisions = (decision,)
     dialog._loaded_admission_records = [{
         "admission": {
             "admitted": True,
-            "decision_id": "decision-1",
+            "decision_id": decision.decision_id,
             "decision": "prefer_discovered",
             "reviewer": "Reviewer A",
             "rationale": "Reviewed source and schema.",
@@ -464,7 +478,7 @@ def test_admitted_history_execution_revalidates_exact_ledger_evidence(tmp_path, 
     assert evaluation["status"] == "executed"
     assert evaluation["admitted_message_count"] == 1
     assert evaluation["applications"][0]["executed"]
-    assert evaluation["applications"][0]["evidence_ids"] == ["decision-1"]
+    assert evaluation["applications"][0]["evidence_ids"] == [decision.decision_id]
     assert notices
     dialog.close()
 
