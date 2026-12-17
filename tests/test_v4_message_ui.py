@@ -603,6 +603,96 @@ def test_stored_only_snapshot_is_explicitly_revalidated_and_added_to_session_can
     dialog.close()
 
 
+
+def test_explicit_stored_only_message_can_be_evaluated_after_all_evidence_gates(tmp_path, monkeypatch):
+    from open_ectd_validator.v4.history_admission import (
+        V4HistoryAdmissionStore, V4SnapshotVerification,
+        admit_verified_history_snapshot,
+    )
+    from open_ectd_validator.v4.history_review import create_review_decision
+    import open_ectd_validator.v4_message_ui as ui_module
+
+    _app()
+    source = tmp_path / "submissionunit.xml"
+    source.write_text("<submission/>", encoding="utf-8")
+    message = V4Message(
+        message_id="stored-message",
+        application_id="app-1",
+        implementation_guide_version="1.7",
+        submission_unit=V4SubmissionUnit(
+            submission_unit_id="stored-unit",
+            sequence_number=2,
+        ),
+        source_xml=source,
+    )
+    snapshot = snapshot_message(message)
+    decision = create_review_decision(
+        reviewer="Reviewer B",
+        rationale="Stored-only XML was reviewed and selected.",
+        decision="retain_stored",
+        application_id="app-1",
+        sequence_number=2,
+        message_id="stored-message",
+        submission_unit_id="stored-unit",
+        discovered=None,
+        stored=snapshot,
+        previous_record_sha256=None,
+    )
+    verification = V4SnapshotVerification(
+        status="verified",
+        application_id="app-1",
+        sequence_number=2,
+        message_id="stored-message",
+        submission_unit_id="stored-unit",
+        source_path=str(source),
+        expected_source_sha256=snapshot.provenance.source_sha256,
+        actual_source_sha256=snapshot.provenance.source_sha256,
+        expected_normalized_sha256=snapshot.provenance.normalized_sha256,
+        actual_normalized_sha256=snapshot.provenance.normalized_sha256,
+        schema_file=str(tmp_path / "entry.xsd"),
+        schema_package_root=str(tmp_path),
+        schema_package_sha256="c" * 64,
+        errors=(),
+    )
+    admission = admit_verified_history_snapshot(snapshot, verification, decision)
+    ledger = V4HistoryAdmissionStore(tmp_path / "admissions.jsonl")
+    ledger.append(admission)
+
+    dialog = V4MessageIntelligenceDialog()
+    dialog.package_root = tmp_path
+    dialog.schema_picker.addItem("entry.xsd", str(tmp_path / "entry.xsd"))
+    dialog._last_validated_messages = ()
+    dialog._explicit_history_messages[("app-1", 2, "stored-message")] = message
+    dialog._loaded_review_decisions = (decision,)
+    dialog._loaded_admission_records = ledger.read_all()
+    dialog.regional_profile_picker.setCurrentIndex(
+        dialog.regional_profile_picker.findData("FDA-ECTD-4.0-REGIONAL-IG-1.9")
+    )
+    dialog.regional_population_attestation.setText(
+        "All supplied messages are applicant-issued FDA submissions."
+    )
+    dialog.history_completeness_attestation.setText(
+        "I reviewed the complete application inventory and attest the selected history is complete."
+    )
+    monkeypatch.setattr(QFileDialog, "getExistingDirectory", lambda *args: str(tmp_path))
+    monkeypatch.setattr(ui_module, "verify_history_snapshot_source", lambda *args, **kwargs: verification)
+    monkeypatch.setattr(ui_module, "parse_v4_message", lambda *args, **kwargs: message)
+    notices = []
+    monkeypatch.setattr(QMessageBox, "information", lambda *args: notices.append(args[2]))
+
+    dialog._evaluate_admitted_history()
+
+    report = __import__("json").loads(dialog.output.toPlainText())
+    evaluation = report["appendix2_history_evaluation"]
+    assert evaluation["status"] == "executed"
+    assert evaluation["selected_message_count"] == 1
+    assert evaluation["explicitly_included_stored_only_count"] == 1
+    assert evaluation["admitted_message_count"] == 1
+    assert evaluation["applications"][0]["evidence_ids"] == [decision.decision_id]
+    assert notices
+    dialog.close()
+
+
 def test_regional_history_profile_report_does_not_claim_history_rules_were_executed():
     _app()
     dialog = V4MessageIntelligenceDialog()
