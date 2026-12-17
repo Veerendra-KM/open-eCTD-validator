@@ -1198,3 +1198,5 @@ a digital signature or concurrency-safe database.
 Admission is currently an explicit evidence state only. It does not
 automatically inject history into the Appendix 2 evaluator or promote
 history-dependent rules.
+
+CI evidence for the historical admission workflow: [run #916](https://github.com/Veerendra-KM/open-ectd-validator/actions/runs/50014292008), commit `53056fc5ed70f7662a24b4617dfe33187ee865e4`: 508 passed, 3 skipped, 0 failed.
