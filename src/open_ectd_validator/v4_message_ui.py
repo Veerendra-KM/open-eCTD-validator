@@ -288,7 +288,7 @@ class V4MessageIntelligenceDialog(QDialog):
             "A clean sequence review does not prove that every historical submission for the application was supplied.",
             "Source and normalized SHA-256 fingerprints are available in the JSON report.",
         ])
-        self.history_issue_details.setPlainText("\\n".join(lines))
+        self.history_issue_details.setPlainText("\n".join(lines))
 
     def _save_history_snapshots(self) -> None:
         if not self._last_history_snapshots:
