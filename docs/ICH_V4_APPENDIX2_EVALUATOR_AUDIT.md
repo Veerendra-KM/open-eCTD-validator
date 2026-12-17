@@ -344,3 +344,16 @@ signature or concurrency-safe transactional store.
 **Evaluator boundary:** admission remains a reviewer-linked evidence state.
 No historical message is automatically injected into evaluator input and no
 history-dependent Appendix 2 rule is promoted by this feature.
+
+
+## Explicit admitted-history evaluator context (2026-12-17)
+
+Added `v4/history_context.py` as an opt-in boundary between verified admission evidence and the v4.0 history evaluator.
+
+- The caller must supply the exact parsed `V4Message`, its `V4ApplicationSnapshot`, and the corresponding successful `V4HistoryAdmission` result. The evaluator does not read the JSONL ledger directly.
+- Context construction rechecks snapshot payload integrity, requires the original source SHA-256, recomputes the normalized message snapshot, verifies admission and source-verification status, matches application/sequence/message/Submission Unit identity and both fingerprints, rejects cross-application records, rejects duplicate sequence/message identities, and sorts numerically.
+- `evaluate_v4_admitted_history()` is a separate explicit execution entry point. It refuses to execute history rules until the caller supplies a non-empty completeness attestation. Unattested admitted snapshots produce a withheld result with no findings, not a pass.
+- The result carries reviewer decision IDs as evidence references. The attestation is an operator assertion; the software does not independently prove dossier completeness.
+- The ordinary per-message `validate_v4_ich_rules()` path does not read admission records. No YAML catalogue status changes, and all eight history-dependent rules remain `requires_history`.
+
+Focused tests cover successful attested execution, withholding without attestation, unadmitted/unverified evidence rejection, cross-application and changed-message rejection, numeric ordering and duplicate identity rejection. This is an explicit evidence bridge, not a claim that the admission ledger is a signed or concurrency-safe provenance system.
