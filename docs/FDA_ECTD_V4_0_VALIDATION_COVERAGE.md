@@ -230,10 +230,13 @@ The handler:
 - Treats each submitted Context of Use as a uniquely identified record. A
   repeated identifier in the supplied history is not silently treated as an
   update; the 505 evaluation becomes not evaluable for that history.
-- Applies explicit lifecycle replacement: when a newer active Context of Use
-  references one or more prior identifiers through
-  `replacementOf/relatedContextOfUse`, those prior Contexts of Use are treated
-  as obsolete and excluded from the active duplicate-priority calculation.
+- Applies explicit lifecycle replacement only when the referenced prior
+  Context of Use is from the same application, an earlier sequence, and the
+  same Context of Use code/Keyword code combination. A replacement cannot
+  change the context group.
+- Rejects an attempted replacement of a Context of Use that has already been
+  made obsolete by an earlier replacement; ICH does not permit an obsolete
+  Context of Use to be replaced again.
 - Does not infer replacement from a matching document, title, priority, or
   context-group value. The explicit related Context of Use identifier is
   required to establish the replacement relationship.
@@ -258,7 +261,8 @@ Implementation:
 - Effective date: `2024-09-16`.
 - Regression fixtures cover duplicate priorities, different Context of Use
   codes, different Keyword combinations, order-independent keyword grouping,
-  cross-sequence replacement lifecycle, repeated identifiers, invalid
+  cross-sequence replacement lifecycle, same-context-group enforcement,
+  obsolete-context replacement rejection, repeated identifiers, invalid
   same-sequence/cross-application replacement links, application separation,
   unresolved Document References, and profile-pipeline dispatch.
 
