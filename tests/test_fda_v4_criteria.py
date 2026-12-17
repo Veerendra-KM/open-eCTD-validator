@@ -529,6 +529,49 @@ def test_fda_505_is_wired_through_the_selected_fda_profile(tmp_path):
     assert any(item.rule_id == "US-eCTD4-505" for item in findings)
 
 
+def test_fda_505_missing_context_status_is_not_evaluable(tmp_path):
+    xml = (
+        "<message><submissionUnit><component><priorityNumber value='1000'/>"
+        "<contextOfUse><id root='cou-a'/><code code='heading-1' codeSystem='1.2.3'/>"
+        "<derivedFrom><documentReference><id root='doc-a'/></documentReference>"
+        "</derivedFrom></contextOfUse></component>"
+        "<componentOf1><sequenceNumber value='1'/><submission><componentOf>"
+        "<application><id><item root='app-root' extension='123'/></id>"
+        "<component><document><id root='doc-a'/></document></component>"
+        "</application></componentOf></submission></componentOf1>"
+        "</submissionUnit></message>"
+    )
+    _write_message(tmp_path, "1", xml)
+
+    result = validate_fda_v4_criterion_505(tmp_path)
+
+    assert isinstance(result, RuleHandlerOutcome)
+    assert result.status == "not_evaluable"
+    assert "exactly one statusCode" in result.detail
+
+
+def test_fda_505_invalid_context_status_is_not_evaluable(tmp_path):
+    xml = (
+        "<message><submissionUnit><component><priorityNumber value='1000'/>"
+        "<contextOfUse><id root='cou-a'/><code code='heading-1' codeSystem='1.2.3'/>"
+        "<statusCode code='inactive'/>"
+        "<derivedFrom><documentReference><id root='doc-a'/></documentReference>"
+        "</derivedFrom></contextOfUse></component>"
+        "<componentOf1><sequenceNumber value='1'/><submission><componentOf>"
+        "<application><id><item root='app-root' extension='123'/></id>"
+        "<component><document><id root='doc-a'/></document></component>"
+        "</application></componentOf></submission></componentOf1>"
+        "</submissionUnit></message>"
+    )
+    _write_message(tmp_path, "1", xml)
+
+    result = validate_fda_v4_criterion_505(tmp_path)
+
+    assert isinstance(result, RuleHandlerOutcome)
+    assert result.status == "not_evaluable"
+    assert "not an evaluable active/suspended value" in result.detail
+
+
 def test_fda_505_ignores_suspended_context_without_document_reference_or_group_codes(
     tmp_path,
 ):
