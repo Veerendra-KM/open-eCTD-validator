@@ -101,6 +101,26 @@ def test_fda_503_is_not_evaluable_when_message_is_absent(tmp_path):
     assert result.status == "not_evaluable"
 
 
+def test_fda_503_invalid_sequence_in_later_group_entry_is_not_evaluable(tmp_path):
+    xml = (
+        "<message><submissionUnit>"
+        "<componentOf1><sequenceNumber value='1'/><submission><componentOf>"
+        "<application><id><item root='app-a' extension='123'/></id></application>"
+        "</componentOf></submission></componentOf1>"
+        "<componentOf1><sequenceNumber value='not-a-number'/><submission><componentOf>"
+        "<application><id><item root='app-b' extension='456'/></id></application>"
+        "</componentOf></submission></componentOf1>"
+        "</submissionUnit></message>"
+    )
+    _write_message(tmp_path, "1", xml)
+
+    result = validate_fda_v4_criterion_503(tmp_path)
+
+    assert isinstance(result, RuleHandlerOutcome)
+    assert result.status == "not_evaluable"
+    assert "not an integer" in result.detail
+
+
 def test_fda_503_malformed_xml_is_a_failed_execution_not_a_pass(tmp_path):
     _write_message(tmp_path, "1", "<submissionUnit>")
 
@@ -240,6 +260,23 @@ def test_fda_504_is_wired_through_the_selected_fda_profile(tmp_path):
     assert execution["status"] == "executed"
     assert execution["finding_count"] == 1
     assert any(item.rule_id == "US-eCTD4-504" for item in findings)
+
+
+def test_fda_504_invalid_sequence_number_is_not_evaluable(tmp_path):
+    _write_message(
+        tmp_path,
+        "20",
+        _grouped_message([
+            ("2.16.840.1.113883.3.989.5.1.2.2.1.16.1", "123456", "20"),
+            ("2.16.840.1.113883.3.989.5.1.2.2.1.16.1", "123456", "invalid"),
+        ]),
+    )
+
+    result = validate_fda_v4_criterion_504(tmp_path)
+
+    assert isinstance(result, RuleHandlerOutcome)
+    assert result.status == "not_evaluable"
+    assert "integer sequenceNumber" in result.detail
 
 
 def test_fda_504_compares_sequence_number_values_not_xml_lexical_format(tmp_path):
