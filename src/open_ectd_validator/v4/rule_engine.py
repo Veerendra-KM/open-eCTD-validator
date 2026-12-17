@@ -218,7 +218,7 @@ def _rule_check(evaluator: str, root: etree._Element, unit: etree._Element | Non
             try: value = int(raw or "")
             except ValueError: value = 0
             if not 1 <= value <= 999999:
-                fail("Context of Use priority number must be a whole number from 1 through 999999.", priority or context)
+                fail("Context of Use priority number must be a whole number from 1 through 999999.", priority if priority is not None else context)
     elif evaluator == "context_id_required":
         for context in contexts:
             if not _root_of_id(context): fail("Context of Use id@root is required.", context)
