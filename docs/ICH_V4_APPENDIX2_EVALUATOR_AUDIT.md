@@ -473,3 +473,13 @@ This review narrows the supported EU applicant-submission scope but does not sol
 - Unknown populations are withheld. Two-way populations are always withheld at this stage, even if a caller supplies a proposed sender field and source citation: the XML mapping and sender semantics are not yet independently verified.
 - The API is intentionally separate from `evaluate_v4_admitted_history()`; existing sequence evaluator behavior is unchanged. No catalogue status is promoted and no history rule is newly claimed as implemented.
 - Added focused tests for applicant-only permission, missing/unverified scope, unknown populations, and two-way sender mapping safeguards.
+
+
+### Scoped admitted-history execution gate
+
+- Added `evaluate_v4_scoped_admitted_history(context, scope)` as the recommended regional entry point.
+- The scoped evaluator composes two independent gates: regional profile/population scope and the existing admitted-history completeness attestation.
+- If regional scope is unknown, unverified, lacks source references, or declares two-way communication without a verified sender mapping, execution is withheld and no history findings or pass are inferred.
+- Applicant-only scope may pass only as an operator declaration tied to a verified profile and cited regional source. The API explicitly does not prove message origin or dossier completeness.
+- Existing `evaluate_v4_admitted_history()` and shared sequence evaluator behavior remain backward-compatible and unchanged. Consumers that need regional guarantees must use the new scoped entry point.
+- Regression tests cover withheld two-way populations, the independent completeness gate, and execution after both gates pass. CI verification for the new code is pending.
