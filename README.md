@@ -44,6 +44,7 @@ The integration test checks the package version and workbook version, expects se
 - Inventory files and directories without modifying the submission.
 - Identify XML documents and report malformed or unreadable XML.
 - Optionally validate one explicitly selected XML document against a locally selected XSD.
+- Run selected FDA eCTD v4.0 independent pre-checks, including sequence-folder criterion US-eCTD4-503 with grouped-submission primary-application handling and an explicit not-evaluable state for ambiguous groups.
 - Run selected ICH eCTD v4.0 Appendix 2 message and package checks, including document path existence, checksum, name/path length and allowable path-character checks when the submission package root is supplied.
 - Inspect eCTD `index.xml` files for missing local leaf targets and references escaping the package root.
 - Recognize four-digit sequence folders directly under the selected root and check for each sequence's `index.xml`.
