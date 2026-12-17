@@ -1170,3 +1170,31 @@ This API does not modify the dossier, snapshot store, reviewer log, or evaluator
 input. It is not a signed provenance system. Workbench integration and durable
 admission-ledger persistence remain follow-up work; do not treat a verification
 result as automatic rule-engine history.
+
+
+### Workbench admission workflow
+
+The v4.0 Message Intelligence workbench now exposes the separate historical
+evidence workflow:
+
+1. Load the snapshot JSONL store and the reviewer decision log.
+2. Select the discovered-versus-stored comparison row.
+3. Select the official ICH schema package and exact message entry-point XSD.
+4. Choose the source dossier root. The stored filename is resolved only within
+   that root, and ambiguous matches are rejected.
+5. Revalidate source bytes, schema validity, message identity and normalized
+   fingerprint. A post-validation source hash check detects changes during
+   verification.
+6. Record the result in a separate append-only, hash-chained admission evidence
+   JSONL ledger.
+
+The comparison table distinguishes **Not verified**, **Verified, not admitted**
+and **Admitted**. Failed verification attempts are retained as evidence too.
+Only a reviewer-selected snapshot with successful verification can be admitted.
+Deferred decisions cannot admit. The ledger is separate from the source dossier,
+snapshot store and reviewer decision log. It is tamper-evident bookkeeping, not
+a digital signature or concurrency-safe database.
+
+Admission is currently an explicit evidence state only. It does not
+automatically inject history into the Appendix 2 evaluator or promote
+history-dependent rules.
