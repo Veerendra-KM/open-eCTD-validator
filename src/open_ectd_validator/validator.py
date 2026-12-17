@@ -1464,6 +1464,13 @@ def validate_fda_v4_criterion_505(
                 continue
 
             for context in context_nodes:
+                status_nodes = context.xpath("./*[local-name()='statusCode']")
+                if len(status_nodes) == 1 and (status_nodes[0].get("code") or "").strip().lower() == "suspended":
+                    # A suspended Context of Use is a removal instruction.
+                    # ICH permits it to omit code, keywords and Document Reference;
+                    # it is not an active member of a context group for 505 ordering.
+                    continue
+
                 codes = context.xpath("./*[local-name()='code']")
                 context_code = element_code(codes[0]) if len(codes) == 1 else None
                 if context_code is None:
@@ -1494,11 +1501,6 @@ def validate_fda_v4_criterion_505(
                 app_matches = document_to_applications.get(document_id or "", set())
                 if len(app_matches) == 1:
                     app_id = next(iter(app_matches))
-                elif document_id is None and len(applications) == 1:
-                    # Suspended Contexts of Use may legitimately have no
-                    # Document Reference. A single application in the unit
-                    # is an unambiguous application scope in that case.
-                    app_id = next(iter(applications))
                 else:
                     unevaluable.append(
                         f"{relative}: Context of Use Document Reference does not resolve to exactly one application."
