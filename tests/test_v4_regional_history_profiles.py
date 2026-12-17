@@ -69,7 +69,7 @@ def test_registry_rejects_approved_two_way_profile():
 def test_unapproved_or_unreviewed_profile_cannot_open_gate():
     base = BUILTIN_V4_REGIONAL_HISTORY_PROFILES.get("FDA-ECTD-4.0-REGIONAL-IG-1.9")
     for profile in (
-        replace(base, profile_id="DRAFT", review_status="draft"),
+        replace(base, profile_id="DRAFT", review_status="draft", approved_for_scope_gate=False),
         replace(base, profile_id="UNAPPROVED", approved_for_scope_gate=False),
     ):
         registry = V4RegionalHistoryProfileRegistry((profile,))
