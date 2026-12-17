@@ -282,6 +282,12 @@ def test_reviewer_decision_ui_requires_reviewer_and_rationale(tmp_path, monkeypa
         submission_unit=V4SubmissionUnit(
             submission_unit_id="unit-1",
             sequence_number=1,
+            context_of_use=(V4ContextOfUse(
+                context_of_use_id="cou-stored",
+                document_reference_id="doc-stored",
+                code="ich_2.5",
+                code_system="example",
+            ),),
         ),
     )
     stored = snapshot_message(stored_message)
