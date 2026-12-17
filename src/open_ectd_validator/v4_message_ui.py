@@ -9,6 +9,7 @@ from PySide6.QtWidgets import (
     QLineEdit, QMessageBox, QPlainTextEdit, QPushButton, QVBoxLayout,
 )
 
+from .v4.application_history import HISTORY_CONTRACT_VERSION, build_application_history
 from .v4.controlled_vocabulary import V4VocabularyRegistry, import_genericode
 from .v4.ich_cv_package import load_ich_cv_package
 from .v4.lifecycle import (
@@ -236,6 +237,34 @@ class V4MessageIntelligenceDialog(QDialog):
             relationship_result = analyze_v4_relationships(messages)
             lifecycle_result = analyze_v4_lifecycle(messages)
             appendix_history_findings = validate_v4_history_rules(messages)
+            messages_by_application: dict[str, list] = {}
+            for message in messages:
+                messages_by_application.setdefault(message.application_id, []).append(message)
+            application_history_results = []
+            for application_id, application_messages in sorted(messages_by_application.items()):
+                history = build_application_history(application_messages)
+                application_history_results.append({
+                    "application_id": application_id,
+                    "contract_version": HISTORY_CONTRACT_VERSION,
+                    "complete": history.complete,
+                    "sequence_numbers": list(history.sequence_numbers),
+                    "snapshots": [{
+                        "sequence_number": snapshot.sequence_number,
+                        "submission_unit_id": snapshot.submission_unit_id,
+                        "message_id": snapshot.message_id,
+                        "source_name": snapshot.provenance.source_name,
+                        "source_sha256": snapshot.provenance.source_sha256,
+                        "normalized_sha256": snapshot.provenance.normalized_sha256,
+                        "implementation_guide_version": snapshot.provenance.implementation_guide_version,
+                    } for snapshot in history.snapshots],
+                    "issues": [{
+                        "code": issue.code,
+                        "severity": issue.severity,
+                        "message": issue.message,
+                        "sequence_number": issue.sequence_number,
+                    } for issue in history.issues],
+                    "persistence": "report-only; JSONL snapshot store is not automatically written",
+                })
             rule_engine_results = []
             for message in messages:
                 if message.source_xml is None:
@@ -345,6 +374,7 @@ class V4MessageIntelligenceDialog(QDialog):
                     "related_context_ids": list(event.related_context_ids),
                     "document_id": event.document_id,
                 } for event in lifecycle_result.events],
+                "application_histories": application_history_results,
                 "appendix2_history_findings": [{
                     "rule_id": finding.rule_id,
                     "severity": finding.severity,
