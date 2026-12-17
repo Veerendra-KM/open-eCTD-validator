@@ -69,6 +69,7 @@ class V4MessageIntelligenceDialog(QDialog):
         self.vocabulary_registry = V4VocabularyRegistry()
         self._last_history_snapshots = ()
         self._last_validated_messages = ()
+        self._explicit_history_messages: dict[tuple[str, int | None, str], object] = {}
         self._last_history_review_records = []
         self._loaded_history_store_path: Path | None = None
         self._loaded_history_store_snapshots = ()
@@ -846,11 +847,18 @@ class V4MessageIntelligenceDialog(QDialog):
         )
         if not dossier_root:
             return
+        source_file, _ = QFileDialog.getOpenFileName(
+            self, "Select the exact original XML for this historical snapshot",
+            dossier_root, "XML files (*.xml);;All files (*)",
+        )
+        if not source_file:
+            return
         try:
             verification = verify_history_snapshot_source(
                 snapshot, dossier_root=dossier_root,
                 schema_file=self.schema_picker.currentData(),
                 schema_package_root=self.package_root,
+                source_file=source_file,
             )
             admission = admit_verified_history_snapshot(snapshot, verification, decision)
         except (OSError, ValueError) as exc:
@@ -898,6 +906,23 @@ class V4MessageIntelligenceDialog(QDialog):
         except (OSError, ValueError) as exc:
             QMessageBox.critical(self, "Admission evidence not recorded", str(exc))
             return
+
+        if admission.admitted and row["discovered"] is None and row["stored"] is not None:
+            try:
+                explicitly_selected_message = parse_v4_message(
+                    verification.source_path,
+                    implementation_guide_version=snapshot.provenance.implementation_guide_version,
+                )
+                if snapshot_message(explicitly_selected_message) != snapshot:
+                    raise ValueError("Explicitly selected XML does not reproduce the admitted stored snapshot.")
+                identity = (snapshot.application_id, snapshot.sequence_number, snapshot.message_id)
+                self._explicit_history_messages[identity] = explicitly_selected_message
+            except (OSError, ValueError) as exc:
+                QMessageBox.critical(
+                    self, "Historical snapshot not added",
+                    f"The snapshot was admitted to the evidence ledger but could not be added to this session's evaluator candidates: {exc}",
+                )
+                return
 
         self._populate_history_comparison_rows()
         status = "ADMITTED" if admission.admitted else "NOT ADMITTED"
@@ -1384,6 +1409,7 @@ class V4MessageIntelligenceDialog(QDialog):
     def _run_analysis(self) -> None:
         self._last_history_snapshots = ()
         self._last_validated_messages = ()
+        self._explicit_history_messages = {}
         self._populate_history_review([])
         if self.package_root is None or not self.schema_picker.currentData():
             QMessageBox.information(self, "Schema package required", "Select the official package and message entry-point XSD.")
