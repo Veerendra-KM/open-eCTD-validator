@@ -319,3 +319,14 @@ def test_implemented_fda_v4_criteria_retain_official_severity_and_effective_date
     assert (rules["US-eCTD4-558"].regulatory_severity, rules["US-eCTD4-558"].effective_date) == (
         "High Error", "2025-02-18"
     )
+
+
+
+def test_fda_v4_505_profile_preserves_warning_severity_and_effective_date() -> None:
+    profile = load_profile(FDA_V4_PROFILE)
+    rule = next(item for item in profile.rules if item.rule_id == "US-eCTD4-505")
+
+    assert rule.status == "implemented_independent_precheck"
+    assert rule.regulatory_severity == "Warning"
+    assert rule.effective_date == "2024-09-16"
+    assert rule.source_ids == ("fda_validation_criteria", "ich_implementation_guide")
