@@ -1,14 +1,30 @@
-from dataclasses import replace
 import json
 
 import pytest
 
-from open_ectd_validator.v4.application_history import V4JsonlSnapshotStore, snapshot_message
+from open_ectd_validator.v4.application_history import snapshot_message
+from open_ectd_validator.v4.models import V4ContextOfUse, V4Message, V4SubmissionUnit
 from open_ectd_validator.v4.history_review import (
     V4HistoryReviewDecisionStore,
     create_review_decision,
 )
-from tests.test_v4_application_history import _message
+
+def _message(sequence):
+    return V4Message(
+        message_id=f"message-{sequence}",
+        application_id="app-1",
+        implementation_guide_version="1.7",
+        submission_unit=V4SubmissionUnit(
+            submission_unit_id=f"unit-{sequence}",
+            sequence_number=sequence,
+            context_of_use=(V4ContextOfUse(
+                context_of_use_id=f"cou-{sequence}",
+                document_reference_id=f"doc-{sequence}",
+                code="ich_2.5",
+                code_system="example",
+            ),),
+        ),
+    )
 
 
 def _decision(discovered, stored=None, previous=None, *, reviewer="Reviewer A", rationale="Compared source and normalized fingerprints."):
