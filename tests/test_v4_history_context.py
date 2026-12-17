@@ -130,3 +130,28 @@ def test_context_orders_messages_numerically_and_rejects_duplicate_identity():
             [first, first], application_id="app-1",
             completeness_attestation="complete",
         )
+
+
+
+def test_history_findings_include_rule_level_source_and_reviewer_provenance():
+    first = _item(1, "message-1")
+    second = _item(2, "message-2")
+    # A repeated sequence produces the eCTD4-015 finding.
+    duplicate = _item(2, "message-2b")
+    context = build_admitted_history_context(
+        [first, second, duplicate], application_id="app-1",
+        completeness_attestation="Reviewed all supplied application sequences and attest this set is complete.",
+    )
+    result = evaluate_v4_admitted_history(context)
+    sequence_findings = [row for row in result.finding_evidence if row.finding.rule_id == "eCTD4-015"]
+    assert len(sequence_findings) == 1
+    evidence = sequence_findings[0]
+    assert set(evidence.evidence_ids) == {
+        "decision-message-1", "decision-message-2", "decision-message-2b"
+    }
+    assert len(evidence.source_sha256s) == 3
+    assert len(evidence.normalized_sha256s) == 3
+    assert set(evidence.schema_package_sha256s) == {"a" * 64}
+    assert set(evidence.reviewer_ids) == {"Reviewer A"}
+    assert evidence.completeness_attestation.startswith("Reviewed all supplied")
+    assert evidence.finding.rule_id == "eCTD4-015"
