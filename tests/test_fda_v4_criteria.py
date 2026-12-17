@@ -435,6 +435,25 @@ def test_fda_505_latest_context_state_replaces_older_priority(tmp_path):
     assert validate_fda_v4_criterion_505(tmp_path) == []
 
 
+def test_fda_505_latest_context_state_replaces_older_context_group(tmp_path):
+    older = [
+        {"context_id": "cou-a", "document_id": "doc-a", "code": "heading-1",
+         "code_system": "1.2.3", "priority": 1000, "title": "Alpha"},
+        {"context_id": "cou-b", "document_id": "doc-b", "code": "heading-1",
+         "code_system": "1.2.3", "priority": 1000, "title": "Beta"},
+    ]
+    newer = [
+        {"context_id": "cou-a", "document_id": "doc-a", "code": "heading-2",
+         "code_system": "1.2.3", "priority": 1000, "title": "Alpha"},
+    ]
+    _write_message(tmp_path, "1", _priority_message("app-root", "123", 1, older))
+    _write_message(tmp_path, "2", _priority_message("app-root", "123", 2, newer))
+
+    # The current CoU has moved to another context group. Its former membership
+    # must not remain in the older group's duplicate-priority calculation.
+    assert validate_fda_v4_criterion_505(tmp_path) == []
+
+
 def test_fda_505_keeps_applications_separate(tmp_path):
     first = [
         {"context_id": "cou-a", "document_id": "doc-a", "code": "heading-1",
