@@ -386,3 +386,34 @@ The current implementation:
 ICH section 9.2.12 describes sequence numbers as unique within an Application, while noting that two-way communications can have independent sequence series differentiated by the sending party. The current normalized `V4Message` history contract does not yet expose a verified sender/party dimension to the sequence identity evaluator. Therefore, the current uniqueness check is only safe for a history set known to contain one sender's applicant-issued Submission Units. A mixed applicant/authority communication history could otherwise create a false duplicate.
 
 **Decision:** keep eCTD4-014 and eCTD4-015 at `requires_history` in the standard catalogue. Before promotion, add explicit sender/party identity from the source XML, verify its mapping against ICH v1.7 and applicable regional guidance, and add fixtures proving that same-party duplicates fail while independent two-way series do not collide. The operator completeness attestation must also be scoped to the intended application and sender series. This is a source-review finding and an implementation boundary, not a claim of completed normative coverage.
+
+## Sequence-series party identity boundary review (2026-12-17)
+
+### Source findings
+
+- ICH eCTD v4.0 Implementation Guide section 9.2.12 describes the sequence number as unique within an Application and says the applicant's sequence-number practices remain the same in v4.0.
+- The same section explicitly delegates two-way communication sequence handling to the Regional/Module 1 Implementation Guide. It states that the two parties have independent sequence series, differentiated by the party sending the message; values are not consecutive between parties.
+- The ICH message-header guidance excludes `sender.device.id` from the harmonized business payload and instructs implementers to include it empty. It is therefore not a valid source for inferring applicant-versus-authority origin.
+- The current `V4Message` model and `parse_v4_message` adapter retain message/application/Submission Unit identity but do not expose a validated regional party-origin field. The parser does not currently establish a sender identity suitable for sequence partitioning.
+
+### Implementation decision
+
+Do **not** infer a party from `sender.device.id`, message IDs, XML filenames, or sequence values. Do not yet promote eCTD4-014 or eCTD4-015 beyond `requires_history`.
+
+The current history evaluator is safe only for an explicitly applicant-only history set. If a caller supplies mixed applicant and authority-originated messages, the present application-wide uniqueness calculation can incorrectly collide independent series. The current API does not have enough validated origin information to separate them.
+
+### Required evidence before implementation
+
+1. Obtain the applicable Regional/Module 1 two-way communication guidance for each enabled profile (FDA, EU, Japan/PMDA, Australia, and others as applicable).
+2. Identify the exact normative XML element(s), controlled values, and direction semantics that distinguish applicant-originated from authority-originated communications. Do not assume a generic HL7 header field is populated.
+3. Add a normalized, provenance-bearing party/series discriminator only after the regional source and schema fixtures confirm its extraction.
+4. Add fixtures proving: same-party duplicate sequence fails; applicant and authority independent series may reuse a number; initial-sequence logic applies to the applicant series only; unknown origin does not silently pass.
+5. Keep mixed or incomplete histories gated until the party dimension is known for every message in scope.
+
+### Source references reviewed
+
+- ICH eCTD v4.0 Step 4 page, which identifies Implementation Guide v1.7 as the latest ICH-endorsed guide (June 2026): https://admin.ich.org/page/ich-electronic-common-technical-document-ectd-v40
+- ICH Implementation Guide section 9.2.12, sequence-number semantics and two-way communication note (the publicly indexed TGA-hosted copy is v1.5 and is used here only to corroborate the stable section wording): https://www.tga.gov.au/sites/default/files/2024-07/International-Scientific-Guideline-ICH-Electronic-Common-Technical-Document-eCTD-v4.0-adopted.PDF
+- ICH Implementation Guide section 4.7.2, excluded `sender.device.id` element: same TGA-hosted guide link above.
+
+This is a deliberate safety boundary, not a claim that the party-identity problem is solved. The official ICH page confirms v1.7 is current; the exact v1.7 regional two-way communication mapping remains to be inspected before changing executable sequence logic.
