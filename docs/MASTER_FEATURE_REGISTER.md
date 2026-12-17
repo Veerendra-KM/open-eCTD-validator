@@ -220,8 +220,24 @@ CI evidence: run [#947](https://github.com/Veerendra-KM/open-ectd-validator/acti
 | Fresh source and schema revalidation before execution | Verified (CI run #949) | Revalidates the selected source under an operator-selected dossier root, reparses it and checks that it reproduces the selected snapshot. |
 | Regional profile + population + completeness execution gates | Verified (CI run #949) | The UI invokes the scoped history evaluator only after all gates pass. Two-way histories remain blocked. |
 | Per-finding reviewer/source/schema traceability | Verified (CI run #949) | Reports reviewer decision IDs, source hashes, normalized hashes, schema-package hashes and the completeness attestation. |
-| Inclusion of stored-only snapshots in evaluator input | Not implemented | Stored-only records remain comparison evidence. To evaluate them, their original XML must be selected and validated in the current workbench message set, then reviewed and admitted. |
+| Explicit original-XML selection for stored-only snapshots | Implemented (code; CI pending) | Operator selects the exact source file. The verifier confines it to the selected dossier root, rejects symlink path components, checks the recorded basename, source bytes, schema, identity and normalized fingerprint. |
+| Session-scoped inclusion of admitted stored-only messages | Implemented (code; CI pending) | Only after an exact retain-stored reviewer decision and successful admission are the reparsed messages added to the session candidate set. They are revalidated again during evaluation. A new standard analysis run clears these additions. JSONL records are never imported automatically. |
 | Independent proof of complete dossier history and message origin | Not established | Completeness and population attestations remain operator assertions; they are not independent proof. |
 | Two-way sender/party partitioning and rule promotion | Not implemented | Requires independently verified XML mapping, authoritative sender semantics and criterion-specific fixtures. |
 
 CI evidence: run [#961](https://github.com/Veerendra-KM/open-ectd-validator/actions/runs/50036085567), executable-code commit `8efb98b631f7e863aa2d11b83023ab077b1a959c`: 544 passed, 3 skipped, 0 failed. Subsequent branch commits update documentation only. The three skipped tests are not passes. No Appendix 2 history-dependent catalogue status was promoted.
+
+### Explicit stored-only history inclusion (2026-12-17)
+
+The Message Intelligence workflow now supports the previously stored-only branch of history reconciliation:
+
+1. The operator selects a stored-only comparison row.
+2. A reviewer decision must explicitly select `retain_stored`; the decision remains hash-chained and immutable.
+3. The operator selects the exact original XML file, not merely a filename match. The file must be inside the selected dossier root, must not traverse symlinks and must match the source basename in the stored snapshot.
+4. The source is checked against the stored source SHA-256, the selected ICH schema, application/sequence/message/Submission Unit identity and normalized-message SHA-256.
+5. A successful admission is appended to the separate admission ledger. The reparsed message is added to a session-scoped explicit-history candidate set.
+6. On Evaluate admitted history, the same explicit source path is revalidated again, the reviewer decision and admission record are matched, and only then can the message enter the application history context.
+
+The explicit candidate set is separate from ordinary message analysis and is cleared when a new standard analysis run starts. It does not mutate the snapshot store or source dossier, and stored JSONL records are not automatically evaluator input. A conflict between a session candidate and a currently loaded message with the same identity but different snapshot is withheld.
+
+Remaining boundaries: the user-supplied completeness attestation is not independent proof of a complete dossier; two-way histories remain blocked pending verified sender/party mapping; no Appendix 2 history-dependent rule status has been promoted. CI verification is pending for this increment.
