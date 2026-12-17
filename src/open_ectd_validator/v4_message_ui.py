@@ -315,6 +315,7 @@ class V4MessageIntelligenceDialog(QDialog):
         records = [dict(record) for record in self._last_history_review_records]
         if self._loaded_history_store_path is None:
             self._populate_history_review(records)
+            self._populate_history_comparison_rows()
             return
 
         comparisons = compare_application_snapshots(
