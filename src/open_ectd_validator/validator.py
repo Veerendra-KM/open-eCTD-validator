@@ -1037,6 +1037,136 @@ def validate_fda_criterion_4(submission_root: str | Path) -> list[Finding]:
     )]
 
 
+def validate_fda_v4_criterion_503(
+    root: str | Path,
+) -> list[Finding] | RuleHandlerOutcome:
+    """Check FDA US-eCTD4-503 against the primary Submission Unit sequence.
+
+    FDA Regional IG v1.9 requires the sequence folder to be named with the
+    actual sequence number (for example, "1", not "0001"). For grouped
+    submissions, only the application element containing submitted documents
+    identifies the primary application whose sequence number names the folder.
+    Ambiguous grouped messages are not_evaluable, never passed.
+    """
+    package_root = Path(root).expanduser().resolve()
+    if not package_root.is_dir():
+        return RuleHandlerOutcome(
+            "not_evaluable",
+            detail="The selected package root is not a directory; US-eCTD4-503 was not evaluated.",
+        )
+
+    message_files = sorted(
+        path for path in package_root.rglob("*")
+        if path.is_file() and not path.is_symlink()
+        and path.name.casefold() == "submissionunit.xml"
+    )
+    if not message_files:
+        return RuleHandlerOutcome(
+            "not_evaluable",
+            detail="No submissionunit.xml was found; US-eCTD4-503 could not be evaluated.",
+        )
+
+    findings: list[Finding] = []
+    unevaluable: list[str] = []
+    for message_path in message_files:
+        relative = _relative_path(message_path, package_root)
+        try:
+            message_path.resolve().relative_to(package_root)
+            document = etree.parse(str(message_path), _safe_xml_parser())
+        except (ValueError, etree.XMLSyntaxError, OSError) as exc:
+            raise ValueError(
+                f"Could not inspect US-eCTD4-503 in {relative}: {exc}"
+            ) from exc
+
+        units = document.xpath("//*[local-name()='submissionUnit']")
+        if len(units) != 1:
+            unevaluable.append(
+                f"{relative}: expected one submissionUnit; found {len(units)}."
+            )
+            continue
+
+        components = units[0].xpath("./*[local-name()='componentOf1']")
+        submissions: list[dict[str, object]] = []
+        malformed_group = False
+        for component in components:
+            sequence_nodes = component.xpath(".//*[local-name()='sequenceNumber']")
+            submission_nodes = component.xpath("./*[local-name()='submission']")
+            if len(sequence_nodes) != 1 or len(submission_nodes) != 1:
+                malformed_group = True
+                break
+            sequence_value = (sequence_nodes[0].get("value") or "").strip()
+            application_nodes = submission_nodes[0].xpath(
+                ".//*[local-name()='application']"
+            )
+            if len(application_nodes) != 1 or not sequence_value:
+                malformed_group = True
+                break
+            has_documents = bool(
+                application_nodes[0].xpath(".//*[local-name()='document']")
+            )
+            submissions.append({
+                "sequence": sequence_value,
+                "has_documents": has_documents,
+            })
+
+        if malformed_group or not submissions:
+            unevaluable.append(
+                f"{relative}: the primary Submission sequence could not be resolved unambiguously."
+            )
+            continue
+
+        if len(submissions) == 1:
+            primary = submissions[0]
+        else:
+            primary_candidates = [
+                item for item in submissions if item["has_documents"]
+            ]
+            if len(primary_candidates) != 1:
+                unevaluable.append(
+                    f"{relative}: grouped submission has {len(primary_candidates)} "
+                    "application elements containing documents; exactly one is required "
+                    "to identify the primary application."
+                )
+                continue
+            primary = primary_candidates[0]
+
+        sequence_value = str(primary["sequence"])
+        folder_name = message_path.parent.name
+        if folder_name != sequence_value:
+            findings.append(Finding(
+                rule_id="US-eCTD4-503",
+                severity="ERROR",
+                message=(
+                    "FDA validation criterion US-eCTD4-503 (High Error): "
+                    f"primary Submission Unit sequence number {sequence_value!r} "
+                    f"does not match its folder name {folder_name!r}."
+                ),
+                path=relative,
+                recommendation=(
+                    "Place the Submission Unit in a sequence folder named with "
+                    "the actual primary sequence number, without leading zeros, "
+                    "as specified by FDA Regional eCTD v4.0 Module 1 IG v1.9."
+                ),
+                category="FDA eCTD v4.0 validation criterion",
+                source=(
+                    "FDA Specifications for eCTD v4.0 Validation Criteria v1.7 "
+                    "(US-eCTD4-503); FDA Regional eCTD v4.0 Module 1 IG v1.9, section 4.1"
+                ),
+                technical_detail=(
+                    f"folder_name={folder_name}; primary_sequence_number={sequence_value}; "
+                    f"grouped_submission={len(submissions) > 1}"
+                ),
+            ))
+
+    if unevaluable:
+        return RuleHandlerOutcome(
+            "not_evaluable",
+            findings=tuple(findings),
+            detail="US-eCTD4-503 was not evaluable for: " + " | ".join(unevaluable),
+        )
+    return findings
+
+
 FDA_V4_REGIONAL_IG_OID = "2.16.840.1.113883.3.989.5.1.2.2.1.18.6"
 
 
@@ -1292,6 +1422,7 @@ def validate_submission(
             handlers={
                 "US-eCTD4-558": lambda context: validate_fda_v4_criterion_558(context.submission_root),
                 "US-eCTD4-502": _validate_fda_v4_502_profile,
+                "US-eCTD4-503": lambda context: validate_fda_v4_criterion_503(context.submission_root),
                 "FDA-CRIT-0002": lambda context: validate_fda_criterion_2(context.submission_root),
                 "FDA-CRIT-0004": lambda context: validate_fda_criterion_4(context.submission_root),
                 "FDA-CRIT-1306": lambda context: validate_fda_criterion_1306(
