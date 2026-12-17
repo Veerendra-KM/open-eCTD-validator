@@ -106,9 +106,12 @@ def verify_history_snapshot_source(
     in the root, has no symlink component, and matches the recorded basename.
     """
     validate_snapshot_integrity(snapshot)
-    root_input = Path(dossier_root).expanduser()
-    if root_input.is_symlink():
-        raise ValueError("Selected dossier root must not be a symbolic link.")
+    root_input = Path(dossier_root).expanduser().absolute()
+    root_cursor = Path(root_input.anchor)
+    for part in root_input.parts[1:]:
+        root_cursor = root_cursor / part
+        if root_cursor.is_symlink():
+            raise ValueError("Selected dossier root must not contain symbolic-link path components.")
     root = root_input.resolve()
     if not root.is_dir():
         raise ValueError("Selected dossier root is not an accessible directory.")
@@ -140,19 +143,21 @@ def verify_history_snapshot_source(
         )
 
     if source_file is not None:
-        selected_input = Path(source_file).expanduser()
-        if selected_input.is_symlink():
-            raise ValueError("Explicitly selected source XML must not be a symbolic link.")
+        selected_input = Path(source_file).expanduser().absolute()
+        try:
+            lexical_relative = selected_input.relative_to(root)
+        except ValueError as exc:
+            raise ValueError("Explicitly selected source XML must be inside the selected dossier root.") from exc
+        cursor = root
+        for part in lexical_relative.parts:
+            cursor = cursor / part
+            if cursor.is_symlink():
+                raise ValueError("Explicitly selected source XML has a symbolic-link path component.")
         selected = selected_input.resolve()
         try:
             selected.relative_to(root)
         except ValueError as exc:
-            raise ValueError("Explicitly selected source XML must be inside the selected dossier root.") from exc
-        cursor = root
-        for part in selected.relative_to(root).parts:
-            cursor = cursor / part
-            if cursor.is_symlink():
-                raise ValueError("Explicitly selected source XML has a symbolic-link path component.")
+            raise ValueError("Explicitly selected source XML resolves outside the selected dossier root.") from exc
         if not selected.is_file() or selected.name != snapshot.provenance.source_name:
             raise ValueError("Explicitly selected source XML must exist and match the snapshot's recorded source filename.")
         candidates = (selected,)
