@@ -606,6 +606,10 @@ class V4MessageIntelligenceDialog(QDialog):
                     } for finding in engine_result.findings],
                 })
 
+            self._last_history_review_records = application_history_results
+            self._last_history_snapshots = tuple(history_snapshots)
+            self._refresh_history_store_comparison()
+
             mappings = ()
             vocabulary_results = []
             if self.mapping_path.is_file():
@@ -722,8 +726,5 @@ class V4MessageIntelligenceDialog(QDialog):
                 ],
             }
             self.output.setPlainText(json.dumps(report, indent=2, ensure_ascii=False))
-            self._last_history_review_records = application_history_results
-            self._last_history_snapshots = tuple(history_snapshots)
-            self._refresh_history_store_comparison()
         except (OSError, ValueError) as exc:
             QMessageBox.critical(self, "v4.0 analysis failed", str(exc))
