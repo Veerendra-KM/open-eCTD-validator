@@ -1161,11 +1161,13 @@ admission = admit_verified_history_snapshot(
 ```
 
 Resolution treats the stored source filename as untrusted and searches only
-within the operator-selected dossier root. No match, multiple matches, changed
-source bytes, schema errors, identity differences, or normalized-content
-differences prevent verification. A snapshot can be admitted only when the
-review decision selects that exact snapshot and source/schema verification
-succeeds. A deferred decision never admits content.
+within the operator-selected dossier root. The workbench can instead accept an
+operator-selected exact XML path, but only when the file is inside that root,
+has no symlink path component, and matches the recorded filename. No match,
+multiple matches, changed source bytes, schema errors, identity differences,
+or normalized-content differences prevent verification. A snapshot can be
+admitted only when the review decision selects that exact snapshot and
+source/schema verification succeeds. A deferred decision never admits content.
 
 This API does not modify the dossier, snapshot store, reviewer log, or evaluator
 input. It is not a signed provenance system. Workbench integration and durable
@@ -1181,8 +1183,9 @@ evidence workflow:
 1. Load the snapshot JSONL store and the reviewer decision log.
 2. Select the discovered-versus-stored comparison row.
 3. Select the official ICH schema package and exact message entry-point XSD.
-4. Choose the source dossier root. The stored filename is resolved only within
-   that root, and ambiguous matches are rejected.
+4. Choose the source dossier root and explicitly select the exact original
+   XML file. The selected file must remain within the dossier root, must not
+   traverse symlinks, and must match the snapshot's recorded source filename.
 5. Revalidate source bytes, schema validity, message identity and normalized
    fingerprint. A post-validation source hash check detects changes during
    verification.
@@ -1196,9 +1199,22 @@ Deferred decisions cannot admit. The ledger is separate from the source dossier,
 snapshot store and reviewer decision log. It is tamper-evident bookkeeping, not
 a digital signature or concurrency-safe database.
 
-Admission is currently an explicit evidence state only. It does not
-automatically inject history into the Appendix 2 evaluator or promote
-history-dependent rules.
+For a **stored-only** comparison row, the operator can select the exact
+original XML, record or load a reviewer decision to retain the stored version,
+and revalidate/admit that snapshot. A successful admission adds the reparsed
+message to a separate, session-scoped explicit-history candidate set. The
+Evaluate admitted history action then combines those explicitly admitted
+stored-only candidates with the currently loaded schema-validated messages,
+rechecks the exact reviewer decision and admission ledger, and revalidates the
+same selected XML path again before execution. A new standard analysis run
+clears the session-scoped additions. Stored JSONL records are never imported
+automatically.
+
+The workflow still requires the regional profile/population gate and a separate
+operator completeness attestation. The attestation is not independent proof
+that the dossier history is complete. Two-way histories remain blocked pending
+verified sender/party mapping. No history-dependent Appendix 2 rule is promoted
+by this increment.
 
 CI evidence for the historical admission workflow: [run #916](https://github.com/Veerendra-KM/open-ectd-validator/actions/runs/50014292008), commit `53056fc5ed70f7662a24b4617dfe33187ee865e4`: 508 passed, 3 skipped, 0 failed.
 
