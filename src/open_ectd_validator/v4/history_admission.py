@@ -186,6 +186,17 @@ def verify_history_snapshot_source(
             **common,
         )
 
+    # Detect source replacement during validation/parsing (best-effort TOCTOU guard).
+    final_source_sha256 = sha256(source.read_bytes()).hexdigest()
+    if final_source_sha256 != actual_source:
+        return V4SnapshotVerification(
+            status="source_changed", source_path=str(source),
+            actual_source_sha256=final_source_sha256,
+            actual_normalized_sha256=current.provenance.normalized_sha256,
+            errors=("Original XML changed while schema validation and parsing were in progress.",),
+            **common,
+        )
+
     if (
         current.application_id != snapshot.application_id
         or current.sequence_number != snapshot.sequence_number
