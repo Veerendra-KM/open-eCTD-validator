@@ -6,6 +6,7 @@ that every listed regulatory criterion is implemented.
 from dataclasses import dataclass
 from datetime import date
 from pathlib import Path
+import re
 from typing import Any
 
 import yaml
@@ -80,9 +81,45 @@ def load_profile(path: str | Path) -> ValidationProfile:
         if not all(isinstance(source.get(key), str) and source[key].strip()
                    for key in ("title", "version", "url")):
             raise ValueError(f"Source {source_id!r} requires title, version, and url.")
-        normalized_sources[source_id] = {
-            "title": source["title"], "version": source["version"], "url": source["url"]
+        release_status = source.get("release_status", "unknown")
+        if release_status not in {"final", "draft", "pilot", "withdrawn", "unknown"}:
+            raise ValueError(
+                f"Source {source_id!r} release_status must be final, draft, pilot, withdrawn, or unknown."
+            )
+
+        normalized_source = {
+            "title": source["title"],
+            "version": source["version"],
+            "url": source["url"],
+            "release_status": release_status,
         }
+        for date_field in ("published_date", "effective_date", "retrieved_date"):
+            date_value = source.get(date_field)
+            if date_value is not None:
+                if not isinstance(date_value, str):
+                    raise ValueError(f"Source {source_id!r} {date_field} must be an ISO date string.")
+                try:
+                    date.fromisoformat(date_value)
+                except ValueError as exc:
+                    raise ValueError(
+                        f"Source {source_id!r} {date_field} must be an ISO date."
+                    ) from exc
+                normalized_source[date_field] = date_value
+
+        artifact_name = source.get("artifact_name")
+        if artifact_name is not None:
+            if (not isinstance(artifact_name, str) or not artifact_name.strip()
+                    or Path(artifact_name).name != artifact_name or "/" in artifact_name or "\\" in artifact_name):
+                raise ValueError(f"Source {source_id!r} artifact_name must be a filename, not a path.")
+            normalized_source["artifact_name"] = artifact_name
+
+        artifact_sha256 = source.get("artifact_sha256")
+        if artifact_sha256 is not None:
+            if not isinstance(artifact_sha256, str) or not re.fullmatch(r"[0-9a-fA-F]{64}", artifact_sha256):
+                raise ValueError(f"Source {source_id!r} artifact_sha256 must be 64 hexadecimal characters.")
+            normalized_source["artifact_sha256"] = artifact_sha256.lower()
+
+        normalized_sources[source_id] = normalized_source
 
     inventory_data = raw.get("package_inventory", {"status": "not_configured", "allowed_files": []})
     if not isinstance(inventory_data, dict):
