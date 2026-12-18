@@ -5,6 +5,7 @@ import pytest
 from open_ectd_validator.rule_engine import RuleHandlerOutcome
 from open_ectd_validator.validator import (
     validate_fda_v4_criterion_503,
+    validate_fda_v4_criterion_507,
     validate_fda_v4_criterion_504,
     validate_fda_v4_criterion_505,
     validate_fda_v4_criterion_510,
@@ -1725,3 +1726,60 @@ def test_fda_560_warns_when_each_restricted_type_repeats(tmp_path, unit_type):
     assert len(result) == 1
     assert result[0].rule_id == "US-eCTD4-560"
     assert result[0].severity == "WARNING"
+
+def _grouped_submission_message(types):
+    oid = "2.16.840.1.113883.3.989.5.1.2.2.1.12.5"
+    entries = "".join(
+        "<componentOf1><sequenceNumber value='1'/><submission>"
+        f"<code code='{value}' codeSystem='{oid}'/>"
+        "<componentOf><application><id><item root='app' extension='123456'/>"
+        "</id></application></componentOf></submission></componentOf1>"
+        for value in types
+    )
+    return "<message><submissionUnit>" + entries + "</submissionUnit></message>"
+
+
+def test_fda_507_accepts_grouped_submissions_with_same_type(tmp_path):
+    _write_message(tmp_path, "1", _grouped_submission_message(["us_submission_type_3", "us_submission_type_3"]))
+    assert validate_fda_v4_criterion_507(tmp_path) == []
+
+
+def test_fda_507_reports_mixed_types_in_grouped_submission(tmp_path):
+    _write_message(tmp_path, "1", _grouped_submission_message(["us_submission_type_3", "us_submission_type_4"]))
+    result = validate_fda_v4_criterion_507(tmp_path)
+    assert len(result) == 1 and result[0].rule_id == "US-eCTD4-507"
+    assert result[0].severity == "ERROR"
+
+
+def test_fda_507_ignores_single_submission_unit(tmp_path):
+    _write_message(tmp_path, "1", _grouped_submission_message(["us_submission_type_3"]))
+    assert validate_fda_v4_criterion_507(tmp_path) == []
+
+
+def test_fda_507_does_not_compare_separate_messages(tmp_path):
+    _write_message(tmp_path, "1", _grouped_submission_message(["us_submission_type_3"]))
+    _write_message(tmp_path, "2", _grouped_submission_message(["us_submission_type_4"]))
+    assert validate_fda_v4_criterion_507(tmp_path) == []
+
+
+def test_fda_507_is_not_evaluable_without_submission_type_oid(tmp_path):
+    xml = _grouped_submission_message(["us_submission_type_3", "us_submission_type_4"])
+    _write_message(tmp_path, "1", xml.replace("2.16.840.1.113883.3.989.5.1.2.2.1.12.5", "1.2.3"))
+    result = validate_fda_v4_criterion_507(tmp_path)
+    assert isinstance(result, RuleHandlerOutcome) and result.status == "not_evaluable"
+
+
+def test_fda_507_malformed_xml_is_a_failed_execution_not_a_pass(tmp_path):
+    _write_message(tmp_path, "1", "<submissionUnit>")
+    with pytest.raises(ValueError, match="Could not inspect US-eCTD4-507"):
+        validate_fda_v4_criterion_507(tmp_path)
+
+
+def test_fda_507_is_wired_through_the_selected_fda_profile(tmp_path):
+    _write_message(tmp_path, "1", _grouped_submission_message(["us_submission_type_3", "us_submission_type_4"]))
+    profile = Path(__file__).resolve().parents[1] / "profiles" / "fda_ectd_4_0.yaml"
+    execution_log = []
+    findings = validate_submission(tmp_path, profile_path=profile, execution_log=execution_log)
+    execution = next(item for item in execution_log if item["rule_id"] == "US-eCTD4-507")
+    assert execution["status"] == "executed" and execution["finding_count"] == 1
+    assert any(item.rule_id == "US-eCTD4-507" for item in findings)
