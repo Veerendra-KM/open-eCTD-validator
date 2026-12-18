@@ -60,7 +60,7 @@ The FDA-specific rule IDs below are taken from Section 3, Summary of eCTD v4.0 V
 | US-eCTD4-525 | Submission is not an eCTD | High Error | not_implemented |
 | US-eCTD4-526 | Fillable form not included | High Error | not_implemented |
 | US-eCTD4-527 | File does not contain a valid file extension | Warning | implemented_independent_precheck |
-| US-eCTD4-528 | Folder contains no files or sub folders | Warning | not_implemented |
+| US-eCTD4-528 | Folder contains no files or sub folders | Warning | implemented_independent_precheck |
 | US-eCTD4-556 | Grouped submission contains at least one file to identify the primary application | High Error | not_implemented |
 | US-eCTD4-529 | Failed to process PDF contents | Warning | not_implemented |
 | US-eCTD4-530 | Non-standard font (not embedded) | Warning | not_implemented |
@@ -111,6 +111,28 @@ file signatures or content, validate accepted Module/location, enforce
 application-specific permissible uses, or determine whether an archival PDF
 copy is required. An empty package is not evaluable; it is not silently passed.
 This does not establish complete FDA regional validation.
+
+## US-eCTD4-528 implementation and evidence
+
+US-eCTD4-528 is a Warning-level FDA criterion with an effective date of
+2024-09-16. The handler inspects the selected package root and its real
+subdirectories. It reports folders containing no regular files and no
+non-symlink subdirectories. Parent folders that contain a child directory
+are not flagged merely because the child itself is empty; the empty child is
+reported separately.
+
+Implementation:
+- Handler: `validate_fda_v4_criterion_528` in `src/open_ectd_validator/validator.py`.
+- Runtime dispatch: FDA eCTD v4.0 profile only.
+- Severity: Warning.
+- Source: FDA Specifications for eCTD v4.0 Validation Criteria v1.7, US-eCTD4-528.
+- Regression fixtures cover an empty leaf folder, populated folders, an empty
+  selected package root and selected-profile execution.
+
+Boundary: symlinks are neither followed nor counted as package content.
+This is an empty-folder pre-check only. It does not validate folder names,
+path characters, file associations or package completeness, and it does not
+establish complete FDA regional validation.
 
 ## US-eCTD4-502 implementation and evidence
 
