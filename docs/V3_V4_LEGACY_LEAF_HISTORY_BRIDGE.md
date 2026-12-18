@@ -34,12 +34,24 @@ the index from being marked complete.
   v3.2.2 history. Missing/incomplete history produces a warning; a complete
   index that cannot resolve the Leaf produces an error.
 - **eCTD4-026:** For each legacy Leaf Reference in
-  `relatedContextOfUse`, the bridge checks prior-active existence. An
-  unresolved Leaf in a complete index produces an error; missing/incomplete
-  history produces a warning. When the Leaf is prior-active, the historical-existence check under
-  eCTD4-026 does not emit a finding. A separate eCTD4-025 warning is retained
-  because this index does not contain the v3 context-group metadata needed to
-  verify matching-equivalence.
+  `relatedContextOfUse`, the bridge checks whether the Leaf is uniquely
+  prior-active. An unresolved Leaf in a complete index produces an error;
+  missing/incomplete history produces a warning. A prior-active Leaf satisfies
+  this historical-existence check.
+- **eCTD4-025:** This is not simply a context-group-ID comparison. The FDA
+  criteria require the current Context of Use and the referenced Context of Use
+  to have the same Context of Use code and Keyword code combination, or
+  matching v3.2.2 equivalents. The current v3 history index reconstructs Leaf
+  lifecycle state only; it does not currently capture that equivalent
+  classification. Therefore, when a legacy related Leaf is prior-active, the
+  bridge records an explicit *unverified* warning rather than claiming a pass.
+  A future crosswalk must carry the legacy-equivalent Context of Use code,
+  code system, and complete keyword-code combination, together with a stable
+  source-evidence reference, source digest, application association, and
+  reviewer decision. Missing, duplicate, conflicting, or unverified mappings
+  must fail closed. A mismatch in verified values must be reported as an
+  eCTD4-025 error. The crosswalk is migration evidence supplied separately;
+  these values must not be inferred from a Leaf ID, filename, or folder path.
 - **documentReference:** Deliberately not classified as eCTD4-080. The
   suspended-Context-of-Use rule applies to the Context of Use identifier,
   while the Related Context of Use rule applies to its related identifiers.
