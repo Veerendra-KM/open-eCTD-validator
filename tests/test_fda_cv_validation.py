@@ -6,12 +6,15 @@ from pathlib import Path
 from openpyxl import Workbook
 
 from open_ectd_validator.validator import validate_submission
+from open_ectd_validator.rule_engine import RuleHandlerOutcome
 
 from open_ectd_validator.v4.fda_cv_validation import (
     FDA_SUBMISSION_TYPE_OID,
+    FDA_APPLICATION_TYPE_OID,
     FDA_SUBMISSION_UNIT_TYPE_OID,
     load_fda_cv_applicability,
     validate_us_ectd4_502,
+    validate_us_ectd4_508,
 )
 
 
@@ -65,6 +68,7 @@ def _package(path: Path) -> Path:
     with zipfile.ZipFile(path, "w") as archive:
         archive.writestr("USFDA_Regional_CV_eCTD_4_v1_7_202608.xlsx", stream.getvalue())
         archive.writestr("USFDA CL13-submission-unit-type.gc2.xml", genericode)
+        archive.writestr("USFDA CL10-application-type.gc2.xml", "<CodeList xmlns=\"http://docs.oasis-open.org/codelist/ns/genericode/1.0/\"><Identification><Version>1</Version><CanonicalVersionUri>2.16.840.1.113883.3.989.5.1.2.2.1.1.2</CanonicalVersionUri></Identification><SimpleCodeList><Row><Value ColumnRef=\"code\"><SimpleValue>us_application_type_1</SimpleValue></Value><Value ColumnRef=\"description\"><SimpleValue>NDA</SimpleValue></Value><Value ColumnRef=\"status\"><SimpleValue>active</SimpleValue></Value></Row><Row><Value ColumnRef=\"code\"><SimpleValue>us_application_type_2</SimpleValue></Value><Value ColumnRef=\"description\"><SimpleValue>ANDA</SimpleValue></Value><Value ColumnRef=\"status\"><SimpleValue>active</SimpleValue></Value></Row><Row><Value ColumnRef=\"code\"><SimpleValue>us_application_type_3</SimpleValue></Value><Value ColumnRef=\"description\"><SimpleValue>BLA</SimpleValue></Value><Value ColumnRef=\"status\"><SimpleValue>active</SimpleValue></Value></Row><Row><Value ColumnRef=\"code\"><SimpleValue>us_application_type_4</SimpleValue></Value><Value ColumnRef=\"description\"><SimpleValue>IND</SimpleValue></Value><Value ColumnRef=\"status\"><SimpleValue>active</SimpleValue></Value></Row><Row><Value ColumnRef=\"code\"><SimpleValue>us_application_type_5</SimpleValue></Value><Value ColumnRef=\"description\"><SimpleValue>MF</SimpleValue></Value><Value ColumnRef=\"status\"><SimpleValue>active</SimpleValue></Value></Row><Row><Value ColumnRef=\"code\"><SimpleValue>us_application_type_6</SimpleValue></Value><Value ColumnRef=\"description\"><SimpleValue>EUA</SimpleValue></Value><Value ColumnRef=\"status\"><SimpleValue>active</SimpleValue></Value></Row></SimpleCodeList></CodeList>")
     return path
 
 
@@ -200,6 +204,67 @@ def test_us_ectd4_502_runs_through_fda_profile_pipeline_when_cv_selected(tmp_pat
     rule_execution = next(item for item in executions if item["rule_id"] == "US-eCTD4-502")
     assert rule_execution["status"] == "executed"
     assert any(item.rule_id == "US-eCTD4-502" for item in findings)
+
+
+def _application_message(application_code: str, submission_code: str, app_oid: str = FDA_APPLICATION_TYPE_OID) -> str:
+    return f"""<PORP_IN000001UV xmlns="urn:hl7-org:v3"><controlActProcess><subject><submissionUnit>
+      <componentOf1><submission><code code="{submission_code}" codeSystem="{FDA_SUBMISSION_TYPE_OID}"/>
+        <componentOf><application><code code="{application_code}" codeSystem="{app_oid}"/></application></componentOf>
+      </submission></componentOf1>
+    </submissionUnit></subject></controlActProcess></PORP_IN000001UV>"""
+
+
+def test_us_ectd4_508_loads_application_vocabulary_and_tcg_matrix(tmp_path: Path):
+    cv = load_fda_cv_applicability(_package(tmp_path / "cv.zip"))
+    assert cv.application_type_oid == FDA_APPLICATION_TYPE_OID
+    assert len(cv.application_type_labels) == 6
+    assert len(cv.allowed_applications_by_submission_type) == 11
+
+
+def test_us_ectd4_508_accepts_permitted_application_submission_pairs(tmp_path: Path):
+    package = _package(tmp_path / "cv.zip")
+    cv = load_fda_cv_applicability(package)
+    codes_by_label = {label: code for code, label in cv.application_type_labels.items()}
+    message = tmp_path / "submissionunit.xml"
+    for submission_code, allowed in cv.allowed_applications_by_submission_type.items():
+        for label in allowed:
+            message.write_text(_application_message(codes_by_label[label], submission_code), encoding="utf-8")
+            assert validate_us_ectd4_508(message, package) == (), (submission_code, label)
+
+
+def test_us_ectd4_508_rejects_disallowed_application_submission_pair(tmp_path: Path):
+    package = _package(tmp_path / "cv.zip")
+    message = tmp_path / "submissionunit.xml"
+    message.write_text(_application_message("us_application_type_4", "us_submission_type_2"), encoding="utf-8")
+    result = validate_us_ectd4_508(message, package)
+    assert len(result) == 1
+    assert result[0].rule_id == "US-eCTD4-508"
+    assert result[0].severity == "High Error"
+    assert "Efficacy Supplement" in result[0].message
+    assert "IND" in result[0].message
+
+
+def test_us_ectd4_508_fails_closed_for_unknown_application_type(tmp_path: Path):
+    package = _package(tmp_path / "cv.zip")
+    message = tmp_path / "submissionunit.xml"
+    message.write_text(_application_message("us_application_type_unknown", "us_submission_type_2"), encoding="utf-8")
+    result = validate_us_ectd4_508(message, package)
+    assert isinstance(result, RuleHandlerOutcome)
+    assert result.status == "not_evaluable"
+
+
+def test_us_ectd4_508_profile_executes_with_selected_fda_cv(tmp_path: Path):
+    package = _package(tmp_path / "cv.zip")
+    root = tmp_path / "submission"
+    sequence = root / "0000"
+    sequence.mkdir(parents=True)
+    (sequence / "submissionunit.xml").write_text(_application_message("us_application_type_4", "us_submission_type_2"), encoding="utf-8")
+    profile = Path(__file__).parents[1] / "profiles" / "fda_ectd_4_0.yaml"
+    ledger = []
+    findings = validate_submission(root, profile_path=profile, fda_cv_package_path=package, execution_log=ledger)
+    execution = next(item for item in ledger if item["rule_id"] == "US-eCTD4-508")
+    assert execution["status"] == "executed"
+    assert any(item.rule_id == "US-eCTD4-508" for item in findings)
 
 
 def test_us_ectd4_502_profile_reports_missing_cv_as_skipped(tmp_path: Path):
