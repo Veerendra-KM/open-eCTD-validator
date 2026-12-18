@@ -68,7 +68,7 @@ The latest PR #7 merge added a scoped FDA US-eCTD4-505 suspension correction. It
 
 ### Profile registry foundation
 
-The exact-ID registry in `src/open_ectd_validator/profile_registry.py` discovers versioned authority manifests, rejects duplicate profile IDs, resolves profiles without fuzzy authority/version guessing, and reports declared rule-status counts while separating generic checks from regulatory criteria. The [Regulatory Profile Registry and Support Matrix](REGULATORY_PROFILE_REGISTRY.md) records the eight current manifests and their source/evidence boundaries. This registry is selection and coverage-governance infrastructure, not proof of runtime dispatch or complete validation.
+The exact-ID registry in `src/open_ectd_validator/profile_registry.py` discovers versioned authority manifests, rejects duplicate profile IDs, resolves profiles without fuzzy authority/version guessing, reports declared rule-status counts while separating generic checks from regulatory criteria, and dispatches the selected profile through the shared rule engine. Source records now support explicit release lifecycle state, publication/effective/retrieval dates, and optional artifact filename/SHA-256 provenance. Missing lifecycle status remains `unknown`; draft EU and TGA sources are explicitly marked `draft`. These controls do not prove source freshness, criterion completeness or regulatory acceptance. The [Regulatory Profile Registry and Support Matrix](REGULATORY_PROFILE_REGISTRY.md) records the eight current manifests and their evidence boundaries.
 
 
 ### 1. Desktop application and package inspection
