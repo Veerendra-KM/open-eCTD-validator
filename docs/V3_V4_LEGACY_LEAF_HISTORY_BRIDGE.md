@@ -2,11 +2,12 @@
 
 ## Scope
 
-The `v3_legacy_history_bridge` module is an evidence-gated adapter for resolving
-v4 forward-compatibility Leaf Reference identifiers against reconstructed
-v3.2.2 document history. It is intentionally separate from the v4 message
-parser and does not translate v3 lifecycle operations into v4 Context of Use
-operations.
+The bridge combines an evidence-gated, read-only v3.2.2 sequence-history index
+with the existing v4.0 admitted-history context. It supports the historical
+existence checks for legacy Leaf References used as suspended Context of Use
+identifiers (eCTD4-080) and Related Context of Use identifiers (eCTD4-026).
+It does not treat a legacy Leaf in `documentReference` as an eCTD4-080
+subject.
 
 ## Admission requirements
 
@@ -25,25 +26,38 @@ the existing read-only v3.2.2 lifecycle reconstruction. Any reconstruction
 issue, missing sequence evidence, duplicate Leaf ID, or hash mismatch blocks
 the index from being marked complete.
 
-## Resolution semantics
+## Rule mapping
 
-A v4 identifier must use the recognized legacy Leaf Reference namespace and
-contain a fragment. Resolution is permitted only when:
+- **eCTD4-080:** When a Context of Use is suspended and its identifier is a
+  legacy Leaf Reference, the bridge checks whether that Leaf resolves
+  uniquely to a prior-active document in the complete, application-matched
+  v3.2.2 history. Missing/incomplete history produces a warning; a complete
+  index that cannot resolve the Leaf produces an error.
+- **eCTD4-026:** For each legacy Leaf Reference in
+  `relatedContextOfUse`, the bridge checks prior-active existence. An
+  unresolved Leaf in a complete index produces an error; missing/incomplete
+  history produces a warning. Even when the Leaf is prior-active, the result
+  remains a warning because this index does not contain the v3 context-group
+  metadata needed to verify the matching-equivalence requirement associated
+  with eCTD4-025.
+- **documentReference:** Deliberately not classified as eCTD4-080. The
+  suspended-Context-of-Use rule applies to the Context of Use identifier,
+  while the Related Context of Use rule applies to its related identifiers.
 
-1. the supplied application ID exactly matches the indexed application;
-2. the entire v3.2.2 history index is complete under the evidence gate; and
-3. the Leaf ID resolves exactly once to a document still active at the end of
-   the reconstructed v3.2.2 history.
+The v4 admission and completeness gates execute before the bridge. A failed
+gate prevents legacy-reference evaluation. The adapter retains application
+association evidence, validation report references, source index hashes,
+schema/DTD identifiers and hashes, and validator identifiers with findings.
 
-Replaced or deleted Leaf IDs are not considered prior-active references.
-Unknown, ambiguous, incomplete, and cross-application references fail closed.
+## Important limitations
 
-## Important limitation
+This bridge verifies supplied evidence fields and source hashes; it does not
+execute an official v3.2.2 DTD validator or independently authenticate the
+external validation report, application mapping, reviewer, or validator
+identity. The completeness attestation for v4 history remains an operator
+assertion, not independent proof of a complete dossier.
 
-This adapter verifies evidence fields and source hashes; it does not execute
-an official v3.2.2 DTD validator or independently authenticate the external
-validation report, application mapping, reviewer, or validator identity.
-Those remain provenance inputs that require controlled workflow and review.
-Do not use this module alone to claim regulatory compliance or promote
-eCTD4-080 to fully implemented. Integration into the admitted v4 history
-context and end-to-end fixtures are still required.
+The bridge is an integration foundation, not full eCTD4-080 or eCTD4-026
+regulatory coverage. It does not establish eCTD4-025 equivalence for legacy
+related references, does not mutate either submission, and must not be used
+to claim authority acceptance or complete regulatory validation.
