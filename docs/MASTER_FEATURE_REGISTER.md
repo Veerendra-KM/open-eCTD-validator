@@ -1,9 +1,9 @@
 # Master Feature Register
 
 **Repository:** [open-ectd-validator](https://github.com/Veerendra-KM/open-ectd-validator)  
-**Branch reviewed:** `feat/fda-us-ectd4-559-contact-party-type-history`  
+**Branch reviewed:** `main`  
 **Review snapshot:** 2026-12-18  
-**Implementation base:** main after PR #31 merge (`1fcc3853ffc606c492b98f6c4df9125b3803f085`)
+**Implementation base:** main after PR #33 merge (`b0a3e1ff96f3b9396b4d3d7a54f9e52d3acf2881`)
 
 This register is the project-level index of capabilities, implementation boundaries and remaining work. It is an engineering inventory, not a regulatory compliance declaration. A module or UI screen existing in the repository does not by itself prove that its workflow is complete, that every rule is implemented, or that an authority would accept the result.
 
@@ -353,3 +353,11 @@ The FDA Submission Type consistency pre-check compares code/codeSystem across su
 PR #33 implements US-eCTD4-561 as an independent High Error pre-check. It compares FDA Submission Type code/codeSystem across supplied sequence history, keyed by FDA Application identity and the unique Submission UUID for a regulatory activity. It supports the first v4.0 message for an activity initiated in v3.2.2 by using the UUID item as the activity key while retaining the FDA namespace/legacy sequence item separately. The handler does not claim same-sequence grouped-submission consistency (US-eCTD4-507) and cannot prove that the local history is complete.
 
 PR #33 was squash-merged to main as `b0a3e1ff96f3b9396b4d3d7a54f9e52d3acf2881`. Post-merge main CI [#50310114585](https://github.com/Veerendra-KM/open-ectd-validator/actions/runs/50310114585) passed with **740 passed, 1 skipped, 0 failed**. The strict capability baseline therefore advances from 30/73 to **31/73 (42.5%)**. The FDA regional profile remains Partial.
+
+### FDA US-eCTD4-507 grouped Submission Type consistency
+
+PR #35 implements an independent pre-check comparing Submission Type
+code/codeSystem values within one FDA grouped submission message. It does not
+compare separate submissionunit.xml files or implement application-type
+compatibility (US-eCTD4-508). Do not include it in the strict verified
+capability baseline until merged and post-merge CI passes.
