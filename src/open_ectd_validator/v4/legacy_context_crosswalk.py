@@ -8,7 +8,6 @@ re-hash an external source unless the caller separately verifies those bytes.
 from __future__ import annotations
 
 from dataclasses import dataclass
-from hashlib import sha256
 import re
 from typing import Mapping
 
