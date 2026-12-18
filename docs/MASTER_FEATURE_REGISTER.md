@@ -63,7 +63,7 @@ The status distribution below is the historical **69-row snapshot recorded after
 | Verified CI baseline entry | 1 | 1.4% |
 | **Total** | **69** | **100%** |
 
-**Current strict verified capability share on main after PR #37: 45.3% (34/75).** This conservative baseline counts only separately tracked capabilities with merged implementation and completed main-branch CI. FDA regional coverage remains Partial. Do not combine partial infrastructure, tests, or documentation-only work into the verified capability count. The feature register uses coarse capability-level labels; this is not a code-line or effort-weighted metric.
+**Current strict verified capability share on main after PR #39: 46.7% (35/75).** This conservative baseline counts only separately tracked capabilities with merged implementation and completed main-branch CI. FDA regional coverage remains Partial. Do not combine partial infrastructure, tests, or documentation-only work into the verified capability count. The feature register uses coarse capability-level labels; this is not a code-line or effort-weighted metric.
 
 The ICH eCTD v4.0 Appendix 2 catalogue has a separate 85-rule measure: **44/85 implemented (51.8%)**, **12/85 partial (14.1%)**, and **29/85 conditional on history, regional data, schema package or submission root (34.1%)**. These conditional rules are not counted as fully implemented. Regional validation remains separately incomplete.
 
@@ -372,4 +372,13 @@ capability baseline until merged and post-merge CI passes.
 
 
 - **PR #37, US-eCTD4-509 grouped Application Type consistency:** merged as `3b9f9f269baf3203bfc363fb14b713d3f6200c56`. PR CI [#50321223608](https://github.com/Veerendra-KM/open-eCTD-validator/actions/runs/50321223608) passed with **767 passed, 1 skipped, 0 failed**. Post-merge main CI is running as [#50345606791](https://github.com/Veerendra-KM/open-eCTD-validator/actions/runs/50345606791). The rule compares grouped Application Type code/codeSystem values in one FDA submissionunit.xml; it does not validate each value against the complete FDA Application Type vocabulary.
-- The strict capability baseline advances to **34/75 (45.3%)** after PR #37, conditional on successful post-merge main CI. Do not count this baseline as final until that run passes.
+- The strict capability baseline advanced to **34/75 (45.3%)** after PR #37. Subsequent main-branch verification passed in run [#50345851475](https://github.com/Veerendra-KM/open-eCTD-validator/actions/runs/50345851475) with 767 passed, 1 skipped and 0 failed.
+
+
+## FDA US-eCTD4-508 application-type compatibility (PR #39)
+
+PR #39 implements US-eCTD4-508 as an independent FDA High Error pre-check. It loads the Application Type vocabulary and code-system OID from the operator-supplied official FDA Regional CV v1.2 package, then evaluates the FDA Technical Conformance Guide v1.5 Table 2 compatibility matrix for all 11 Submission Types. Prohibited Application Type / Submission Type combinations produce High Error findings. Unknown vocabulary, missing package evidence and ambiguous message relationships fail closed as not evaluable rather than being treated as passes.
+
+The implementation includes synthetic vocabulary and matrix tests, allowed and prohibited combination tests, unknown-code handling, FDA profile dispatch coverage, and an official-package integration test. PR #39 CI [#50346373214](https://github.com/Veerendra-KM/open-eCTD-validator/actions/runs/50346373214) passed with **773 passed, 1 skipped, 0 failed**. The official test `test_official_fda_cv_v12_us_ectd4_508_application_submission_compatibility` executed and passed using `docs/usfda_cv_package_v1_2.zip`.
+
+PR #39 was squash-merged as `26e1c4eaeee651c43cbe51e40e10bf95e33ace13`. Post-merge main CI [#50355521555](https://github.com/Veerendra-KM/open-eCTD-validator/actions/runs/50355521555) also passed with **773 passed, 1 skipped, 0 failed**, including the same official FDA package integration test. The strict verified capability baseline therefore advances from **34/75 (45.3%) to 35/75 (46.7%)**. Three additional fully implemented capabilities are required to reach 50%. FDA regional coverage remains Partial; this criterion-specific pre-check is not complete FDA validation.
