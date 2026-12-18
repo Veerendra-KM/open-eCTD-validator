@@ -28,12 +28,12 @@ The FDA-specific rule IDs below are taken from Section 3, Summary of eCTD v4.0 V
 | US-eCTD4-501 | Descriptions should adhere to character limits | Warning | implemented_independent_precheck |
 | US-eCTD4-558 | Message Header contains US Regional IG OID (effective 2025-02-18) | High Error | implemented_independent_precheck |
 | US-eCTD4-502 | Submission Unit Type is valid for the submission/regulatory activity | High Error | implemented_independent_precheck |
-| US-eCTD4-560 | Submission Unit Type is unique in the application for the regulatory activity | Warning | implemented_independent_precheck |
+| US-eCTD4-560 | Submission Unit Type is unique in the application for the regulatory activity | Warning | not_implemented |
 | US-eCTD4-503 | Sequence number matches the sequence number folder | High Error | implemented_independent_precheck |
 | US-eCTD4-504 | More than one sequence number value is referenced for the same application number | High Error | implemented_independent_precheck |
 | US-eCTD4-505 | Context of Use Priority Number is a duplicate for the context group | Warning | implemented_independent_precheck |
-| US-eCTD4-506 | The submission identifier referenced is valid | High Error | implemented_independent_precheck |
-| US-eCTD4-507 | All grouped submission submission-type values are the same | High Error | implemented_independent_precheck |
+| US-eCTD4-506 | The submission identifier referenced is valid | High Error | not_implemented |
+| US-eCTD4-507 | All grouped submission submission-type values are the same | High Error | not_implemented |
 | US-eCTD4-508 | Submission-type is valid for application-type | High Error | not_implemented |
 | US-eCTD4-561 | All submission-type values are the same for all sequences within a regulatory activity | High Error | not_implemented |
 | US-eCTD4-562 | The submission identifier that starts a new regulatory activity must be unique in the application | High Error | not_implemented |
