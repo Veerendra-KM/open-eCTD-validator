@@ -588,7 +588,9 @@ def test_stored_only_snapshot_is_explicitly_revalidated_and_added_to_session_can
         dialog.history_comparison_table.setItem(0, column, QTableWidgetItem(value))
     dialog.history_comparison_table.selectRow(0)
     dialog._loaded_review_decisions = (decision,)
-    dialog._admission_ledger_path = tmp_path / "admissions.jsonl"
+    external_evidence_dir = tmp_path.parent / f"{tmp_path.name}-external-evidence"
+    external_evidence_dir.mkdir()
+    dialog._admission_ledger_path = external_evidence_dir / "admissions.jsonl"
 
     monkeypatch.setattr(QFileDialog, "getExistingDirectory", lambda *args: str(tmp_path))
     monkeypatch.setattr(QFileDialog, "getOpenFileName", lambda *args: (str(source), ""))
