@@ -152,7 +152,7 @@ def verify_history_snapshot_source(
         for part in lexical_relative.parts:
             cursor = cursor / part
             if cursor.is_symlink():
-                raise ValueError("Explicitly selected source XML has a symbolic-link path component.")
+                raise ValueError("Explicitly selected source XML contains symbolic-link path components.")
         selected = selected_input.resolve()
         try:
             selected.relative_to(root)
