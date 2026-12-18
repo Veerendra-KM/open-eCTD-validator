@@ -9,6 +9,7 @@ from open_ectd_validator.validator import (
     validate_fda_v4_criterion_505,
     validate_fda_v4_criterion_510,
     validate_fda_v4_criterion_513,
+    validate_fda_v4_criterion_514,
     validate_submission,
 )
 
@@ -1028,3 +1029,87 @@ def test_fda_513_is_wired_through_the_selected_fda_profile(tmp_path):
     assert execution["status"] == "executed"
     assert execution["finding_count"] == 1
     assert any(item.rule_id == "US-eCTD4-513" for item in findings)
+
+
+
+def _application_reference_message(extensions):
+    refs = "".join(
+        "<applicationReference><id root='2.16.840.1.113883.3.989.5.1.2.2.1.16.1' "
+        f"extension='{extension}'/></applicationReference>"
+        for extension in extensions
+    )
+    return (
+        "<message><submissionUnit><componentOf1><submission><componentOf>"
+        "<application><reference>" + refs + "</reference></application>"
+        "</componentOf></submission></componentOf1></submissionUnit></message>"
+    )
+
+
+@pytest.mark.parametrize("prefix", [
+    "NDA", "ANDA", "BLA", "IND", "MF", "EUA", "IDE", "PMA", "510K",
+])
+def test_fda_514_accepts_each_application_prefix_from_fda_ig_v19(tmp_path, prefix):
+    _write_message(tmp_path, "1", _application_reference_message([prefix + "012345"]))
+    assert validate_fda_v4_criterion_514(tmp_path) == []
+
+
+@pytest.mark.parametrize("extension", [
+    "nda012345", "Ind012345", "MF12345", "MF1234567", "MF12A456",
+    "MF１２３４５６", "123456", "UNKNOWN012345", "MF 012345", "",
+])
+def test_fda_514_warns_for_invalid_application_reference_extension(tmp_path, extension):
+    _write_message(tmp_path, "1", _application_reference_message([extension]))
+    result = validate_fda_v4_criterion_514(tmp_path)
+    assert len(result) == 1
+    assert result[0].rule_id == "US-eCTD4-514"
+    assert result[0].severity == "WARNING"
+    assert extension in result[0].message
+    assert result[0].path == "1/submissionunit.xml"
+
+
+def test_fda_514_checks_each_application_reference(tmp_path):
+    _write_message(
+        tmp_path, "1",
+        _application_reference_message(["NDA123456", "MF012345", "nda654321"]),
+    )
+    result = validate_fda_v4_criterion_514(tmp_path)
+    assert len(result) == 1
+    assert result[0].rule_id == "US-eCTD4-514"
+    assert "nda654321" in result[0].message
+
+
+def test_fda_514_does_not_require_an_application_reference_when_none_is_sent(tmp_path):
+    xml = (
+        "<message><submissionUnit><componentOf1><submission><componentOf>"
+        "<application><id><item root='app-root' extension='123456'/></id></application>"
+        "</componentOf></submission></componentOf1></submissionUnit></message>"
+    )
+    _write_message(tmp_path, "1", xml)
+    assert validate_fda_v4_criterion_514(tmp_path) == []
+
+
+def test_fda_514_is_not_evaluable_without_submission_message(tmp_path):
+    result = validate_fda_v4_criterion_514(tmp_path)
+    assert isinstance(result, RuleHandlerOutcome)
+    assert result.status == "not_evaluable"
+
+
+def test_fda_514_malformed_xml_is_a_failed_execution_not_a_pass(tmp_path):
+    _write_message(tmp_path, "1", "<submissionUnit>")
+    with pytest.raises(ValueError, match="Could not inspect US-eCTD4-514"):
+        validate_fda_v4_criterion_514(tmp_path)
+
+
+def test_fda_514_is_wired_through_the_selected_fda_profile(tmp_path):
+    _write_message(tmp_path, "1", _application_reference_message(["mf123456"]))
+    profile = Path(__file__).resolve().parents[1] / "profiles" / "fda_ectd_4_0.yaml"
+    execution_log = []
+    findings = validate_submission(
+        tmp_path, profile_path=profile, execution_log=execution_log
+    )
+    execution = next(
+        item for item in execution_log if item["rule_id"] == "US-eCTD4-514"
+    )
+    assert execution["status"] == "executed"
+    assert execution["finding_count"] == 1
+    assert any(item.rule_id == "US-eCTD4-514" for item in findings)
