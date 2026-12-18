@@ -7,7 +7,7 @@ description: >
   Incremental FDA eCTD v4.0 profile. It executes scoped independent
   pre-checks for US-eCTD4-501, -502 and -508 (when the FDA Regional CV v1.2
   package is supplied), -503, -504, -505, -507, -510, -513, -514, -515, -524,
-  -558, -559, -560, -561, -527, -528 and -529. Full v4.0 business validation,
+  -558, -559, -560, -561, -527, -528, -529 and -530. Full v4.0 business validation,
   the remaining FDA Regional Module 1 checks, and complete FDA validation
   criteria remain unimplemented.
   It must not be used to imply complete regulatory validation coverage.
@@ -37,6 +37,10 @@ sources:
     title: Specifications for eCTD v4.0 Validation Criteria
     version: "1.7 (support begins 2026-10-16)"
     url: https://www.fda.gov/drugs/electronic-regulatory-submission-and-review/ectd-submission-standards-ectd-v40-and-regional-m1
+  fda_pdf_specification:
+    title: FDA Portable Document Format (PDF) Specifications
+    version: "4.1 (2016-09-14)"
+    url: https://www.fda.gov/media/76797/download
   fda_file_format_specification:
     title: FDA Specification for File Format Types Using eCTD Specifications
     version: "9.3 (support begins 2025-08-20)"
@@ -437,6 +441,24 @@ rules:
       does not assess embedded fonts, PDF version, annotations, links,
       bookmarks, security policy or image-only content.
     source_ids: [fda_validation_criteria]
+
+  - rule_id: US-eCTD4-530
+    title: FDA non-standard PDF fonts are embedded
+    status: implemented_independent_precheck
+    regulatory_criterion: true
+    regulatory_severity: Warning
+    effective_date: "2024-09-16"
+    description: >
+      Inspects PDF page content streams for referenced font resources. FDA
+      standard font families (Times New Roman, Arial, Courier New, Symbol and
+      Zapf Dingbats) are accepted without embedding. Used non-standard fonts
+      must expose a non-empty FontFile, FontFile2 or FontFile3 stream in a
+      FontDescriptor; Type 3 glyph programs are treated as self-contained.
+      Form XObject content streams are inspected recursively. Password-
+      protected PDFs and ambiguous or unresolvable font resources are marked
+      not evaluable. This pre-check does not verify that every glyph is
+      embedded, subset completeness, font licensing, or visual rendering.
+    source_ids: [fda_pdf_specification, fda_validation_criteria]
 
   - rule_id: US-eCTD4-558
     title: FDA Regional Implementation Guide OID in message header
