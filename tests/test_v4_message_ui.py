@@ -608,7 +608,7 @@ def test_stored_only_snapshot_is_explicitly_revalidated_and_added_to_session_can
     assert dialog._loaded_admission_records[-1]["admission"]["admitted"] is True
     assert dialog._loaded_admission_records[-1]["admission"]["decision_id"] == decision.decision_id
     assert notices and "ADMITTED" in notices[0]
-    assert not errors, errors
+    assert not report.get("errors", [])
     dialog.close()
 
 
