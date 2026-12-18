@@ -1,6 +1,7 @@
 from pathlib import Path
 
 import pytest
+from pypdf import PdfWriter
 
 from open_ectd_validator.rule_engine import RuleHandlerOutcome
 from open_ectd_validator.validator import (
@@ -19,6 +20,7 @@ from open_ectd_validator.validator import (
     validate_fda_v4_criterion_561,
     validate_fda_v4_criterion_527,
     validate_fda_v4_criterion_528,
+    validate_fda_v4_criterion_529,
     validate_submission,
 )
 
@@ -1904,7 +1906,7 @@ def test_fda_527_returns_not_evaluable_for_empty_package(tmp_path):
 
 def test_fda_527_is_wired_through_the_selected_fda_profile(tmp_path):
     (tmp_path / "1").mkdir()
-    (tmp_path / "1" / "valid.pdf").write_bytes(b"fixture")
+    _write_valid_pdf(tmp_path / "1" / "valid.pdf")
     (tmp_path / "1" / "invalid.bad").write_bytes(b"fixture")
     profile = Path(__file__).resolve().parents[1] / "profiles" / "fda_ectd_4_0.yaml"
     execution_log = []
@@ -1937,7 +1939,7 @@ def test_fda_528_does_not_warn_for_folders_containing_files_or_subfolders(tmp_pa
     folder = tmp_path / "1" / "m1"
     nested = folder / "nested"
     nested.mkdir(parents=True)
-    (folder / "document.pdf").write_bytes(b"fixture")
+    _write_valid_pdf(folder / "document.pdf")
     (nested / "data.csv").write_bytes(b"fixture")
 
     assert validate_fda_v4_criterion_528(tmp_path) == []
@@ -1953,7 +1955,7 @@ def test_fda_528_warns_when_the_selected_package_root_is_empty(tmp_path):
 def test_fda_528_is_wired_through_the_selected_fda_profile(tmp_path):
     empty = tmp_path / "1" / "m1" / "empty"
     empty.mkdir(parents=True)
-    (tmp_path / "1" / "m1" / "document.pdf").write_bytes(b"fixture")
+    _write_valid_pdf(tmp_path / "1" / "m1" / "document.pdf")
     profile = Path(__file__).resolve().parents[1] / "profiles" / "fda_ectd_4_0.yaml"
     execution_log = []
 
@@ -1965,3 +1967,66 @@ def test_fda_528_is_wired_through_the_selected_fda_profile(tmp_path):
     assert execution["status"] == "executed"
     assert execution["finding_count"] == 1
     assert any(item.rule_id == "US-eCTD4-528" for item in findings)
+
+
+
+def _write_valid_pdf(path: Path, *, password: str | None = None) -> None:
+    writer = PdfWriter()
+    writer.add_blank_page(width=72, height=72)
+    if password:
+        writer.encrypt(password)
+    with path.open("wb") as stream:
+        writer.write(stream)
+
+
+def test_fda_529_accepts_processable_pdf_contents(tmp_path):
+    _write_valid_pdf(tmp_path / "readable.pdf")
+
+    assert validate_fda_v4_criterion_529(tmp_path) == []
+
+
+def test_fda_529_warns_for_corrupt_pdf_contents(tmp_path):
+    broken = tmp_path / "corrupt.pdf"
+    broken.write_bytes(b"%PDF-1.7\nnot a valid PDF document")
+
+    result = validate_fda_v4_criterion_529(tmp_path)
+
+    assert len(result) == 1
+    assert result[0].rule_id == "US-eCTD4-529"
+    assert result[0].severity == "WARNING"
+    assert result[0].path == "corrupt.pdf"
+
+
+def test_fda_529_is_not_applicable_when_package_has_no_pdf(tmp_path):
+    (tmp_path / "readme.txt").write_text("not a PDF", encoding="utf-8")
+
+    result = validate_fda_v4_criterion_529(tmp_path)
+
+    assert isinstance(result, RuleHandlerOutcome)
+    assert result.status == "not_applicable"
+
+
+def test_fda_529_does_not_misclassify_password_protected_pdf_as_corrupt(tmp_path):
+    _write_valid_pdf(tmp_path / "locked.pdf", password="secret")
+
+    result = validate_fda_v4_criterion_529(tmp_path)
+
+    assert isinstance(result, RuleHandlerOutcome)
+    assert result.status == "not_evaluable"
+    assert "US-eCTD4-535" in result.detail
+
+
+def test_fda_529_is_wired_through_the_selected_fda_profile(tmp_path):
+    _write_valid_pdf(tmp_path / "valid.pdf")
+    (tmp_path / "corrupt.pdf").write_bytes(b"%PDF-1.7\\ninvalid")
+    profile = Path(__file__).resolve().parents[1] / "profiles" / "fda_ectd_4_0.yaml"
+    execution_log = []
+
+    findings = validate_submission(
+        tmp_path, profile_path=profile, execution_log=execution_log
+    )
+
+    execution = next(item for item in execution_log if item["rule_id"] == "US-eCTD4-529")
+    assert execution["status"] == "executed"
+    assert execution["finding_count"] == 1
+    assert any(item.rule_id == "US-eCTD4-529" for item in findings)

@@ -7,7 +7,7 @@ description: >
   Incremental FDA eCTD v4.0 profile. It executes scoped independent
   pre-checks for US-eCTD4-501, -502 and -508 (when the FDA Regional CV v1.2
   package is supplied), -503, -504, -505, -507, -510, -513, -514, -515, -524,
-  -558, -559, -560, -561, -527 and -528. Full v4.0 business validation,
+  -558, -559, -560, -561, -527, -528 and -529. Full v4.0 business validation,
   the remaining FDA Regional Module 1 checks, and complete FDA validation
   criteria remain unimplemented.
   It must not be used to imply complete regulatory validation coverage.
@@ -420,6 +420,23 @@ rules:
       validate folder names, allowed paths, file associations or package
       completeness.
     source_ids: [fda_validation_criteria, fda_regional_implementation_guide]
+
+  - rule_id: US-eCTD4-529
+    title: FDA PDF contents can be processed
+    status: implemented_independent_precheck
+    regulatory_criterion: true
+    regulatory_severity: Warning
+    effective_date: "2024-09-16"
+    description: >
+      Attempts to open each regular, non-symlink PDF in the selected package,
+      enumerate its pages, access page content streams and extract text using
+      pypdf. Corrupt or invalid PDFs that cannot be processed produce a
+      Warning. Password-protected PDFs that cannot be opened with an empty
+      password are marked not evaluable here so they are not mislabeled as
+      corrupt; password protection is a separate FDA criterion. This check
+      does not assess embedded fonts, PDF version, annotations, links,
+      bookmarks, security policy or image-only content.
+    source_ids: [fda_validation_criteria]
 
   - rule_id: US-eCTD4-558
     title: FDA Regional Implementation Guide OID in message header
