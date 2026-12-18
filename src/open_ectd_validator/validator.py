@@ -1371,7 +1371,7 @@ def validate_fda_v4_criterion_505(
     # system. Keep those references separate from the new CoU's own identifier.
     replaced_contexts: set[tuple[str, str]] = set()
     replacement_links: list[tuple[str, str, int, tuple[str, str, tuple[tuple[str, str], ...]], str, str]] = []
-    suspended_contexts: list[tuple[str, str, int, int, str]] = []
+    suspended_contexts: list[tuple[str, dict[str, set[int]], int, str]] = []
     seen_context_ids: set[str] = set()
     context_applications: dict[str, tuple[str, int, tuple[str, str, tuple[tuple[str, str], ...]]]] = {}
     context_priorities: dict[str, int] = {}
@@ -1498,9 +1498,9 @@ def validate_fda_v4_criterion_505(
                     if status_value == "suspended":
                         # Suspension reuses the prior active CoU identifier and
                         # retires that record. The minimal suspension message has
-                        # no Document Reference, so application resolution is
-                        # possible only when this Submission Unit identifies one
-                        # unambiguous application/sequence.
+                        # no Document Reference, so resolve its application later
+                        # through the globally unique prior CoU identifier. This
+                        # supports grouped Submission Units containing several apps.
                         context_ids = context.xpath("./*[local-name()='id']")
                         suspended_id = identifier_key(context_ids[0]) if len(context_ids) == 1 else None
                         if not suspended_id:
@@ -1508,22 +1508,11 @@ def validate_fda_v4_criterion_505(
                                 f"{relative}: suspended Context of Use identifier is missing or ambiguous."
                             )
                             continue
-                        if len(sequences_by_app) != 1:
-                            unevaluable.append(
-                                f"{relative}: suspended Context of Use {suspended_id!r} "
-                                "cannot be assigned to exactly one application in this Submission Unit."
-                            )
-                            continue
-                        suspended_app, suspended_sequences = next(iter(sequences_by_app.items()))
-                        if len(suspended_sequences) != 1:
-                            unevaluable.append(
-                                f"{relative}: suspended Context of Use {suspended_id!r} "
-                                "does not resolve to exactly one application sequence."
-                            )
-                            continue
                         suspended_contexts.append((
-                            suspended_id, suspended_app, next(iter(suspended_sequences)),
-                            priority, relative,
+                            suspended_id,
+                            {app: set(values) for app, values in sequences_by_app.items()},
+                            priority,
+                            relative,
                         ))
                         continue
                     if status_value != "active":
@@ -1663,7 +1652,7 @@ def validate_fda_v4_criterion_505(
     # cannot subsequently be reactivated. The local-history boundary means a
     # suspension whose prior active record is absent cannot be safely applied.
     suspended_ids: set[str] = set()
-    for suspended_id, suspended_app, suspended_sequence, suspended_priority, relative in suspended_contexts:
+    for suspended_id, suspension_sequences_by_app, suspended_priority, relative in suspended_contexts:
         prior = context_applications.get(suspended_id)
         if prior is None:
             unevaluable.append(
@@ -1672,11 +1661,20 @@ def validate_fda_v4_criterion_505(
             )
             continue
         prior_app, prior_sequence, _ = prior
-        if prior_app != suspended_app:
+        suspended_sequences = suspension_sequences_by_app.get(prior_app)
+        if suspended_sequences is None:
             unevaluable.append(
-                f"{relative}: suspended Context of Use {suspended_id!r} belongs to a different application."
+                f"{relative}: suspended Context of Use {suspended_id!r} belongs to an "
+                "application not identified in this Submission Unit."
             )
             continue
+        if len(suspended_sequences) != 1:
+            unevaluable.append(
+                f"{relative}: suspended Context of Use {suspended_id!r} does not resolve "
+                "to exactly one sequence for its application in this Submission Unit."
+            )
+            continue
+        suspended_sequence = next(iter(suspended_sequences))
         if prior_sequence >= suspended_sequence:
             unevaluable.append(
                 f"{relative}: suspended Context of Use {suspended_id!r} does not follow an earlier active sequence."
