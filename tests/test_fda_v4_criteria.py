@@ -7,6 +7,7 @@ from open_ectd_validator.validator import (
     validate_fda_v4_criterion_503,
     validate_fda_v4_criterion_504,
     validate_fda_v4_criterion_505,
+    validate_fda_v4_criterion_510,
     validate_submission,
 )
 
@@ -858,3 +859,104 @@ def test_fda_505_suspension_resolves_application_in_grouped_submission_unit(tmp_
     _write_message(tmp_path, "2", grouped_suspension)
 
     assert validate_fda_v4_criterion_505(tmp_path) == []
+
+
+def test_fda_510_accepts_exactly_six_ascii_digits(tmp_path):
+    _write_message(
+        tmp_path,
+        "1",
+        _grouped_message([("app-root", "123456", "1")]),
+    )
+
+    assert validate_fda_v4_criterion_510(tmp_path) == []
+
+
+@pytest.mark.parametrize("application_number", [
+    "12345", "1234567", "12A456", "１２３４５６", "123 56",
+])
+def test_fda_510_rejects_values_that_are_not_exactly_six_ascii_digits(
+    tmp_path, application_number
+):
+    _write_message(
+        tmp_path,
+        "1",
+        _grouped_message([("app-root", application_number, "1")]),
+    )
+
+    result = validate_fda_v4_criterion_510(tmp_path)
+
+    assert len(result) == 1
+    assert result[0].rule_id == "US-eCTD4-510"
+    assert result[0].severity == "ERROR"
+    assert application_number in result[0].message
+    assert "exactly six digits" in result[0].message
+    assert result[0].path == "1/submissionunit.xml"
+
+
+def test_fda_510_checks_every_application_in_a_grouped_submission(tmp_path):
+    _write_message(
+        tmp_path,
+        "1",
+        _grouped_message([
+            ("app-root-a", "123456", "1"),
+            ("app-root-b", "12A456", "1"),
+            ("app-root-c", "654321", "1"),
+        ]),
+    )
+
+    result = validate_fda_v4_criterion_510(tmp_path)
+
+    assert len(result) == 1
+    assert "12A456" in result[0].message
+
+
+def test_fda_510_is_not_evaluable_when_submission_message_is_absent(tmp_path):
+    result = validate_fda_v4_criterion_510(tmp_path)
+
+    assert isinstance(result, RuleHandlerOutcome)
+    assert result.status == "not_evaluable"
+
+
+def test_fda_510_is_not_evaluable_when_application_extension_is_missing(tmp_path):
+    xml = (
+        "<message><submissionUnit><componentOf1><submission><componentOf>"
+        "<application><id><item root='app-root'/></id></application>"
+        "</componentOf></submission></componentOf1></submissionUnit></message>"
+    )
+    _write_message(tmp_path, "1", xml)
+
+    result = validate_fda_v4_criterion_510(tmp_path)
+
+    assert isinstance(result, RuleHandlerOutcome)
+    assert result.status == "not_evaluable"
+    assert "extension is missing or empty" in result.detail
+
+
+def test_fda_510_malformed_xml_is_a_failed_execution_not_a_pass(tmp_path):
+    _write_message(tmp_path, "1", "<submissionUnit>")
+
+    with pytest.raises(ValueError, match="Could not inspect US-eCTD4-510"):
+        validate_fda_v4_criterion_510(tmp_path)
+
+
+def test_fda_510_is_wired_through_the_selected_fda_profile(tmp_path):
+    _write_message(
+        tmp_path,
+        "1",
+        _grouped_message([("app-root", "12345", "1")]),
+    )
+    profile = Path(__file__).resolve().parents[1] / "profiles" / "fda_ectd_4_0.yaml"
+    execution_log = []
+
+    findings = validate_submission(
+        tmp_path,
+        profile_path=profile,
+        execution_log=execution_log,
+    )
+
+    execution = next(
+        item for item in execution_log if item["rule_id"] == "US-eCTD4-510"
+    )
+    assert execution["status"] == "executed"
+    assert execution["finding_count"] == 1
+    assert any(item.rule_id == "US-eCTD4-510" for item in findings)
