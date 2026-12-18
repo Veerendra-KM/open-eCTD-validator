@@ -158,6 +158,8 @@ def test_suspended_legacy_leaf_reference_maps_to_rule_080():
 
     assert [item.rule_id for item in findings] == ["eCTD4-080"]
     assert findings[0].severity == "warning"
+    assert "not been source-verified and admitted" in findings[0].message
+    assert _rule_findings([message], "eCTD4-026") == []
 
 
 def test_related_legacy_leaf_reference_maps_to_rule_026():

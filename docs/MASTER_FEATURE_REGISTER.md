@@ -22,6 +22,27 @@ This register is the project-level index of capabilities, implementation boundar
 
 ## Executive status
 
+### Implementation progress snapshot (2026-12-18)
+
+The feature inventory contains **67 capability rows** across the product workstreams. The counts below classify the register's current status labels; they are not weighted estimates of code completeness.
+
+| Status group | Capabilities | Share |
+|---|---:|---:|
+| Implemented (code present) | 23 | 34.3% |
+| Partial (including partial / verification and pending / partial labels) | 38 | 56.7% |
+| Pending (including pending for v4.0) | 3 | 4.5% |
+| Blocked on source evidence | 1 | 1.5% |
+| Verification required | 1 | 1.5% |
+| Verified CI baseline entry | 1 | 1.5% |
+| **Total** | **67** | **100%** |
+
+**Strict fully-implemented feature share: 34.3% (23/67).** A further 56.7% has partial implementation recorded. Do not combine these into a claim of complete implementation. The feature register uses coarse capability-level labels; this is not a code-line or effort-weighted metric.
+
+The ICH eCTD v4.0 Appendix 2 catalogue has a separate 85-rule measure: **44/85 implemented (51.8%)**, **12/85 partial (14.1%)**, and **29/85 conditional on history, regional data, schema package or submission root (34.1%)**. These conditional rules are not counted as fully implemented. Regional validation remains separately incomplete.
+
+The latest PR #7 merge added a scoped FDA US-eCTD4-505 suspension correction. Its associated run #1034 had not completed the unit-test step at the latest recorded check; do not treat merge state as CI verification.
+
+
 - The repository contains a working desktop application, a profile-driven validation path, eCTD v3.2.2 structural/lifecycle checks, selected eCTD v4.0 checks, reporting, review workflows, analytics and regulatory change-management workspaces.
 - The v4.0 engine is an incremental framework. It is **not** complete ICH or regional validation.
 - FDA-specific v4.0 coverage is narrow and explicitly tracked criterion by criterion. The coverage document is the authoritative status ledger for that scope.

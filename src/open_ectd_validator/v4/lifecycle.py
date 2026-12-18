@@ -226,8 +226,8 @@ def analyze_v4_lifecycle(messages: Iterable[V4Message]) -> V4LifecycleResult:
                     findings.append(V4Finding(
                         "ICH4-LC-011", "warning",
                         "Suspension targets a v3.2.2 forward-compatibility Leaf Reference. "
-                        "The external v3.2.2 history is not loaded, so prior state cannot "
-                        "be independently confirmed.",
+                        "The originating v3.2.2 history has not been source-verified and "
+                        "admitted, so eCTD4-080 prior-active state cannot be confirmed.",
                         context_of_use_id=context_id,
                     ))
                     events.append(V4LifecycleEvent(
