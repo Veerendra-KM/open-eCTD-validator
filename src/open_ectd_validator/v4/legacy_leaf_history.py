@@ -7,7 +7,7 @@ of those rule subjects. It never mutates either submission.
 """
 from __future__ import annotations
 
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from typing import Mapping
 
 from ..v3_legacy_history_bridge import (
@@ -68,6 +68,43 @@ def evaluate_v4_admitted_history_with_legacy_leaf_bridge(
     base = evaluate_v4_admitted_history(context)
     if not base.executed:
         return V4LegacyLeafHistoryEvaluation(base, (), ())
+
+    # Replace the lifecycle engine's deliberately conservative "external
+    # history not loaded" warnings for the exact legacy references evaluated
+    # below. Keep unrelated findings and their evidence rows unchanged.
+    suspended_legacy_ids = {
+        cou.context_of_use_id
+        for message in context.messages
+        for cou in message.submission_unit.context_of_use
+        if (cou.status_code or "").strip().lower() == "suspended"
+        and cou.context_of_use_id.startswith(prefix)
+    }
+    related_legacy_ids = {
+        related_id
+        for message in context.messages
+        for cou in message.submission_unit.context_of_use
+        for related_id in cou.related_context_of_use_ids
+        if related_id.startswith(prefix)
+    }
+    retained = [
+        (finding, evidence)
+        for finding, evidence in zip(base.findings, base.finding_evidence)
+        if not (
+            finding.rule_id == "eCTD4-080"
+            and finding.context_of_use_id in suspended_legacy_ids
+            and "forward-compatibility Leaf Reference" in finding.message
+        )
+        and not (
+            finding.rule_id == "eCTD4-026"
+            and any(reference in finding.message for reference in related_legacy_ids)
+            and "forward-compatibility Leaf Reference" in finding.message
+        )
+    ]
+    base = replace(
+        base,
+        findings=tuple(item[0] for item in retained),
+        finding_evidence=tuple(item[1] for item in retained),
+    )
 
     findings: list[V4Finding] = []
     evidence_rows: list[V4LegacyLeafFindingEvidence] = []
