@@ -164,7 +164,7 @@ def evaluate_v4_admitted_history_with_legacy_leaf_bridge(
             return
         if rule_id == "eCTD4-026":
             record(
-                rule_id=rule_id,
+                rule_id="eCTD4-025",
                 severity="warning",
                 message=(
                     "Related Context of Use resolves to a prior-active v3.2.2 Leaf, "
