@@ -6,7 +6,8 @@ module_1_version: "FDA Regional eCTD v4.0 IG 1.9"
 description: >
   Incremental FDA eCTD v4.0 profile. It executes scoped independent
   pre-checks for US-eCTD4-501, -502 (when the FDA Regional CV v1.2 package
-  is supplied), -503, -504, -505, -510, -513, -514, -515, -524, -558 and -559. Full v4.0 business validation,
+  is supplied), -503, -504, -505, -510, -513, -514, -515, -524, -558, -559,
+  -560 and -561. Full v4.0 business validation,
   the remaining FDA Regional Module 1 checks, and complete FDA validation
   criteria remain unimplemented.
   It must not be used to imply complete regulatory validation coverage.
@@ -281,6 +282,23 @@ rules:
       structures are recorded as not_evaluable. This check does not establish
       that the supplied company name matches a legal entity or submitted form.
     source_ids: [fda_validation_criteria, fda_regional_implementation_guide]
+
+  - rule_id: US-eCTD4-560
+    title: FDA one-time Submission Unit Type uniqueness within a regulatory activity
+    status: implemented_independent_precheck
+    regulatory_criterion: true
+    regulatory_severity: Warning
+    effective_date: "2027-01-16"
+    description: >
+      Warns when an Application, Original, Report or Correspondence Submission
+      Unit Type (FDA CL13 codes 3, 1, 6 and 7 respectively) is repeated in a
+      later sequence for the same FDA Application identity and Submission UUID.
+      Amendment, Presubmission and Resubmission types are not restricted by
+      this one-time-type check. The evaluator sees only local sequence history
+      supplied by the operator and cannot establish completeness of omitted
+      application history. Same-sequence grouped-submission consistency is
+      outside this criterion handler.
+    source_ids: [fda_validation_criteria, fda_regional_implementation_guide, fda_regional_controlled_vocabulary]
 
   - rule_id: US-eCTD4-561
     title: FDA Submission Type remains consistent within a regulatory activity
