@@ -78,7 +78,7 @@ from .lifecycle import (
     validate_v4_history_rules,
 )
 
-from .history_context import (
+from .legacy_leaf_history import (\n    V4LegacyLeafFindingEvidence,\n    V4LegacyLeafHistoryEvaluation,\n    evaluate_v4_admitted_history_with_legacy_leaf_bridge,\n)\n\nfrom .history_context import (
     V4AdmittedHistoryContext,
     V4AdmittedHistoryEvaluation,
     V4AdmittedHistoryItem,
@@ -203,7 +203,7 @@ __all__ = [
     "ICHCVPackage",
     "load_ich_cv_package",
     "validate_ich_cv_message",
-    "V4ContextOfUse",
+    "V4LegacyLeafFindingEvidence",\n    "V4LegacyLeafHistoryEvaluation",\n    "evaluate_v4_admitted_history_with_legacy_leaf_bridge",\n    "V4ContextOfUse",
     "V4DocumentReference",
     "V4Finding",
     "V4Identifier",
