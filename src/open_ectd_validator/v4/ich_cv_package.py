@@ -347,6 +347,40 @@ def _keyword_type_maps(vocabularies: tuple[Vocabulary, ...]) -> tuple[dict[str, 
                 code_map[code] = code
     return oid_map, code_map
 
+def _sender_defined_keyword_types(root: etree._Element, package: ICHCVPackage) -> dict[tuple[str, str], str]:
+    """Resolve only unique sender-defined code/code-system to Keyword Type pairs.
+
+    Conflicting definitions are omitted instead of allowing XML document order
+    to choose a winner. The ICH-only evaluator cannot determine which conflicting
+    declaration is authoritative, so the pair remains unresolved.
+    """
+    type_vocab = next((v for v in package.vocabularies
+                       if v.vocabulary_id == "ich-keyword-definition-type"), None)
+    type_oid = type_vocab.code_system_oid if type_vocab else None
+    candidates: dict[tuple[str, str], set[str]] = {}
+    for definition in root.iter():
+        if not isinstance(definition.tag, str) or etree.QName(definition).localname != "keywordDefinition":
+            continue
+        type_node = next((n for n in definition if isinstance(n.tag, str)
+                          and etree.QName(n).localname == "code"), None)
+        if type_node is None or (type_node.get("codeSystem") or "").strip() != type_oid:
+            continue
+        type_code = (type_node.get("code") or "").strip()
+        if type_code not in package.keyword_type_by_code:
+            continue
+        value_node = next((n for n in definition if isinstance(n.tag, str)
+                           and etree.QName(n).localname == "value"), None)
+        if value_node is None:
+            continue
+        for item in value_node:
+            if not isinstance(item.tag, str) or etree.QName(item).localname != "item":
+                continue
+            pair = ((item.get("code") or "").strip(), (item.get("codeSystem") or "").strip())
+            if all(pair):
+                candidates.setdefault(pair, set()).add(type_code)
+    return {pair: next(iter(types)) for pair, types in candidates.items() if len(types) == 1}
+
+
 def validate_ich_context_keyword_matrix(root: etree._Element, package: ICHCVPackage) -> tuple[ICHCVFinding, ...]:
     """Execute ICH eCTD4-070/071 using the workbook R/O matrix.
 
@@ -359,26 +393,7 @@ def validate_ich_context_keyword_matrix(root: etree._Element, package: ICHCVPack
     if cou_vocab is None or not cou_vocab.code_system_oid:
         return ()
     type_vocab = next((v for v in package.vocabularies if v.vocabulary_id == "ich-keyword-definition-type"), None)
-    type_oid = type_vocab.code_system_oid if type_vocab else None
-    definitions: dict[tuple[str, str], str] = {}
-    for definition in root.iter():
-        if not isinstance(definition.tag, str) or etree.QName(definition).localname != "keywordDefinition":
-            continue
-        type_node = next((n for n in definition if isinstance(n.tag, str) and etree.QName(n).localname == "code"), None)
-        if type_node is None or (type_node.get("codeSystem") or "").strip() != type_oid:
-            continue
-        type_code = (type_node.get("code") or "").strip()
-        if type_code not in package.keyword_type_by_code:
-            continue
-        value_node = next((n for n in definition if isinstance(n.tag, str) and etree.QName(n).localname == "value"), None)
-        if value_node is None:
-            continue
-        for item in value_node:
-            if not isinstance(item.tag, str) or etree.QName(item).localname != "item":
-                continue
-            pair = ((item.get("code") or "").strip(), (item.get("codeSystem") or "").strip())
-            if all(pair):
-                definitions[pair] = type_code
+    definitions = _sender_defined_keyword_types(root, package)
     for context in root.iter():
         if not isinstance(context.tag, str) or etree.QName(context).localname != "contextOfUse":
             continue
@@ -428,26 +443,7 @@ def validate_ich_keyword_type_uniqueness(root: etree._Element, package: ICHCVPac
     their authority-specific vocabulary profile.
     """
     type_vocab = next((v for v in package.vocabularies if v.vocabulary_id == "ich-keyword-definition-type"), None)
-    type_oid = type_vocab.code_system_oid if type_vocab else None
-    definitions: dict[tuple[str, str], str] = {}
-    for definition in root.iter():
-        if not isinstance(definition.tag, str) or etree.QName(definition).localname != "keywordDefinition":
-            continue
-        type_node = next((n for n in definition if isinstance(n.tag, str) and etree.QName(n).localname == "code"), None)
-        if type_node is None or (type_node.get("codeSystem") or "").strip() != type_oid:
-            continue
-        keyword_type = (type_node.get("code") or "").strip()
-        if keyword_type not in package.keyword_type_by_code:
-            continue
-        value_node = next((n for n in definition if isinstance(n.tag, str) and etree.QName(n).localname == "value"), None)
-        if value_node is None:
-            continue
-        for item in value_node:
-            if not isinstance(item.tag, str) or etree.QName(item).localname != "item":
-                continue
-            pair = ((item.get("code") or "").strip(), (item.get("codeSystem") or "").strip())
-            if all(pair):
-                definitions[pair] = keyword_type
+    definitions = _sender_defined_keyword_types(root, package)
 
     findings: list[ICHCVFinding] = []
     for context in root.iter():
