@@ -1,0 +1,68 @@
+from open_ectd_validator.v4.legacy_context_crosswalk import (
+    V3LegacyContextEquivalenceEvidence,
+    evaluate_legacy_context_equivalence,
+)
+
+
+def evidence(**overrides):
+    values = dict(
+        application_id="APP-1",
+        leaf_id="leaf-7",
+        context_of_use_code="study-report",
+        context_of_use_code_system="1.2.3",
+        keyword_codes=(("9.8.7", "final"), ("9.8.8", "clinical")),
+        source_evidence_ref="crosswalk.xlsx#row-14",
+        source_evidence_sha256="a" * 64,
+        reviewer_id="reviewer-1",
+        review_decision_id="decision-14",
+        review_decision="accepted",
+    )
+    values.update(overrides)
+    return V3LegacyContextEquivalenceEvidence(**values)
+
+
+def evaluate(records, **overrides):
+    args = dict(
+        application_id="APP-1",
+        leaf_id="leaf-7",
+        current_code="study-report",
+        current_code_system="1.2.3",
+        current_keywords={"9.8.7|final": "final", "9.8.8|clinical": "clinical"},
+        crosswalks=records,
+    )
+    args.update(overrides)
+    return evaluate_legacy_context_equivalence(**args)
+
+
+def test_exact_code_system_and_complete_keyword_combination_matches():
+    result = evaluate((evidence(),))
+    assert result.status == "matched"
+
+
+def test_verified_code_or_keyword_mismatch_is_not_a_match():
+    result = evaluate(
+        (evidence(),),
+        current_keywords={"9.8.7|final": "final"},
+    )
+    assert result.status == "mismatch"
+
+
+def test_missing_crosswalk_is_unverified():
+    assert evaluate(()).status == "unverified"
+
+
+def test_duplicate_crosswalk_records_fail_closed():
+    assert evaluate((evidence(), evidence())).status == "conflict"
+
+
+def test_wrong_application_is_unverified():
+    assert evaluate((evidence(application_id="APP-2"),)).status == "unverified"
+
+
+def test_unaccepted_or_bad_digest_is_unverified():
+    assert evaluate((evidence(review_decision="rejected"),)).status == "unverified"
+    assert evaluate((evidence(source_evidence_sha256="not-a-digest"),)).status == "unverified"
+
+
+def test_missing_current_code_is_unverified():
+    assert evaluate((evidence(),), current_code=None).status == "unverified"
