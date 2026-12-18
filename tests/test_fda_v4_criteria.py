@@ -1987,7 +1987,7 @@ def test_fda_529_accepts_processable_pdf_contents(tmp_path):
 
 def test_fda_529_warns_for_corrupt_pdf_contents(tmp_path):
     broken = tmp_path / "corrupt.pdf"
-    broken.write_bytes(b"%PDF-1.7\\nnot a valid PDF document")
+    broken.write_bytes(b"%PDF-1.7\nnot a valid PDF document")
 
     result = validate_fda_v4_criterion_529(tmp_path)
 
