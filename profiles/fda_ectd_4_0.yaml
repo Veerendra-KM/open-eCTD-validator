@@ -204,6 +204,23 @@ rules:
       references, which are separate criteria.
     source_ids: [fda_validation_criteria, fda_regional_implementation_guide]
 
+  - rule_id: US-eCTD4-524
+    title: FDA Contact Party required for a new regulatory activity
+    status: implemented_independent_precheck
+    regulatory_criterion: true
+    regulatory_severity: Warning
+    effective_date: "2025-02-18"
+    description: >
+      For an initial sequence 1 Submission whose FDA Submission Type is
+      us_submission_type_1, requires at least one Contact Party under
+      callBackContact. Any Contact Party type satisfies this presence check,
+      consistent with the criterion corrective action. Later submission
+      units and other Submission Types are outside this check. This does not
+      validate the Contact Party controlled-vocabulary code, contact details,
+      or whether the person is operationally the appropriate regulatory
+      contact.
+    source_ids: [fda_validation_criteria, fda_regional_implementation_guide]
+
   - rule_id: US-eCTD4-515
     title: FDA Contact Party email address length
     status: implemented_independent_precheck
