@@ -6,13 +6,13 @@ An independent, offline-first desktop application for inspecting eCTD submission
 
 ## Implementation and verification status
 
-**Repository verification snapshot: 2026-12-17**
+**Repository verification snapshot: 2026-12-18**
 
-- Latest verified baseline before the stored-only inclusion increment: [run #961](https://github.com/Veerendra-KM/open-ectd-validator/actions/runs/50036085567), commit `8efb98b631f7e863aa2d11b83023ab077b1a959c`: **544 passed, 3 skipped, 0 failed** (`pytest -q`, Python 3.11; 6.09 seconds). The new explicit stored-only source-selection and evaluator-inclusion changes are not covered by this earlier run; CI verification for the new code is pending. This automated baseline does not establish official-package integration coverage or regulatory completeness.
-- The three skipped tests include opt-in or environment-dependent coverage. In particular, the official FDA CV v1.2 package integration test is not exercised by the standard CI job unless `FDA_CV_PACKAGE_V1_2` points to the official ZIP.
-- US-eCTD4-502 has an implemented profile handler, desktop package-selection wiring, explicit execution outcomes, synthetic-package regression coverage and an opt-in official-package integration test. The handler reads the active CL13 Submission Unit Type values and the Submission Type-to-Submission Unit Type matrix from the supplied FDA CV package.
-- **Official-package execution is still pending:** the opt-in integration test is written to exercise all 11 × 7 compatibility combinations, valid and invalid cases through `validate_submission()`, and JSON/CSV/HTML report output. Do not describe that package-level or full application-level test as passed until it has been run with the actual official ZIP and its output reviewed.
-- The current green CI run verifies the repository's automated test suite, not the official FDA ZIP. CI success is not regulatory certification or proof of complete FDA coverage.
+- Latest verified main-branch CI: [run #50290643718](https://github.com/Veerendra-KM/open-ectd-validator/actions/runs/50290643718), main commit `9932482f4cc00beea2ed06b5582d0041979f090c`: **636 passed, 2 skipped, 0 failed** (Python 3.11). This run follows the merge of PR #14 and includes the official FDA CV v1.2 application integration test. The two skipped tests are optional official ICH package tests whose external packages were not configured; skips are not passes.
+- The official FDA CV v1.2 integration test was executed in [run #50290270021](https://github.com/Veerendra-KM/open-ectd-validator/actions/runs/50290270021) with `FDA_CV_PACKAGE_V1_2=docs/usfda_cv_package_v1_2.zip`. The test `test_official_fda_cv_v12_full_502_application_integration` **passed**, exercising the checked-in official package, all seven CL13 values, all eleven Submission Type mappings, allowed/prohibited cases through the application pipeline, and JSON/CSV/HTML report output.
+- US-eCTD4-502 therefore has successful official-package application-integration evidence in CI. This verifies the tested compatibility matrix and pipeline behavior only; it does not establish complete FDA eCTD v4.0 validation or authority acceptance.
+- PR #12's bounded legacy Leaf Reference bridge and PR #13's documentation reconciliation are included in the post-merge main-branch test baseline. The bridge remains explicitly partial for eCTD4-025, eCTD4-026 and eCTD4-080.
+- CI success is engineering regression evidence, not regulatory certification or proof of complete FDA/ICH/regional coverage.
 
 ### Run the official FDA CV v1.2 integration test
 
@@ -40,6 +40,7 @@ The integration test checks the package version and workbook version, expects se
 
 - Select a reviewed regional history profile in the v4.0 Message Intelligence workbench and inspect its exact procedure scope, source version/review date and scope-gate result. The separate admitted-history workflow requires both the integrity-checked admission ledger and reviewer decision log, exact snapshot-to-decision matches, fresh source/schema revalidation, a regional population attestation and a separate history-completeness attestation before executing history-dependent checks. Findings include reviewer decision IDs and source/schema fingerprints. The evaluator uses messages currently loaded and validated in the workbench plus stored-only snapshots explicitly selected as original XML, reviewer-approved with `retain_stored`, revalidated and admitted during the session. Stored-only snapshots are never silently imported, and the operator attestation is not independent proof of dossier completeness.
 - Select an exact authority/version profile ID from the registry-backed desktop selector, or choose generic checks only. Profile execution status is recorded separately from findings.
+- Evaluate selected v4.0 application history with the evidence-gated v3.2.2 legacy Leaf Reference bridge after the normal admission and completeness gates. Suspended legacy Leaf references are checked against the historical-existence portion of eCTD4-080, related legacy Leaf references against eCTD4-026, and Context of Use equivalence against eCTD4-025 only with a reviewer-approved, digest-verified crosswalk. Missing or uncertain evidence remains fail-closed; this is not complete coverage of those criteria.
 - Select a submission folder in a PySide6 desktop interface.
 - Inventory files and directories without modifying the submission.
 - Identify XML documents and report malformed or unreadable XML.
