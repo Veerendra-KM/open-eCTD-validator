@@ -398,11 +398,11 @@ def test_profile_source_artifact_verification_matches_and_detects_mismatch(tmp_p
     digest = __import__("hashlib").sha256(artifact.read_bytes()).hexdigest()
     profile_path = tmp_path / "pinned-source.yaml"
     profile_path.write_text(
-        "profile_id: TEST\\nname: Test\\nauthority: Test\\nectd_version: '4.0'\\n"
-        "module_1_version: '1'\\ndescription: Test\\n"
-        "sources:\\n  SRC:\\n    title: Guide\\n    version: '1'\\n"
-        "    url: https://example.org/guide\\n    artifact_name: guide.zip\\n"
-        "    artifact_sha256: " + digest + "\\nrules: []\\n",
+        "profile_id: TEST\nname: Test\nauthority: Test\nectd_version: '4.0'\n"
+        "module_1_version: '1'\ndescription: Test\n"
+        "sources:\n  SRC:\n    title: Guide\n    version: '1'\n"
+        "    url: https://example.org/guide\n    artifact_name: guide.zip\n"
+        "    artifact_sha256: " + digest + "\nrules: []\n",
         encoding="utf-8",
     )
     profile = load_profile(profile_path)
@@ -421,10 +421,10 @@ def test_profile_source_artifact_without_fingerprint_is_not_a_match(tmp_path: Pa
     artifact.write_bytes(b"source")
     profile_path = tmp_path / "unpinned-source.yaml"
     profile_path.write_text(
-        "profile_id: TEST\\nname: Test\\nauthority: Test\\nectd_version: '4.0'\\n"
-        "module_1_version: '1'\\ndescription: Test\\n"
-        "sources:\\n  SRC: {title: Guide, version: '1', url: 'https://example.org/guide'}\\n"
-        "rules: []\\n",
+        "profile_id: TEST\nname: Test\nauthority: Test\nectd_version: '4.0'\n"
+        "module_1_version: '1'\ndescription: Test\n"
+        "sources:\n  SRC: {title: Guide, version: '1', url: 'https://example.org/guide'}\n"
+        "rules: []\n",
         encoding="utf-8",
     )
     result = verify_profile_source_artifact(load_profile(profile_path), "SRC", artifact)
@@ -442,10 +442,10 @@ def test_profile_source_artifact_rejects_symlink(tmp_path: Path) -> None:
     link.symlink_to(target)
     profile_path = tmp_path / "source.yaml"
     profile_path.write_text(
-        "profile_id: TEST\\nname: Test\\nauthority: Test\\nectd_version: '4.0'\\n"
-        "module_1_version: '1'\\ndescription: Test\\n"
-        "sources:\\n  SRC: {title: Guide, version: '1', url: 'https://example.org/guide'}\\n"
-        "rules: []\\n",
+        "profile_id: TEST\nname: Test\nauthority: Test\nectd_version: '4.0'\n"
+        "module_1_version: '1'\ndescription: Test\n"
+        "sources:\n  SRC: {title: Guide, version: '1', url: 'https://example.org/guide'}\n"
+        "rules: []\n",
         encoding="utf-8",
     )
     result = verify_profile_source_artifact(load_profile(profile_path), "SRC", link)
@@ -458,10 +458,10 @@ def test_profile_source_artifact_reports_missing_file_and_unknown_source(tmp_pat
 
     profile_path = tmp_path / "source.yaml"
     profile_path.write_text(
-        "profile_id: TEST\\nname: Test\\nauthority: Test\\nectd_version: '4.0'\\n"
-        "module_1_version: '1'\\ndescription: Test\\n"
-        "sources:\\n  SRC: {title: Guide, version: '1', url: 'https://example.org/guide'}\\n"
-        "rules: []\\n",
+        "profile_id: TEST\nname: Test\nauthority: Test\nectd_version: '4.0'\n"
+        "module_1_version: '1'\ndescription: Test\n"
+        "sources:\n  SRC: {title: Guide, version: '1', url: 'https://example.org/guide'}\n"
+        "rules: []\n",
         encoding="utf-8",
     )
     profile = load_profile(profile_path)
