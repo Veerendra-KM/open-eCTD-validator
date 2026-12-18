@@ -112,6 +112,22 @@ def _canonical_application_type(label: str) -> str | None:
     return aliases.get(normalized)
 
 
+def _canonical_submission_type(label: str) -> str | None:
+    normalized = " ".join(label.strip().casefold().split())
+    for canonical in FDA_ALLOWED_APPLICATIONS_BY_SUBMISSION_TYPE:
+        if canonical.casefold() in normalized:
+            return canonical
+    if "periodic safety report" in normalized:
+        return "Periodic Safety Reports"
+    if "promotional" in normalized and "advertising" in normalized:
+        return "Promotional Labeling Advertising"
+    if "postmarketing" in normalized and ("requirement" in normalized or "commitment" in normalized):
+        return "Postmarketing Requirements or Postmarketing Commitments"
+    if "chemistry manufacturing controls" in normalized:
+        return "Chemistry Manufacturing Controls Supplement"
+    return None
+
+
 FDA_ALLOWED_APPLICATIONS_BY_SUBMISSION_TYPE = {
     "Original Application": frozenset({"IND", "NDA", "ANDA", "BLA", "MF", "EUA"}),
     "Efficacy Supplement": frozenset({"NDA", "BLA"}),
@@ -194,9 +210,9 @@ def load_fda_cv_applicability(package_path: str | Path) -> FDACVApplicability:
         if (canonical := _canonical_application_type(label)) is not None
     }
     allowed_applications = {
-        code: FDA_ALLOWED_APPLICATIONS_BY_SUBMISSION_TYPE[label]
+        code: FDA_ALLOWED_APPLICATIONS_BY_SUBMISSION_TYPE[canonical]
         for code, label in submission_labels.items()
-        if label in FDA_ALLOWED_APPLICATIONS_BY_SUBMISSION_TYPE
+        if (canonical := _canonical_submission_type(label)) is not None
     }
     return FDACVApplicability(
         package_version="1.2",
