@@ -52,9 +52,11 @@ the index from being marked complete.
   record with exact code/system/keyword equality resolves this comparison;
   a verified value mismatch is an eCTD4-025 error. Missing, duplicate,
   conflicting, rejected, malformed, or wrong-application records remain
-  warnings and fail closed. The supplied digest is retained and format-checked,
-  but the bridge does not independently read or hash the external evidence
-  artifact. These values must never be inferred from a Leaf ID, filename, or
+  warnings and fail closed. The supplied source bytes must match the declared
+  SHA-256 before a mismatch can be classified as an eCTD4-025 error. This
+  verifies byte integrity, not the authenticity of the reviewer or the
+  correctness of the crosswalk's interpretation. These values must never be
+  inferred from a Leaf ID, filename, or
   folder path.
 - **documentReference:** Deliberately not classified as eCTD4-080. The
   suspended-Context-of-Use rule applies to the Context of Use identifier,
