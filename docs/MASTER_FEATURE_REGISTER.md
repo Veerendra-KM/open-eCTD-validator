@@ -3,7 +3,7 @@
 **Repository:** [open-ectd-validator](https://github.com/Veerendra-KM/open-ectd-validator)  
 **Branch reviewed:** `main`  
 **Review snapshot:** 2026-12-18  
-**Reviewed main-branch head:** `a28233ab3dc6b54433864c5db99efc13a4e0bbd1`
+**Reviewed main-branch head:** `96561637e4c9ce0712e46a8fe590bdaadfc61ab6`
 
 This register is the project-level index of capabilities, implementation boundaries and remaining work. It is an engineering inventory, not a regulatory compliance declaration. A module or UI screen existing in the repository does not by itself prove that its workflow is complete, that every rule is implemented, or that an authority would accept the result.
 
@@ -15,6 +15,13 @@ This register is the project-level index of capabilities, implementation boundar
 PR #18, [strengthen eCTD v4 document checksum verification](https://github.com/Veerendra-KM/open-eCTD-validator/pull/18), was squash-merged to main as `a28233ab3dc6b54433864c5db99efc13a4e0bbd1`. Its pre-merge CI run [#50294264237](https://github.com/Veerendra-KM/open-eCTD-validator/actions/runs/50294264237) completed successfully: **639 passed, 1 skipped, 0 failed**. The run executed a positive byte-level document SHA-256 match test and a negative non-SHA256 algorithm test; both passed. Existing package checksum fixtures were corrected to use actual newline delimiters.
 
 A separate post-merge main-branch run [#50294706222](https://github.com/Veerendra-KM/open-eCTD-validator/actions/runs/50294706222) was triggered for the merge commit and was still running at this documentation snapshot. The post-merge main-branch run also completed successfully: **639 passed, 1 skipped, 0 failed**. The run confirms the merged revision passed the same full CI suite. This is regression-test strengthening, not a new product capability and not proof of full eCTD v4.0 conformance.
+
+
+## Latest merged implementation and CI evidence (2026-12-18)
+
+- **PR #21, structured PDF table comparison:** squash-merged as `3ddd81b6bf3b63f12fd10de96f5fe419d06249ea`. The implementation matches extracted tables across page insertions/reflow by normalized header and document-order occurrence, with a page/index fallback for headerless tables. Results include original/replacement page, `page_shifted` and `match_basis`; `tables_page_shifted` is summarized. Header identity remains heuristic and is not semantic/regulatory table identity. Pre-merge CI [#50296679931](https://github.com/Veerendra-KM/open-eCTD-validator/actions/runs/50296679931) and post-merge main CI [#50297411841](https://github.com/Veerendra-KM/open-eCTD-validator/actions/runs/50297411841) each completed with **643 passed, 1 skipped, 0 failed**.
+- **PR #22, ICH keyword-definition conflict handling:** squash-merged as `96561637e4c9ce0712e46a8fe590bdaadfc61ab6`. Sender-defined code/code-system pairs resolve to a Keyword Type only when all definitions agree on exactly one type; conflicting pairs remain unresolved rather than being overwritten by XML order. Regression tests cover required-type and uniqueness false-classification risks. This does not automatically adjudicate a conflict as an ICH violation or expand regional vocabulary coverage. Pre-merge CI [#50296766672](https://github.com/Veerendra-KM/open-eCTD-validator/actions/runs/50296766672) and post-merge main CI [#50297347941](https://github.com/Veerendra-KM/open-eCTD-validator/actions/runs/50297347941) each completed with **643 passed, 1 skipped, 0 failed**.
+- Both post-merge runs executed the official FDA CV v1.2 and ICH CV v1.0.3 package integration tests successfully. The single skipped test is not counted as a pass. These merges strengthen document intelligence and conservative ICH ambiguity handling; neither changes the strict fully implemented capability count of **23/67 (34.3%)**.
 
 ## Status vocabulary
 
@@ -131,7 +138,7 @@ The exact-ID registry in `src/open_ectd_validator/profile_registry.py` discovers
 |---|---|---|
 | Text-layer PDF extraction and metadata analysis | Implemented (code present) | Extracts embedded text page by page, records extraction/no-text/error states, captures PDF metadata and source SHA-256, and distinguishes encrypted or textless files from unchanged content. OCR/scanned-PDF extraction and broad office-format support are not included. |
 | Text-layer PDF comparison and change-evidence extraction | Implemented (code present) | Compares local PDF text/line changes, page-level changes, headings and metadata; supports optional structured table extraction/cell comparison and links comparisons to lifecycle/audit evidence. Page alignment is ordinal, table extraction is heuristic/optional, and OCR, visual pixel diff and regulatory interpretation are not provided. |
-| Table extraction and structured comparison | Pending / partial | Improve table reconstruction, cell-level comparison and confidence/evidence handling. |
+| Table extraction and structured comparison | Partial | Optional extracted-table comparison now matches normalized headers across page shifts using document-order occurrence, preserves page/index fallback for headerless tables, and reports original/replacement pages, page-shift status and matching basis. PDF table boundaries and header identity remain heuristic; repeated headers are paired by order. OCR, visual comparison, semantic table identity and complete reconstruction remain pending. Regression tests passed in PR #21 and main CI run #50297411841. |
 | Page-by-page visual change review | Pending / partial | Provide reliable page alignment and reviewer-facing before/after evidence. |
 | Candidate document-change to regulatory-impact review linkage | Implemented (code present) | Maps comparison evidence to candidate CTD modules/sections, correlates findings by exact path or shared module and knowledge-base relationships, and routes candidate assessments into the reviewer impact workspace. Mapping is lexical/path-based and does not establish causality, legal applicability or regulatory impact. |
 
