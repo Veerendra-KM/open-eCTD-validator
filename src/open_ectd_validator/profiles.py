@@ -4,6 +4,7 @@ Profiles describe scope and rule coverage. Loading a profile does not imply
 that every listed regulatory criterion is implemented.
 """
 from dataclasses import dataclass
+import hashlib
 from datetime import date
 from pathlib import Path
 import re
@@ -48,6 +49,56 @@ class ValidationProfile:
 
 
 _ALLOWED_STATUSES = {"implemented_generic", "implemented_independent_precheck", "partial_infrastructure", "planned", "not_implemented", "reference_only"}
+
+
+@dataclass(frozen=True, slots=True)
+class SourceArtifactVerification:
+    """Local comparison of a profile source fingerprint with an artifact."""
+
+    source_id: str
+    status: str
+    expected_sha256: str | None
+    actual_sha256: str | None
+    artifact_name: str | None
+
+
+def verify_profile_source_artifact(
+    profile: ValidationProfile,
+    source_id: str,
+    artifact_path: str | Path,
+) -> SourceArtifactVerification:
+    """Hash a local source artifact and compare it with the profile's pinned digest.
+
+    Symlinks and non-regular files are rejected. The function never downloads
+    remote URLs and never treats an absent expected digest as a verified match.
+    """
+    source = profile.sources.get(source_id)
+    if source is None:
+        raise KeyError(f"Unknown profile source ID: {source_id}")
+
+    path = Path(artifact_path)
+    artifact_name = source.get("artifact_name")
+    expected = source.get("artifact_sha256")
+    if path.is_symlink():
+        return SourceArtifactVerification(source_id, "unsafe_path", expected, None, artifact_name)
+    try:
+        if not path.is_file():
+            return SourceArtifactVerification(source_id, "missing_file", expected, None, artifact_name)
+        digest = hashlib.sha256()
+        with path.open("rb") as stream:
+            for chunk in iter(lambda: stream.read(1024 * 1024), b""):
+                digest.update(chunk)
+        actual = digest.hexdigest()
+    except OSError:
+        return SourceArtifactVerification(source_id, "missing_file", expected, None, artifact_name)
+
+    if expected is None:
+        status = "fingerprint_not_configured"
+    elif actual == expected:
+        status = "matched"
+    else:
+        status = "mismatch"
+    return SourceArtifactVerification(source_id, status, expected, actual, artifact_name)
 
 
 def load_profile(path: str | Path) -> ValidationProfile:
