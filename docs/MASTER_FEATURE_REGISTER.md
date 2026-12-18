@@ -1,9 +1,9 @@
 # Master Feature Register
 
 **Repository:** [open-ectd-validator](https://github.com/Veerendra-KM/open-ectd-validator)  
-**Branch reviewed:** `work/pmda-v4-package-foundation`  
-**Review snapshot:** 2026-12-17  
-**Reviewed executable-code head:** `29a6f638fb53c138e2b5c528bb9e54fa5e825e0a`
+**Branch reviewed:** `main`  
+**Review snapshot:** 2026-12-18  
+**Reviewed executable-code head:** `50a69c626d245586b352781b74121719f92f5edd`
 
 This register is the project-level index of capabilities, implementation boundaries and remaining work. It is an engineering inventory, not a regulatory compliance declaration. A module or UI screen existing in the repository does not by itself prove that its workflow is complete, that every rule is implemented, or that an authority would accept the result.
 
@@ -22,13 +22,34 @@ This register is the project-level index of capabilities, implementation boundar
 
 ## Executive status
 
+### Implementation progress snapshot (2026-12-18)
+
+The feature inventory contains **67 capability rows** across the product workstreams. The counts below classify the register's current status labels; they are not weighted estimates of code completeness.
+
+| Status group | Capabilities | Share |
+|---|---:|---:|
+| Implemented (code present) | 23 | 34.3% |
+| Partial (including partial / verification and pending / partial labels) | 38 | 56.7% |
+| Pending (including pending for v4.0) | 3 | 4.5% |
+| Blocked on source evidence | 1 | 1.5% |
+| Verification required | 1 | 1.5% |
+| Verified CI baseline entry | 1 | 1.5% |
+| **Total** | **67** | **100%** |
+
+**Strict fully-implemented feature share: 34.3% (23/67).** A further 56.7% has partial implementation recorded. Do not combine these into a claim of complete implementation. The feature register uses coarse capability-level labels; this is not a code-line or effort-weighted metric.
+
+The ICH eCTD v4.0 Appendix 2 catalogue has a separate 85-rule measure: **44/85 implemented (51.8%)**, **12/85 partial (14.1%)**, and **29/85 conditional on history, regional data, schema package or submission root (34.1%)**. These conditional rules are not counted as fully implemented. Regional validation remains separately incomplete.
+
+The latest PR #7 merge added a scoped FDA US-eCTD4-505 suspension correction. Its associated run #1034 had not completed the unit-test step at the latest recorded check; do not treat merge state as CI verification.
+
+
 - The repository contains a working desktop application, a profile-driven validation path, eCTD v3.2.2 structural/lifecycle checks, selected eCTD v4.0 checks, reporting, review workflows, analytics and regulatory change-management workspaces.
 - The v4.0 engine is an incremental framework. It is **not** complete ICH or regional validation.
 - FDA-specific v4.0 coverage is narrow and explicitly tracked criterion by criterion. The coverage document is the authoritative status ledger for that scope.
 - EU v4.0 controlled-vocabulary workbook work is documented, but the supplied EU Implementation Guide v1.3 is explicitly draft. Do not treat draft-derived checks as final authority requirements.
 - PMDA package metadata is inventoried. The actual package binaries, workbook layouts, OID mappings and domestic checklist rules still require package-level inspection. No PMDA criterion should be represented as implemented based only on the public index.
 - Health Canada currently has a v3.2.2 profile, not a verified v4.0 regional package implementation.
-- Latest verified baseline before the stored-only inclusion increment: [run #961](https://github.com/Veerendra-KM/open-ectd-validator/actions/runs/50036085567), executable-code commit `8efb98b631f7e863aa2d11b83023ab077b1a959c`: **544 passed, 3 skipped, 0 failed** (`pytest -q`, Python 3.11; 6.09 seconds). The explicit stored-only source-selection and evaluator-inclusion increment is pending CI verification. This automated baseline does not establish official-package integration coverage or regulatory completeness.
+- Latest verified main-branch baseline: [run #50287753460](https://github.com/Veerendra-KM/open-ectd-validator/actions/runs/50287753460), merge commit `50a69c626d245586b352781b74121719f92f5edd`: **635 passed, 3 skipped, 0 failed** (`pytest -q`, Python 3.11; 6.16 seconds). This includes the stored-only history inclusion and PR #12 legacy Leaf Reference bridge. Skipped tests are not passes; this automated baseline does not establish official-package integration coverage or regulatory completeness.
 
 ## Feature inventory
 
@@ -227,8 +248,8 @@ CI evidence: run [#947](https://github.com/Veerendra-KM/open-ectd-validator/acti
 | Fresh source and schema revalidation before execution | Verified (CI run #949) | Revalidates the selected source under an operator-selected dossier root, reparses it and checks that it reproduces the selected snapshot. |
 | Regional profile + population + completeness execution gates | Verified (CI run #949) | The UI invokes the scoped history evaluator only after all gates pass. Two-way histories remain blocked. |
 | Per-finding reviewer/source/schema traceability | Verified (CI run #949) | Reports reviewer decision IDs, source hashes, normalized hashes, schema-package hashes and the completeness attestation. |
-| Explicit original-XML selection for stored-only snapshots | Implemented (code; CI pending) | Operator selects the exact source file. The verifier confines it to the selected dossier root, rejects symlink path components, checks the recorded basename, source bytes, schema, identity and normalized fingerprint. |
-| Session-scoped inclusion of admitted stored-only messages | Implemented (code; CI pending) | Only after an exact retain-stored reviewer decision and successful admission are the reparsed messages added to the session candidate set. They are revalidated again during evaluation. A new standard analysis run clears these additions. JSONL records are never imported automatically. |
+| Explicit original-XML selection for stored-only snapshots | Implemented (code; CI verified) | Operator selects the exact source file. The verifier confines it to the selected dossier root, rejects symlink path components, checks the recorded basename, source bytes, schema, identity and normalized fingerprint. |
+| Session-scoped inclusion of admitted stored-only messages | Implemented (code; CI verified) | Only after an exact retain-stored reviewer decision and successful admission are the reparsed messages added to the session candidate set. They are revalidated again during evaluation. A new standard analysis run clears these additions. JSONL records are never imported automatically. |
 | Independent proof of complete dossier history and message origin | Not established | Completeness and population attestations remain operator assertions; they are not independent proof. |
 | Two-way sender/party partitioning and rule promotion | Not implemented | Requires independently verified XML mapping, authoritative sender semantics and criterion-specific fixtures. |
 
@@ -247,4 +268,13 @@ The Message Intelligence workflow now supports the previously stored-only branch
 
 The explicit candidate set is separate from ordinary message analysis and is cleared when a new standard analysis run starts. It does not mutate the snapshot store or source dossier, and stored JSONL records are not automatically evaluator input. A conflict between a session candidate and a currently loaded message with the same identity but different snapshot is withheld.
 
-Remaining boundaries: the user-supplied completeness attestation is not independent proof of a complete dossier; two-way histories remain blocked pending verified sender/party mapping; no Appendix 2 history-dependent rule status has been promoted. CI verification is pending for this increment.
+Remaining boundaries: the user-supplied completeness attestation is not independent proof of a complete dossier; two-way histories remain blocked pending verified sender/party mapping; no Appendix 2 history-dependent rule status has been promoted. CI verification passed on main in [run #50287753460](https://github.com/Veerendra-KM/open-ectd-validator/actions/runs/50287753460): 635 passed, 3 skipped, 0 failed. This confirms automated regression coverage, not full regulatory coverage.
+
+
+### Cross-version v3.2.2 to v4.0 legacy Leaf Reference bridge (2026-12-18)
+
+**Status: Partial (merged to `main` in PR #12; CI verified).** The `src/open_ectd_validator/v3_legacy_history_bridge.py` adapter builds an application-scoped index from read-only v3.2.2 sequence-history reconstruction. It requires per-sequence external validation evidence, checks each current `index.xml` SHA-256, records schema/DTD metadata and application-association evidence, and resolves only unique Leaf IDs active at the end of reconstructed history. Missing or changed evidence, reconstruction issues, duplicate IDs and cross-application references fail closed.
+
+The v4 integration in `src/open_ectd_validator/v4/legacy_leaf_history.py` runs only after the normal v4 admission and completeness gates. It maps legacy Leaf references in suspended Context of Use identifiers to the historical-existence portion of eCTD4-080, and references in `relatedContextOfUse` to the historical-existence portion of eCTD4-026. It deliberately does not classify `documentReference` as eCTD4-080. A prior-active related Leaf satisfies the historical-existence check under eCTD4-026. eCTD4-025 separately compares the current and referenced Context of Use code, code system, and complete keyword-code combination (or matching v3.2.2 equivalents). The new `legacy_context_crosswalk.py` model accepts an application- and Leaf-specific reviewer-approved crosswalk, requires source bytes whose SHA-256 matches the declared digest, and compares the complete code/system/keyword tuple. A unique exact match resolves this comparison; a verified mismatch emits an eCTD4-025 error; missing, duplicate, rejected, wrong-application, malformed, or digest-invalid evidence remains a warning. Byte integrity does not authenticate reviewer identity or establish the correctness of the crosswalk interpretation. Integration regression tests cover match, code mismatch, keyword mismatch, provenance retention, and independence of eCTD4-080. The bridge retains source/evidence provenance and does not mutate submissions.
+
+The adapter does not execute or independently authenticate official DTD validation, external validation reports, application mapping, reviewer identity or validator identity. The v4 completeness attestation remains an operator assertion. This is a bounded integration foundation, not full eCTD4-080/eCTD4-026 coverage; no Appendix 2 rule is promoted by this change. CI verification is pending.

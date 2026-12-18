@@ -12,7 +12,7 @@
 | `not_implemented` | 0 |
 | `partial` | 12 |
 | `requires_history` | 8 |
-| `requires_regional_data` | 11 |
+| `requires_regional_data` | 9 |
 | `requires_schema_package` | 1 |
 | `requires_submission_root` | 11 |
 

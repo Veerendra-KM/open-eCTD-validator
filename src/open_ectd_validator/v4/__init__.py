@@ -78,6 +78,18 @@ from .lifecycle import (
     validate_v4_history_rules,
 )
 
+from .legacy_context_crosswalk import (
+    V3LegacyContextEquivalenceEvidence,
+    V3LegacyContextEquivalenceResult,
+    evaluate_legacy_context_equivalence,
+)
+
+from .legacy_leaf_history import (
+    V4LegacyLeafFindingEvidence,
+    V4LegacyLeafHistoryEvaluation,
+    evaluate_v4_admitted_history_with_legacy_leaf_bridge,
+)
+
 from .history_context import (
     V4AdmittedHistoryContext,
     V4AdmittedHistoryEvaluation,
@@ -203,6 +215,12 @@ __all__ = [
     "ICHCVPackage",
     "load_ich_cv_package",
     "validate_ich_cv_message",
+    "V3LegacyContextEquivalenceEvidence",
+    "V3LegacyContextEquivalenceResult",
+    "evaluate_legacy_context_equivalence",
+    "V4LegacyLeafFindingEvidence",
+    "V4LegacyLeafHistoryEvaluation",
+    "evaluate_v4_admitted_history_with_legacy_leaf_bridge",
     "V4ContextOfUse",
     "V4DocumentReference",
     "V4Finding",
