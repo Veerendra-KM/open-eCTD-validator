@@ -293,3 +293,24 @@ The criterion is based on FDA Specifications for eCTD v4.0 Validation Criteria v
 Sources:
 - [FDA Specifications for eCTD v4.0 Validation Criteria v1.7](https://www.fda.gov/media/194434/download), US-eCTD4-513.
 - [FDA Regional eCTD v4.0 Module 1 Implementation Guide v1.9](https://www.fda.gov/media/194432/download), section 8.2.11.
+
+
+
+## US-eCTD4-514 application-reference prefix pre-check
+
+US-eCTD4-514 is implemented as an independently executable FDA Warning-level pre-check. It inspects each direct Submission application's `reference/applicationReference/id@extension`. The FDA Regional eCTD v4.0 Module 1 IG v1.9 section 8.2.12 permits zero to many application references and requires the referenced application identifier extension to contain a case-sensitive uppercase application prefix plus the assigned six-digit number.
+
+The implementation uses the finite prefix list in IG v1.9 section 10, Table 8: `NDA`, `ANDA`, `BLA`, `IND`, `MF`, `EUA`, `IDE`, `PMA`, and `510K`. It requires exactly six ASCII digits after the prefix. A missing or malformed extension produces a Warning. An application with no application references is valid for this check. Ambiguous application-reference identifier structure is reported as not evaluable; malformed XML fails execution.
+
+Scope boundary: this check does not establish that the referenced application exists, validate that the referenced application Center OID matches its prefix, or validate the current application's type. It does not inspect application prefixes in document reuse paths or forward-compatibility leaf references; those are distinct contexts.
+
+Implementation:
+- Handler: `validate_fda_v4_criterion_514` in `src/open_ectd_validator/validator.py`.
+- Runtime dispatch: FDA eCTD v4.0 profile only.
+- Severity: `WARNING` (FDA Warning).
+- Effective date: `2024-09-16`.
+- Tests cover all nine prefixes in the IG list, lowercase/malformed values, multiple references, zero-reference applications, missing messages, malformed XML and profile dispatch.
+
+Sources:
+- [FDA Specifications for eCTD v4.0 Validation Criteria v1.7](https://www.fda.gov/media/194434/download), US-eCTD4-514.
+- [FDA Regional eCTD v4.0 Module 1 Implementation Guide v1.9](https://www.fda.gov/media/194432/download), sections 8.2.12 and 10, Table 8.
