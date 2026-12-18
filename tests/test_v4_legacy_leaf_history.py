@@ -1,3 +1,4 @@
+from hashlib import sha256
 from pathlib import Path
 
 from open_ectd_validator.v3_legacy_history_bridge import (
@@ -15,6 +16,7 @@ from open_ectd_validator.v4.history_context import (
     V4AdmittedHistoryItem,
     build_admitted_history_context,
 )
+from open_ectd_validator.v4.legacy_context_crosswalk import V3LegacyContextEquivalenceEvidence
 from open_ectd_validator.v4.legacy_leaf_history import (
     evaluate_v4_admitted_history_with_legacy_leaf_bridge,
 )
@@ -32,6 +34,7 @@ def _context(
     related=(),
     document_reference_id="doc-v4",
     completeness=True,
+    keywords=None,
 ):
     source = Path(__file__)
     message = V4Message(
@@ -47,6 +50,7 @@ def _context(
                 document_reference_id=document_reference_id,
                 code="ich_2.5",
                 code_system="2.16.840.1.113883.3.989.2.2.1.1.1",
+                keywords=keywords or {},
                 status_code=status,
                 related_context_of_use_ids=tuple(related),
             ),),
@@ -201,3 +205,82 @@ def test_unresolved_related_leaf_is_rule_026_error():
     assert len(result.findings) == 1
     assert result.findings[0].rule_id == "eCTD4-026"
     assert result.findings[0].severity == "error"
+
+def _crosswalk(*, code="ich_2.5", keywords=None, leaf="legacy-a"):
+    source_bytes = b"reviewed migration crosswalk row 1"
+    return V3LegacyContextEquivalenceEvidence(
+        application_id="app-1",
+        leaf_id=leaf,
+        context_of_use_code=code,
+        context_of_use_code_system="2.16.840.1.113883.3.989.2.2.1.1.1",
+        keyword_codes=keywords or (
+            ("9.8.7", "final"),
+            ("9.8.8", "clinical"),
+        ),
+        source_evidence_ref="migration-crosswalk.csv#row-1",
+        source_evidence_sha256=sha256(source_bytes).hexdigest(),
+        reviewer_id="Reviewer A",
+        review_decision_id="crosswalk-decision-1",
+        review_decision="accepted",
+        source_evidence_bytes=source_bytes,
+    )
+
+
+def test_matching_crosswalk_suppresses_only_legacy_025_warning():
+    context = _context(
+        related=(f"{LEGACY_LEAF_REFERENCE_ROOT}#legacy-a",),
+        keywords={"9.8.7|final": "final", "9.8.8|clinical": "clinical"},
+    )
+    result = evaluate_v4_admitted_history_with_legacy_leaf_bridge(
+        context, {"app-1": _legacy_index()}, (_crosswalk(),)
+    )
+    assert result.executed
+    assert not any(item.rule_id == "eCTD4-025" for item in result.findings)
+    assert not any(item.rule_id == "eCTD4-026" for item in result.findings)
+
+
+def test_verified_crosswalk_mismatch_emits_025_error_with_provenance():
+    context = _context(
+        related=(f"{LEGACY_LEAF_REFERENCE_ROOT}#legacy-a",),
+        keywords={"9.8.7|final": "final", "9.8.8|clinical": "clinical"},
+    )
+    result = evaluate_v4_admitted_history_with_legacy_leaf_bridge(
+        context, {"app-1": _legacy_index()}, (_crosswalk(code="different-code"),)
+    )
+    assert len(result.findings) == 1
+    finding = result.findings[0]
+    assert finding.rule_id == "eCTD4-025"
+    assert finding.severity == "error"
+    evidence = result.finding_evidence[0]
+    assert evidence.crosswalk_source_evidence_ref == "migration-crosswalk.csv#row-1"
+    assert evidence.crosswalk_reviewer_id == "Reviewer A"
+    assert evidence.crosswalk_review_decision_id == "crosswalk-decision-1"
+
+
+def test_keyword_combination_mismatch_emits_025_error():
+    context = _context(
+        related=(f"{LEGACY_LEAF_REFERENCE_ROOT}#legacy-a",),
+        keywords={"9.8.7|final": "final", "9.8.8|clinical": "clinical"},
+    )
+    result = evaluate_v4_admitted_history_with_legacy_leaf_bridge(
+        context,
+        {"app-1": _legacy_index()},
+        (_crosswalk(keywords=(("9.8.7", "final"),)),),
+    )
+    assert len(result.findings) == 1
+    assert result.findings[0].rule_id == "eCTD4-025"
+    assert result.findings[0].severity == "error"
+
+
+def test_crosswalk_does_not_change_suspended_leaf_080_check():
+    context = _context(
+        cou_id=f"{LEGACY_LEAF_REFERENCE_ROOT}#missing-leaf",
+        status="suspended",
+        related=(f"{LEGACY_LEAF_REFERENCE_ROOT}#legacy-a",),
+        keywords={"9.8.7|final": "final", "9.8.8|clinical": "clinical"},
+    )
+    result = evaluate_v4_admitted_history_with_legacy_leaf_bridge(
+        context, {"app-1": _legacy_index()}, (_crosswalk(),)
+    )
+    assert any(item.rule_id == "eCTD4-080" and item.severity == "error" for item in result.findings)
+    assert not any(item.rule_id == "eCTD4-025" for item in result.findings)
