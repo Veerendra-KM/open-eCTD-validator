@@ -1443,6 +1443,132 @@ def validate_fda_v4_criterion_515(
         )
     return findings
 
+
+def validate_fda_v4_criterion_524(
+    root: str | Path,
+) -> list[Finding] | RuleHandlerOutcome:
+    """Warn when a new FDA regulatory activity has no Contact Party.
+
+    US-eCTD4-524 is scoped to the initial submission unit for a new
+    regulatory activity (FDA Submission Type us_submission_type_1,
+    sequence number 1). The criterion's corrective action says a contact
+    of any type satisfies the presence requirement; this check therefore
+    does not infer or hard-code a regulatory-contact vocabulary code.
+    """
+    package_root = Path(root).expanduser().resolve()
+    if not package_root.is_dir():
+        return RuleHandlerOutcome(
+            "not_evaluable",
+            detail="The selected package root is not a directory; US-eCTD4-524 was not evaluated.",
+        )
+    message_files = sorted(
+        path for path in package_root.rglob("*")
+        if path.is_file() and not path.is_symlink()
+        and path.name.casefold() == "submissionunit.xml"
+    )
+    if not message_files:
+        return RuleHandlerOutcome(
+            "not_evaluable",
+            detail="No submissionunit.xml was found; US-eCTD4-524 could not be evaluated.",
+        )
+
+    submission_type_oid = "2.16.840.1.113883.3.989.5.1.2.2.1.12.5"
+    findings: list[Finding] = []
+    unevaluable: list[str] = []
+    for message_path in message_files:
+        relative = _relative_path(message_path, package_root)
+        try:
+            message_path.resolve().relative_to(package_root)
+            document = etree.parse(str(message_path), _safe_xml_parser())
+        except (ValueError, etree.XMLSyntaxError, OSError) as exc:
+            raise ValueError(
+                f"Could not inspect US-eCTD4-524 in {relative}: {exc}"
+            ) from exc
+
+        units = document.xpath("//*[local-name()='submissionUnit']")
+        if len(units) != 1:
+            unevaluable.append(
+                f"{relative}: expected one submissionUnit; found {len(units)}."
+            )
+            continue
+        components = units[0].xpath("./*[local-name()='componentOf1']")
+        if not components:
+            unevaluable.append(
+                f"{relative}: no direct componentOf1 entries were found."
+            )
+            continue
+
+        for component in components:
+            submissions = component.xpath("./*[local-name()='submission']")
+            if len(submissions) != 1:
+                unevaluable.append(
+                    f"{relative}: expected one Submission in componentOf1; found {len(submissions)}."
+                )
+                continue
+            sequence_nodes = component.xpath("./*[local-name()='sequenceNumber']")
+            if len(sequence_nodes) != 1:
+                unevaluable.append(
+                    f"{relative}: expected one direct sequenceNumber; found {len(sequence_nodes)}."
+                )
+                continue
+            sequence_number = (sequence_nodes[0].get("value") or "").strip()
+            if sequence_number != "1":
+                continue
+
+            submission = submissions[0]
+            type_nodes = submission.xpath("./*[local-name()='code']")
+            fda_type_nodes = [
+                node for node in type_nodes
+                if (node.get("codeSystem") or "").strip() == submission_type_oid
+            ]
+            if len(fda_type_nodes) != 1:
+                unevaluable.append(
+                    f"{relative}: initial sequence 1 does not contain exactly one FDA Submission Type code."
+                )
+                continue
+            if (fda_type_nodes[0].get("code") or "").strip() != "us_submission_type_1":
+                continue
+
+            contact_parties = submission.xpath(
+                "./*[local-name()='callBackContact']/*[local-name()='contactParty']"
+            )
+            if contact_parties:
+                continue
+
+            findings.append(Finding(
+                rule_id="US-eCTD4-524",
+                severity="WARNING",
+                message=(
+                    "FDA validation criterion US-eCTD4-524 (Warning): "
+                    "the initial submission unit for a new regulatory activity "
+                    "does not contain a Contact Party."
+                ),
+                path=relative,
+                recommendation=(
+                    "Include at least one Contact Party in the initial submission "
+                    "unit for the new regulatory activity."
+                ),
+                category="FDA eCTD v4.0 validation criterion",
+                source=(
+                    "FDA Specifications for eCTD v4.0 Validation Criteria v1.7 "
+                    "(US-eCTD4-524); FDA Regional eCTD v4.0 Module 1 IG v1.9, "
+                    "sections 8.2.8.5.1 and 8.2.9"
+                ),
+                technical_detail=(
+                    "submission_type=us_submission_type_1; sequence_number=1; "
+                    "any Contact Party type satisfies this presence check"
+                ),
+            ))
+
+    if unevaluable:
+        return RuleHandlerOutcome(
+            "not_evaluable",
+            findings=tuple(findings),
+            detail="US-eCTD4-524 was not fully evaluable for: " + " | ".join(unevaluable),
+        )
+    return findings
+
+
 def validate_fda_v4_criterion_514(
     root: str | Path,
 ) -> list[Finding] | RuleHandlerOutcome:
@@ -2525,6 +2651,7 @@ def validate_submission(
                 "US-eCTD4-513": lambda context: validate_fda_v4_criterion_513(context.submission_root),
                 "US-eCTD4-514": lambda context: validate_fda_v4_criterion_514(context.submission_root),
                 "US-eCTD4-515": lambda context: validate_fda_v4_criterion_515(context.submission_root),
+                "US-eCTD4-524": lambda context: validate_fda_v4_criterion_524(context.submission_root),
                 "US-eCTD4-505": lambda context: validate_fda_v4_criterion_505(context.submission_root),
                 "FDA-CRIT-0002": lambda context: validate_fda_criterion_2(context.submission_root),
                 "FDA-CRIT-0004": lambda context: validate_fda_criterion_4(context.submission_root),
