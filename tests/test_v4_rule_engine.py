@@ -147,6 +147,57 @@ def test_ich_rule_engine_reports_well_formed_xml_failure(tmp_path: Path):
     assert result.error_count == 1
 
 
+def test_package_validator_accepts_matching_document_sha256_bytes(tmp_path: Path):
+    from open_ectd_validator.v4.package_validation import validate_v4_submission_package
+
+    package = tmp_path / "package"
+    sequence_folder = package / "1"
+    document_bytes = b"verified clinical document bytes"
+    document = sequence_folder / "m2" / "clinical.pdf"
+    document.parent.mkdir(parents=True)
+    document.write_bytes(document_bytes)
+
+    message = sequence_folder / "submissionunit.xml"
+    message.write_text(
+        _valid_message().replace(
+            "0123456789abcdef", hashlib.sha256(document_bytes).hexdigest()
+        ),
+        encoding="utf-8",
+    )
+    (sequence_folder / "sha256.txt").write_text(
+        f"{hashlib.sha256(message.read_bytes()).hexdigest()}  submissionunit.xml\n",
+        encoding="utf-8",
+    )
+
+    findings = validate_v4_submission_package(package, message)
+    assert "eCTD4-064" not in {finding.rule_id for finding in findings}
+    assert "eCTD4-062" not in {finding.rule_id for finding in findings}
+
+
+def test_package_validator_rejects_non_sha256_document_algorithm(tmp_path: Path):
+    from open_ectd_validator.v4.package_validation import validate_v4_submission_package
+
+    package = tmp_path / "package"
+    sequence_folder = package / "1"
+    document_bytes = b"verified clinical document bytes"
+    document = sequence_folder / "m2" / "clinical.pdf"
+    document.parent.mkdir(parents=True)
+    document.write_bytes(document_bytes)
+
+    xml = _valid_message().replace(
+        "0123456789abcdef", hashlib.sha256(document_bytes).hexdigest()
+    ).replace('integrityCheckAlgorithm="SHA256"', 'integrityCheckAlgorithm="MD5"')
+    message = sequence_folder / "submissionunit.xml"
+    message.write_text(xml, encoding="utf-8")
+    (sequence_folder / "sha256.txt").write_text(
+        f"{hashlib.sha256(message.read_bytes()).hexdigest()}  submissionunit.xml\n",
+        encoding="utf-8",
+    )
+
+    findings = validate_v4_submission_package(package, message)
+    assert "eCTD4-064" in {finding.rule_id for finding in findings}
+
+
 def test_package_validator_flags_submission_and_document_checksum_mismatches(tmp_path: Path):
     from open_ectd_validator.v4.package_validation import validate_v4_submission_package
 
@@ -157,7 +208,7 @@ def test_package_validator_flags_submission_and_document_checksum_mismatches(tmp
     message = sequence_folder / "submissionunit.xml"
     message.write_text(_valid_message(), encoding="utf-8")
     (sequence_folder / "sha256.txt").write_text(
-        f"{'0' * 64}  submissionunit.xml\\n", encoding="utf-8"
+        f"{'0' * 64}  submissionunit.xml\n", encoding="utf-8"
     )
 
     findings = validate_v4_submission_package(package, message)
@@ -181,7 +232,7 @@ def test_package_validator_enforces_ich_filename_and_folder_limits(tmp_path: Pat
     xml = _valid_message(document_path=f"{long_folder}/{long_name}")
     message.write_text(xml, encoding="utf-8")
     (sequence_folder / "sha256.txt").write_text(
-        f"{hashlib.sha256(message.read_bytes()).hexdigest()}  submissionunit.xml\\n",
+        f"{hashlib.sha256(message.read_bytes()).hexdigest()}  submissionunit.xml\n",
         encoding="utf-8",
     )
 
@@ -392,7 +443,7 @@ def test_package_validator_enforces_ich_folder_path_allowable_characters(tmp_pat
         message = sequence_folder / "submissionunit.xml"
         message.write_text(_valid_message(document_path=document_path), encoding="utf-8")
         (sequence_folder / "sha256.txt").write_text(
-            f"{hashlib.sha256(message.read_bytes()).hexdigest()}  submissionunit.xml\\n",
+            f"{hashlib.sha256(message.read_bytes()).hexdigest()}  submissionunit.xml\n",
             encoding="utf-8",
         )
 
@@ -467,7 +518,7 @@ def test_v1_7_package_inventory_allowlist_rejects_parent_paths(tmp_path: Path):
     message = sequence_folder / "submissionunit.xml"
     message.write_text(_valid_message(), encoding="utf-8")
     (sequence_folder / "sha256.txt").write_text(
-        f"{hashlib.sha256(message.read_bytes()).hexdigest()}  submissionunit.xml\\n",
+        f"{hashlib.sha256(message.read_bytes()).hexdigest()}  submissionunit.xml\n",
         encoding="utf-8",
     )
 
@@ -490,7 +541,7 @@ def test_v1_7_package_inventory_accepts_normalized_root_relative_allowlist(tmp_p
     message = sequence_folder / "submissionunit.xml"
     message.write_text(_valid_message(), encoding="utf-8")
     (sequence_folder / "sha256.txt").write_text(
-        f"{hashlib.sha256(message.read_bytes()).hexdigest()}  submissionunit.xml\\n",
+        f"{hashlib.sha256(message.read_bytes()).hexdigest()}  submissionunit.xml\n",
         encoding="utf-8",
     )
 
@@ -514,7 +565,7 @@ def test_v1_7_package_inventory_handles_nested_references_and_nested_unassociate
     message = sequence_folder / "submissionunit.xml"
     message.write_text(_valid_message(document_path="m2/clinical/report.pdf"), encoding="utf-8")
     (sequence_folder / "sha256.txt").write_text(
-        f"{hashlib.sha256(message.read_bytes()).hexdigest()}  submissionunit.xml\\n",
+        f"{hashlib.sha256(message.read_bytes()).hexdigest()}  submissionunit.xml\n",
         encoding="utf-8",
     )
 
@@ -538,7 +589,7 @@ def test_v1_7_package_inventory_does_not_follow_or_report_symlinked_files(tmp_pa
     message = sequence_folder / "submissionunit.xml"
     message.write_text(_valid_message(), encoding="utf-8")
     (sequence_folder / "sha256.txt").write_text(
-        f"{hashlib.sha256(message.read_bytes()).hexdigest()}  submissionunit.xml\\n",
+        f"{hashlib.sha256(message.read_bytes()).hexdigest()}  submissionunit.xml\n",
         encoding="utf-8",
     )
     link = sequence_folder / "external-link.txt"
@@ -565,7 +616,7 @@ def test_v4_rule_engine_uses_regional_profile_inventory_allowlist(tmp_path: Path
     )
     message.write_text(xml, encoding="utf-8")
     (sequence_folder / "sha256.txt").write_text(
-        f"{hashlib.sha256(message.read_bytes()).hexdigest()}  submissionunit.xml\\n",
+        f"{hashlib.sha256(message.read_bytes()).hexdigest()}  submissionunit.xml\n",
         encoding="utf-8",
     )
     (sequence_folder / "warnings.xml").write_text(
