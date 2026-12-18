@@ -204,6 +204,20 @@ rules:
       references, which are separate criteria.
     source_ids: [fda_validation_criteria, fda_regional_implementation_guide]
 
+  - rule_id: US-eCTD4-513
+    title: FDA applicant sponsoring company name is present
+    status: implemented_independent_precheck
+    regulatory_criterion: true
+    regulatory_severity: Warning
+    effective_date: "2024-09-16"
+    description: >
+      For each Submission application's applicant, checks the
+      applicant.sponsoringOrganization.name.part@value attribute. A missing
+      or blank company name produces a Warning. Ambiguous applicant/name
+      structures are recorded as not_evaluable. This check does not establish
+      that the supplied company name matches a legal entity or submitted form.
+    source_ids: [fda_validation_criteria, fda_regional_implementation_guide]
+
   - rule_id: US-eCTD4-505
     title: FDA duplicate Context of Use priority within a context group
     status: implemented_independent_precheck
