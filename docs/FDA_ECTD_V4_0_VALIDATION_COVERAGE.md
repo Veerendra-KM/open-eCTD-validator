@@ -45,7 +45,7 @@ The FDA-specific rule IDs below are taken from Section 3, Summary of eCTD v4.0 V
 | US-eCTD4-513 | Company Name is missing | Warning | not_implemented |
 | US-eCTD4-514 | Application number referenced should include the application prefix and 6-digit value | Warning | not_implemented |
 | US-eCTD4-515 | Email address is greater than 64 characters | Warning | not_implemented |
-| US-eCTD4-524 | A regulatory contact should be provided for new regulatory activities | Warning | not_implemented |
+| US-eCTD4-524 | A regulatory contact should be provided for new regulatory activities | Warning | implemented_independent_precheck |
 | US-eCTD4-559 | Contact Party type is unique for each Contact Person | Warning | not_implemented |
 | US-eCTD4-516 | A dataset named ts.xpt with information on study start date must be present for each study in specified Module 4 and Module 5 headings | High Error | not_implemented |
 | US-eCTD4-517 | Correct document type must be used for standardized datasets and corresponding define.xml files in specified headings | High Error | not_implemented |
