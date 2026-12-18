@@ -3,12 +3,18 @@
 **Repository:** [open-ectd-validator](https://github.com/Veerendra-KM/open-ectd-validator)  
 **Branch reviewed:** `main`  
 **Review snapshot:** 2026-12-18  
-**Reviewed executable-code head:** `61131514b4cf07af5c2005d0eb07e29c8c8447a7`
+**Reviewed main-branch head:** `a28233ab3dc6b54433864c5db99efc13a4e0bbd1`
 
 This register is the project-level index of capabilities, implementation boundaries and remaining work. It is an engineering inventory, not a regulatory compliance declaration. A module or UI screen existing in the repository does not by itself prove that its workflow is complete, that every rule is implemented, or that an authority would accept the result.
 
 
 - **ICH Appendix 2 evaluator audit:** [docs/ICH_V4_APPENDIX2_EVALUATOR_AUDIT.md](ICH_V4_APPENDIX2_EVALUATOR_AUDIT.md) records the evaluator audit and the implemented separation of eCTD4-043 through eCTD4-046. eCTD4-044 now checks the non-empty `document.id@root` value with dedicated regression coverage.
+
+## Latest checksum regression evidence (2026-12-18)
+
+PR #18, [strengthen eCTD v4 document checksum verification](https://github.com/Veerendra-KM/open-eCTD-validator/pull/18), was squash-merged to main as `a28233ab3dc6b54433864c5db99efc13a4e0bbd1`. Its pre-merge CI run [#50294264237](https://github.com/Veerendra-KM/open-eCTD-validator/actions/runs/50294264237) completed successfully: **639 passed, 1 skipped, 0 failed**. The run executed a positive byte-level document SHA-256 match test and a negative non-SHA256 algorithm test; both passed. Existing package checksum fixtures were corrected to use actual newline delimiters.
+
+A separate post-merge main-branch run [#50294706222](https://github.com/Veerendra-KM/open-eCTD-validator/actions/runs/50294706222) was triggered for the merge commit and was still running at this documentation snapshot. The pre-merge green run is evidence for the exact PR head; do not describe the post-merge run as complete until its conclusion is checked. This is regression-test strengthening, not a new product capability and not proof of full eCTD v4.0 conformance.
 
 ## Status vocabulary
 
