@@ -8,6 +8,7 @@ re-hash an external source unless the caller separately verifies those bytes.
 from __future__ import annotations
 
 from dataclasses import dataclass
+from hashlib import sha256
 import re
 from typing import Mapping
 
@@ -28,6 +29,7 @@ class V3LegacyContextEquivalenceEvidence:
     reviewer_id: str
     review_decision_id: str
     review_decision: str = "accepted"
+    source_evidence_bytes: bytes | None = None
 
     def validate(self, *, application_id: str, leaf_id: str) -> tuple[str, ...]:
         issues: list[str] = []
@@ -47,6 +49,10 @@ class V3LegacyContextEquivalenceEvidence:
             issues.append("A stable source-evidence reference is required.")
         if not _SHA256.fullmatch(self.source_evidence_sha256.lower()):
             issues.append("Source-evidence SHA-256 must be 64 hexadecimal characters.")
+        elif self.source_evidence_bytes is None:
+            issues.append("Source-evidence bytes must be supplied so the declared digest can be verified.")
+        elif sha256(self.source_evidence_bytes).hexdigest() != self.source_evidence_sha256.lower():
+            issues.append("Source-evidence bytes do not match the declared SHA-256.")
         if not self.reviewer_id.strip() or not self.review_decision_id.strip():
             issues.append("Reviewer identity and review decision ID are required.")
         if self.review_decision != "accepted":
