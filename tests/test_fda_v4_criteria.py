@@ -1935,8 +1935,10 @@ def test_fda_528_warns_for_empty_leaf_folder_but_not_its_parent(tmp_path):
 
 def test_fda_528_does_not_warn_for_folders_containing_files_or_subfolders(tmp_path):
     folder = tmp_path / "1" / "m1"
-    (folder / "nested").mkdir(parents=True)
+    nested = folder / "nested"
+    nested.mkdir(parents=True)
     (folder / "document.pdf").write_bytes(b"fixture")
+    (nested / "data.csv").write_bytes(b"fixture")
 
     assert validate_fda_v4_criterion_528(tmp_path) == []
 
