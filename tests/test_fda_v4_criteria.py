@@ -10,6 +10,7 @@ from open_ectd_validator.validator import (
     validate_fda_v4_criterion_510,
     validate_fda_v4_criterion_513,
     validate_fda_v4_criterion_514,
+    validate_fda_v4_criterion_515,
     validate_submission,
 )
 
@@ -1113,3 +1114,108 @@ def test_fda_514_is_wired_through_the_selected_fda_profile(tmp_path):
     assert execution["status"] == "executed"
     assert execution["finding_count"] == 1
     assert any(item.rule_id == "US-eCTD4-514" for item in findings)
+
+
+
+def _contact_party_message(telecom_values):
+    items = "".join(
+        "<item value='" + value + "'/>"
+        for value in telecom_values
+    )
+    return (
+        "<message><submissionUnit><componentOf1><submission>"
+        "<callBackContact><contactParty><contactPerson><telecom>"
+        + items +
+        "</telecom></contactPerson></contactParty></callBackContact>"
+        "</submission></componentOf1></submissionUnit></message>"
+    )
+
+
+def test_fda_515_accepts_email_address_of_exactly_64_characters(tmp_path):
+    address = "a" * 52 + "@example.com"
+    assert len(address) == 64
+    _write_message(tmp_path, "1", _contact_party_message(["mailto:" + address]))
+    assert validate_fda_v4_criterion_515(tmp_path) == []
+
+
+def test_fda_515_warns_when_email_address_exceeds_64_characters(tmp_path):
+    address = "a" * 53 + "@example.com"
+    assert len(address) == 65
+    _write_message(tmp_path, "1", _contact_party_message(["mailto:" + address]))
+    result = validate_fda_v4_criterion_515(tmp_path)
+    assert len(result) == 1
+    assert result[0].rule_id == "US-eCTD4-515"
+    assert result[0].severity == "WARNING"
+    assert "65 characters" in result[0].message
+    assert result[0].path == "1/submissionunit.xml"
+
+
+def test_fda_515_does_not_count_mailto_scheme_toward_email_length(tmp_path):
+    address = "a" * 52 + "@example.com"
+    _write_message(tmp_path, "1", _contact_party_message(["mailto:" + address]))
+    assert len("mailto:" + address) == 71
+    assert validate_fda_v4_criterion_515(tmp_path) == []
+
+
+def test_fda_515_ignores_long_phone_and_fax_telecom_items(tmp_path):
+    values = [
+        "tel:" + "1" * 90,
+        "mailto:" + ("a" * 53 + "@example.com"),
+    ]
+    _write_message(tmp_path, "1", _contact_party_message(values))
+    result = validate_fda_v4_criterion_515(tmp_path)
+    assert len(result) == 1
+    assert result[0].rule_id == "US-eCTD4-515"
+
+
+def test_fda_515_checks_each_email_item_and_contact_party(tmp_path):
+    values = [
+        "mailto:short@example.com",
+        "mailto:" + ("b" * 53 + "@example.com"),
+        "mailto:" + ("c" * 54 + "@example.com"),
+    ]
+    _write_message(tmp_path, "1", _contact_party_message(values))
+    result = validate_fda_v4_criterion_515(tmp_path)
+    assert len(result) == 2
+    assert all(item.rule_id == "US-eCTD4-515" for item in result)
+
+
+def test_fda_515_accepts_uppercase_mailto_scheme(tmp_path):
+    address = "a" * 53 + "@example.com"
+    _write_message(tmp_path, "1", _contact_party_message(["MAILTO:" + address]))
+    result = validate_fda_v4_criterion_515(tmp_path)
+    assert len(result) == 1
+    assert "65 characters" in result[0].message
+
+
+def test_fda_515_does_not_require_contact_email_to_be_present(tmp_path):
+    _write_message(tmp_path, "1", _contact_party_message(["tel:+12125551234"]))
+    assert validate_fda_v4_criterion_515(tmp_path) == []
+
+
+def test_fda_515_is_not_evaluable_without_submission_message(tmp_path):
+    result = validate_fda_v4_criterion_515(tmp_path)
+    assert isinstance(result, RuleHandlerOutcome)
+    assert result.status == "not_evaluable"
+
+
+def test_fda_515_malformed_xml_is_a_failed_execution_not_a_pass(tmp_path):
+    _write_message(tmp_path, "1", "<submissionUnit>")
+    with pytest.raises(ValueError, match="Could not inspect US-eCTD4-515"):
+        validate_fda_v4_criterion_515(tmp_path)
+
+
+def test_fda_515_is_wired_through_the_selected_fda_profile(tmp_path):
+    address = "a" * 53 + "@example.com"
+    _write_message(tmp_path, "1", _contact_party_message(["mailto:" + address]))
+    profile = Path(__file__).resolve().parents[1] / "profiles" / "fda_ectd_4_0.yaml"
+    execution_log = []
+    findings = validate_submission(
+        tmp_path, profile_path=profile, execution_log=execution_log
+    )
+    execution = next(
+        item for item in execution_log if item["rule_id"] == "US-eCTD4-515"
+    )
+    assert execution["status"] == "executed"
+    assert execution["finding_count"] == 1
+    assert any(item.rule_id == "US-eCTD4-515" for item in findings)

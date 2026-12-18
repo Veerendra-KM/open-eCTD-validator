@@ -1,9 +1,9 @@
 # Master Feature Register
 
 **Repository:** [open-ectd-validator](https://github.com/Veerendra-KM/open-ectd-validator)  
-**Branch reviewed:** `main`  
+**Branch reviewed:** `feat/fda-us-ectd4-515-contact-email-length`  
 **Review snapshot:** 2026-12-18  
-**Reviewed main-branch head:** `ebf2148183545e41a6379e58ea040fdf615c3b0c`
+**Stacked implementation base:** PR #29 branch `feat/fda-us-ectd4-514-application-reference-prefix`
 
 This register is the project-level index of capabilities, implementation boundaries and remaining work. It is an engineering inventory, not a regulatory compliance declaration. A module or UI screen existing in the repository does not by itself prove that its workflow is complete, that every rule is implemented, or that an authority would accept the result.
 
@@ -131,6 +131,7 @@ The exact-ID registry in `src/open_ectd_validator/profile_registry.py` discovers
 | FDA | Partial | See [FDA v4.0 coverage](FDA_ECTD_V4_0_VALIDATION_COVERAGE.md). US-eCTD4-501, -502, -503, -504, -505, -510, -513, -514 and -558 have scoped independent pre-checks with criterion-specific boundaries; most FDA-specific criteria remain pending. |
 | FDA US-eCTD4-510 application number format pre-check | Implemented (code present) | Checks every Submission application's `application.id.item@extension` for exactly six ASCII digits; invalid values produce High Error findings, and missing/ambiguous identifiers remain not evaluable. This is criterion-specific only, not complete FDA regional validation. |\n| FDA US-eCTD4-513 applicant company-name pre-check | Implemented (code present) | Checks each Submission application's `applicant.sponsoringOrganization.name.part@value`; missing or blank values produce FDA Warning findings. Ambiguous structures remain not evaluable. Does not verify legal-entity identity or form consistency. |
 | FDA US-eCTD4-514 application-reference prefix pre-check | Implemented (code present) | Checks each `applicationReference.id@extension` against the finite FDA IG v1.9 prefix list (NDA, ANDA, BLA, IND, MF, EUA, IDE, PMA, 510K), case-sensitively, followed by exactly six ASCII digits. Zero references are allowed; malformed values produce Warning findings. Does not validate existence of the referenced application or Center OID/prefix compatibility. |
+| FDA US-eCTD4-515 Contact Party email length pre-check | Implemented (code present) | Checks each `mailto:` telecom item under Submission Contact Party contactPerson; email address text after the URI scheme is limited to 64 characters. Longer values produce FDA Warning findings. Phone/fax items are excluded; syntax, deliverability and contact-role completeness are not validated. |
 | EU | Partial / verification required | Workbook mapping work is documented in [EU CV workbook implementation](EU_CV_V4_WORKBOOK_IMPLEMENTATION.md). Regional IG v1.3 is a draft baseline; final requirements and complete M1 checks remain outstanding. |
 | Japan PMDA | Blocked on source evidence | See [PMDA package inventory](PMDA_JP_ECTD4_PACKAGE_INVENTORY.md). Public-index metadata is recorded; archive extraction, hashes, workbook/Genericode/OID mapping and checklist transcription remain pending. |
 | Australia/TGA | Partial | Profile exists. Complete M1 rule coverage and validation against current authoritative package evidence remain outstanding. |
