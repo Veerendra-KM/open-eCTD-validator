@@ -6,6 +6,7 @@ from open_ectd_validator.rule_engine import RuleHandlerOutcome
 from open_ectd_validator.validator import (
     validate_fda_v4_criterion_503,
     validate_fda_v4_criterion_507,
+    validate_fda_v4_criterion_509,
     validate_fda_v4_criterion_504,
     validate_fda_v4_criterion_505,
     validate_fda_v4_criterion_510,
@@ -1622,6 +1623,65 @@ def test_fda_507_is_not_evaluable_without_submission_type_oid(tmp_path):
     xml = xml.replace("2.16.840.1.113883.3.989.5.1.2.2.1.12.5", "1.2.3")
     _write_message(tmp_path, "1", xml)
     result = validate_fda_v4_criterion_507(tmp_path)
+
+
+def _grouped_application_message(application_types):
+    application_oid = "2.16.840.1.113883.3.989.5.1.2.2.1.1.2"
+    submission_oid = "2.16.840.1.113883.3.989.5.1.2.2.1.12.5"
+    entries = "".join(
+        "<componentOf1><submission><id root='20b45e49-a226-4bd4-a716-bb54eba3b0ed'/>"
+        "<code code='us_submission_type_3' codeSystem='" + submission_oid + "'/>"
+        "<componentOf><application><id><item root='app-" + str(index)
+        + "' extension='123456'/></id><code code='" + code
+        + "' codeSystem='" + application_oid + "'/></application></componentOf>"
+        "</submission></componentOf1>"
+        for index, code in enumerate(application_types, start=1)
+    )
+    return "<message><submissionUnit>" + entries + "</submissionUnit></message>"
+
+
+def test_fda_509_accepts_grouped_applications_with_same_type(tmp_path):
+    _write_message(tmp_path, "1", _grouped_application_message(
+        ["us_application_type_1", "us_application_type_1"]
+    ))
+    assert validate_fda_v4_criterion_509(tmp_path) == []
+
+
+def test_fda_509_reports_mixed_application_types_in_grouped_submission(tmp_path):
+    _write_message(tmp_path, "1", _grouped_application_message(
+        ["us_application_type_1", "us_application_type_2"]
+    ))
+    result = validate_fda_v4_criterion_509(tmp_path)
+    assert len(result) == 1
+    assert result[0].rule_id == "US-eCTD4-509"
+    assert result[0].severity == "ERROR"
+    assert "grouped Application 2" in result[0].message
+
+
+def test_fda_509_ignores_single_application_submission_unit(tmp_path):
+    _write_message(tmp_path, "1", _grouped_application_message(["us_application_type_1"]))
+    assert validate_fda_v4_criterion_509(tmp_path) == []
+
+
+def test_fda_509_is_not_evaluable_without_fda_application_type_oid(tmp_path):
+    xml = _grouped_application_message(["us_application_type_1", "us_application_type_2"])
+    xml = xml.replace("2.16.840.1.113883.3.989.5.1.2.2.1.1.2", "1.2.3")
+    _write_message(tmp_path, "1", xml)
+    result = validate_fda_v4_criterion_509(tmp_path)
+    assert isinstance(result, RuleHandlerOutcome)
+    assert result.status == "not_evaluable"
+
+
+def test_fda_509_is_wired_through_the_selected_fda_profile(tmp_path):
+    _write_message(tmp_path, "1", _grouped_application_message(
+        ["us_application_type_1", "us_application_type_2"]
+    ))
+    profile = Path(__file__).resolve().parents[1] / "profiles" / "fda_ectd_4_0.yaml"
+    execution_log = []
+    findings = validate_submission(tmp_path, profile_path=profile, execution_log=execution_log)
+    execution = next(item for item in execution_log if item["rule_id"] == "US-eCTD4-509")
+    assert execution["status"] == "findings"
+    assert any(item.rule_id == "US-eCTD4-509" for item in findings)
 
 
 def _one_time_unit_history_message(
