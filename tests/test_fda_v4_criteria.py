@@ -13,6 +13,7 @@ from open_ectd_validator.validator import (
     validate_fda_v4_criterion_515,
     validate_fda_v4_criterion_524,
     validate_fda_v4_criterion_559,
+    validate_fda_v4_criterion_561,
     validate_submission,
 )
 
@@ -1445,3 +1446,130 @@ def test_fda_559_is_wired_through_the_selected_fda_profile(tmp_path):
     assert execution["status"] == "executed"
     assert execution["finding_count"] == 1
     assert any(item.rule_id == "US-eCTD4-559" for item in findings)
+
+
+def _activity_history_message(
+    *,
+    sequence="1",
+    activity_uuid="20b45e49-a226-4bd4-a716-bb54eba3b0ed",
+    submission_type="us_submission_type_1",
+    application_root="app-root",
+    application_number="123456",
+    legacy_sequence=None,
+):
+    legacy_item = (
+        f"<item root='2.16.840.1.113883.3.989.5.1.2.2.1.16.1' extension='{legacy_sequence}'/>"
+        if legacy_sequence is not None else ""
+    )
+    return (
+        "<message><submissionUnit><componentOf1>"
+        f"<sequenceNumber value='{sequence}'/><submission>"
+        f"<id><item root='{activity_uuid}'/>{legacy_item}</id>"
+        f"<code code='{submission_type}' "
+        "codeSystem='2.16.840.1.113883.3.989.5.1.2.2.1.12.5'/>"
+        "<componentOf><application><id><item "
+        f"root='{application_root}' extension='{application_number}'/>"
+        "</id></application></componentOf>"
+        "</submission></componentOf1></submissionUnit></message>"
+    )
+
+
+def test_fda_561_accepts_same_submission_type_across_activity_sequences(tmp_path):
+    _write_message(tmp_path, "1", _activity_history_message(sequence="1"))
+    _write_message(tmp_path, "2", _activity_history_message(sequence="2"))
+    assert validate_fda_v4_criterion_561(tmp_path) == []
+
+
+def test_fda_561_reports_changed_submission_type_in_same_activity(tmp_path):
+    _write_message(tmp_path, "1", _activity_history_message(sequence="1"))
+    _write_message(
+        tmp_path, "2",
+        _activity_history_message(sequence="2", submission_type="us_submission_type_3"),
+    )
+    result = validate_fda_v4_criterion_561(tmp_path)
+    assert len(result) == 1
+    assert result[0].rule_id == "US-eCTD4-561"
+    assert result[0].severity == "ERROR"
+    assert "changed Submission Type" in result[0].message
+    assert "original_sequence=1" in result[0].technical_detail
+    assert "new_sequence=2" in result[0].technical_detail
+
+
+def test_fda_561_scopes_activity_history_to_application_identity(tmp_path):
+    _write_message(tmp_path, "1", _activity_history_message(sequence="1"))
+    _write_message(
+        tmp_path, "2",
+        _activity_history_message(
+            sequence="2", submission_type="us_submission_type_3",
+            application_root="other-app", application_number="654321",
+        ),
+    )
+    assert validate_fda_v4_criterion_561(tmp_path) == []
+
+
+def test_fda_561_scopes_history_to_submission_activity_uuid(tmp_path):
+    _write_message(tmp_path, "1", _activity_history_message(sequence="1"))
+    _write_message(
+        tmp_path, "2",
+        _activity_history_message(
+            sequence="2", activity_uuid="f6e34476-8288-43f2-a2ea-5860d19fcf32",
+            submission_type="us_submission_type_3",
+        ),
+    )
+    assert validate_fda_v4_criterion_561(tmp_path) == []
+
+
+def test_fda_561_supports_first_v4_message_for_legacy_activity(tmp_path):
+    _write_message(
+        tmp_path, "11",
+        _activity_history_message(sequence="11", submission_type="us_submission_type_3",
+                                  legacy_sequence="0010"),
+    )
+    _write_message(
+        tmp_path, "12",
+        _activity_history_message(sequence="12", submission_type="us_submission_type_3"),
+    )
+    assert validate_fda_v4_criterion_561(tmp_path) == []
+
+
+def test_fda_561_is_not_evaluable_when_activity_uuid_is_missing(tmp_path):
+    xml = _activity_history_message(activity_uuid="not-a-uuid")
+    _write_message(tmp_path, "1", xml)
+    result = validate_fda_v4_criterion_561(tmp_path)
+    assert isinstance(result, RuleHandlerOutcome)
+    assert result.status == "not_evaluable"
+
+
+def test_fda_561_is_not_evaluable_without_fda_submission_type_oid(tmp_path):
+    xml = _activity_history_message().replace(
+        "2.16.840.1.113883.3.989.5.1.2.2.1.12.5", "1.2.3"
+    )
+    _write_message(tmp_path, "1", xml)
+    result = validate_fda_v4_criterion_561(tmp_path)
+    assert isinstance(result, RuleHandlerOutcome)
+    assert result.status == "not_evaluable"
+
+
+def test_fda_561_malformed_xml_is_a_failed_execution_not_a_pass(tmp_path):
+    _write_message(tmp_path, "1", "<submissionUnit>")
+    with pytest.raises(ValueError, match="Could not inspect US-eCTD4-561"):
+        validate_fda_v4_criterion_561(tmp_path)
+
+
+def test_fda_561_is_wired_through_the_selected_fda_profile(tmp_path):
+    _write_message(tmp_path, "1", _activity_history_message(sequence="1"))
+    _write_message(
+        tmp_path, "2",
+        _activity_history_message(sequence="2", submission_type="us_submission_type_3"),
+    )
+    profile = Path(__file__).resolve().parents[1] / "profiles" / "fda_ectd_4_0.yaml"
+    execution_log = []
+    findings = validate_submission(
+        tmp_path, profile_path=profile, execution_log=execution_log
+    )
+    execution = next(
+        item for item in execution_log if item["rule_id"] == "US-eCTD4-561"
+    )
+    assert execution["status"] == "executed"
+    assert execution["finding_count"] == 1
+    assert any(item.rule_id == "US-eCTD4-561" for item in findings)

@@ -282,6 +282,24 @@ rules:
       that the supplied company name matches a legal entity or submitted form.
     source_ids: [fda_validation_criteria, fda_regional_implementation_guide]
 
+  - rule_id: US-eCTD4-561
+    title: FDA Submission Type remains consistent within a regulatory activity
+    status: implemented_independent_precheck
+    regulatory_criterion: true
+    regulatory_severity: High Error
+    effective_date: "2027-01-16"
+    description: >
+      Compares the FDA Submission Type code/codeSystem across the supplied
+      sequence history, scoped by FDA application identity and the unique
+      Submission UUID identifying a regulatory activity. Supports the first
+      v4.0 message for a v3.2.2-open activity by selecting its UUID item and
+      ignoring the additional FDA namespace/legacy sequence item for activity
+      identity. Missing or ambiguous application, activity UUID, or FDA
+      Submission Type data is not evaluable. This is bounded by the local
+      sequence history supplied to the validator and cannot establish that
+      omitted history is complete.
+    source_ids: [fda_validation_criteria, fda_regional_implementation_guide]
+
   - rule_id: US-eCTD4-505
     title: FDA duplicate Context of Use priority within a context group
     status: implemented_independent_precheck
