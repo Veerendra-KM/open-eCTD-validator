@@ -1,3 +1,5 @@
+from hashlib import sha256
+
 from open_ectd_validator.v4.legacy_context_crosswalk import (
     V3LegacyContextEquivalenceEvidence,
     evaluate_legacy_context_equivalence,
@@ -12,7 +14,8 @@ def evidence(**overrides):
         context_of_use_code_system="1.2.3",
         keyword_codes=(("9.8.7", "final"), ("9.8.8", "clinical")),
         source_evidence_ref="crosswalk.xlsx#row-14",
-        source_evidence_sha256="a" * 64,
+        source_evidence_sha256=sha256(b"reviewed crosswalk source").hexdigest(),
+        source_evidence_bytes=b"reviewed crosswalk source",
         reviewer_id="reviewer-1",
         review_decision_id="decision-14",
         review_decision="accepted",
@@ -62,6 +65,7 @@ def test_wrong_application_is_unverified():
 def test_unaccepted_or_bad_digest_is_unverified():
     assert evaluate((evidence(review_decision="rejected"),)).status == "unverified"
     assert evaluate((evidence(source_evidence_sha256="not-a-digest"),)).status == "unverified"
+    assert evaluate((evidence(source_evidence_bytes=b"tampered"),)).status == "unverified"
 
 
 def test_missing_current_code_is_unverified():
