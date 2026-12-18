@@ -147,18 +147,29 @@ def test_incomplete_history_warns_when_suspension_state_cannot_be_confirmed():
     assert "history is incomplete" in findings[0].message
 
 
-
-def test_legacy_leaf_suspension_is_reported_under_rule_080_not_rule_026():
-    legacy_leaf_id = "2.16.840.1.113883.3.989.2.2.1.13.1#leaf-123"
-    suspension = _message(
-        1, "message-legacy-suspension",
-        _context(legacy_leaf_id, status="suspended"),
+def test_suspended_legacy_leaf_reference_maps_to_rule_080():
+    legacy_leaf = "2.16.840.1.113883.3.989.2.2.1.13.1#legacy-a"
+    message = _message(
+        1, "message-1",
+        _context(legacy_leaf, status="suspended"),
     )
 
-    rule_080 = _rule_findings([suspension], "eCTD4-080")
-    rule_026 = _rule_findings([suspension], "eCTD4-026")
+    findings = validate_v4_history_rules([message])
 
-    assert len(rule_080) == 1
-    assert rule_080[0].severity == "warning"
-    assert "not been source-verified and admitted" in rule_080[0].message
-    assert rule_026 == []
+    assert [item.rule_id for item in findings] == ["eCTD4-080"]
+    assert findings[0].severity == "warning"
+    assert "not been source-verified and admitted" in findings[0].message
+    assert _rule_findings([message], "eCTD4-026") == []
+
+
+def test_related_legacy_leaf_reference_maps_to_rule_026():
+    legacy_leaf = "2.16.840.1.113883.3.989.2.2.1.13.1#legacy-a"
+    message = _message(
+        1, "message-1",
+        V4ContextOfUse(context_of_use_id="cou-new", document_reference_id=None, code="ich_2.5", code_system="2.16.840.1.113883.3.989.2.2.1.1.1", related_context_of_use_ids=(legacy_leaf,)),
+    )
+
+    findings = validate_v4_history_rules([message])
+
+    assert [item.rule_id for item in findings] == ["eCTD4-026"]
+    assert findings[0].severity == "warning"
