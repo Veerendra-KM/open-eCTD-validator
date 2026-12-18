@@ -162,7 +162,7 @@ The exact-ID registry in `src/open_ectd_validator/profile_registry.py` discovers
 | Module/sequence analytics and heatmaps | Implemented (code present) | Diagnostic workload metrics only, not compliance or quality certification. |
 | Reviewer workload/performance analytics | Implemented (code present) | Descriptive metrics only; improve governance and interpretation. |
 | Management HTML/CSV exports | Implemented (code present) | Expand export regression and large-data tests. |
-| Transparent submission quality score | Pending | Define transparent, non-compliance metrics and avoid implying regulator acceptance. |
+| Transparent submission quality score | Implemented (code present) | The dashboard calculates a configurable, clamped operational indicator from finding severity and reviewer status, exposes editable weights in the Visual Analytics workspace, and displays the formula and explicit non-compliance disclaimer. It is not a regulatory compliance score, validation pass/fail, or authority acceptance prediction. Unit coverage exists in `tests/test_dashboard.py`; retain this strict interpretation. |
 
 ### 10. Release, deployment and operational readiness
 
