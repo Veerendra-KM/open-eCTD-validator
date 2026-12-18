@@ -183,8 +183,51 @@ def _extract_pdf_tables(path: str | Path) -> dict[str, Any]:
             "Extracted table candidates may be incomplete or incorrectly segmented."}
 
 
+def _table_identity_map(extraction: dict[str, Any]) -> dict[str, dict[str, Any]]:
+    """Build conservative document-level table identities.
+
+    A normalized first row is used as a cross-page identity only when it has
+    at least two non-empty cells. Headerless/ambiguous tables retain the
+    historical page-and-extraction-order identity.
+    """
+    result: dict[str, dict[str, Any]] = {}
+    header_occurrences: dict[tuple[str, ...], int] = {}
+    for page in extraction.get("pages", []):
+        page_number = page.get("page")
+        for table in page.get("tables", []):
+            rows = table.get("rows", [])
+            header = tuple(
+                " ".join(str(cell or "").casefold().split())
+                for cell in (rows[0] if rows else [])
+            )
+            nonempty = tuple(cell for cell in header if cell)
+            if len(nonempty) >= 2:
+                occurrence = header_occurrences.get(header, 0) + 1
+                header_occurrences[header] = occurrence
+                identity = ("header", header, occurrence)
+                match_basis = "normalized_header_and_occurrence"
+            else:
+                identity = ("position", page_number, table.get("table_index"))
+                match_basis = "page_and_extraction_order_fallback"
+            # Duplicate fallback keys are not silently overwritten.
+            if identity in result:
+                identity = ("position_duplicate", page_number, table.get("table_index"), len(result))
+            result[identity] = {
+                "page": page_number,
+                "table_index": table.get("table_index"),
+                "rows": rows,
+                "match_basis": match_basis,
+            }
+    return result
+
+
 def _compare_structured_tables(original: dict[str, Any],
                                replacement: dict[str, Any]) -> dict[str, Any]:
+    """Compare extracted tables, tolerating page shifts when headers are stable.
+
+    Header-based matching is heuristic: repeated identical headers are paired
+    by document order, while headerless tables fall back to page/index matching.
+    """
     if original.get("status") != "extracted" or replacement.get("status") != "extracted":
         return {
             "status": "unavailable",
@@ -193,17 +236,17 @@ def _compare_structured_tables(original: dict[str, Any],
             "changes": [],
             "limitations": [original.get("message", ""), replacement.get("message", "")],
         }
-    old_map = {(p["page"], t["table_index"]): t["rows"]
-               for p in original.get("pages", []) for t in p.get("tables", [])}
-    new_map = {(p["page"], t["table_index"]): t["rows"]
-               for p in replacement.get("pages", []) for t in p.get("tables", [])}
+    old_map = _table_identity_map(original)
+    new_map = _table_identity_map(replacement)
     changes = []
-    for page, table_index in sorted(set(old_map) | set(new_map)):
-        old_rows = old_map.get((page, table_index), [])
-        new_rows = new_map.get((page, table_index), [])
-        if (page, table_index) not in old_map:
+    for identity in sorted(set(old_map) | set(new_map), key=repr):
+        old = old_map.get(identity)
+        new = new_map.get(identity)
+        old_rows = old["rows"] if old else []
+        new_rows = new["rows"] if new else []
+        if old is None:
             change_type = "table_added"
-        elif (page, table_index) not in new_map:
+        elif new is None:
             change_type = "table_removed"
         elif old_rows != new_rows:
             change_type = "table_modified"
@@ -222,8 +265,13 @@ def _compare_structured_tables(original: dict[str, Any],
                         "original": old_cell, "replacement": new_cell,
                     })
         changes.append({
-            "page": page, "table_index": table_index,
+            "page": old["page"] if old else new["page"],
+            "original_page": old["page"] if old else None,
+            "replacement_page": new["page"] if new else None,
+            "table_index": old["table_index"] if old else new["table_index"],
             "change_type": change_type,
+            "match_basis": (old or new)["match_basis"],
+            "page_shifted": bool(old and new and old["page"] != new["page"]),
             "original_rows": old_rows, "replacement_rows": new_rows,
             "cell_changes": row_changes,
         })
@@ -234,14 +282,16 @@ def _compare_structured_tables(original: dict[str, Any],
             "tables_removed": sum(x["change_type"] == "table_removed" for x in changes),
             "tables_modified": sum(x["change_type"] == "table_modified" for x in changes),
             "cells_changed": sum(len(x["cell_changes"]) for x in changes),
+            "tables_page_shifted": sum(bool(x.get("page_shifted")) for x in changes),
         },
-        "method": "pdfplumber_table_extraction",
+        "method": "pdfplumber_table_extraction_with_header_matching",
         "limitations": [
             "PDF table boundaries are inferred from layout and may be missed or split.",
-            "Table matching uses page number and extraction order, not semantic table identity.",
+            "Header identity is heuristic; repeated identical headers are paired by document order.",
+            "Headerless tables fall back to page number and extraction order.",
+            "A matching header does not prove that two tables have the same regulatory meaning.",
         ],
     }
-
 
 def compare_pdf_documents(
     original_path: str | Path,
