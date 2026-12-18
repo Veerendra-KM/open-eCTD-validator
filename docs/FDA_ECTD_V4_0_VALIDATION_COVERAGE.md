@@ -218,7 +218,10 @@ priority values across unrelated headings or keyword combinations. Suspended
 Contexts of Use are excluded from this ordering check. A suspension uses the
 same identifier and priority number as the prior active CoU; when that prior
 record is present in supplied local history, the handler retires it from the
-active duplicate-priority calculation. Missing prior history, an application/sequence that cannot be resolved from the prior CoU identifier and the current Submission Unit, or a changed priority is reported as not evaluable. Grouped Submission Units are supported when the prior CoU identifies one application and that application has one sequence in the suspending unit.
+active duplicate-priority calculation. Missing prior history, an application/sequence that cannot be resolved from the prior CoU
+identifier and the current Submission Unit, or a changed priority is reported as not
+evaluable. Grouped Submission Units are supported when the prior CoU identifies one
+application and that application has one sequence in the suspending unit.
 The same identifier cannot be reactivated after suspension. This local pre-check
 does not replace ICH history criteria eCTD4-080 or eCTD4-026.
 
