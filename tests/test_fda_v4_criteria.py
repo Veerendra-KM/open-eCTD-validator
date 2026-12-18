@@ -1386,11 +1386,14 @@ def test_fda_559_scopes_contact_history_to_application_identity(tmp_path):
 
 def test_fda_559_detects_type_change_within_same_submission_unit(tmp_path):
     first = _contact_history_message()
-    second = _contact_history_message(contact_type="us_submission_contact_type_2")
+    second_party = (
+        _contact_history_message(
+            contact_type="us_submission_contact_type_2"
+        ).split("<contactParty>", 1)[1].split("</contactParty>", 1)[0]
+    )
     xml = first.replace(
-        "</submission></componentOf1>",
-        second.split("<submission>", 1)[1].split("</submission>", 1)[0]
-        .join(["<submission>", "</submission>"]) + "</submission></componentOf1>",
+        "</callBackContact>",
+        "<contactParty>" + second_party + "</contactParty></callBackContact>",
         1,
     )
     _write_message(tmp_path, "1", xml)
