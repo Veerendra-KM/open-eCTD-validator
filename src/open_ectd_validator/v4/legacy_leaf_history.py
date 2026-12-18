@@ -21,6 +21,10 @@ from .history_context import (
     evaluate_v4_admitted_history,
 )
 from .lifecycle import V4Finding
+from .legacy_context_crosswalk import (
+    V3LegacyContextEquivalenceEvidence,
+    evaluate_legacy_context_equivalence,
+)
 
 
 @dataclass(frozen=True, slots=True)
@@ -35,6 +39,10 @@ class V4LegacyLeafFindingEvidence:
     schema_or_dtd_ids: tuple[str, ...]
     schema_or_dtd_sha256s: tuple[str, ...]
     validator_ids: tuple[str, ...]
+    crosswalk_source_evidence_ref: str | None = None
+    crosswalk_source_evidence_sha256: str | None = None
+    crosswalk_reviewer_id: str | None = None
+    crosswalk_review_decision_id: str | None = None
 
 
 @dataclass(frozen=True, slots=True)
@@ -53,13 +61,14 @@ class V4LegacyLeafHistoryEvaluation:
 def evaluate_v4_admitted_history_with_legacy_leaf_bridge(
     context: V4AdmittedHistoryContext,
     legacy_indexes: Mapping[str, V3LegacyLeafHistoryIndex],
+    legacy_context_crosswalks: tuple[V3LegacyContextEquivalenceEvidence, ...] = (),
 ) -> V4LegacyLeafHistoryEvaluation:
     """Evaluate the legacy Leaf portions of eCTD4-080 and eCTD4-026.
 
     eCTD4-080 applies to a suspended Context of Use identifier. eCTD4-026
     applies to Related Context of Use identifiers. A prior-active Leaf proves
     existence for eCTD4-026, but this index has no v3 context-group metadata,
-    so the eCTD4-025 equivalence check remains explicitly unverified.
+    so eCTD4-025 is evaluated only when a unique accepted reviewer crosswalk is supplied.
 
     documentReference identifiers are deliberately not evaluated here:
     eCTD4-080 is not a documentReference rule. The ordinary v4 admission and
@@ -199,17 +208,47 @@ def evaluate_v4_admitted_history_with_legacy_leaf_bridge(
             )
             return
         if rule_id == "eCTD4-026":
+            leaf_id = identifier[len(prefix):]
+            equivalence = evaluate_legacy_context_equivalence(
+                application_id=context.application_id,
+                leaf_id=leaf_id,
+                current_code=next((
+                    cou.code for message in context.messages
+                    for cou in message.submission_unit.context_of_use
+                    if cou.context_of_use_id == context_of_use_id
+                ), None),
+                current_code_system=next((
+                    cou.code_system for message in context.messages
+                    for cou in message.submission_unit.context_of_use
+                    if cou.context_of_use_id == context_of_use_id
+                ), None),
+                current_keywords=next((
+                    cou.keywords for message in context.messages
+                    for cou in message.submission_unit.context_of_use
+                    if cou.context_of_use_id == context_of_use_id
+                ), {}),
+                crosswalks=legacy_context_crosswalks,
+            )
+            if equivalence.status == "matched":
+                continue
             record(
                 rule_id="eCTD4-025",
-                severity="warning",
+                severity="error" if equivalence.status == "mismatch" else "warning",
                 message=(
-                    "Related Context of Use resolves to a prior-active v3.2.2 Leaf, "
-                    "but the supplied Leaf index does not contain the v3 context-group "
-                    "metadata needed to verify eCTD4-025 equivalence."
+                    f"Related Context of Use legacy equivalence is {equivalence.status}: "
+                    f"{equivalence.reason}"
                 ),
                 context_of_use_id=context_of_use_id,
                 identifier=identifier,
             )
+            if equivalence.evidence is not None:
+                evidence_rows[-1] = replace(
+                    evidence_rows[-1],
+                    crosswalk_source_evidence_ref=equivalence.evidence.source_evidence_ref,
+                    crosswalk_source_evidence_sha256=equivalence.evidence.source_evidence_sha256,
+                    crosswalk_reviewer_id=equivalence.evidence.reviewer_id,
+                    crosswalk_review_decision_id=equivalence.evidence.review_decision_id,
+                )
 
     for message in context.messages:
         for cou in message.submission_unit.context_of_use:
