@@ -3646,6 +3646,7 @@ def validate_submission(
             inventory.root,
             handlers={
                 "US-eCTD4-527": lambda context: validate_fda_v4_criterion_527(context.submission_root),
+                "US-eCTD4-528": lambda context: validate_fda_v4_criterion_528(context.submission_root),
                 "US-eCTD4-558": lambda context: validate_fda_v4_criterion_558(context.submission_root),
                 "US-eCTD4-502": _validate_fda_v4_502_profile,
                 "US-eCTD4-508": _validate_fda_v4_508_profile,
