@@ -224,7 +224,7 @@ def analyze_v4_lifecycle(messages: Iterable[V4Message]) -> V4LifecycleResult:
             if status == "suspended":
                 if _is_legacy_leaf_reference(context_id) and context_id not in history:
                     findings.append(V4Finding(
-                        "ICH4-LC-010", "warning",
+                        "ICH4-LC-011", "warning",
                         "Suspension targets a v3.2.2 forward-compatibility Leaf Reference. "
                         "The external v3.2.2 history is not loaded, so prior state cannot "
                         "be independently confirmed.",
@@ -458,6 +458,7 @@ def validate_v4_history_rules(messages: Iterable[V4Message]) -> tuple[V4Finding,
         "ICH4-LC-005": "eCTD4-026",
         "ICH4-LC-006": "eCTD4-026",
         "ICH4-LC-010": "eCTD4-026",
+        "ICH4-LC-011": "eCTD4-080",
         "ICH4-LC-001": "eCTD4-080",
         "ICH4-LC-002": "eCTD4-080",
     }
