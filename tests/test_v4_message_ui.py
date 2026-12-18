@@ -608,7 +608,7 @@ def test_stored_only_snapshot_is_explicitly_revalidated_and_added_to_session_can
     assert dialog._loaded_admission_records[-1]["admission"]["admitted"] is True
     assert dialog._loaded_admission_records[-1]["admission"]["decision_id"] == decision.decision_id
     assert notices and "ADMITTED" in notices[0]
-    assert not report.get("errors", [])
+    assert not errors, errors
     dialog.close()
 
 
@@ -699,7 +699,7 @@ def test_explicit_stored_only_message_can_be_evaluated_after_all_evidence_gates(
     assert evaluation["admitted_message_count"] == 1
     assert evaluation["applications"][0]["evidence_ids"] == [decision.decision_id]
     assert notices
-    assert not errors, errors
+    assert not report.get("errors", [])
     dialog.close()
 
 
