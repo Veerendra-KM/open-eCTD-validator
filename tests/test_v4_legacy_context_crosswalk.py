@@ -79,3 +79,22 @@ def test_crosswalk_types_are_exported_from_v4_package():
     assert V3LegacyContextEquivalenceResult(
         status="matched", reason="test"
     ).status == "matched"
+
+
+def test_malformed_evidence_fields_fail_closed_without_raising():
+    assert evaluate((evidence(context_of_use_code=None),)).status == "unverified"
+    assert evaluate((evidence(keyword_codes=((None, "final"),)),)).status == "unverified"
+    assert evaluate((evidence(keyword_codes=(("9.8.7",),)),)).status == "unverified"
+
+
+def test_malformed_current_keyword_entries_are_unverified():
+    assert evaluate(
+        (evidence(),), current_keywords={"missing-separator": "final"}
+    ).status == "unverified"
+    assert evaluate(
+        (evidence(),), current_keywords={"9.8.7|final": None}
+    ).status == "unverified"
+
+
+def test_unsupported_crosswalk_record_type_is_unverified():
+    assert evaluate((object(),)).status == "unverified"
