@@ -1338,6 +1338,111 @@ def validate_fda_v4_criterion_504(
 
 
 
+
+def validate_fda_v4_criterion_515(
+    root: str | Path,
+) -> list[Finding] | RuleHandlerOutcome:
+    """Warn when a submitted FDA Contact Party email address exceeds 64 characters.
+
+    FDA Regional IG v1.9 stores contact email values as mailto: URIs under
+    submission/callBackContact/contactParty/contactPerson/telecom/item@value.
+    The mailto: scheme is not part of the email address length.
+    """
+    package_root = Path(root).expanduser().resolve()
+    if not package_root.is_dir():
+        return RuleHandlerOutcome(
+            "not_evaluable",
+            detail="The selected package root is not a directory; US-eCTD4-515 was not evaluated.",
+        )
+    message_files = sorted(
+        path for path in package_root.rglob("*")
+        if path.is_file() and not path.is_symlink()
+        and path.name.casefold() == "submissionunit.xml"
+    )
+    if not message_files:
+        return RuleHandlerOutcome(
+            "not_evaluable",
+            detail="No submissionunit.xml was found; US-eCTD4-515 could not be evaluated.",
+        )
+
+    findings: list[Finding] = []
+    unevaluable: list[str] = []
+    for message_path in message_files:
+        relative = _relative_path(message_path, package_root)
+        try:
+            message_path.resolve().relative_to(package_root)
+            document = etree.parse(str(message_path), _safe_xml_parser())
+        except (ValueError, etree.XMLSyntaxError, OSError) as exc:
+            raise ValueError(
+                f"Could not inspect US-eCTD4-515 in {relative}: {exc}"
+            ) from exc
+
+        units = document.xpath("//*[local-name()='submissionUnit']")
+        if len(units) != 1:
+            unevaluable.append(
+                f"{relative}: expected one submissionUnit; found {len(units)}."
+            )
+            continue
+        submissions = units[0].xpath(
+            "./*[local-name()='componentOf1']/*[local-name()='submission']"
+        )
+        if not submissions:
+            unevaluable.append(
+                f"{relative}: no direct Submission entries were found."
+            )
+            continue
+
+        for submission in submissions:
+            # A Contact Party can contain phone, fax and email telecom items.
+            # Only the FDA IG's mailto: URI values are treated as email addresses.
+            contact_parties = submission.xpath(
+                "./*[local-name()='callBackContact']/*[local-name()='contactParty']"
+            )
+            for contact_party in contact_parties:
+                telecom_items = contact_party.xpath(
+                    "./*[local-name()='contactPerson']"
+                    "/*[local-name()='telecom']/*[local-name()='item']"
+                )
+                for item in telecom_items:
+                    value = item.get("value") or ""
+                    if not value[:7].casefold() == "mailto:":
+                        continue
+                    email_address = value[7:]
+                    if len(email_address) <= 64:
+                        continue
+                    findings.append(Finding(
+                        rule_id="US-eCTD4-515",
+                        severity="WARNING",
+                        message=(
+                            "FDA validation criterion US-eCTD4-515 (Warning): "
+                            f"Contact Party email address contains {len(email_address)} "
+                            "characters; the limit is 64."
+                        ),
+                        path=relative,
+                        recommendation=(
+                            "Resend the Contact Party email address within the "
+                            "64-character limit."
+                        ),
+                        category="FDA eCTD v4.0 validation criterion",
+                        source=(
+                            "FDA Specifications for eCTD v4.0 Validation Criteria v1.7 "
+                            "(US-eCTD4-515); FDA Regional eCTD v4.0 Module 1 IG v1.9, "
+                            "section 8.2.9.2.2.2"
+                        ),
+                        technical_detail=(
+                            f"email_address_length={len(email_address)}; "
+                            "mailto: scheme excluded from the address length"
+                        ),
+                    ))
+
+    if unevaluable:
+        return RuleHandlerOutcome(
+            "not_evaluable",
+            findings=tuple(findings),
+            detail="US-eCTD4-515 was not fully evaluable for: " + " | ".join(unevaluable),
+        )
+    return findings
+
 def validate_fda_v4_criterion_514(
     root: str | Path,
 ) -> list[Finding] | RuleHandlerOutcome:
@@ -2419,6 +2524,7 @@ def validate_submission(
                 "US-eCTD4-510": lambda context: validate_fda_v4_criterion_510(context.submission_root),
                 "US-eCTD4-513": lambda context: validate_fda_v4_criterion_513(context.submission_root),
                 "US-eCTD4-514": lambda context: validate_fda_v4_criterion_514(context.submission_root),
+                "US-eCTD4-515": lambda context: validate_fda_v4_criterion_515(context.submission_root),
                 "US-eCTD4-505": lambda context: validate_fda_v4_criterion_505(context.submission_root),
                 "FDA-CRIT-0002": lambda context: validate_fda_criterion_2(context.submission_root),
                 "FDA-CRIT-0004": lambda context: validate_fda_criterion_4(context.submission_root),
