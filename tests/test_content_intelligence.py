@@ -237,3 +237,51 @@ def test_structured_table_comparison_keeps_headerless_fallback_page_scoped():
     assert result["summary"]["tables_removed"] == 1
     assert all(change["match_basis"] == "page_and_extraction_order_fallback"
                for change in result["changes"])
+
+
+
+def test_structured_table_comparison_does_not_pair_unequal_duplicate_header_groups():
+    from open_ectd_validator.content_intelligence import _compare_structured_tables
+
+    old = {"status": "extracted", "pages": [
+        {"page": 1, "tables": [
+            {"table_index": 1, "rows": [["Parameter", "Result"], ["A", "10"]]},
+            {"table_index": 2, "rows": [["Parameter", "Result"], ["B", "20"]]},
+        ]},
+    ]}
+    new = {"status": "extracted", "pages": [
+        {"page": 2, "tables": [
+            {"table_index": 1, "rows": [["Parameter", "Result"], ["A", "11"]]},
+        ]},
+    ]}
+    result = _compare_structured_tables(old, new)
+
+    assert result["summary"]["ambiguous_header_groups"] == 1
+    assert result["summary"]["tables_removed"] == 2
+    assert result["summary"]["tables_added"] == 1
+    assert all(change["identity_ambiguous"] is True for change in result["changes"])
+    assert all(change["match_basis"] == "ambiguous_duplicate_header_not_paired"
+               for change in result["changes"])
+
+
+def test_structured_table_comparison_keeps_equal_duplicate_header_order_matching():
+    from open_ectd_validator.content_intelligence import _compare_structured_tables
+
+    old = {"status": "extracted", "pages": [
+        {"page": 1, "tables": [
+            {"table_index": 1, "rows": [["Parameter", "Result"], ["A", "10"]]},
+            {"table_index": 2, "rows": [["Parameter", "Result"], ["B", "20"]]},
+        ]},
+    ]}
+    new = {"status": "extracted", "pages": [
+        {"page": 2, "tables": [
+            {"table_index": 1, "rows": [["Parameter", "Result"], ["A", "11"]]},
+            {"table_index": 2, "rows": [["Parameter", "Result"], ["B", "20"]]},
+        ]},
+    ]}
+    result = _compare_structured_tables(old, new)
+
+    assert result["summary"]["ambiguous_header_groups"] == 0
+    assert result["summary"]["tables_modified"] == 1
+    assert result["summary"]["tables_added"] == 0
+    assert result["summary"]["tables_removed"] == 0
