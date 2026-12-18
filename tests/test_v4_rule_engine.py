@@ -174,6 +174,60 @@ def test_package_validator_accepts_matching_document_sha256_bytes(tmp_path: Path
     assert "eCTD4-062" not in {finding.rule_id for finding in findings}
 
 
+def test_package_validator_isolates_document_checksum_mismatch_from_submission_checksum(tmp_path: Path):
+    from open_ectd_validator.v4.package_validation import validate_v4_submission_package
+
+    package = tmp_path / "package"
+    sequence_folder = package / "1"
+    document_bytes = b"actual clinical document bytes"
+    document = sequence_folder / "m2" / "clinical.pdf"
+    document.parent.mkdir(parents=True)
+    document.write_bytes(document_bytes)
+
+    message = sequence_folder / "submissionunit.xml"
+    message.write_text(
+        _valid_message().replace(
+            "0123456789abcdef", hashlib.sha256(b"different document bytes").hexdigest()
+        ),
+        encoding="utf-8",
+    )
+    (sequence_folder / "sha256.txt").write_text(
+        f"{hashlib.sha256(message.read_bytes()).hexdigest()}  submissionunit.xml\n",
+        encoding="utf-8",
+    )
+
+    findings = validate_v4_submission_package(package, message)
+    triggered = {finding.rule_id for finding in findings}
+    assert "eCTD4-064" in triggered
+    assert "eCTD4-062" not in triggered
+
+
+def test_package_validator_accepts_uppercase_document_sha256_hex(tmp_path: Path):
+    from open_ectd_validator.v4.package_validation import validate_v4_submission_package
+
+    package = tmp_path / "package"
+    sequence_folder = package / "1"
+    document_bytes = b"uppercase checksum fixture"
+    document = sequence_folder / "m2" / "clinical.pdf"
+    document.parent.mkdir(parents=True)
+    document.write_bytes(document_bytes)
+
+    message = sequence_folder / "submissionunit.xml"
+    checksum = hashlib.sha256(document_bytes).hexdigest().upper()
+    message.write_text(
+        _valid_message().replace("0123456789abcdef", checksum),
+        encoding="utf-8",
+    )
+    (sequence_folder / "sha256.txt").write_text(
+        f"{hashlib.sha256(message.read_bytes()).hexdigest()}  submissionunit.xml\n",
+        encoding="utf-8",
+    )
+
+    findings = validate_v4_submission_package(package, message)
+    assert "eCTD4-064" not in {finding.rule_id for finding in findings}
+    assert "eCTD4-062" not in {finding.rule_id for finding in findings}
+
+
 def test_package_validator_rejects_non_sha256_document_algorithm(tmp_path: Path):
     from open_ectd_validator.v4.package_validation import validate_v4_submission_package
 
