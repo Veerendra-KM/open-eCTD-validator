@@ -49,7 +49,7 @@ def _context(*, leaf_id="legacy-a", completeness=True):
     verification = V4SnapshotVerification(
         status="verified",
         application_id="app-1",
-        sequence_number=2,
+        sequence_number=1,
         message_id="v4-message-1",
         submission_unit_id="unit-1",
         source_path=str(source),
