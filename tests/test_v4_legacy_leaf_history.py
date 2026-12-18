@@ -195,7 +195,7 @@ def test_prior_active_related_leaf_remains_warning_until_context_group_is_verifi
     assert len(result.findings) == 1
     assert result.findings[0].rule_id == "eCTD4-025"
     assert result.findings[0].severity == "warning"
-    assert "context-group metadata" in result.findings[0].message
+    assert "legacy equivalence is unverified" in result.findings[0].message
 
 
 def test_unresolved_related_leaf_is_rule_026_error():
