@@ -1,9 +1,9 @@
 # Master Feature Register
 
 **Repository:** [open-ectd-validator](https://github.com/Veerendra-KM/open-ectd-validator)  
-**Branch reviewed:** `feat/fda-us-ectd4-559-contact-party-type-history`  
+**Branch reviewed:** `main`  
 **Review snapshot:** 2026-12-18  
-**Implementation base:** main after PR #31 merge (`1fcc3853ffc606c492b98f6c4df9125b3803f085`)
+**Implementation base:** main after PR #33 merge (`b0a3e1ff96f3b9396b4d3d7a54f9e52d3acf2881`)
 
 This register is the project-level index of capabilities, implementation boundaries and remaining work. It is an engineering inventory, not a regulatory compliance declaration. A module or UI screen existing in the repository does not by itself prove that its workflow is complete, that every rule is implemented, or that an authority would accept the result.
 
@@ -346,3 +346,22 @@ The merged implementation is covered by post-merge main CI run #50308753133. It 
 ### FDA US-eCTD4-561 implementation (PR verification pending)
 
 The FDA Submission Type consistency pre-check compares code/codeSystem across supplied sequences, keyed by application identity and Submission UUID. It handles the first v4.0 message for an activity initiated in v3.2.2 by using the UUID item as the activity key while retaining the FDA namespace/legacy sequence item as a separate identifier. It emits a High Error when a later sequence in the same activity changes Submission Type. The handler is bounded by the supplied local history and cannot prove dossier completeness. Same-sequence grouped submission consistency remains US-eCTD4-507 and is not claimed here. Criterion-specific tests are included; PR CI and post-merge main CI are required before this capability enters the strict verified baseline.
+
+
+### FDA US-eCTD4-561 and verified baseline update
+
+PR #33 is merged to main as `b0a3e1ff96f3b9396b4d3d7a54f9e52d3acf2881`.
+Post-merge main CI [#50310114585](https://github.com/Veerendra-KM/open-eCTD-validator/actions/runs/50310114585)
+passed with **740 passed, 1 skipped, 0 failed**. The strict verified
+capability baseline is **31/74 (41.9%)**. This count includes only distinct
+implemented capabilities verified on main, not tests-only changes or open PRs.
+
+### FDA US-eCTD4-507 grouped Submission Type consistency
+
+A new independent pre-check compares Submission Type code/codeSystem values
+within a single FDA grouped submission message. It only compares messages
+with multiple Submission entries under componentOf1; it does not compare
+separate submissionunit.xml files and does not implement application-type
+compatibility (US-eCTD4-508). Implementation is being verified in PR #34;
+do not include it in the strict main-branch capability count until merged and
+post-merge CI passes.
