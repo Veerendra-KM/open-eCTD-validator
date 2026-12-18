@@ -18,6 +18,7 @@ from open_ectd_validator.validator import (
     validate_fda_v4_criterion_560,
     validate_fda_v4_criterion_561,
     validate_fda_v4_criterion_527,
+    validate_fda_v4_criterion_528,
     validate_submission,
 )
 
@@ -1916,3 +1917,49 @@ def test_fda_527_is_wired_through_the_selected_fda_profile(tmp_path):
     assert execution["status"] == "executed"
     assert execution["finding_count"] == 1
     assert any(item.rule_id == "US-eCTD4-527" for item in findings)
+
+
+
+def test_fda_528_warns_for_empty_leaf_folder_but_not_its_parent(tmp_path):
+    parent = tmp_path / "1" / "m1"
+    empty = parent / "empty"
+    empty.mkdir(parents=True)
+
+    result = validate_fda_v4_criterion_528(tmp_path)
+
+    assert len(result) == 1
+    assert result[0].rule_id == "US-eCTD4-528"
+    assert result[0].severity == "WARNING"
+    assert result[0].path == "1/m1/empty"
+
+
+def test_fda_528_does_not_warn_for_folders_containing_files_or_subfolders(tmp_path):
+    folder = tmp_path / "1" / "m1"
+    (folder / "nested").mkdir(parents=True)
+    (folder / "document.pdf").write_bytes(b"fixture")
+
+    assert validate_fda_v4_criterion_528(tmp_path) == []
+
+
+def test_fda_528_warns_when_the_selected_package_root_is_empty(tmp_path):
+    result = validate_fda_v4_criterion_528(tmp_path)
+
+    assert len(result) == 1
+    assert result[0].path == "."
+
+
+def test_fda_528_is_wired_through_the_selected_fda_profile(tmp_path):
+    empty = tmp_path / "1" / "m1" / "empty"
+    empty.mkdir(parents=True)
+    (tmp_path / "1" / "m1" / "document.pdf").write_bytes(b"fixture")
+    profile = Path(__file__).resolve().parents[1] / "profiles" / "fda_ectd_4_0.yaml"
+    execution_log = []
+
+    findings = validate_submission(
+        tmp_path, profile_path=profile, execution_log=execution_log
+    )
+
+    execution = next(item for item in execution_log if item["rule_id"] == "US-eCTD4-528")
+    assert execution["status"] == "executed"
+    assert execution["finding_count"] == 1
+    assert any(item.rule_id == "US-eCTD4-528" for item in findings)
