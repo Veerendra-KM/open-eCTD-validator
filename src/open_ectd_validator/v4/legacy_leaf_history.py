@@ -164,6 +164,7 @@ def evaluate_v4_admitted_history_with_legacy_leaf_bridge(
         *,
         rule_id: str,
         context_of_use_id: str | None,
+        current_context=None,
     ) -> None:
         if not identifier.startswith(prefix):
             return
@@ -212,21 +213,9 @@ def evaluate_v4_admitted_history_with_legacy_leaf_bridge(
             equivalence = evaluate_legacy_context_equivalence(
                 application_id=context.application_id,
                 leaf_id=leaf_id,
-                current_code=next((
-                    cou.code for message in context.messages
-                    for cou in message.submission_unit.context_of_use
-                    if cou.context_of_use_id == context_of_use_id
-                ), None),
-                current_code_system=next((
-                    cou.code_system for message in context.messages
-                    for cou in message.submission_unit.context_of_use
-                    if cou.context_of_use_id == context_of_use_id
-                ), None),
-                current_keywords=next((
-                    cou.keywords for message in context.messages
-                    for cou in message.submission_unit.context_of_use
-                    if cou.context_of_use_id == context_of_use_id
-                ), {}),
+                current_code=current_context.code if current_context is not None else None,
+                current_code_system=current_context.code_system if current_context is not None else None,
+                current_keywords=current_context.keywords if current_context is not None else {},
                 crosswalks=legacy_context_crosswalks,
             )
             if equivalence.status == "matched":
@@ -267,6 +256,7 @@ def evaluate_v4_admitted_history_with_legacy_leaf_bridge(
                     related_id,
                     rule_id="eCTD4-026",
                     context_of_use_id=cou.context_of_use_id or None,
+                    current_context=cou,
                 )
 
     return V4LegacyLeafHistoryEvaluation(
