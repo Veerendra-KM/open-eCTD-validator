@@ -1283,7 +1283,7 @@ def validate_fda_v4_criterion_504(
                 )
                 break
             application_root = (item_nodes[0].get("root") or "").strip()
-            application_number = (item_nodes[0].get("extension") or "").strip()
+            application_number = item_nodes[0].get("extension") or ""
             if not application_root or not application_number:
                 malformed = (
                     "FDA application id.item must contain both root and extension"
@@ -1332,6 +1332,132 @@ def validate_fda_v4_criterion_504(
             "not_evaluable",
             findings=tuple(findings),
             detail="US-eCTD4-504 was not evaluable for: " + " | ".join(unevaluable),
+        )
+    return findings
+
+
+def validate_fda_v4_criterion_510(
+    root: str | Path,
+) -> list[Finding] | RuleHandlerOutcome:
+    """Check FDA application.id.item@extension values contain exactly six digits.
+
+    FDA Validation Criteria v1.7 defines the application number as the
+    extension attribute on application.id.item. Missing or structurally
+    ambiguous application identifiers are not evaluable here; required-ID
+    cardinality remains the responsibility of the corresponding ICH checks.
+    """
+    package_root = Path(root).expanduser().resolve()
+    if not package_root.is_dir():
+        return RuleHandlerOutcome(
+            "not_evaluable",
+            detail="The selected package root is not a directory; US-eCTD4-510 was not evaluated.",
+        )
+
+    message_files = sorted(
+        path for path in package_root.rglob("*")
+        if path.is_file() and not path.is_symlink()
+        and path.name.casefold() == "submissionunit.xml"
+    )
+    if not message_files:
+        return RuleHandlerOutcome(
+            "not_evaluable",
+            detail="No submissionunit.xml was found; US-eCTD4-510 could not be evaluated.",
+        )
+
+    findings: list[Finding] = []
+    unevaluable: list[str] = []
+    for message_path in message_files:
+        relative = _relative_path(message_path, package_root)
+        try:
+            message_path.resolve().relative_to(package_root)
+            document = etree.parse(str(message_path), _safe_xml_parser())
+        except (ValueError, etree.XMLSyntaxError, OSError) as exc:
+            raise ValueError(
+                f"Could not inspect US-eCTD4-510 in {relative}: {exc}"
+            ) from exc
+
+        units = document.xpath("//*[local-name()='submissionUnit']")
+        if len(units) != 1:
+            unevaluable.append(
+                f"{relative}: expected one submissionUnit; found {len(units)}."
+            )
+            continue
+
+        components = units[0].xpath("./*[local-name()='componentOf1']")
+        if not components:
+            unevaluable.append(
+                f"{relative}: no componentOf1 Submission entries were found."
+            )
+            continue
+
+        malformed = None
+        for component in components:
+            submission_nodes = component.xpath("./*[local-name()='submission']")
+            if len(submission_nodes) != 1:
+                malformed = (
+                    "each componentOf1 must contain exactly one direct submission"
+                )
+                break
+            application_nodes = submission_nodes[0].xpath(
+                "./*[local-name()='componentOf']/*[local-name()='application']"
+            )
+            if len(application_nodes) != 1:
+                malformed = (
+                    "each Submission must resolve to exactly one application"
+                )
+                break
+            id_nodes = application_nodes[0].xpath("./*[local-name()='id']")
+            item_nodes = (
+                id_nodes[0].xpath("./*[local-name()='item']")
+                if len(id_nodes) == 1 else []
+            )
+            if len(item_nodes) != 1:
+                malformed = (
+                    "each application must contain exactly one id.item to inspect "
+                    "application.id.item@extension"
+                )
+                break
+            application_number = item_nodes[0].get("extension") or ""
+            if not application_number:
+                malformed = (
+                    "application.id.item@extension is missing or empty; "
+                    "US-eCTD4-510 cannot be evaluated"
+                )
+                break
+            if re.fullmatch(r"[0-9]{6}", application_number) is None:
+                findings.append(Finding(
+                    rule_id="US-eCTD4-510",
+                    severity="ERROR",
+                    message=(
+                        "FDA validation criterion US-eCTD4-510 (High Error): "
+                        f"application.id.item@extension value {application_number!r} "
+                        "must contain exactly six digits."
+                    ),
+                    path=relative,
+                    recommendation=(
+                        "Correct application.id.item@extension to the assigned "
+                        "six-digit FDA application number. Do not include an "
+                        "application-type prefix in this application-number field."
+                    ),
+                    category="FDA eCTD v4.0 validation criterion",
+                    source=(
+                        "FDA Specifications for eCTD v4.0 Validation Criteria v1.7 "
+                        "(US-eCTD4-510); FDA Regional eCTD v4.0 Module 1 IG v1.9"
+                    ),
+                    technical_detail=(
+                        f"application_id_root={(item_nodes[0].get('root') or '').strip()}; "
+                        f"application_number={application_number}"
+                    ),
+                ))
+
+        if malformed:
+            unevaluable.append(f"{relative}: {malformed}.")
+
+    if unevaluable:
+        return RuleHandlerOutcome(
+            "not_evaluable",
+            findings=tuple(findings),
+            detail="US-eCTD4-510 was not evaluable for: " + " | ".join(unevaluable),
         )
     return findings
 
@@ -2052,6 +2178,7 @@ def validate_submission(
                 "US-eCTD4-502": _validate_fda_v4_502_profile,
                 "US-eCTD4-503": lambda context: validate_fda_v4_criterion_503(context.submission_root),
                 "US-eCTD4-504": lambda context: validate_fda_v4_criterion_504(context.submission_root),
+                "US-eCTD4-510": lambda context: validate_fda_v4_criterion_510(context.submission_root),
                 "US-eCTD4-505": lambda context: validate_fda_v4_criterion_505(context.submission_root),
                 "FDA-CRIT-0002": lambda context: validate_fda_criterion_2(context.submission_root),
                 "FDA-CRIT-0004": lambda context: validate_fda_criterion_4(context.submission_root),
