@@ -18,6 +18,8 @@ REPORT_DISCLAIMER = (
     "It is not confirmation of complete eCTD or regulatory compliance."
 )
 CSV_FIELDS = (
+    "record_type", "profile_id", "profile_rule_id", "profile_rule_title",
+    "execution_status", "execution_mode", "execution_finding_count", "execution_detail",
     "finding_id", "severity", "rule_id", "category", "authority", "standard",
     "criterion_id", "criterion_title", "validation_group", "regulatory_severity",
     "domain_id", "domain", "object_type", "failure_mode", "evidence_type",
@@ -105,6 +107,7 @@ def write_csv_report(report: dict, destination: str | Path) -> Path:
         for finding in report.get("findings", []):
             context = finding.get("regulatory_context", {})
             row = dict(finding)
+            row["record_type"] = "finding"
             row.update({
                 "authority": context.get("authority"),
                 "standard": context.get("standard"),
@@ -124,6 +127,24 @@ def write_csv_report(report: dict, destination: str | Path) -> Path:
             writer.writerow({
                 key: _spreadsheet_safe(value)
                 for key, value in row.items()
+            })
+
+        # Keep no-finding, skipped and not-evaluable rules visible in CSV.
+        profile_execution = report.get("profile_execution") or {}
+        for execution in profile_execution.get("rules", []):
+            execution_row = {
+                "record_type": "profile_execution",
+                "profile_id": profile_execution.get("profile_id"),
+                "profile_rule_id": execution.get("rule_id"),
+                "profile_rule_title": execution.get("title"),
+                "execution_status": execution.get("status"),
+                "execution_mode": execution.get("execution_mode"),
+                "execution_finding_count": execution.get("finding_count"),
+                "execution_detail": execution.get("detail"),
+            }
+            writer.writerow({
+                key: _spreadsheet_safe(value)
+                for key, value in execution_row.items()
             })
     return path
 
