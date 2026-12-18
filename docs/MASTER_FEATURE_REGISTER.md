@@ -55,7 +55,7 @@ The feature inventory contains **67 capability rows** across the product workstr
 | Verified CI baseline entry | 1 | 1.5% |
 | **Total** | **67** | **100%** |
 
-**Strict fully-implemented feature share on the PR #26 branch: 35.8% (24/67).** Main remains at 23/67 until PR #26 is merged. The increase is one capability: official FDA CV v1.2 / US-eCTD4-502 desktop execution and evidence export. A further 56.7% has partial implementation recorded. Do not combine these into a claim of complete implementation. The feature register uses coarse capability-level labels; this is not a code-line or effort-weighted metric.
+**Strict fully-implemented feature share on the PR #26 branch: 35.8% (24/67).** Main remains at 23/67 until PR #26 is merged. The increase is one capability: official FDA CV v1.2 / US-eCTD4-502 desktop execution and evidence export. A further 55.2% has partial implementation recorded. Do not combine these into a claim of complete implementation. The feature register uses coarse capability-level labels; this is not a code-line or effort-weighted metric.
 
 The ICH eCTD v4.0 Appendix 2 catalogue has a separate 85-rule measure: **44/85 implemented (51.8%)**, **12/85 partial (14.1%)**, and **29/85 conditional on history, regional data, schema package or submission root (34.1%)**. These conditional rules are not counted as fully implemented. Regional validation remains separately incomplete.
 
