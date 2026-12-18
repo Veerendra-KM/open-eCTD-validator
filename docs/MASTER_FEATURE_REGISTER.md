@@ -248,3 +248,23 @@ The Message Intelligence workflow now supports the previously stored-only branch
 The explicit candidate set is separate from ordinary message analysis and is cleared when a new standard analysis run starts. It does not mutate the snapshot store or source dossier, and stored JSONL records are not automatically evaluator input. A conflict between a session candidate and a currently loaded message with the same identity but different snapshot is withheld.
 
 Remaining boundaries: the user-supplied completeness attestation is not independent proof of a complete dossier; two-way histories remain blocked pending verified sender/party mapping; no Appendix 2 history-dependent rule status has been promoted. CI verification is pending for this increment.
+
+
+### Cross-version v3.2.2 to v4.0 legacy Leaf Reference bridge (2026-12-18)
+
+**Status: Partial (draft PR #9; CI pending).** The isolated
+`src/open_ectd_validator/v3_legacy_history_bridge.py` adapter builds an
+application-scoped index from the existing read-only v3.2.2 sequence-history
+reconstruction. It requires per-sequence external validation evidence,
+checks each current `index.xml` SHA-256 against that evidence, records
+schema/DTD metadata and an explicit application-association evidence
+reference, and resolves only unique Leaf IDs that remain active at the end of
+the reconstructed v3.2.2 history. Missing or changed evidence, reconstruction
+issues, duplicate IDs, and cross-application references fail closed.
+
+This is not yet an integrated v4.0 evaluator capability. The adapter does not
+execute or independently authenticate official DTD validation, the external
+validation report, or the application mapping. The next work is controlled
+admission of the v3 evidence, integration with the v4 admitted-history
+context, end-to-end eCTD4-080 fixtures, and CI verification. **eCTD4-080
+remains conditional and is not promoted by this foundation.**
