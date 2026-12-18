@@ -1336,6 +1336,118 @@ def validate_fda_v4_criterion_504(
     return findings
 
 
+
+def validate_fda_v4_criterion_513(
+    root: str | Path,
+) -> list[Finding] | RuleHandlerOutcome:
+    """Warn when an FDA Submission application's sponsoring company name is absent."""
+    package_root = Path(root).expanduser().resolve()
+    if not package_root.is_dir():
+        return RuleHandlerOutcome(
+            "not_evaluable",
+            detail="The selected package root is not a directory; US-eCTD4-513 was not evaluated.",
+        )
+    message_files = sorted(
+        path for path in package_root.rglob("*")
+        if path.is_file() and not path.is_symlink()
+        and path.name.casefold() == "submissionunit.xml"
+    )
+    if not message_files:
+        return RuleHandlerOutcome(
+            "not_evaluable",
+            detail="No submissionunit.xml was found; US-eCTD4-513 could not be evaluated.",
+        )
+    findings: list[Finding] = []
+    unevaluable: list[str] = []
+    for message_path in message_files:
+        relative = _relative_path(message_path, package_root)
+        try:
+            message_path.resolve().relative_to(package_root)
+            document = etree.parse(str(message_path), _safe_xml_parser())
+        except (ValueError, etree.XMLSyntaxError, OSError) as exc:
+            raise ValueError(
+                f"Could not inspect US-eCTD4-513 in {relative}: {exc}"
+            ) from exc
+        units = document.xpath("//*[local-name()='submissionUnit']")
+        if len(units) != 1:
+            unevaluable.append(
+                f"{relative}: expected one submissionUnit; found {len(units)}."
+            )
+            continue
+        submissions = units[0].xpath(
+            "./*[local-name()='componentOf1']/*[local-name()='submission']"
+        )
+        if not submissions:
+            unevaluable.append(f"{relative}: no direct Submission entries were found.")
+            continue
+        for submission in submissions:
+            applications = submission.xpath(
+                "./*[local-name()='componentOf']/*[local-name()='application']"
+            )
+            if len(applications) != 1:
+                unevaluable.append(
+                    f"{relative}: each Submission must resolve to exactly one application."
+                )
+                continue
+            applicants = applications[0].xpath("./*[local-name()='applicant']")
+            if len(applicants) > 1:
+                unevaluable.append(
+                    f"{relative}: application contains multiple applicant elements."
+                )
+                continue
+            sponsoring = (
+                applicants[0].xpath("./*[local-name()='sponsoringOrganization']")
+                if applicants else []
+            )
+            names = (
+                sponsoring[0].xpath("./*[local-name()='name']")
+                if len(sponsoring) == 1 else []
+            )
+            parts = (
+                names[0].xpath("./*[local-name()='part']")
+                if len(names) == 1 else []
+            )
+            if len(sponsoring) > 1 or len(names) > 1 or len(parts) > 1:
+                unevaluable.append(
+                    f"{relative}: applicant sponsoring-organization name structure is ambiguous."
+                )
+                continue
+            company_name = parts[0].get("value", "") if len(parts) == 1 else ""
+            if not company_name.strip():
+                findings.append(Finding(
+                    rule_id="US-eCTD4-513",
+                    severity="WARNING",
+                    message=(
+                        "FDA validation criterion US-eCTD4-513 (Warning): "
+                        "Company Name is missing from "
+                        "applicant.sponsoringOrganization.name.part@value."
+                    ),
+                    path=relative,
+                    recommendation=(
+                        "Confirm that the applicant's sponsoring organization name "
+                        "is supplied in submissionunit.xml. FDA states that no "
+                        "corrective action is necessary unless it cannot process "
+                        "the submission."
+                    ),
+                    category="FDA eCTD v4.0 validation criterion",
+                    source=(
+                        "FDA Specifications for eCTD v4.0 Validation Criteria v1.7 "
+                        "(US-eCTD4-513); FDA Regional eCTD v4.0 Module 1 IG v1.9"
+                    ),
+                    technical_detail=(
+                        "Expected applicant.sponsoringOrganization.name.part@value "
+                        "within each Submission application's applicant."
+                    ),
+                ))
+    if unevaluable:
+        return RuleHandlerOutcome(
+            "not_evaluable",
+            findings=tuple(findings),
+            detail="US-eCTD4-513 was not fully evaluable for: " + " | ".join(unevaluable),
+        )
+    return findings
+
+
 def validate_fda_v4_criterion_510(
     root: str | Path,
 ) -> list[Finding] | RuleHandlerOutcome:
@@ -2179,6 +2291,7 @@ def validate_submission(
                 "US-eCTD4-503": lambda context: validate_fda_v4_criterion_503(context.submission_root),
                 "US-eCTD4-504": lambda context: validate_fda_v4_criterion_504(context.submission_root),
                 "US-eCTD4-510": lambda context: validate_fda_v4_criterion_510(context.submission_root),
+                "US-eCTD4-513": lambda context: validate_fda_v4_criterion_513(context.submission_root),
                 "US-eCTD4-505": lambda context: validate_fda_v4_criterion_505(context.submission_root),
                 "FDA-CRIT-0002": lambda context: validate_fda_criterion_2(context.submission_root),
                 "FDA-CRIT-0004": lambda context: validate_fda_criterion_4(context.submission_root),
