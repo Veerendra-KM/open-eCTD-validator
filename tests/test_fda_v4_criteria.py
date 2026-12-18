@@ -12,6 +12,7 @@ from open_ectd_validator.validator import (
     validate_fda_v4_criterion_514,
     validate_fda_v4_criterion_515,
     validate_fda_v4_criterion_524,
+    validate_fda_v4_criterion_559,
     validate_submission,
 )
 
@@ -1307,3 +1308,137 @@ def test_fda_524_is_wired_through_the_selected_fda_profile(tmp_path):
     assert execution["status"] == "executed"
     assert execution["finding_count"] == 1
     assert any(item.rule_id == "US-eCTD4-524" for item in findings)
+
+
+def _contact_history_message(
+    *,
+    party_id="contact-1",
+    contact_type="us_submission_contact_type_1",
+    contact_person="Jane Smith",
+    application_root="app-root",
+    application_number="123456",
+    status="active",
+):
+    first, last = contact_person.split(" ", 1)
+    return (
+        "<message><submissionUnit><componentOf1><sequenceNumber value='1'/>"
+        "<submission><componentOf><application><id><item "
+        f"root='{application_root}' extension='{application_number}'/>"
+        "</id></application></componentOf>"
+        "<callBackContact><contactParty>"
+        f"<id root='{party_id}'/>"
+        f"<code code='{contact_type}' "
+        "codeSystem='2.16.840.1.113883.3.989.5.1.2.2.1.11.3'/>"
+        f"<statusCode code='{status}'/>"
+        "<contactPerson><name>"
+        f"<part type='GIV' value='{first}'/><part type='FAM' value='{last}'/>"
+        "</name></contactPerson>"
+        "</contactParty></callBackContact>"
+        "</submission></componentOf1></submissionUnit></message>"
+    )
+
+
+def test_fda_559_accepts_unchanged_contact_party_type_across_sequences(tmp_path):
+    _write_message(tmp_path, "1", _contact_history_message())
+    _write_message(tmp_path, "2", _contact_history_message(contact_person="Jane Jones"))
+    assert validate_fda_v4_criterion_559(tmp_path) == []
+
+
+def test_fda_559_warns_when_same_contact_party_id_changes_type(tmp_path):
+    _write_message(tmp_path, "1", _contact_history_message())
+    _write_message(
+        tmp_path, "2",
+        _contact_history_message(contact_type="us_submission_contact_type_2"),
+    )
+    result = validate_fda_v4_criterion_559(tmp_path)
+    assert len(result) == 1
+    assert result[0].rule_id == "US-eCTD4-559"
+    assert result[0].severity == "WARNING"
+    assert "changed its type" in result[0].message
+    assert "original_sequence=1" in result[0].technical_detail
+    assert "new_sequence=2" in result[0].technical_detail
+
+
+def test_fda_559_allows_new_contact_party_id_for_a_new_role(tmp_path):
+    _write_message(tmp_path, "1", _contact_history_message())
+    _write_message(
+        tmp_path, "2",
+        _contact_history_message(
+            party_id="contact-2",
+            contact_type="us_submission_contact_type_2",
+        ),
+    )
+    assert validate_fda_v4_criterion_559(tmp_path) == []
+
+
+def test_fda_559_scopes_contact_history_to_application_identity(tmp_path):
+    _write_message(tmp_path, "1", _contact_history_message())
+    _write_message(
+        tmp_path, "2",
+        _contact_history_message(
+            contact_type="us_submission_contact_type_2",
+            application_root="other-app-root",
+            application_number="654321",
+        ),
+    )
+    assert validate_fda_v4_criterion_559(tmp_path) == []
+
+
+def test_fda_559_detects_type_change_within_same_submission_unit(tmp_path):
+    first = _contact_history_message()
+    second = _contact_history_message(contact_type="us_submission_contact_type_2")
+    xml = first.replace(
+        "</submission></componentOf1>",
+        second.split("<submission>", 1)[1].split("</submission>", 1)[0]
+        .join(["<submission>", "</submission>"]) + "</submission></componentOf1>",
+        1,
+    )
+    _write_message(tmp_path, "1", xml)
+    result = validate_fda_v4_criterion_559(tmp_path)
+    assert any(item.rule_id == "US-eCTD4-559" for item in result)
+
+
+def test_fda_559_missing_contact_party_identity_is_not_evaluable(tmp_path):
+    xml = (
+        "<message><submissionUnit><componentOf1><sequenceNumber value='1'/>"
+        "<submission><componentOf><application><id><item root='app-root' "
+        "extension='123456'/></id></application></componentOf><callBackContact>"
+        "<contactParty><code code='us_submission_contact_type_1' "
+        "codeSystem='1.2.3'/></contactParty></callBackContact>"
+        "</submission></componentOf1></submissionUnit></message>"
+    )
+    _write_message(tmp_path, "1", xml)
+    result = validate_fda_v4_criterion_559(tmp_path)
+    assert isinstance(result, RuleHandlerOutcome)
+    assert result.status == "not_evaluable"
+
+
+def test_fda_559_malformed_xml_is_a_failed_execution_not_a_pass(tmp_path):
+    _write_message(tmp_path, "1", "<submissionUnit>")
+    with pytest.raises(ValueError, match="Could not inspect US-eCTD4-559"):
+        validate_fda_v4_criterion_559(tmp_path)
+
+
+def test_fda_559_is_not_evaluable_without_submission_message(tmp_path):
+    result = validate_fda_v4_criterion_559(tmp_path)
+    assert isinstance(result, RuleHandlerOutcome)
+    assert result.status == "not_evaluable"
+
+
+def test_fda_559_is_wired_through_the_selected_fda_profile(tmp_path):
+    _write_message(tmp_path, "1", _contact_history_message())
+    _write_message(
+        tmp_path, "2",
+        _contact_history_message(contact_type="us_submission_contact_type_2"),
+    )
+    profile = Path(__file__).resolve().parents[1] / "profiles" / "fda_ectd_4_0.yaml"
+    execution_log = []
+    findings = validate_submission(
+        tmp_path, profile_path=profile, execution_log=execution_log
+    )
+    execution = next(
+        item for item in execution_log if item["rule_id"] == "US-eCTD4-559"
+    )
+    assert execution["status"] == "executed"
+    assert execution["finding_count"] == 1
+    assert any(item.rule_id == "US-eCTD4-559" for item in findings)
