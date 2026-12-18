@@ -65,6 +65,7 @@ def evaluate_v4_admitted_history_with_legacy_leaf_bridge(
     eCTD4-080 is not a documentReference rule. The ordinary v4 admission and
     completeness gates run first and cannot be bypassed.
     """
+    prefix = LEGACY_LEAF_REFERENCE_ROOT + "#"
     base = evaluate_v4_admitted_history(context)
     if not base.executed:
         return V4LegacyLeafHistoryEvaluation(base, (), ())
@@ -77,7 +78,7 @@ def evaluate_v4_admitted_history_with_legacy_leaf_bridge(
         for message in context.messages
         for cou in message.submission_unit.context_of_use
         if (cou.status_code or "").strip().lower() == "suspended"
-        and cou.context_of_use_id.startswith(prefix)
+        and (cou.context_of_use_id or "").startswith(prefix)
     }
     related_legacy_ids = {
         related_id
@@ -108,7 +109,6 @@ def evaluate_v4_admitted_history_with_legacy_leaf_bridge(
 
     findings: list[V4Finding] = []
     evidence_rows: list[V4LegacyLeafFindingEvidence] = []
-    prefix = LEGACY_LEAF_REFERENCE_ROOT + "#"
     index = legacy_indexes.get(context.application_id)
 
     def record(
