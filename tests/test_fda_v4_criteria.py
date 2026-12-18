@@ -1906,7 +1906,7 @@ def test_fda_527_returns_not_evaluable_for_empty_package(tmp_path):
 
 def test_fda_527_is_wired_through_the_selected_fda_profile(tmp_path):
     (tmp_path / "1").mkdir()
-    (tmp_path / "1" / "valid.pdf").write_bytes(b"fixture")
+    _write_valid_pdf(tmp_path / "1" / "valid.pdf")
     (tmp_path / "1" / "invalid.bad").write_bytes(b"fixture")
     profile = Path(__file__).resolve().parents[1] / "profiles" / "fda_ectd_4_0.yaml"
     execution_log = []
@@ -1939,7 +1939,7 @@ def test_fda_528_does_not_warn_for_folders_containing_files_or_subfolders(tmp_pa
     folder = tmp_path / "1" / "m1"
     nested = folder / "nested"
     nested.mkdir(parents=True)
-    (folder / "document.pdf").write_bytes(b"fixture")
+    _write_valid_pdf(folder / "document.pdf")
     (nested / "data.csv").write_bytes(b"fixture")
 
     assert validate_fda_v4_criterion_528(tmp_path) == []
@@ -1955,7 +1955,7 @@ def test_fda_528_warns_when_the_selected_package_root_is_empty(tmp_path):
 def test_fda_528_is_wired_through_the_selected_fda_profile(tmp_path):
     empty = tmp_path / "1" / "m1" / "empty"
     empty.mkdir(parents=True)
-    (tmp_path / "1" / "m1" / "document.pdf").write_bytes(b"fixture")
+    _write_valid_pdf(tmp_path / "1" / "m1" / "document.pdf")
     profile = Path(__file__).resolve().parents[1] / "profiles" / "fda_ectd_4_0.yaml"
     execution_log = []
 
