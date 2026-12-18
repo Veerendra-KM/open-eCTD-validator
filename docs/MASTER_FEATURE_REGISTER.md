@@ -325,6 +325,15 @@ Implemented as an independently executable FDA criterion handler and registered 
 
 US-eCTD4-513 is merged to main and independently checks the FDA Regional IG v1.9 applicant sponsoring-company name path. Missing or blank values produce a Warning. Criterion-specific tests and post-merge main CI [#50304104039](https://github.com/Veerendra-KM/open-eCTD-validator/actions/runs/50304104039) passed. Current main baseline is 26/69 (37.7%). FDA regional coverage remains Partial.
 
-### FDA US-eCTD4-514 implementation in progress
+### FDA US-eCTD4-514 implementation
 
-This branch adds an independently executable Warning-level check for each application's applicationReference.id@extension, using the finite uppercase prefix list in FDA Regional IG v1.9 section 10 followed by six ASCII digits. It includes tests for all nine prefixes, malformed and lowercase values, multiple references, zero references, malformed XML and profile dispatch. It is one additional capability only if merged and CI verified; current main remains at 26/69 (37.7%). FDA regional coverage remains Partial.
+US-eCTD4-514 is merged to main and independently checks each application's applicationReference.id@extension against the finite uppercase prefix list in FDA Regional IG v1.9 section 10 followed by six ASCII digits. Criterion-specific tests and post-merge main CI [#50305303872](https://github.com/Veerendra-KM/open-ectd-validator/actions/runs/50305303872) passed with 704 passed, 1 skipped and 0 failed. FDA regional coverage remains Partial.
+
+
+### FDA US-eCTD4-524 implementation
+
+US-eCTD4-524 is merged to main and independently checks that an initial sequence 1 Submission for a new FDA regulatory activity (Submission Type `us_submission_type_1`) contains at least one Contact Party. Any Contact Party type satisfies the presence requirement, consistent with the FDA corrective action. Post-merge main CI [#50306859008](https://github.com/Veerendra-KM/open-ectd-validator/actions/runs/50306859008) passed with 722 passed, 1 skipped and 0 failed. This is a presence pre-check, not full FDA contact validation.
+
+### FDA US-eCTD4-559 implementation in review
+
+The feature branch adds a Warning-level history check that compares each Contact Party's `code/codeSystem` pair across supplied sequence history, scoped by FDA application identity and stable `contactParty.id@root`. A changed type under the same identifier is flagged; a new identifier is allowed for a new role. FDA IG v1.9 also permits multiple Contact Party elements for an individual when multiple roles are assigned. This remains unverified until PR CI and post-merge main CI complete.
