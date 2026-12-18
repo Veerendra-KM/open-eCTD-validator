@@ -314,3 +314,24 @@ Implementation:
 Sources:
 - [FDA Specifications for eCTD v4.0 Validation Criteria v1.7](https://www.fda.gov/media/194434/download), US-eCTD4-514.
 - [FDA Regional eCTD v4.0 Module 1 Implementation Guide v1.9](https://www.fda.gov/media/194432/download), sections 8.2.12 and 10, Table 8.
+
+
+
+## US-eCTD4-515 Contact Party email-length pre-check
+
+US-eCTD4-515 is implemented as an independently executable FDA Warning-level pre-check. The FDA criterion states that an email address longer than 64 characters produces a Warning (effective 2024-09-16). FDA Regional eCTD v4.0 Module 1 IG v1.9 section 8.2.9.1 places Contact Party under `submissionUnit/componentOf1/submission/callBackContact/contactParty`; section 8.2.9.2.2.2 defines the Contact Person telecom structure and its example represents email values as `mailto:` URIs.
+
+The implementation checks each `mailto:` value in `contactParty/contactPerson/telecom/item@value`. It measures the address text after the `mailto:` scheme, excluding the scheme itself, and warns only when that address text is longer than 64 characters. Exactly 64 characters is accepted. Phone and fax telecom items are ignored.
+
+Scope boundary: this check does not validate email syntax, deliverability, domain validity, or whether the contact's role is appropriate. It does not implement the separate US-eCTD4-524 regulatory-contact requirement or US-eCTD4-559 contact-type uniqueness rule. Missing contact information is not treated as a US-eCTD4-515 finding.
+
+Implementation:
+- Handler: `validate_fda_v4_criterion_515` in `src/open_ectd_validator/validator.py`.
+- Runtime dispatch: FDA eCTD v4.0 profile only.
+- Severity: `WARNING` (FDA Warning).
+- Effective date: `2024-09-16`.
+- Tests cover 64/65-character boundaries, exclusion of the `mailto:` scheme from the count, phone/fax exclusion, multiple email items, case-insensitive scheme handling, no-email contacts, malformed XML and profile dispatch.
+
+Sources:
+- [FDA Specifications for eCTD v4.0 Validation Criteria v1.7](https://www.fda.gov/media/194434/download), US-eCTD4-515.
+- [FDA Regional eCTD v4.0 Module 1 IG v1.9](https://www.fda.gov/media/194432/download), sections 8.2.9.1 and 8.2.9.2.2.2.
