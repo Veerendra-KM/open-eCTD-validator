@@ -87,6 +87,12 @@ def evaluate_v4_admitted_history_with_legacy_leaf_bridge(
         for related_id in cou.related_context_of_use_ids
         if related_id.startswith(prefix)
     }
+    related_context_ids = {
+        cou.context_of_use_id
+        for message in context.messages
+        for cou in message.submission_unit.context_of_use
+        if any(item.startswith(prefix) for item in cou.related_context_of_use_ids)
+    }
     retained = [
         (finding, evidence)
         for finding, evidence in zip(base.findings, base.finding_evidence)
@@ -97,7 +103,7 @@ def evaluate_v4_admitted_history_with_legacy_leaf_bridge(
         )
         and not (
             finding.rule_id == "eCTD4-026"
-            and any(reference in finding.message for reference in related_legacy_ids)
+            and finding.context_of_use_id in related_context_ids
             and "forward-compatibility Leaf Reference" in finding.message
         )
     ]
