@@ -316,7 +316,7 @@ def test_selected_v4_profile_does_not_apply_v3_sequence_and_leaf_checks(tmp_path
     # contains only an empty sequence directory, so the check is not evaluable.
     assert statuses["US-eCTD4-558"] == "skipped_missing_configuration"
     assert all(
-        status in {"executed", "not_applicable", "skipped_not_implemented", "skipped_missing_configuration"}
+        status in {"executed", "not_applicable", "not_evaluable", "skipped_not_implemented", "skipped_missing_configuration"}
         for status in statuses.values()
     )
 
