@@ -3699,12 +3699,12 @@ def validate_fda_v4_criterion_530(submission_root: str | Path):
                 if reader.is_encrypted and reader.decrypt("") == 0:
                     unevaluable.append(f"{relative}: password protected")
                     continue
+                reported_fonts: set[str] = set()
                 for page_number, page in enumerate(reader.pages, start=1):
                     contents = page.get_contents()
                     if contents is None:
                         continue
                     visited_forms: set[int] = set()
-                    reported_fonts: set[str] = set()
 
                     def inspect_content(content_object, resources):
                         resources = resolve_pdf_object(resources) or {}
