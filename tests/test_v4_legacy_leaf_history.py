@@ -25,7 +25,14 @@ from open_ectd_validator.v4.models import (
 )
 
 
-def _context(*, leaf_id="legacy-a", completeness=True):
+def _context(
+    *,
+    cou_id="cou-1",
+    status="active",
+    related=(),
+    document_reference_id="doc-v4",
+    completeness=True,
+):
     source = Path(__file__)
     message = V4Message(
         message_id="v4-message-1",
@@ -36,11 +43,12 @@ def _context(*, leaf_id="legacy-a", completeness=True):
             submission_unit_id="unit-1",
             sequence_number=1,
             context_of_use=(V4ContextOfUse(
-                context_of_use_id="cou-1",
-                document_reference_id=f"{LEGACY_LEAF_REFERENCE_ROOT}#{leaf_id}",
+                context_of_use_id=cou_id,
+                document_reference_id=document_reference_id,
                 code="ich_2.5",
                 code_system="2.16.840.1.113883.3.989.2.2.1.1.1",
-                status_code="active",
+                status_code=status,
+                related_context_of_use_ids=tuple(related),
             ),),
         ),
     )
@@ -112,29 +120,44 @@ def _legacy_index(*, active_leaf="legacy-a", complete=True):
     )
 
 
+def _evaluate(context, index=None):
+    indexes = {} if index is None else {"app-1": index}
+    return evaluate_v4_admitted_history_with_legacy_leaf_bridge(context, indexes)
+
+
 def test_legacy_leaf_resolution_runs_only_after_v4_admission_and_completeness():
-    result = evaluate_v4_admitted_history_with_legacy_leaf_bridge(
-        _context(completeness=False), {"app-1": _legacy_index()}
-    )
+    result = _evaluate(_context(
+        cou_id=f"{LEGACY_LEAF_REFERENCE_ROOT}#legacy-a",
+        status="suspended",
+        completeness=False,
+    ), _legacy_index())
     assert not result.executed
     assert result.findings == ()
 
 
-def test_prior_active_legacy_leaf_resolves_without_finding():
-    result = evaluate_v4_admitted_history_with_legacy_leaf_bridge(
-        _context(), {"app-1": _legacy_index()}
-    )
+def test_document_reference_leaf_is_not_misclassified_as_rule_080():
+    result = _evaluate(_context(
+        document_reference_id=f"{LEGACY_LEAF_REFERENCE_ROOT}#legacy-a",
+    ), _legacy_index())
     assert result.executed
     assert result.findings == ()
     assert result.finding_evidence == ()
 
 
-def test_unresolved_legacy_leaf_is_error_with_source_validation_provenance():
-    result = evaluate_v4_admitted_history_with_legacy_leaf_bridge(
-        _context(leaf_id="missing-leaf"),
-        {"app-1": _legacy_index(active_leaf=None)},
-    )
+def test_prior_active_leaf_suspension_passes_rule_080():
+    result = _evaluate(_context(
+        cou_id=f"{LEGACY_LEAF_REFERENCE_ROOT}#legacy-a",
+        status="suspended",
+    ), _legacy_index())
     assert result.executed
+    assert result.findings == ()
+
+
+def test_unresolved_suspended_leaf_is_rule_080_error_with_provenance():
+    result = _evaluate(_context(
+        cou_id=f"{LEGACY_LEAF_REFERENCE_ROOT}#missing-leaf",
+        status="suspended",
+    ), _legacy_index(active_leaf=None))
     assert len(result.findings) == 1
     finding = result.findings[0]
     assert finding.rule_id == "eCTD4-080"
@@ -147,11 +170,33 @@ def test_unresolved_legacy_leaf_is_error_with_source_validation_provenance():
     assert evidence.validator_ids == ("controlled-validator",)
 
 
-def test_missing_or_incomplete_legacy_history_never_becomes_a_pass():
-    missing = evaluate_v4_admitted_history_with_legacy_leaf_bridge(_context(), {})
-    incomplete = evaluate_v4_admitted_history_with_legacy_leaf_bridge(
-        _context(), {"app-1": _legacy_index(complete=False)}
+def test_missing_or_incomplete_history_warns_for_suspended_leaf():
+    context = _context(
+        cou_id=f"{LEGACY_LEAF_REFERENCE_ROOT}#legacy-a",
+        status="suspended",
     )
+    missing = _evaluate(context)
+    incomplete = _evaluate(context, _legacy_index(complete=False))
+    assert missing.findings[0].rule_id == "eCTD4-080"
+    assert incomplete.findings[0].rule_id == "eCTD4-080"
     assert missing.findings[0].severity == "warning"
     assert incomplete.findings[0].severity == "warning"
-    assert all(item.rule_id == "eCTD4-080" for item in missing.findings + incomplete.findings)
+
+
+def test_prior_active_related_leaf_remains_warning_until_context_group_is_verified():
+    result = _evaluate(_context(
+        related=(f"{LEGACY_LEAF_REFERENCE_ROOT}#legacy-a",),
+    ), _legacy_index())
+    assert len(result.findings) == 1
+    assert result.findings[0].rule_id == "eCTD4-026"
+    assert result.findings[0].severity == "warning"
+    assert "context-group metadata" in result.findings[0].message
+
+
+def test_unresolved_related_leaf_is_rule_026_error():
+    result = _evaluate(_context(
+        related=(f"{LEGACY_LEAF_REFERENCE_ROOT}#missing-leaf",),
+    ), _legacy_index(active_leaf=None))
+    assert len(result.findings) == 1
+    assert result.findings[0].rule_id == "eCTD4-026"
+    assert result.findings[0].severity == "error"
