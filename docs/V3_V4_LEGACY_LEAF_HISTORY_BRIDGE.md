@@ -45,13 +45,17 @@ the index from being marked complete.
   lifecycle state only; it does not currently capture that equivalent
   classification. Therefore, when a legacy related Leaf is prior-active, the
   bridge records an explicit *unverified* warning rather than claiming a pass.
-  A future crosswalk must carry the legacy-equivalent Context of Use code,
-  code system, and complete keyword-code combination, together with a stable
-  source-evidence reference, source digest, application association, and
-  reviewer decision. Missing, duplicate, conflicting, or unverified mappings
-  must fail closed. A mismatch in verified values must be reported as an
-  eCTD4-025 error. The crosswalk is migration evidence supplied separately;
-  these values must not be inferred from a Leaf ID, filename, or folder path.
+  The bridge now accepts a separate reviewer-approved crosswalk record
+  containing the legacy-equivalent Context of Use code, code system, complete
+  keyword-code combination, stable source-evidence reference and SHA-256,
+  application ID, reviewer ID, and review-decision ID. A unique accepted
+  record with exact code/system/keyword equality resolves this comparison;
+  a verified value mismatch is an eCTD4-025 error. Missing, duplicate,
+  conflicting, rejected, malformed, or wrong-application records remain
+  warnings and fail closed. The supplied digest is retained and format-checked,
+  but the bridge does not independently read or hash the external evidence
+  artifact. These values must never be inferred from a Leaf ID, filename, or
+  folder path.
 - **documentReference:** Deliberately not classified as eCTD4-080. The
   suspended-Context-of-Use rule applies to the Context of Use identifier,
   while the Related Context of Use rule applies to its related identifiers.
