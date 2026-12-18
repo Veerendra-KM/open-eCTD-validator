@@ -252,19 +252,8 @@ Remaining boundaries: the user-supplied completeness attestation is not independ
 
 ### Cross-version v3.2.2 to v4.0 legacy Leaf Reference bridge (2026-12-18)
 
-**Status: Partial (draft PR #9; CI pending).** The isolated
-`src/open_ectd_validator/v3_legacy_history_bridge.py` adapter builds an
-application-scoped index from the existing read-only v3.2.2 sequence-history
-reconstruction. It requires per-sequence external validation evidence,
-checks each current `index.xml` SHA-256 against that evidence, records
-schema/DTD metadata and an explicit application-association evidence
-reference, and resolves only unique Leaf IDs that remain active at the end of
-the reconstructed v3.2.2 history. Missing or changed evidence, reconstruction
-issues, duplicate IDs, and cross-application references fail closed.
+**Status: Partial (draft PR #12; CI pending).** The `src/open_ectd_validator/v3_legacy_history_bridge.py` adapter builds an application-scoped index from read-only v3.2.2 sequence-history reconstruction. It requires per-sequence external validation evidence, checks each current `index.xml` SHA-256, records schema/DTD metadata and application-association evidence, and resolves only unique Leaf IDs active at the end of reconstructed history. Missing or changed evidence, reconstruction issues, duplicate IDs and cross-application references fail closed.
 
-This is not yet an integrated v4.0 evaluator capability. The adapter does not
-execute or independently authenticate official DTD validation, the external
-validation report, or the application mapping. The next work is controlled
-admission of the v3 evidence, integration with the v4 admitted-history
-context, end-to-end eCTD4-080 fixtures, and CI verification. **eCTD4-080
-remains conditional and is not promoted by this foundation.**
+The v4 integration in `src/open_ectd_validator/v4/legacy_leaf_history.py` runs only after the normal v4 admission and completeness gates. It maps legacy Leaf references in suspended Context of Use identifiers to the historical-existence portion of eCTD4-080, and references in `relatedContextOfUse` to the historical-existence portion of eCTD4-026. It deliberately does not classify `documentReference` as eCTD4-080. A prior-active related Leaf remains a warning because the current v3 index does not provide context-group metadata to verify eCTD4-025 equivalence. The bridge retains source/evidence provenance and does not mutate submissions.
+
+The adapter does not execute or independently authenticate official DTD validation, external validation reports, application mapping, reviewer identity or validator identity. The v4 completeness attestation remains an operator assertion. This is a bounded integration foundation, not full eCTD4-080/eCTD4-026 coverage; no Appendix 2 rule is promoted by this change. CI verification is pending.
