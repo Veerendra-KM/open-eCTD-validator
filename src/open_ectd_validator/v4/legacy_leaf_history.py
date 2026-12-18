@@ -80,13 +80,6 @@ def evaluate_v4_admitted_history_with_legacy_leaf_bridge(
         if (cou.status_code or "").strip().lower() == "suspended"
         and (cou.context_of_use_id or "").startswith(prefix)
     }
-    related_legacy_ids = {
-        related_id
-        for message in context.messages
-        for cou in message.submission_unit.context_of_use
-        for related_id in cou.related_context_of_use_ids
-        if related_id.startswith(prefix)
-    }
     related_context_ids = {
         cou.context_of_use_id
         for message in context.messages
