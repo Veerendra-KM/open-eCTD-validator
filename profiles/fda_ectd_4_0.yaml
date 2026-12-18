@@ -299,6 +299,21 @@ rules:
       infer regulatory activity history (US-eCTD4-561).
     source_ids: [fda_validation_criteria, fda_regional_implementation_guide]
 
+  - rule_id: US-eCTD4-509
+    title: FDA grouped Application Type values are consistent
+    status: implemented_independent_precheck
+    regulatory_criterion: true
+    regulatory_severity: High Error
+    effective_date: "2024-09-16"
+    description: >
+      Compares the FDA Application Type code/codeSystem for every linked
+      Application in each local submissionunit.xml containing multiple
+      componentOf1 entries. A mismatch produces a High Error. Single-
+      Application messages and separate messages are not compared. Missing
+      or ambiguous Application code data is not evaluable. This check does
+      not validate every code against the full FDA controlled vocabulary.
+    source_ids: [fda_validation_criteria, fda_regional_implementation_guide, fda_regional_controlled_vocabulary]
+
   - rule_id: US-eCTD4-560
     title: FDA one-time Submission Unit Type uniqueness within a regulatory activity
     status: implemented_independent_precheck

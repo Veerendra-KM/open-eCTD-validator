@@ -38,7 +38,7 @@ The FDA-specific rule IDs below are taken from Section 3, Summary of eCTD v4.0 V
 | US-eCTD4-561 | All submission-type values are the same for all sequences within a regulatory activity | High Error | implemented_independent_precheck |
 | US-eCTD4-562 | The submission identifier that starts a new regulatory activity must be unique in the application | High Error | not_implemented |
 | US-eCTD4-563 | All sequences within a regulatory activity should reference the same unique submission identifier | High Error | not_implemented |
-| US-eCTD4-509 | All grouped application type values must be the same | High Error | not_implemented |
+| US-eCTD4-509 | All grouped application type values must be the same | High Error | implemented_independent_precheck |
 | US-eCTD4-510 | Application number must contain 6 digits only | High Error | implemented_independent_precheck |
 | US-eCTD4-511 | Application number in the FDA form matches the application number in submissionunit.xml | High Error | not_implemented |
 | US-eCTD4-512 | Correct application form is submitted | High Error | not_implemented |
@@ -420,3 +420,24 @@ Implementation:
 - Regression tests cover all four restricted unit types, repeatable Amendment/Resubmission types, activity UUID and application scoping, same-sequence behavior, missing activity identity, malformed XML and profile dispatch.
 
 Source: [FDA Specifications for eCTD v4.0 Validation Criteria v1.7](https://www.fda.gov/media/194434/download), US-eCTD4-560.
+
+
+## US-eCTD4-509 grouped Application Type consistency
+
+US-eCTD4-509 is implemented as a High Error independent pre-check. For each
+local `submissionunit.xml` containing multiple `componentOf1` entries, the
+handler resolves exactly one linked Application per Submission and compares
+the `application.code@code` and `codeSystem` pair. A mismatch produces a
+finding. Single-Application messages are not compared, and separate messages
+are not treated as a grouped submission.
+
+The handler requires the FDA Application Type code-system OID
+`2.16.840.1.113883.3.989.5.1.2.2.1.1.2`. Missing, ambiguous or unexpected
+code-system data is reported as not evaluable rather than guessed. This
+criterion-specific check does not validate each code against the complete FDA
+Application Type controlled vocabulary, nor does it establish full FDA
+regional validation.
+
+Sources: FDA Specifications for eCTD v4.0 Validation Criteria v1.7,
+US-eCTD4-509; FDA Regional eCTD v4.0 Module 1 Implementation Guide v1.9,
+section 8.2.10.2.2.

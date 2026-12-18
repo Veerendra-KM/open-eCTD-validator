@@ -1861,6 +1861,124 @@ def validate_fda_v4_criterion_507(
     return findings
 
 
+def validate_fda_v4_criterion_509(
+    root: str | Path,
+) -> list[Finding] | RuleHandlerOutcome:
+    """Require one FDA Application Type across all grouped applications in a message.
+
+    FDA US-eCTD4-509 applies to multiple Applications referenced in one
+    submissionunit.xml. This handler compares application.code@code and
+    codeSystem only; it does not validate the code against the full FDA
+    controlled vocabulary or compare separate messages.
+    """
+    package_root = Path(root).expanduser().resolve()
+    if not package_root.is_dir():
+        return RuleHandlerOutcome(
+            "not_evaluable",
+            detail="The selected package root is not a directory; US-eCTD4-509 was not evaluated.",
+        )
+    message_files = sorted(
+        (path for path in package_root.rglob("*")
+         if path.is_file() and not path.is_symlink()
+         and path.name.casefold() == "submissionunit.xml"),
+        key=lambda path: (str(path.parent), str(path)),
+    )
+    if not message_files:
+        return RuleHandlerOutcome(
+            "not_evaluable",
+            detail="No submissionunit.xml was found; US-eCTD4-509 could not be evaluated.",
+        )
+
+    application_type_oid = "2.16.840.1.113883.3.989.5.1.2.2.1.1.2"
+    findings: list[Finding] = []
+    unevaluable: list[str] = []
+    for message_path in message_files:
+        relative = _relative_path(message_path, package_root)
+        try:
+            message_path.resolve().relative_to(package_root)
+            document = etree.parse(str(message_path), _safe_xml_parser())
+        except (ValueError, etree.XMLSyntaxError, OSError) as exc:
+            raise ValueError(f"Could not inspect US-eCTD4-509 in {relative}: {exc}") from exc
+        units = document.xpath("//*[local-name()='submissionUnit']")
+        if len(units) != 1:
+            unevaluable.append(f"{relative}: expected one submissionUnit; found {len(units)}.")
+            continue
+        components = units[0].xpath("./*[local-name()='componentOf1']")
+        if not components:
+            unevaluable.append(f"{relative}: no componentOf1 entries were found.")
+            continue
+
+        applications: list[tuple[str, str]] = []
+        for component in components:
+            submissions = component.xpath("./*[local-name()='submission']")
+            if len(submissions) != 1:
+                unevaluable.append(
+                    f"{relative}: each componentOf1 must contain exactly one Submission; found {len(submissions)}."
+                )
+                continue
+            linked_apps = submissions[0].xpath(
+                "./*[local-name()='componentOf']/*[local-name()='application']"
+            )
+            if len(linked_apps) != 1:
+                unevaluable.append(
+                    f"{relative}: each grouped Submission must reference exactly one Application; found {len(linked_apps)}."
+                )
+                continue
+            code_nodes = linked_apps[0].xpath("./*[local-name()='code']")
+            if len(code_nodes) != 1:
+                unevaluable.append(
+                    f"{relative}: each grouped Application must contain exactly one application type code; found {len(code_nodes)}."
+                )
+                continue
+            code = (code_nodes[0].get("code") or "").strip()
+            code_system = (code_nodes[0].get("codeSystem") or "").strip()
+            if not code or code_system != application_type_oid:
+                unevaluable.append(
+                    f"{relative}: grouped Application code must contain a value and the FDA Application Type OID."
+                )
+                continue
+            applications.append((code, code_system))
+
+        if len(components) <= 1:
+            continue
+        if len(applications) != len(components):
+            continue
+        expected = applications[0]
+        for index, (code, code_system) in enumerate(applications[1:], start=2):
+            if (code, code_system) == expected:
+                continue
+            findings.append(Finding(
+                rule_id="US-eCTD4-509",
+                severity="ERROR",
+                message=(
+                    "FDA validation criterion US-eCTD4-509 (High Error): "
+                    f"grouped Application {index} uses Application Type {code!r}; "
+                    f"the first grouped Application uses {expected[0]!r}."
+                ),
+                path=relative,
+                recommendation=(
+                    "Resubmit the submission unit with the same FDA Application Type "
+                    "code value for every Application referenced in submissionunit.xml."
+                ),
+                category="FDA eCTD v4.0 validation criterion",
+                source=(
+                    "FDA Specifications for eCTD v4.0 Validation Criteria v1.7 "
+                    "(US-eCTD4-509); FDA Regional eCTD v4.0 Module 1 IG v1.9, "
+                    "section 8.2.10.2.2"
+                ),
+                technical_detail=(
+                    f"first_application_type={expected[0]}; conflicting_application_type={code}; "
+                    f"application_index={index}; code_system={code_system}"
+                ),
+            ))
+    if unevaluable:
+        return RuleHandlerOutcome(
+            "not_evaluable", findings=tuple(findings),
+            detail="US-eCTD4-509 was not fully evaluable for: " + " | ".join(unevaluable),
+        )
+    return findings
+
+
 def validate_fda_v4_criterion_561(
     root: str | Path,
 ) -> list[Finding] | RuleHandlerOutcome:
@@ -3363,6 +3481,7 @@ def validate_submission(
                 "US-eCTD4-524": lambda context: validate_fda_v4_criterion_524(context.submission_root),
                 "US-eCTD4-559": lambda context: validate_fda_v4_criterion_559(context.submission_root),
                 "US-eCTD4-507": lambda context: validate_fda_v4_criterion_507(context.submission_root),
+                "US-eCTD4-509": lambda context: validate_fda_v4_criterion_509(context.submission_root),
                 "US-eCTD4-560": lambda context: validate_fda_v4_criterion_560(context.submission_root),
                 "US-eCTD4-561": lambda context: validate_fda_v4_criterion_561(context.submission_root),
                 "US-eCTD4-505": lambda context: validate_fda_v4_criterion_505(context.submission_root),
