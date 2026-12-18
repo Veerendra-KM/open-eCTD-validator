@@ -872,7 +872,7 @@ def test_fda_510_accepts_exactly_six_ascii_digits(tmp_path):
 
 
 @pytest.mark.parametrize("application_number", [
-    "12345", "1234567", "12A456", "１２３４５６", "123 56",
+    "12345", "1234567", "12A456", "１２３４５６", "123 56", " 123456 ",
 ])
 def test_fda_510_rejects_values_that_are_not_exactly_six_ascii_digits(
     tmp_path, application_number
