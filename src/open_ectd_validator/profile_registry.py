@@ -18,7 +18,7 @@ from .profiles import ValidationProfile, load_profile
 
 
 _PROFILE_FILENAME = re.compile(
-    r"^[a-z0-9]+_ectd_(?:[0-9]+_[0-9]+|[0-9]+_[0-9]+_[0-9]+)\.yaml$",
+    r"^[a-z0-9]+(?:_[a-z0-9]+)*_ectd_(?:[0-9]+_[0-9]+|[0-9]+_[0-9]+_[0-9]+)\.yaml$",
     re.IGNORECASE,
 )
 

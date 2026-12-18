@@ -762,12 +762,11 @@ def test_fda_505_invalid_context_status_is_not_evaluable(tmp_path):
     assert result.status == "not_evaluable"
     assert "not an evaluable active/suspended value" in result.detail
 
-def test_fda_505_ignores_suspended_context_without_document_reference_or_group_codes(
-    tmp_path,
-):
-    # ICH permits suspended CoUs to contain only priorityNumber, id and
-    # statusCode. They are removal instructions, not active context-group
-    # members whose display ordering is evaluated by US-eCTD4-505.
+def test_fda_505_does_not_claim_minimal_suspension_is_validated(tmp_path):
+    # A minimal suspension is not an active priority-group member. Criterion
+    # 505 cannot validate its prior-active lifecycle state; that belongs to
+    # the separate eCTD4-080 history rule, so this local-only check withholds
+    # evaluation rather than reporting a pass.
     xml = (
         "<message><submissionUnit>"
         "<component><priorityNumber value='1000'/><contextOfUse>"
@@ -782,7 +781,9 @@ def test_fda_505_ignores_suspended_context_without_document_reference_or_group_c
 
     result = validate_fda_v4_criterion_505(tmp_path)
 
-    assert result == []
+    assert isinstance(result, RuleHandlerOutcome)
+    assert result.status == "not_evaluable"
+    assert "no matching prior active record" in result.detail
 
 
 def test_fda_505_suspension_retires_prior_active_context(tmp_path):
