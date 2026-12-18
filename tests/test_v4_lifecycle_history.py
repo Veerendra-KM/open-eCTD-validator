@@ -145,3 +145,20 @@ def test_incomplete_history_warns_when_suspension_state_cannot_be_confirmed():
     assert len(findings) == 1
     assert findings[0].severity == "warning"
     assert "history is incomplete" in findings[0].message
+
+
+
+def test_legacy_leaf_suspension_is_reported_under_rule_080_not_rule_026():
+    legacy_leaf_id = "2.16.840.1.113883.3.989.2.2.1.13.1#leaf-123"
+    suspension = _message(
+        1, "message-legacy-suspension",
+        _context(legacy_leaf_id, status="suspended"),
+    )
+
+    rule_080 = _rule_findings([suspension], "eCTD4-080")
+    rule_026 = _rule_findings([suspension], "eCTD4-026")
+
+    assert len(rule_080) == 1
+    assert rule_080[0].severity == "warning"
+    assert "not been source-verified and admitted" in rule_080[0].message
+    assert rule_026 == []
