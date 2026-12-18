@@ -366,6 +366,18 @@ class MainWindow(QMainWindow):
                 f"Skipped: {sum(str(item['status']).startswith('skipped') for item in execution_log)} | "
                 f"Failed: {sum(item['status'] == 'failed' for item in execution_log)}\\n"
             )
+        profile_detail = ""
+        if selected_profile_id:
+            profile_detail = (
+                "Profile execution details:\\n"
+                + "\\n".join(
+                    f"{item.get('rule_id')} | {item.get('status')} | "
+                    f"findings: {item.get('finding_count', 0)} | "
+                    f"{item.get('detail', '')}"
+                    for item in execution_log
+                )
+                + "\\n\\n"
+            )
         header = (
             profile_header
             + f"Validation completed: {summary['total_findings']} finding(s) | "
@@ -373,6 +385,7 @@ class MainWindow(QMainWindow):
             f"Info: {summary['information']}\\n"
             "Only selected and implemented checks are represented. This is not "
             "confirmation of full eCTD compliance.\\n\\n"
+            + profile_detail
         )
         if not findings:
             self.results.setPlainText(
