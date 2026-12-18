@@ -59,7 +59,7 @@ The FDA-specific rule IDs below are taken from Section 3, Summary of eCTD v4.0 V
 | US-eCTD4-523 | Promotional Material Issue Date Format is incorrect | Warning | not_implemented |
 | US-eCTD4-525 | Submission is not an eCTD | High Error | not_implemented |
 | US-eCTD4-526 | Fillable form not included | High Error | not_implemented |
-| US-eCTD4-527 | File does not contain a valid file extension | Warning | not_implemented |
+| US-eCTD4-527 | File does not contain a valid file extension | Warning | implemented_independent_precheck |
 | US-eCTD4-528 | Folder contains no files or sub folders | Warning | not_implemented |
 | US-eCTD4-556 | Grouped submission contains at least one file to identify the primary application | High Error | not_implemented |
 | US-eCTD4-529 | Failed to process PDF contents | Warning | not_implemented |
@@ -87,6 +87,30 @@ The FDA-specific rule IDs below are taken from Section 3, Summary of eCTD v4.0 V
 | US-eCTD4-551 | Inactive hyperlink | Warning | not_implemented |
 | US-eCTD4-552 | Non-relative hyperlink | Warning | not_implemented |
 | US-eCTD4-553 | Link does not inherit zoom | Warning | not_implemented |
+
+## US-eCTD4-527 implementation and evidence
+
+US-eCTD4-527 is a Warning-level FDA criterion with an effective date of
+2024-09-16. The handler checks the final file-name suffix against the FDA
+**Specification for File Format Types Using eCTD Specifications v9.3**,
+supported from 2025-08-20. The published list includes document, image,
+audio/video, coding-language, data, modeling/simulation, reporting and
+chemical formats. The extension comparison is case-insensitive.
+
+Implementation:
+- Handler: `validate_fda_v4_criterion_527` in `src/open_ectd_validator/validator.py`.
+- Runtime dispatch: FDA eCTD v4.0 profile only.
+- Severity: Warning.
+- Source: FDA Specification for File Format Types Using eCTD Specifications v9.3.
+- Regression fixtures cover listed extensions, case-insensitive matching,
+  missing extensions, unlisted extensions, directory names, symlink exclusion,
+  empty packages and selected-profile execution.
+
+Boundary: this is an extension allow-list pre-check only. It does not inspect
+file signatures or content, validate accepted Module/location, enforce
+application-specific permissible uses, or determine whether an archival PDF
+copy is required. An empty package is not evaluable; it is not silently passed.
+This does not establish complete FDA regional validation.
 
 ## US-eCTD4-502 implementation and evidence
 

@@ -7,7 +7,7 @@ description: >
   Incremental FDA eCTD v4.0 profile. It executes scoped independent
   pre-checks for US-eCTD4-501, -502 and -508 (when the FDA Regional CV v1.2
   package is supplied), -503, -504, -505, -507, -510, -513, -514, -515, -524,
-  -558, -559, -560 and -561. Full v4.0 business validation,
+  -558, -559, -560, -561 and -527. Full v4.0 business validation,
   the remaining FDA Regional Module 1 checks, and complete FDA validation
   criteria remain unimplemented.
   It must not be used to imply complete regulatory validation coverage.
@@ -37,6 +37,10 @@ sources:
     title: Specifications for eCTD v4.0 Validation Criteria
     version: "1.7 (support begins 2026-10-16)"
     url: https://www.fda.gov/drugs/electronic-regulatory-submission-and-review/ectd-submission-standards-ectd-v40-and-regional-m1
+  fda_file_format_specification:
+    title: FDA Specification for File Format Types Using eCTD Specifications
+    version: "9.3 (support begins 2025-08-20)"
+    url: https://www.fda.gov/media/85816/download
   fda_standards:
     title: FDA eCTD Submission Standards for eCTD v4.0 and Regional M1
     version: "webpage, accessed 2026-12-16"
@@ -384,6 +388,23 @@ rules:
       to the local message history supplied to the validator; it cannot
       establish completeness of omitted application history.
     source_ids: [fda_validation_criteria, ich_implementation_guide]
+
+  - rule_id: US-eCTD4-527
+    title: FDA file extension is listed in the eCTD file-format specification
+    status: implemented_independent_precheck
+    regulatory_criterion: true
+    regulatory_severity: Warning
+    effective_date: "2024-09-16"
+    description: >
+      Recursively inspects regular, non-symlink files under the selected
+      submission package root and warns when a file has no extension or its
+      case-insensitive final suffix is not listed in FDA Specification for
+      File Format Types Using eCTD Specifications v9.3. This checks the
+      published extension inventory only. It does not validate file contents,
+      media signatures, accepted Module/location, application-specific
+      permissible uses, or whether an alternative archival PDF is required.
+      An empty package is recorded as not evaluable.
+    source_ids: [fda_file_format_specification, fda_validation_criteria]
 
   - rule_id: US-eCTD4-558
     title: FDA Regional Implementation Guide OID in message header

@@ -17,6 +17,7 @@ from open_ectd_validator.validator import (
     validate_fda_v4_criterion_559,
     validate_fda_v4_criterion_560,
     validate_fda_v4_criterion_561,
+    validate_fda_v4_criterion_527,
     validate_submission,
 )
 
@@ -1857,3 +1858,61 @@ def test_fda_560_warns_when_each_restricted_type_repeats(tmp_path, unit_type):
     assert len(result) == 1
     assert result[0].rule_id == "US-eCTD4-560"
     assert result[0].severity == "WARNING"
+
+
+
+def test_fda_527_accepts_extensions_from_official_v93_format_list(tmp_path):
+    for name in ("document.pdf", "dataset.XPT", "package.rdata", "image.jpeg", "analysis.qmd"):
+        (tmp_path / name).write_bytes(b"fixture")
+
+    assert validate_fda_v4_criterion_527(tmp_path) == []
+
+
+def test_fda_527_warns_for_missing_and_unlisted_extensions(tmp_path):
+    (tmp_path / "README").write_text("fixture", encoding="utf-8")
+    (tmp_path / "payload.unlisted").write_bytes(b"fixture")
+
+    result = validate_fda_v4_criterion_527(tmp_path)
+
+    assert len(result) == 2
+    assert {item.rule_id for item in result} == {"US-eCTD4-527"}
+    assert {item.severity for item in result} == {"WARNING"}
+    assert {item.path for item in result} == {"README", "payload.unlisted"}
+    assert all("v9.3" in item.message for item in result)
+
+
+def test_fda_527_ignores_directories_and_symlinked_files(tmp_path):
+    (tmp_path / "folder.with.dot").mkdir()
+    target = tmp_path / "unlisted.bad"
+    target.write_bytes(b"fixture")
+    link = tmp_path / "linked.bad"
+    link.symlink_to(target)
+
+    result = validate_fda_v4_criterion_527(tmp_path)
+
+    assert len(result) == 1
+    assert result[0].path == "unlisted.bad"
+
+
+def test_fda_527_returns_not_evaluable_for_empty_package(tmp_path):
+    result = validate_fda_v4_criterion_527(tmp_path)
+
+    assert isinstance(result, RuleHandlerOutcome)
+    assert result.status == "not_evaluable"
+
+
+def test_fda_527_is_wired_through_the_selected_fda_profile(tmp_path):
+    (tmp_path / "1").mkdir()
+    (tmp_path / "1" / "valid.pdf").write_bytes(b"fixture")
+    (tmp_path / "1" / "invalid.bad").write_bytes(b"fixture")
+    profile = Path(__file__).resolve().parents[1] / "profiles" / "fda_ectd_4_0.yaml"
+    execution_log = []
+
+    findings = validate_submission(
+        tmp_path, profile_path=profile, execution_log=execution_log
+    )
+
+    execution = next(item for item in execution_log if item["rule_id"] == "US-eCTD4-527")
+    assert execution["status"] == "executed"
+    assert execution["finding_count"] == 1
+    assert any(item.rule_id == "US-eCTD4-527" for item in findings)

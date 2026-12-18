@@ -3388,6 +3388,83 @@ def _validate_fda_v4_508_profile(context):
     return findings
 
 
+
+FDA_ECTD_V4_VALID_FILE_EXTENSIONS = frozenset({
+    ".pdf", ".doc", ".docx", ".txt", ".xls", ".xlsx",
+    ".bmp", ".gif", ".jpg", ".jpeg", ".png",
+    ".au", ".avi", ".flv", ".fla", ".f4v", ".mpg", ".mpeg",
+    ".mp2", ".mp3", ".mp4", ".swf", ".wav", ".wma", ".wmv",
+    ".css", ".dtd", ".htm", ".html", ".xml", ".xsd", ".xsl",
+    ".csv", ".svg", ".xpt", ".zip",
+    ".cmp", ".cmpx", ".cmpz", ".wks", ".wksx", ".wksz",
+    ".lbr", ".lbrx", ".lbrz", ".mdb", ".pbk", ".opd", ".psd", ".spd",
+    ".gpsqlite", ".gpproject", ".gpsettings", ".c", ".cpp", ".m", ".mat",
+    ".rmd", ".phxproj", ".py", ".jl", ".pumascp", ".cas", ".dat",
+    ".pksim5", ".mbp3", ".pkml", ".json", ".mlxtran", ".mlxproperties",
+    ".pkx", ".pkxproperties", ".smlx", ".smlxproperties", ".syc",
+    ".datxplore", ".lua", ".sas", ".r", ".ctl", ".jmd", ".qmd",
+    ".rds", ".rdb", ".rdx", ".rdata", ".rda", ".md", ".rd", ".sdf",
+})
+
+
+def validate_fda_v4_criterion_527(submission_root: str | Path):
+    """Warn for package files without a file extension accepted by FDA v9.3.
+
+    This is a package-level extension allow-list check only. It does not
+    validate file contents, media signatures, location permissions, or
+    application-specific permissible uses in the FDA file-format table.
+    """
+    root = Path(submission_root).resolve()
+    if not root.is_dir():
+        return RuleHandlerOutcome(
+            "not_evaluable",
+            detail="The selected package root is not a directory; US-eCTD4-527 was not evaluated.",
+        )
+    try:
+        package_files = sorted(
+            (
+                path for path in root.rglob("*")
+                if not path.is_symlink() and path.is_file()
+            ),
+            key=lambda path: path.as_posix().casefold(),
+        )
+    except OSError as exc:
+        raise ValueError(f"Could not inspect US-eCTD4-527 package files: {exc}") from exc
+
+    if not package_files:
+        return RuleHandlerOutcome(
+            "not_evaluable",
+            detail="No regular package files were found; US-eCTD4-527 could not be evaluated.",
+        )
+
+    findings: list[Finding] = []
+    for path in package_files:
+        extension = path.suffix.casefold()
+        if extension in FDA_ECTD_V4_VALID_FILE_EXTENSIONS:
+            continue
+        relative = _relative_path(path, root)
+        observed = extension if extension else "(no extension)"
+        findings.append(Finding(
+            rule_id="US-eCTD4-527",
+            severity="WARNING",
+            message=(
+                "FDA validation criterion US-eCTD4-527 (Warning): "
+                f"file '{relative}' has no extension or an extension "
+                "not listed in the FDA eCTD File Format Specification v9.3."
+            ),
+            path=relative,
+            recommendation=(
+                "Use a file extension listed in the FDA Specification for "
+                "File Format Types Using eCTD Specifications v9.3, or obtain "
+                "FDA guidance before submitting a non-listed format."
+            ),
+            category="FDA eCTD v4.0 validation criterion",
+            source="FDA Specification for File Format Types Using eCTD Specifications v9.3",
+            technical_detail=f"observed_extension={observed}; comparison=case-insensitive suffix allow-list",
+        ))
+    return findings
+
+
 def validate_submission(
     root: str | Path,
     xsd_path: str | Path | None = None,
@@ -3507,6 +3584,7 @@ def validate_submission(
             selected_profile,
             inventory.root,
             handlers={
+                "US-eCTD4-527": lambda context: validate_fda_v4_criterion_527(context.submission_root),
                 "US-eCTD4-558": lambda context: validate_fda_v4_criterion_558(context.submission_root),
                 "US-eCTD4-502": _validate_fda_v4_502_profile,
                 "US-eCTD4-508": _validate_fda_v4_508_profile,
