@@ -238,6 +238,40 @@ def _compare_structured_tables(original: dict[str, Any],
         }
     old_map = _table_identity_map(original)
     new_map = _table_identity_map(replacement)
+
+    # If a repeated normalized header has a different occurrence count between
+    # documents, document-order pairing is no longer sufficiently stable.
+    # Keep every table in that header group side-specific rather than inventing
+    # a match. Equal-sized repeated groups retain the documented order heuristic.
+    def header_counts(items: dict[tuple[Any, ...], dict[str, Any]]) -> dict[tuple[str, ...], int]:
+        counts: dict[tuple[str, ...], int] = {}
+        for identity, item in items.items():
+            if identity[0] == "header":
+                header = identity[1]
+                counts[header] = counts.get(header, 0) + 1
+        return counts
+
+    old_counts = header_counts(old_map)
+    new_counts = header_counts(new_map)
+    ambiguous_headers = {
+        header for header in set(old_counts) | set(new_counts)
+        if old_counts.get(header, 0) != new_counts.get(header, 0)
+        and max(old_counts.get(header, 0), new_counts.get(header, 0)) > 1
+    }
+    if ambiguous_headers:
+        def isolate_ambiguous_groups(items: dict[tuple[Any, ...], dict[str, Any]], side: str) -> dict[tuple[Any, ...], dict[str, Any]]:
+            isolated: dict[tuple[Any, ...], dict[str, Any]] = {}
+            for identity, item in items.items():
+                if identity[0] == "header" and identity[1] in ambiguous_headers:
+                    item = dict(item)
+                    item["match_basis"] = "ambiguous_duplicate_header_not_paired"
+                    item["identity_ambiguous"] = True
+                    identity = (f"ambiguous_{side}", identity[1], identity[2])
+                isolated[identity] = item
+            return isolated
+        old_map = isolate_ambiguous_groups(old_map, "original")
+        new_map = isolate_ambiguous_groups(new_map, "replacement")
+
     changes = []
     for identity in sorted(set(old_map) | set(new_map), key=repr):
         old = old_map.get(identity)
@@ -271,6 +305,7 @@ def _compare_structured_tables(original: dict[str, Any],
             "table_index": old["table_index"] if old else new["table_index"],
             "change_type": change_type,
             "match_basis": (old or new)["match_basis"],
+            "identity_ambiguous": bool((old or new).get("identity_ambiguous", False)),
             "page_shifted": bool(old and new and old["page"] != new["page"]),
             "original_rows": old_rows, "replacement_rows": new_rows,
             "cell_changes": row_changes,
@@ -283,11 +318,13 @@ def _compare_structured_tables(original: dict[str, Any],
             "tables_modified": sum(x["change_type"] == "table_modified" for x in changes),
             "cells_changed": sum(len(x["cell_changes"]) for x in changes),
             "tables_page_shifted": sum(bool(x.get("page_shifted")) for x in changes),
+            "ambiguous_header_groups": len(ambiguous_headers),
         },
         "method": "pdfplumber_table_extraction_with_header_matching",
         "limitations": [
             "PDF table boundaries are inferred from layout and may be missed or split.",
-            "Header identity is heuristic; repeated identical headers are paired by document order.",
+            "Header identity is heuristic; equal-sized repeated identical-header groups are paired by document order.",
+            "When a repeated header group's occurrence count differs between documents, its tables are left unmatched and reported as ambiguous additions/removals.",
             "Headerless tables fall back to page number and extraction order.",
             "A matching header does not prove that two tables have the same regulatory meaning.",
         ],
