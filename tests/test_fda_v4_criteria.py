@@ -852,7 +852,7 @@ def test_fda_505_suspension_resolves_application_in_grouped_submission_unit(tmp_
     _write_message(tmp_path, "1", _priority_message("app-root", "123", 1, older))
     grouped_suspension = _priority_message(
         "app-root", "123", 2, suspended,
-        additional_applications=(("other-app-root", "456", 2),),
+        additional_applications=(("other-app-root", "456", 7),),
     )
     _write_message(tmp_path, "2", grouped_suspension)
 
