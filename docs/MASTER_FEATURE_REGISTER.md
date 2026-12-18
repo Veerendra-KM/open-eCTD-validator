@@ -63,7 +63,7 @@ The status distribution below is the historical **69-row snapshot recorded after
 | Verified CI baseline entry | 1 | 1.4% |
 | **Total** | **69** | **100%** |
 
-**Current strict verified capability share on main after PR #39: 46.7% (35/75).** This conservative baseline counts only separately tracked capabilities with merged implementation and completed main-branch CI. FDA regional coverage remains Partial. Do not combine partial infrastructure, tests, or documentation-only work into the verified capability count. The feature register uses coarse capability-level labels; this is not a code-line or effort-weighted metric.
+**Current strict verified capability share on main after PR #42: 49.3% (37/75).** This conservative baseline counts only separately tracked capabilities with merged implementation and completed main-branch CI. FDA regional coverage remains Partial. Do not combine partial infrastructure, tests, or documentation-only work into the verified capability count. The feature register uses coarse capability-level labels; this is not a code-line or effort-weighted metric.
 
 The ICH eCTD v4.0 Appendix 2 catalogue has a separate 85-rule measure: **44/85 implemented (51.8%)**, **12/85 partial (14.1%)**, and **29/85 conditional on history, regional data, schema package or submission root (34.1%)**. These conditional rules are not counted as fully implemented. Regional validation remains separately incomplete.
 
@@ -382,3 +382,18 @@ PR #39 implements US-eCTD4-508 as an independent FDA High Error pre-check. It lo
 The implementation includes synthetic vocabulary and matrix tests, allowed and prohibited combination tests, unknown-code handling, FDA profile dispatch coverage, and an official-package integration test. PR #39 CI [#50346373214](https://github.com/Veerendra-KM/open-eCTD-validator/actions/runs/50346373214) passed with **773 passed, 1 skipped, 0 failed**. The official test `test_official_fda_cv_v12_us_ectd4_508_application_submission_compatibility` executed and passed using `docs/usfda_cv_package_v1_2.zip`.
 
 PR #39 was squash-merged as `26e1c4eaeee651c43cbe51e40e10bf95e33ace13`. Post-merge main CI [#50355521555](https://github.com/Veerendra-KM/open-eCTD-validator/actions/runs/50355521555) also passed with **773 passed, 1 skipped, 0 failed**, including the same official FDA package integration test. The strict verified capability baseline therefore advances from **34/75 (45.3%) to 35/75 (46.7%)**. Three additional fully implemented capabilities are required to reach 50%. FDA regional coverage remains Partial; this criterion-specific pre-check is not complete FDA validation.
+
+
+## FDA US-eCTD4-527 file-extension pre-check (PR #41)
+
+PR #41 implements US-eCTD4-527 as an independent FDA Warning-level pre-check. It scans regular, non-symlink package files and compares each case-insensitive final suffix with the accepted extension inventory in FDA Specification for File Format Types Using eCTD Specifications v9.3. Missing and unlisted extensions produce Warning findings. The rule does not validate file contents, media signatures, accepted Module/location, application-specific permissible uses or archival-copy requirements.
+
+PR #41 CI [#50356233934](https://github.com/Veerendra-KM/open-eCTD-validator/actions/runs/50356233934) passed with **778 passed, 1 skipped, 0 failed**. It was squash-merged as `55acfa6eed3aa03aba9154c3d9d28467f50e49b6`. Post-merge main CI [#50356464072](https://github.com/Veerendra-KM/open-eCTD-validator/actions/runs/50356464072) also passed with **778 passed, 1 skipped, 0 failed**. The strict verified capability count advanced from 35/75 to **36/75 (48.0%)**.
+
+## FDA US-eCTD4-528 empty-folder pre-check (PR #42)
+
+PR #42 implements US-eCTD4-528 as an independent FDA Warning-level pre-check. It inspects the selected package root and real subdirectories, warning for folders with no regular files and no non-symlink subdirectories. Symlinks are not followed or counted as package content. Empty child folders are reported separately; a parent containing a child directory is not itself classified as empty.
+
+The first PR CI run exposed an incorrect test fixture containing an empty nested folder; the fixture was corrected so the populated-folder test uses a file inside that nested folder. The rerun [#50356909865](https://github.com/Veerendra-KM/open-eCTD-validator/actions/runs/50356909865) passed with **782 passed, 1 skipped, 0 failed**. PR #42 was squash-merged as `74001430323908b0e957e041c04babc29c826c26`. Post-merge main CI [#50357111898](https://github.com/Veerendra-KM/open-eCTD-validator/actions/runs/50357111898) also passed with **782 passed, 1 skipped, 0 failed**. The strict verified capability count advanced from 36/75 to **37/75 (49.3%)**. One additional fully implemented capability is required to reach 50%.
+
+Both rules are criterion-specific pre-checks. FDA regional coverage remains Partial; neither change implies complete FDA eCTD v4.0 validation.
