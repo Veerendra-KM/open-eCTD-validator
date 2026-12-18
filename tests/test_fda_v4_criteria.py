@@ -11,6 +11,7 @@ from open_ectd_validator.validator import (
     validate_fda_v4_criterion_513,
     validate_fda_v4_criterion_514,
     validate_fda_v4_criterion_515,
+    validate_fda_v4_criterion_524,
     validate_submission,
 )
 
@@ -1219,3 +1220,90 @@ def test_fda_515_is_wired_through_the_selected_fda_profile(tmp_path):
     assert execution["status"] == "executed"
     assert execution["finding_count"] == 1
     assert any(item.rule_id == "US-eCTD4-515" for item in findings)
+
+
+def _new_regulatory_activity_message(*, sequence="1", submission_type="us_submission_type_1", contact_markup=""):
+    return (
+        "<message><submissionUnit><componentOf1>"
+        f"<sequenceNumber value='{sequence}'/>"
+        "<submission>"
+        f"<code code='{submission_type}' codeSystem='2.16.840.1.113883.3.989.5.1.2.2.1.12.5'/>"
+        f"{contact_markup}"
+        "</submission></componentOf1></submissionUnit></message>"
+    )
+
+
+def test_fda_524_warns_when_new_activity_initial_unit_has_no_contact_party(tmp_path):
+    _write_message(tmp_path, "1", _new_regulatory_activity_message())
+    result = validate_fda_v4_criterion_524(tmp_path)
+    assert len(result) == 1
+    assert result[0].rule_id == "US-eCTD4-524"
+    assert result[0].severity == "WARNING"
+    assert "does not contain a Contact Party" in result[0].message
+
+
+def test_fda_524_accepts_any_contact_party_type_on_initial_unit(tmp_path):
+    contact = (
+        "<callBackContact><contactParty>"
+        "<code code='us_submission_contact_type_2' "
+        "codeSystem='2.16.840.1.113883.3.989.5.1.2.2.1.11.3'/>"
+        "</contactParty></callBackContact>"
+    )
+    _write_message(
+        tmp_path, "1",
+        _new_regulatory_activity_message(contact_markup=contact),
+    )
+    assert validate_fda_v4_criterion_524(tmp_path) == []
+
+
+def test_fda_524_does_not_require_contact_again_on_later_submission_unit(tmp_path):
+    _write_message(
+        tmp_path, "2",
+        _new_regulatory_activity_message(sequence="2"),
+    )
+    assert validate_fda_v4_criterion_524(tmp_path) == []
+
+
+def test_fda_524_does_not_apply_to_initial_v3_2_2_migration_activity(tmp_path):
+    _write_message(
+        tmp_path, "11",
+        _new_regulatory_activity_message(
+            sequence="11", submission_type="us_submission_type_3"
+        ),
+    )
+    assert validate_fda_v4_criterion_524(tmp_path) == []
+
+
+def test_fda_524_does_not_apply_to_non_initial_submission_type(tmp_path):
+    _write_message(
+        tmp_path, "1",
+        _new_regulatory_activity_message(submission_type="us_submission_type_2"),
+    )
+    assert validate_fda_v4_criterion_524(tmp_path) == []
+
+
+def test_fda_524_is_not_evaluable_without_submission_message(tmp_path):
+    result = validate_fda_v4_criterion_524(tmp_path)
+    assert isinstance(result, RuleHandlerOutcome)
+    assert result.status == "not_evaluable"
+
+
+def test_fda_524_malformed_xml_is_a_failed_execution_not_a_pass(tmp_path):
+    _write_message(tmp_path, "1", "<submissionUnit>")
+    with pytest.raises(ValueError, match="Could not inspect US-eCTD4-524"):
+        validate_fda_v4_criterion_524(tmp_path)
+
+
+def test_fda_524_is_wired_through_the_selected_fda_profile(tmp_path):
+    _write_message(tmp_path, "1", _new_regulatory_activity_message())
+    profile = Path(__file__).resolve().parents[1] / "profiles" / "fda_ectd_4_0.yaml"
+    execution_log = []
+    findings = validate_submission(
+        tmp_path, profile_path=profile, execution_log=execution_log
+    )
+    execution = next(
+        item for item in execution_log if item["rule_id"] == "US-eCTD4-524"
+    )
+    assert execution["status"] == "executed"
+    assert execution["finding_count"] == 1
+    assert any(item.rule_id == "US-eCTD4-524" for item in findings)
