@@ -1,8 +1,9 @@
 """Explicit v3.2.2 Leaf Reference bridge for admitted v4.0 history.
 
-This adapter composes the existing v4 admission/completeness gates with the
-separate evidence-gated v3.2.2 history index. It never treats a parsed v3
-index.xml as official DTD validation and never mutates either submission.
+The v3 Leaf index contains document-history evidence, not v4 Context of Use
+group metadata. This adapter therefore evaluates only the historical-existence
+parts of eCTD4-080 and eCTD4-026, and never treats a documentReference as either
+of those rule subjects. It never mutates either submission.
 """
 from __future__ import annotations
 
@@ -53,13 +54,16 @@ def evaluate_v4_admitted_history_with_legacy_leaf_bridge(
     context: V4AdmittedHistoryContext,
     legacy_indexes: Mapping[str, V3LegacyLeafHistoryIndex],
 ) -> V4LegacyLeafHistoryEvaluation:
-    """Evaluate admitted v4 history and resolve any v3 Leaf References.
+    """Evaluate the legacy Leaf portions of eCTD4-080 and eCTD4-026.
 
-    Keys in legacy_indexes must be the exact v4 application IDs. A missing
-    or incomplete v3 index produces a warning and never a pass. A complete,
-    evidence-gated index that cannot resolve a reference to exactly one active
-    Leaf produces an error. The ordinary evaluator admission and completeness
-    gates run first; this function cannot bypass them.
+    eCTD4-080 applies to a suspended Context of Use identifier. eCTD4-026
+    applies to Related Context of Use identifiers. A prior-active Leaf proves
+    existence for eCTD4-026, but this index has no v3 context-group metadata,
+    so the eCTD4-025 equivalence check remains explicitly unverified.
+
+    documentReference identifiers are deliberately not evaluated here:
+    eCTD4-080 is not a documentReference rule. The ordinary v4 admission and
+    completeness gates run first and cannot be bypassed.
     """
     base = evaluate_v4_admitted_history(context)
     if not base.executed:
@@ -68,59 +72,127 @@ def evaluate_v4_admitted_history_with_legacy_leaf_bridge(
     findings: list[V4Finding] = []
     evidence_rows: list[V4LegacyLeafFindingEvidence] = []
     prefix = LEGACY_LEAF_REFERENCE_ROOT + "#"
+    index = legacy_indexes.get(context.application_id)
+
+    def record(
+        *,
+        rule_id: str,
+        severity: str,
+        message: str,
+        context_of_use_id: str | None,
+        identifier: str,
+    ) -> None:
+        finding = V4Finding(
+            rule_id,
+            severity,
+            message,
+            context_of_use_id=context_of_use_id,
+            document_id=identifier,
+        )
+        findings.append(finding)
+        if index is None:
+            evidence_rows.append(V4LegacyLeafFindingEvidence(
+                finding, context.application_id, None, (), (), (), (), ()
+            ))
+        else:
+            evidence_rows.append(V4LegacyLeafFindingEvidence(
+                finding=finding,
+                application_id=index.application_id,
+                application_association_evidence=index.application_association_evidence,
+                validation_evidence_refs=tuple(
+                    item.evidence_ref for item in index.index_evidence
+                ),
+                source_index_sha256s=index.source_index_sha256s,
+                schema_or_dtd_ids=tuple(
+                    item.schema_or_dtd_id for item in index.index_evidence
+                ),
+                schema_or_dtd_sha256s=tuple(
+                    item.schema_or_dtd_sha256 for item in index.index_evidence
+                ),
+                validator_ids=tuple(
+                    item.validator_id for item in index.index_evidence
+                ),
+            ))
+
+    def evaluate_reference(
+        identifier: str,
+        *,
+        rule_id: str,
+        context_of_use_id: str | None,
+    ) -> None:
+        if not identifier.startswith(prefix):
+            return
+        if index is None:
+            record(
+                rule_id=rule_id,
+                severity="warning",
+                message=(
+                    "Legacy v3.2.2 Leaf Reference was not evaluated because no "
+                    "application-matched, evidence-gated v3 history index was supplied."
+                ),
+                context_of_use_id=context_of_use_id,
+                identifier=identifier,
+            )
+            return
+
+        resolution = resolve_v4_legacy_leaf_reference(
+            index, identifier, application_id=context.application_id
+        )
+        if resolution.status == "incomplete_history":
+            record(
+                rule_id=rule_id,
+                severity="warning",
+                message=(
+                    f"Legacy Leaf history could not be evaluated ({resolution.status}): "
+                    f"{resolution.reason}"
+                ),
+                context_of_use_id=context_of_use_id,
+                identifier=identifier,
+            )
+            return
+        if not resolution.prior_active:
+            record(
+                rule_id=rule_id,
+                severity="error",
+                message=(
+                    f"Legacy Leaf Reference is not uniquely prior-active "
+                    f"({resolution.status}): {resolution.reason}"
+                ),
+                context_of_use_id=context_of_use_id,
+                identifier=identifier,
+            )
+            return
+        if rule_id == "eCTD4-026":
+            record(
+                rule_id=rule_id,
+                severity="warning",
+                message=(
+                    "Related Context of Use resolves to a prior-active v3.2.2 Leaf, "
+                    "but the supplied Leaf index does not contain the v3 context-group "
+                    "metadata needed to verify eCTD4-025 equivalence."
+                ),
+                context_of_use_id=context_of_use_id,
+                identifier=identifier,
+            )
 
     for message in context.messages:
         for cou in message.submission_unit.context_of_use:
-            identifier = cou.document_reference_id or ""
-            if not identifier.startswith(prefix):
-                continue
+            # eCTD4-080 is about the identifier of a Context of Use being
+            # suspended, not its derivedFrom/documentReference identifier.
+            if (cou.status_code or "").strip().lower() == "suspended":
+                evaluate_reference(
+                    cou.context_of_use_id,
+                    rule_id="eCTD4-080",
+                    context_of_use_id=cou.context_of_use_id or None,
+                )
 
-            index = legacy_indexes.get(context.application_id)
-            if index is None:
-                finding = V4Finding(
-                    "eCTD4-080", "warning",
-                    "Legacy v3.2.2 Leaf Reference was not evaluated because no "
-                    "application-matched, evidence-gated v3 history index was supplied.",
+            # eCTD4-026 is about each Related Context of Use identifier.
+            for related_id in cou.related_context_of_use_ids:
+                evaluate_reference(
+                    related_id,
+                    rule_id="eCTD4-026",
                     context_of_use_id=cou.context_of_use_id or None,
-                    document_id=identifier,
                 )
-                evidence = V4LegacyLeafFindingEvidence(
-                    finding, context.application_id, None, (), (), (), (), ()
-                )
-            else:
-                resolution = resolve_v4_legacy_leaf_reference(
-                    index, identifier, application_id=context.application_id
-                )
-                if resolution.prior_active:
-                    continue
-                severity = "warning" if resolution.status == "incomplete_history" else "error"
-                finding = V4Finding(
-                    "eCTD4-080", severity,
-                    "Legacy v3.2.2 Leaf Reference could not be confirmed as uniquely "
-                    f"prior-active ({resolution.status}): {resolution.reason}",
-                    context_of_use_id=cou.context_of_use_id or None,
-                    document_id=identifier,
-                )
-                evidence = V4LegacyLeafFindingEvidence(
-                    finding=finding,
-                    application_id=index.application_id,
-                    application_association_evidence=index.application_association_evidence,
-                    validation_evidence_refs=tuple(
-                        item.evidence_ref for item in index.index_evidence
-                    ),
-                    source_index_sha256s=index.source_index_sha256s,
-                    schema_or_dtd_ids=tuple(
-                        item.schema_or_dtd_id for item in index.index_evidence
-                    ),
-                    schema_or_dtd_sha256s=tuple(
-                        item.schema_or_dtd_sha256 for item in index.index_evidence
-                    ),
-                    validator_ids=tuple(
-                        item.validator_id for item in index.index_evidence
-                    ),
-                )
-            findings.append(finding)
-            evidence_rows.append(evidence)
 
     return V4LegacyLeafHistoryEvaluation(
         history_evaluation=base,
