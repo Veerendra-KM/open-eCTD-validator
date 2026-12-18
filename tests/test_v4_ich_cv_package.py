@@ -323,3 +323,42 @@ def test_keyword_definition_type_and_value_accept_active_codes(tmp_path: Path) -
 
     findings = validate_ich_cv_message(xml, package)
     assert not any(item.rule_id in {"eCTD4-053", "eCTD4-055"} for item in findings)
+
+
+
+def test_conflicting_sender_keyword_definitions_are_not_resolved_by_xml_order(tmp_path: Path) -> None:
+    package = load_ich_cv_package(str(_package(tmp_path)))
+    xml = etree.fromstring(f'''<message><submissionUnit><component><contextOfUse>
+      <code code="known" codeSystem="{OIDS["ich-context-of-use"]}"/>
+      <referencedBy><keyword><code code="IND1" codeSystem="1.2.3.4"/></keyword></referencedBy>
+    </contextOfUse></component><componentOf1><submission><componentOf><application>
+      <referencedBy><keywordDefinition>
+        <code code="ich_keyword_type_1" codeSystem="{OIDS["ich-keyword-definition-type"]}"/>
+        <value><item code="IND1" codeSystem="1.2.3.4"/></value>
+      </keywordDefinition></referencedBy>
+      <referencedBy><keywordDefinition>
+        <code code="ich_keyword_type_8" codeSystem="{OIDS["ich-keyword-definition-type"]}"/>
+        <value><item code="IND1" codeSystem="1.2.3.4"/></value>
+      </keywordDefinition></referencedBy>
+    </application></componentOf></submission></componentOf1></submissionUnit></message>''')
+    findings = validate_ich_context_keyword_matrix(xml, package)
+    assert any(item.rule_id == "eCTD4-070" and "ich_keyword_type_1" in item.message
+               for item in findings)
+
+
+def test_conflicting_sender_keyword_definitions_do_not_create_false_uniqueness_mapping(tmp_path: Path) -> None:
+    package = load_ich_cv_package(str(_package(tmp_path)))
+    xml = etree.fromstring(f'''<message><submissionUnit><component><contextOfUse>
+      <referencedBy><keyword><code code="IND1" codeSystem="1.2.3.4"/></keyword></referencedBy>
+      <referencedBy><keyword><code code="IND1" codeSystem="1.2.3.4"/></keyword></referencedBy>
+    </contextOfUse></component><componentOf1><submission><componentOf><application>
+      <referencedBy><keywordDefinition>
+        <code code="ich_keyword_type_1" codeSystem="{OIDS["ich-keyword-definition-type"]}"/>
+        <value><item code="IND1" codeSystem="1.2.3.4"/></value>
+      </keywordDefinition></referencedBy>
+      <referencedBy><keywordDefinition>
+        <code code="ich_keyword_type_8" codeSystem="{OIDS["ich-keyword-definition-type"]}"/>
+        <value><item code="IND1" codeSystem="1.2.3.4"/></value>
+      </keywordDefinition></referencedBy>
+    </application></componentOf></submission></componentOf1></submissionUnit></message>''')
+    assert validate_ich_keyword_type_uniqueness(xml, package) == ()
