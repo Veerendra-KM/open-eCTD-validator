@@ -230,7 +230,7 @@ def evaluate_v4_admitted_history_with_legacy_leaf_bridge(
                 crosswalks=legacy_context_crosswalks,
             )
             if equivalence.status == "matched":
-                continue
+                return
             record(
                 rule_id="eCTD4-025",
                 severity="error" if equivalence.status == "mismatch" else "warning",
