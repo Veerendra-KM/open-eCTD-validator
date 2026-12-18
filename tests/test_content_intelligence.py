@@ -193,3 +193,47 @@ def test_comparison_includes_page_and_table_sections(tmp_path, monkeypatch):
     assert result["page_comparison"]["summary"]["changed_pages"] == 1
     assert result["structured_table_comparison"]["status"] == "compared"
     assert "changed_pages" in result["summary"]
+
+
+
+def test_structured_table_comparison_matches_stable_header_across_page_shift():
+    from open_ectd_validator.content_intelligence import _compare_structured_tables
+
+    old = {"status": "extracted", "pages": [
+        {"page": 2, "tables": [{"table_index": 1, "rows": [
+            ["Parameter", "Result"], ["A", "10"],
+        ]}]},
+    ]}
+    new = {"status": "extracted", "pages": [
+        {"page": 3, "tables": [{"table_index": 1, "rows": [
+            ["Parameter", "Result"], ["A", "12"],
+        ]}]},
+    ]}
+    result = _compare_structured_tables(old, new)
+    assert result["summary"]["tables_modified"] == 1
+    assert result["summary"]["tables_added"] == 0
+    assert result["summary"]["tables_removed"] == 0
+    change = result["changes"][0]
+    assert change["original_page"] == 2
+    assert change["replacement_page"] == 3
+    assert change["page_shifted"] is True
+    assert change["match_basis"] == "normalized_header_and_occurrence"
+    assert change["cell_changes"] == [{
+        "row": 2, "column": 2, "original": "10", "replacement": "12",
+    }]
+
+
+def test_structured_table_comparison_keeps_headerless_fallback_page_scoped():
+    from open_ectd_validator.content_intelligence import _compare_structured_tables
+
+    old = {"status": "extracted", "pages": [{"page": 1, "tables": [
+        {"table_index": 1, "rows": [["", ""] , ["value"]]},
+    ]}]}
+    new = {"status": "extracted", "pages": [{"page": 2, "tables": [
+        {"table_index": 1, "rows": [["", ""], ["value"]]},
+    ]}]}
+    result = _compare_structured_tables(old, new)
+    assert result["summary"]["tables_added"] == 1
+    assert result["summary"]["tables_removed"] == 1
+    assert all(change["match_basis"] == "page_and_extraction_order_fallback"
+               for change in result["changes"])
