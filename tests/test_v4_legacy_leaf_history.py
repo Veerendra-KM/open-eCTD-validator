@@ -34,7 +34,7 @@ def _context(*, leaf_id="legacy-a", completeness=True):
         source_xml=source,
         submission_unit=V4SubmissionUnit(
             submission_unit_id="unit-1",
-            sequence_number=2,
+            sequence_number=1,
             context_of_use=(V4ContextOfUse(
                 context_of_use_id="cou-1",
                 document_reference_id=f"{LEGACY_LEAF_REFERENCE_ROOT}#{leaf_id}",
