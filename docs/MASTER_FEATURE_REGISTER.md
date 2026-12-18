@@ -14,7 +14,7 @@ This register is the project-level index of capabilities, implementation boundar
 
 PR #18, [strengthen eCTD v4 document checksum verification](https://github.com/Veerendra-KM/open-eCTD-validator/pull/18), was squash-merged to main as `a28233ab3dc6b54433864c5db99efc13a4e0bbd1`. Its pre-merge CI run [#50294264237](https://github.com/Veerendra-KM/open-eCTD-validator/actions/runs/50294264237) completed successfully: **639 passed, 1 skipped, 0 failed**. The run executed a positive byte-level document SHA-256 match test and a negative non-SHA256 algorithm test; both passed. Existing package checksum fixtures were corrected to use actual newline delimiters.
 
-A separate post-merge main-branch run [#50294706222](https://github.com/Veerendra-KM/open-eCTD-validator/actions/runs/50294706222) was triggered for the merge commit and was still running at this documentation snapshot. The pre-merge green run is evidence for the exact PR head; do not describe the post-merge run as complete until its conclusion is checked. This is regression-test strengthening, not a new product capability and not proof of full eCTD v4.0 conformance.
+A separate post-merge main-branch run [#50294706222](https://github.com/Veerendra-KM/open-eCTD-validator/actions/runs/50294706222) was triggered for the merge commit and was still running at this documentation snapshot. The post-merge main-branch run also completed successfully: **639 passed, 1 skipped, 0 failed**. The run confirms the merged revision passed the same full CI suite. This is regression-test strengthening, not a new product capability and not proof of full eCTD v4.0 conformance.
 
 ## Status vocabulary
 
