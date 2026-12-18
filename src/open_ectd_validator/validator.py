@@ -1752,6 +1752,83 @@ def validate_fda_v4_criterion_559(
     return findings
 
 
+
+def validate_fda_v4_criterion_507(
+    root: str | Path,
+) -> list[Finding] | RuleHandlerOutcome:
+    """Require one FDA Submission Type across grouped submissions in a message."""
+    package_root = Path(root).expanduser().resolve()
+    if not package_root.is_dir():
+        return RuleHandlerOutcome("not_evaluable", detail="Package root is not a directory.")
+    message_files = sorted(
+        (path for path in package_root.rglob("*")
+         if path.is_file() and not path.is_symlink()
+         and path.name.casefold() == "submissionunit.xml"),
+        key=lambda path: (str(path.parent), str(path)),
+    )
+    if not message_files:
+        return RuleHandlerOutcome("not_evaluable", detail="No submissionunit.xml was found.")
+    submission_type_oid = "2.16.840.1.113883.3.989.5.1.2.2.1.12.5"
+    findings: list[Finding] = []
+    unevaluable: list[str] = []
+    for message_path in message_files:
+        relative = _relative_path(message_path, package_root)
+        try:
+            message_path.resolve().relative_to(package_root)
+            document = etree.parse(str(message_path), _safe_xml_parser())
+        except (ValueError, etree.XMLSyntaxError, OSError) as exc:
+            raise ValueError(f"Could not inspect US-eCTD4-507 in {relative}: {exc}") from exc
+        units = document.xpath("//*[local-name()='submissionUnit']")
+        if len(units) != 1:
+            unevaluable.append(f"{relative}: expected one submissionUnit; found {len(units)}.")
+            continue
+        components = units[0].xpath("./*[local-name()='componentOf1']")
+        if not components:
+            unevaluable.append(f"{relative}: no componentOf1 entries were found.")
+            continue
+        submissions: list[tuple[str, str]] = []
+        for component in components:
+            entries = component.xpath("./*[local-name()='submission']")
+            if len(entries) != 1:
+                unevaluable.append(f"{relative}: each componentOf1 must contain exactly one Submission; found {len(entries)}.")
+                continue
+            codes = entries[0].xpath("./*[local-name()='code']")
+            if len(codes) != 1:
+                unevaluable.append(f"{relative}: each grouped Submission must contain exactly one code; found {len(codes)}.")
+                continue
+            code = (codes[0].get("code") or "").strip()
+            code_system = (codes[0].get("codeSystem") or "").strip()
+            if not code or code_system != submission_type_oid:
+                unevaluable.append(f"{relative}: grouped Submission code is missing or has an unexpected code system.")
+                continue
+            submissions.append((code, code_system))
+        if len(components) <= 1 or len(submissions) != len(components):
+            continue
+        expected = submissions[0]
+        for index, (code, code_system) in enumerate(submissions[1:], start=2):
+            if (code, code_system) == expected:
+                continue
+            findings.append(Finding(
+                rule_id="US-eCTD4-507",
+                severity="ERROR",
+                message=("FDA validation criterion US-eCTD4-507 (High Error): "
+                         f"grouped Submission {index} uses Submission Type {code!r}; "
+                         f"the first grouped Submission uses {expected[0]!r}."),
+                path=relative,
+                recommendation=("Resubmit the submission unit with the same FDA Submission Type "
+                                "code value for every Submission element in submissionunit.xml."),
+                category="FDA eCTD v4.0 validation criterion",
+                source=("FDA Specifications for eCTD v4.0 Validation Criteria v1.7 "
+                        "(US-eCTD4-507); FDA eCTD v4.0 Technical Conformance Guide, section 2.2.4"),
+                technical_detail=(f"first_submission_type={expected[0]}; conflicting_submission_type={code}; "
+                                  f"submission_index={index}; code_system={code_system}"),
+            ))
+    if unevaluable:
+        return RuleHandlerOutcome("not_evaluable", findings=tuple(findings),
+            detail="US-eCTD4-507 was not fully evaluable for: " + " | ".join(unevaluable))
+    return findings
+
+
 def validate_fda_v4_criterion_561(
     root: str | Path,
 ) -> list[Finding] | RuleHandlerOutcome:
@@ -3254,6 +3331,7 @@ def validate_submission(
                 "US-eCTD4-524": lambda context: validate_fda_v4_criterion_524(context.submission_root),
                 "US-eCTD4-559": lambda context: validate_fda_v4_criterion_559(context.submission_root),
                 "US-eCTD4-560": lambda context: validate_fda_v4_criterion_560(context.submission_root),
+                "US-eCTD4-507": lambda context: validate_fda_v4_criterion_507(context.submission_root),
                 "US-eCTD4-561": lambda context: validate_fda_v4_criterion_561(context.submission_root),
                 "US-eCTD4-505": lambda context: validate_fda_v4_criterion_505(context.submission_root),
                 "FDA-CRIT-0002": lambda context: validate_fda_criterion_2(context.submission_root),
