@@ -330,3 +330,61 @@ def test_fda_v4_505_profile_preserves_warning_severity_and_effective_date() -> N
     assert rule.regulatory_severity == "Warning"
     assert rule.effective_date == "2024-09-16"
     assert rule.source_ids == ("fda_validation_criteria", "ich_implementation_guide")
+
+
+def test_profile_source_release_metadata_and_artifact_fingerprint_are_preserved(tmp_path: Path) -> None:
+    profile_path = tmp_path / "source-provenance.yaml"
+    fingerprint = "A" * 64
+    profile_path.write_text(
+        "profile_id: TEST\nname: Test\nauthority: Test\nectd_version: '4.0'\n"
+        "module_1_version: '1'\ndescription: Test\n"
+        "sources:\n  SRC:\n    title: Regional guide\n    version: '1.2'\n"
+        "    url: https://example.org/guide\n    release_status: draft\n"
+        "    published_date: '2026-12-08'\n    retrieved_date: '2026-12-18'\n"
+        "    artifact_name: guide.zip\n    artifact_sha256: " + fingerprint + "\n"
+        "rules: []\n",
+        encoding="utf-8",
+    )
+    source = load_profile(profile_path).sources["SRC"]
+    assert source["release_status"] == "draft"
+    assert source["published_date"] == "2026-12-08"
+    assert source["retrieved_date"] == "2026-12-18"
+    assert source["artifact_name"] == "guide.zip"
+    assert source["artifact_sha256"] == fingerprint.lower()
+
+
+def test_profile_source_without_lifecycle_metadata_defaults_to_unknown(tmp_path: Path) -> None:
+    profile_path = tmp_path / "unknown-source-status.yaml"
+    profile_path.write_text(
+        "profile_id: TEST\nname: Test\nauthority: Test\nectd_version: '4.0'\n"
+        "module_1_version: '1'\ndescription: Test\n"
+        "sources:\n  SRC: {title: Spec, version: '1', url: 'https://example.org/spec'}\n"
+        "rules: []\n",
+        encoding="utf-8",
+    )
+    assert load_profile(profile_path).sources["SRC"]["release_status"] == "unknown"
+
+
+@pytest.mark.parametrize(
+    ("metadata", "message"),
+    [
+        ("release_status: unofficial", "release_status"),
+        ("published_date: '2026-13-40'", "published_date"),
+        ("artifact_sha256: 'not-a-hash'", "artifact_sha256"),
+        ("artifact_name: '../guide.zip'", "artifact_name"),
+    ],
+)
+def test_profile_rejects_invalid_source_provenance_metadata(
+    tmp_path: Path, metadata: str, message: str
+) -> None:
+    profile_path = tmp_path / "invalid-source-provenance.yaml"
+    profile_path.write_text(
+        "profile_id: TEST\nname: Test\nauthority: Test\nectd_version: '4.0'\n"
+        "module_1_version: '1'\ndescription: Test\n"
+        "sources:\n  SRC:\n    title: Spec\n    version: '1'\n"
+        "    url: https://example.org/spec\n    " + metadata + "\n"
+        "rules: []\n",
+        encoding="utf-8",
+    )
+    with pytest.raises(ValueError, match=message):
+        load_profile(profile_path)
