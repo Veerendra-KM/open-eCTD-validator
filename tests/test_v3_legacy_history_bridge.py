@@ -1,4 +1,5 @@
 from hashlib import sha256
+import re
 
 from open_ectd_validator.v3_legacy_history_bridge import (
     LEGACY_LEAF_REFERENCE_ROOT,
@@ -13,6 +14,10 @@ def _sequence(root, number, leaves):
     folder.mkdir()
     path = folder / "index.xml"
     path.write_text(f"<root>{leaves}</root>", encoding="utf-8")
+    for href in re.findall(r'href="([^"]+)"', leaves):
+        document = folder / href
+        document.parent.mkdir(parents=True, exist_ok=True)
+        document.write_bytes(b"fixture document")
     return path
 
 
