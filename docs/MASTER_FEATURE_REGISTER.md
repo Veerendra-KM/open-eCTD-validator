@@ -63,7 +63,7 @@ The status distribution below is the historical **69-row snapshot recorded after
 | Verified CI baseline entry | 1 | 1.4% |
 | **Total** | **69** | **100%** |
 
-**Current strict verified capability share on main after PR #31: 40.3% (29/72).** This conservative baseline counts only separately tracked capabilities with merged implementation and completed main-branch CI. FDA regional coverage remains Partial. Do not combine partial infrastructure, tests, or documentation-only work into the verified capability count. The feature register uses coarse capability-level labels; this is not a code-line or effort-weighted metric.
+**Current strict verified capability share on main after PR #32: 41.1% (30/73).** This conservative baseline counts only separately tracked capabilities with merged implementation and completed main-branch CI. FDA regional coverage remains Partial. Do not combine partial infrastructure, tests, or documentation-only work into the verified capability count. The feature register uses coarse capability-level labels; this is not a code-line or effort-weighted metric.
 
 The ICH eCTD v4.0 Appendix 2 catalogue has a separate 85-rule measure: **44/85 implemented (51.8%)**, **12/85 partial (14.1%)**, and **29/85 conditional on history, regional data, schema package or submission root (34.1%)**. These conditional rules are not counted as fully implemented. Regional validation remains separately incomplete.
 
@@ -340,7 +340,7 @@ US-eCTD4-524 is merged to main and independently checks that an initial sequence
 
 PR #32 is merged to main. Post-merge CI run #50308753133 passed with 731 passed, 1 skipped and 0 failed. The handler compares Contact Party code/codeSystem across supplied sequence history, scoped by FDA application identity and stable Contact Party ID.
 
-The feature branch adds a Warning-level history check that compares each Contact Party's `code/codeSystem` pair across supplied sequence history, scoped by FDA application identity and stable `contactParty.id@root`. A changed type under the same identifier is flagged; a new identifier is allowed for a new role. FDA IG v1.9 also permits multiple Contact Party elements for an individual when multiple roles are assigned. This remains unverified until PR CI and post-merge main CI complete.
+The merged implementation is covered by post-merge main CI run #50308753133. It flags a changed type under the same stable Contact Party identifier; a new identifier is allowed for a new role. FDA IG v1.9 permits multiple Contact Party elements for an individual when multiple roles are assigned.
 
 
 ### FDA US-eCTD4-561 implementation (PR verification pending)
