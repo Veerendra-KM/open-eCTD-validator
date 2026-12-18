@@ -353,3 +353,18 @@ The FDA Submission Type consistency pre-check compares code/codeSystem across su
 PR #33 implements US-eCTD4-561 as an independent High Error pre-check. It compares FDA Submission Type code/codeSystem across supplied sequence history, keyed by FDA Application identity and the unique Submission UUID for a regulatory activity. It supports the first v4.0 message for an activity initiated in v3.2.2 by using the UUID item as the activity key while retaining the FDA namespace/legacy sequence item separately. The handler does not claim same-sequence grouped-submission consistency (US-eCTD4-507) and cannot prove that the local history is complete.
 
 PR #33 was squash-merged to main as `b0a3e1ff96f3b9396b4d3d7a54f9e52d3acf2881`. Post-merge main CI [#50310114585](https://github.com/Veerendra-KM/open-ectd-validator/actions/runs/50310114585) passed with **740 passed, 1 skipped, 0 failed**. The strict capability baseline therefore advances from 30/73 to **31/73 (42.5%)**. The FDA regional profile remains Partial.
+
+
+### FDA US-eCTD4-560 verified baseline
+
+PR #34 merged as `26c668ba8976739f7b004c9e1929ccbb88c92f68`.
+Post-merge main CI [#50311084171](https://github.com/Veerendra-KM/open-eCTD-validator/actions/runs/50311084171)
+passed with **754 passed, 1 skipped, 0 failed**. The strict verified baseline
+is now **32/75 (42.7%)**. The count includes distinct capabilities verified
+on main only.
+
+### FDA US-eCTD4-507 grouped Submission Type consistency
+
+PR #35's original branch became non-mergeable after PR #34 updated main.
+The implementation has been reapplied to a fresh branch based on current main
+as PR #36. Do not count it until PR CI and post-merge main CI pass.
