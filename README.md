@@ -6,9 +6,9 @@ An independent, offline-first desktop application for inspecting eCTD submission
 
 ## Implementation and verification status
 
-**Repository verification snapshot: 2026-12-17**
+**Repository verification snapshot: 2026-12-18**
 
-- Latest verified baseline before the stored-only inclusion increment: [run #961](https://github.com/Veerendra-KM/open-ectd-validator/actions/runs/50036085567), commit `8efb98b631f7e863aa2d11b83023ab077b1a959c`: **544 passed, 3 skipped, 0 failed** (`pytest -q`, Python 3.11; 6.09 seconds). The new explicit stored-only source-selection and evaluator-inclusion changes are not covered by this earlier run; CI verification for the new code is pending. This automated baseline does not establish official-package integration coverage or regulatory completeness.
+- Latest verified main-branch CI: [run #50287753460](https://github.com/Veerendra-KM/open-ectd-validator/actions/runs/50287753460), merge commit `50a69c626d245586b352781b74121719f92f5edd`: **635 passed, 3 skipped, 0 failed** (`pytest -q`, Python 3.11; 6.16 seconds). This run includes the explicit stored-only history inclusion and the merged v3.2.2-to-v4.0 legacy Leaf Reference bridge. The three skipped tests are not passes; official-package execution and regulatory completeness remain separate verification gates.
 - The three skipped tests include opt-in or environment-dependent coverage. In particular, the official FDA CV v1.2 package integration test is not exercised by the standard CI job unless `FDA_CV_PACKAGE_V1_2` points to the official ZIP.
 - US-eCTD4-502 has an implemented profile handler, desktop package-selection wiring, explicit execution outcomes, synthetic-package regression coverage and an opt-in official-package integration test. The handler reads the active CL13 Submission Unit Type values and the Submission Type-to-Submission Unit Type matrix from the supplied FDA CV package.
 - **Official-package execution is still pending:** the opt-in integration test is written to exercise all 11 × 7 compatibility combinations, valid and invalid cases through `validate_submission()`, and JSON/CSV/HTML report output. Do not describe that package-level or full application-level test as passed until it has been run with the actual official ZIP and its output reviewed.
