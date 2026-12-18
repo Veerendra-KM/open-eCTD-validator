@@ -63,7 +63,7 @@ The FDA-specific rule IDs below are taken from Section 3, Summary of eCTD v4.0 V
 | US-eCTD4-528 | Folder contains no files or sub folders | Warning | implemented_independent_precheck |
 | US-eCTD4-556 | Grouped submission contains at least one file to identify the primary application | High Error | not_implemented |
 | US-eCTD4-529 | Failed to process PDF contents | Warning | implemented_independent_precheck |
-| US-eCTD4-530 | Non-standard font (not embedded) | Warning | not_implemented |
+| US-eCTD4-530 | Non-standard font (not embedded) | Warning | implemented_independent_precheck |
 | US-eCTD4-531 | PDF security used | Warning | not_implemented |
 | US-eCTD4-532 | PDF version of document is incorrect | Warning | not_implemented |
 | US-eCTD4-533 | PDF does not have Fast Web View enabled | Warning | not_implemented |
@@ -158,6 +158,32 @@ Boundary: this checks basic PDF processability only. It does not evaluate
 embedded fonts, PDF version, annotations, links, bookmarks, security settings
 or image-only content. Those are separate FDA PDF criteria. It does not
 establish complete FDA regional validation.
+
+## US-eCTD4-530 implementation and evidence
+
+US-eCTD4-530 is a Warning-level FDA criterion with an effective date of
+2024-09-16. FDA Portable Document Format (PDF) Specifications v4.1 require
+non-standard fonts to be fully embedded and identify Times New Roman, Arial,
+Courier New, Symbol and Zapf Dingbats as standard font families.
+
+Implementation:
+- Handler: `validate_fda_v4_criterion_530` in `src/open_ectd_validator/validator.py`.
+- Runtime dispatch: FDA eCTD v4.0 profile only.
+- PDF engine: `pypdf` (core dependency).
+- Inspects font resources actually referenced by page text operators and
+  recursively inspects Form XObject content streams.
+- Accepts the FDA standard font families without requiring embedding.
+- Warns when a used non-standard font has no non-empty FontFile, FontFile2
+  or FontFile3 stream in a FontDescriptor. Type 3 fonts are treated as
+  self-contained because their glyph programs are carried in CharProcs.
+- Regression fixtures cover standard fonts, non-standard unembedded fonts,
+  embedded font programs, unreferenced font resources and profile execution.
+
+Boundary: this is a font-resource embedding pre-check. It does not prove that
+all glyphs are embedded, validate subset completeness or font licensing, or
+render the PDF to check visual fidelity. Password-protected and ambiguous
+font resources are marked not evaluable. It does not establish complete FDA
+PDF or regional validation.
 
 ## US-eCTD4-502 implementation and evidence
 
