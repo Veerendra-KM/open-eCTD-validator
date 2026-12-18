@@ -339,7 +339,7 @@ def test_fda_504_compares_sequence_number_values_not_xml_lexical_format(tmp_path
     assert validate_fda_v4_criterion_504(tmp_path) == []
 
 
-def _priority_message(app_root, app_number, sequence, contexts):
+def _priority_message(app_root, app_number, sequence, contexts, additional_applications=()):
     """Create a message with Context of Use records linked to application documents."""
     context_components = []
     documents = []
@@ -395,6 +395,14 @@ def _priority_message(app_root, app_number, sequence, contexts):
         + f"<id><item root='{app_root}' extension='{app_number}'/></id>"
         + "".join(documents)
         + "</application></componentOf></submission></componentOf1>"
+        + "".join(
+            "<componentOf1><sequenceNumber value='"
+            + str(extra_sequence)
+            + "'/><submission><componentOf><application>"
+            + f"<id><item root='{extra_root}' extension='{extra_number}'/></id>"
+            + "</application></componentOf></submission></componentOf1>"
+            for extra_root, extra_number, extra_sequence in additional_applications
+        )
         + "</submissionUnit></message>"
     )
 
@@ -830,3 +838,22 @@ def test_fda_505_suspended_identifier_cannot_be_reactivated(tmp_path):
     assert isinstance(result, RuleHandlerOutcome)
     assert result.status == "not_evaluable"
     assert "repeated" in result.detail
+
+
+
+def test_fda_505_suspension_resolves_application_in_grouped_submission_unit(tmp_path):
+    older = [
+        {"context_id": "cou-grouped", "document_id": "doc-a", "code": "heading-1",
+         "code_system": "1.2.3", "priority": 1000},
+        {"context_id": "cou-b", "document_id": "doc-b", "code": "heading-1",
+         "code_system": "1.2.3", "priority": 1000},
+    ]
+    suspended = [{"context_id": "cou-grouped", "priority": 1000, "status": "suspended"}]
+    _write_message(tmp_path, "1", _priority_message("app-root", "123", 1, older))
+    grouped_suspension = _priority_message(
+        "app-root", "123", 2, suspended,
+        additional_applications=(("other-app-root", "456", 2),),
+    )
+    _write_message(tmp_path, "2", grouped_suspension)
+
+    assert validate_fda_v4_criterion_505(tmp_path) == []
