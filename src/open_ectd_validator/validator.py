@@ -1417,7 +1417,7 @@ def validate_fda_v4_criterion_510(
                     "application.id.item@extension"
                 )
                 break
-            application_number = (item_nodes[0].get("extension") or "").strip()
+            application_number = item_nodes[0].get("extension") or ""
             if not application_number:
                 malformed = (
                     "application.id.item@extension is missing or empty; "
