@@ -93,9 +93,9 @@ The exact-ID registry in `src/open_ectd_validator/profile_registry.py` discovers
 | ICH v4 OID registry | Partial | Registry loader and conflict checks exist; checked-in entries are a small provenance-backed subset, not a complete OID catalogue. |
 | ICH v4 sequence/lifecycle semantics | Partial | Expand history-aware checks, cross-sequence fixtures and rule-by-rule evidence. |
 | v4 workbench / message UI | Implemented (code present) | Schema-gated message analysis, application-history review, explicit JSONL export, bounded dossier discovery and saved-store comparison are present; verify full operator workflows and real dossier layouts. |
-| v4 application-history contract and JSONL store | Partial | Versioned snapshots, source/normalized fingerprints, append-only persistence and integrity-checked loading exist. The store is not transactional or multi-process concurrency-safe and is not automatically used as evaluator input. |
-| v4 dossier discovery and history reconciliation | Partial | Bounded read-only XML discovery finds exactly-one-Submission-Unit candidates and requires selected-XSD validation. Store reconciliation reports matches, discovered-only, stored-only and conflicts. It does not prove full dossier-history completeness or resolve conflicts automatically. |
-| v4 reviewer-controlled history conflict decisions | Partial | Side-by-side snapshot review, mandatory reviewer/rationale, immutable decision annotations and a hash-chained JSONL audit log are implemented. Decisions do not alter snapshots or evaluator input; the log is not a digital signature or transactional store. |
+| v4 application-history snapshot contract and local JSONL store | Implemented (code present) | Provides versioned application-scoped snapshots, source/normalized SHA-256 fingerprints, append-only JSONL persistence, integrity checks, duplicate/conflict detection and batch append. It is a local store, not a multi-process transaction service; stored records do not enter evaluator input without the separate admission workflow. |
+| Bounded v4 dossier discovery and snapshot reconciliation | Implemented (code present) | Securely discovers candidate XML files containing exactly one Submission Unit, excludes symlinks, enforces a scan limit, and compares discovered and stored snapshots with explicit match/discovered-only/stored-only/conflict outcomes. Candidates still require selected-schema validation; bounded discovery cannot prove complete dossier history, and conflicts require separate reviewer decisions. |
+| v4 reviewer-controlled history conflict decision records | Implemented (code present) | Supports identity-bound reviewer decisions with mandatory rationale, source/normalized fingerprints, append-only hash-chained JSONL records, stale-head checks and tamper detection. Decisions do not mutate snapshots or independently authorize evaluator input; the log is not a digital signature, trusted timestamp or multi-process transaction system. |
 
 ### 4. Regional eCTD v4.0 profiles
 
@@ -123,11 +123,11 @@ The exact-ID registry in `src/open_ectd_validator/profile_registry.py` discovers
 
 | Capability | Status | Scope / remaining work |
 |---|---|---|
-| Document analysis and content extraction foundation | Partial | Validate supported formats, extraction quality and failure modes. |
-| PDF/document comparison and semantic change candidates | Partial | Expand page-level and structured content comparisons; preserve source coordinates and evidence. |
+| Text-layer PDF extraction and metadata analysis | Implemented (code present) | Extracts embedded text page by page, records extraction/no-text/error states, captures PDF metadata and source SHA-256, and distinguishes encrypted or textless files from unchanged content. OCR/scanned-PDF extraction and broad office-format support are not included. |
+| Text-layer PDF comparison and change-evidence extraction | Implemented (code present) | Compares local PDF text/line changes, page-level changes, headings and metadata; supports optional structured table extraction/cell comparison and links comparisons to lifecycle/audit evidence. Page alignment is ordinal, table extraction is heuristic/optional, and OCR, visual pixel diff and regulatory interpretation are not provided. |
 | Table extraction and structured comparison | Pending / partial | Improve table reconstruction, cell-level comparison and confidence/evidence handling. |
 | Page-by-page visual change review | Pending / partial | Provide reliable page alignment and reviewer-facing before/after evidence. |
-| Document-to-regulatory-impact linkage | Partial | Connect candidate document changes to controlled rules and reviewer decisions; avoid asserting regulatory impact automatically. |
+| Candidate document-change to regulatory-impact review linkage | Implemented (code present) | Maps comparison evidence to candidate CTD modules/sections, correlates findings by exact path or shared module and knowledge-base relationships, and routes candidate assessments into the reviewer impact workspace. Mapping is lexical/path-based and does not establish causality, legal applicability or regulatory impact. |
 
 ### 7. Regulatory knowledge and rule engineering
 
@@ -137,18 +137,18 @@ The exact-ID registry in `src/open_ectd_validator/profile_registry.py` discovers
 | Knowledge explorer UI | Implemented (code present) | Improve source navigation and change history. |
 | Rule engine and rule studio | Implemented (code present) | Complete executable rule lifecycle, authority-specific applicability and evidence traceability. |
 | Implementation planning workspace | Implemented (code present) | Validate planning outputs against real rule dependencies and project status. |
-| Rule change development / effective-date management | Partial | Build governed source-to-rule change intake, approval and release workflow. |
+| Manual source-linked regulatory change intake and effective-date assessment | Implemented (code present) | Provides a local-first change register with authority/source identity, versions, publication/effective-date fields, source-linked rule/profile impact candidates, reviewer status changes and rationale history. It is a manual watchlist, not an automatic regulator-site monitor; effective dates and applicability require human confirmation. |
 | Automated rule regression lab | Partial | Expand authority-derived positive/negative fixtures and reproducible baselines. |
 
 ### 8. Change management, impact review and traceability
 
 | Capability | Status | Scope / remaining work |
 |---|---|---|
-| Change impact and semantic comparison foundations | Partial | Improve evidence-backed relationship modelling and avoid speculative causal claims. |
+| Evidence-backed specification comparison and candidate semantic classification | Implemented (code present) | Compares local specification versions with file fingerprints, deterministic evidence excerpts, candidate rule IDs and heuristic categories for dates, controlled vocabulary, lifecycle, validation criteria and normative text changes. Classification remains a human-review candidate and does not determine legal meaning or regulatory impact. |
 | Reviewer impact decisions and rationale | Implemented (code present) | Complete assignment, evidence attachment, audit history and lifecycle integration. |
-| Portfolio impact analysis | Partial | Expand cross-application/product/submission relationships and dependency coverage. |
+| Candidate regulatory-change portfolio impact analysis | Implemented (code present) | Aggregates candidate rule impacts across registered projects, products, applications and authorities, and can compare candidate rules with imported historical validation snapshots. Results depend on user-maintained metadata and known rule relationships; they are shortlists, not proof of applicability or impact. |
 | Regulatory traceability | Partial | Link source requirement → rule → finding → document/sequence → review decision → release evidence. |
-| Change-to-submission traceability | Pending / partial | Complete end-to-end provenance and auditable impact confirmation. |
+| Reviewer-managed change-to-submission traceability | Implemented (code present) | Records explicit source-change links to project/product/application, document/version, sequence/lifecycle operation, impact-review IDs, reviewer applicability decisions, implementation status and supporting evidence fingerprints, with audit events and HTML export. Links are user-entered records in a local registry, not proof of legal applicability, deployment or regulator acceptance. |
 
 ### 9. Sequence history, reporting and quality management
 
