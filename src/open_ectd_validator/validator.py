@@ -1405,7 +1405,7 @@ def validate_fda_v4_criterion_515(
                 )
                 for item in telecom_items:
                     value = item.get("value") or ""
-                    if not value[:7].casefold() == "mailto:":
+                    if value[:7].casefold() != "mailto:":
                         continue
                     email_address = value[7:]
                     if len(email_address) <= 64:
