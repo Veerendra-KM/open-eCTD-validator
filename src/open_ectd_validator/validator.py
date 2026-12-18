@@ -3526,6 +3526,90 @@ def validate_fda_v4_criterion_528(submission_root: str | Path):
         raise ValueError(f"Could not inspect US-eCTD4-528 package folders: {exc}") from exc
 
 
+
+def validate_fda_v4_criterion_529(submission_root: str | Path):
+    """Warn when a package PDF cannot be opened and its page contents processed."""
+    root = Path(submission_root).resolve()
+    if not root.is_dir():
+        return RuleHandlerOutcome(
+            "not_evaluable",
+            detail="The selected package root is not a directory; US-eCTD4-529 was not evaluated.",
+        )
+    try:
+        from pypdf import PdfReader
+    except ImportError as exc:
+        return RuleHandlerOutcome(
+            "not_evaluable",
+            detail=f"PDF processing dependency pypdf is unavailable: {exc}",
+        )
+
+    try:
+        pdf_files = sorted(
+            (
+                path for path in root.rglob("*")
+                if not path.is_symlink() and path.is_file()
+                and path.suffix.casefold() == ".pdf"
+            ),
+            key=lambda path: path.as_posix().casefold(),
+        )
+    except OSError as exc:
+        raise ValueError(f"Could not inspect US-eCTD4-529 PDF files: {exc}") from exc
+
+    if not pdf_files:
+        return RuleHandlerOutcome(
+            "not_applicable",
+            detail="No PDF files were found in the selected package.",
+        )
+
+    findings: list[Finding] = []
+    unevaluable_encrypted: list[str] = []
+    for path in pdf_files:
+        relative = _relative_path(path, root)
+        try:
+            with path.open("rb") as stream:
+                reader = PdfReader(stream, strict=False)
+                if reader.is_encrypted and reader.decrypt("") == 0:
+                    # Password-protected PDFs are handled by the separate
+                    # US-eCTD4-535 criterion, not mislabeled as corrupt here.
+                    unevaluable_encrypted.append(relative)
+                    continue
+                pages = reader.pages
+                if len(pages) == 0:
+                    raise ValueError("PDF contains no pages")
+                for page in pages:
+                    page.get_contents()
+                    page.extract_text()
+        except Exception as exc:
+            findings.append(Finding(
+                rule_id="US-eCTD4-529",
+                severity="WARNING",
+                message=(
+                    "FDA validation criterion US-eCTD4-529 (Warning): "
+                    f"PDF contents could not be processed for '{relative}'."
+                ),
+                path=relative,
+                recommendation=(
+                    "Regenerate or replace the PDF with a valid, readable "
+                    "document and include the corrected file in a subsequent sequence."
+                ),
+                category="FDA eCTD v4.0 validation criterion",
+                source="FDA Specifications for eCTD v4.0 Validation Criteria v1.7, US-eCTD4-529",
+                technical_detail=f"PDF processing error: {type(exc).__name__}: {exc}",
+            ))
+
+    if unevaluable_encrypted:
+        return RuleHandlerOutcome(
+            "not_evaluable",
+            findings=tuple(findings),
+            detail=(
+                "Password-protected PDF contents were not evaluated by US-eCTD4-529 "
+                "because they require the separate password-protection check "
+                f"(US-eCTD4-535): {', '.join(unevaluable_encrypted)}"
+            ),
+        )
+    return findings
+
+
 def validate_submission(
     root: str | Path,
     xsd_path: str | Path | None = None,
@@ -3645,6 +3729,7 @@ def validate_submission(
             selected_profile,
             inventory.root,
             handlers={
+                "US-eCTD4-529": lambda context: validate_fda_v4_criterion_529(context.submission_root),
                 "US-eCTD4-527": lambda context: validate_fda_v4_criterion_527(context.submission_root),
                 "US-eCTD4-528": lambda context: validate_fda_v4_criterion_528(context.submission_root),
                 "US-eCTD4-558": lambda context: validate_fda_v4_criterion_558(context.submission_root),
