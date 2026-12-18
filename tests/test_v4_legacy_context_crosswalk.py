@@ -1,6 +1,6 @@
 from hashlib import sha256
 
-from open_ectd_validator.v4.legacy_context_crosswalk import (
+from open_ectd_validator.v4 import (
     V3LegacyContextEquivalenceEvidence,
     evaluate_legacy_context_equivalence,
 )
@@ -70,3 +70,12 @@ def test_unaccepted_or_bad_digest_is_unverified():
 
 def test_missing_current_code_is_unverified():
     assert evaluate((evidence(),), current_code=None).status == "unverified"
+
+
+
+def test_crosswalk_types_are_exported_from_v4_package():
+    from open_ectd_validator.v4 import V3LegacyContextEquivalenceResult
+
+    assert V3LegacyContextEquivalenceResult(
+        status="matched", reason="test"
+    ).status == "matched"
