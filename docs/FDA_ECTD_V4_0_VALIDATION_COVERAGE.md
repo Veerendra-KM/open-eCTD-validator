@@ -62,7 +62,7 @@ The FDA-specific rule IDs below are taken from Section 3, Summary of eCTD v4.0 V
 | US-eCTD4-527 | File does not contain a valid file extension | Warning | implemented_independent_precheck |
 | US-eCTD4-528 | Folder contains no files or sub folders | Warning | implemented_independent_precheck |
 | US-eCTD4-556 | Grouped submission contains at least one file to identify the primary application | High Error | not_implemented |
-| US-eCTD4-529 | Failed to process PDF contents | Warning | not_implemented |
+| US-eCTD4-529 | Failed to process PDF contents | Warning | implemented_independent_precheck |
 | US-eCTD4-530 | Non-standard font (not embedded) | Warning | not_implemented |
 | US-eCTD4-531 | PDF security used | Warning | not_implemented |
 | US-eCTD4-532 | PDF version of document is incorrect | Warning | not_implemented |
@@ -132,6 +132,31 @@ Implementation:
 Boundary: symlinks are neither followed nor counted as package content.
 This is an empty-folder pre-check only. It does not validate folder names,
 path characters, file associations or package completeness, and it does not
+establish complete FDA regional validation.
+
+## US-eCTD4-529 implementation and evidence
+
+US-eCTD4-529 is a Warning-level FDA criterion with an effective date of
+2024-09-16. FDA describes this criterion as a PDF whose contents cannot be
+processed, such as a corrupted or invalid PDF document.
+
+Implementation:
+- Handler: `validate_fda_v4_criterion_529` in `src/open_ectd_validator/validator.py`.
+- Runtime dispatch: FDA eCTD v4.0 profile only.
+- PDF engine: `pypdf`, promoted to a core dependency so the check is available
+  in the standard installation.
+- For each regular, non-symlink PDF, opens the document, enumerates pages,
+  accesses content streams and attempts text extraction.
+- Corrupt or invalid PDFs produce Warning findings. Password-protected PDFs
+  that cannot be opened with an empty password are marked not evaluable here
+  rather than being mislabeled as corrupt; password protection is a separate
+  FDA criterion (US-eCTD4-535).
+- Regression fixtures cover a valid PDF, a corrupt PDF, a package without
+  PDFs, an encrypted PDF and selected-profile execution.
+
+Boundary: this checks basic PDF processability only. It does not evaluate
+embedded fonts, PDF version, annotations, links, bookmarks, security settings
+or image-only content. Those are separate FDA PDF criteria. It does not
 establish complete FDA regional validation.
 
 ## US-eCTD4-502 implementation and evidence
