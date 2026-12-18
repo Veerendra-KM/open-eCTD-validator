@@ -28,7 +28,7 @@ The FDA-specific rule IDs below are taken from Section 3, Summary of eCTD v4.0 V
 | US-eCTD4-501 | Descriptions should adhere to character limits | Warning | implemented_independent_precheck |
 | US-eCTD4-558 | Message Header contains US Regional IG OID (effective 2025-02-18) | High Error | implemented_independent_precheck |
 | US-eCTD4-502 | Submission Unit Type is valid for the submission/regulatory activity | High Error | implemented_independent_precheck |
-| US-eCTD4-560 | Submission Unit Type is unique in the application for the regulatory activity | Warning | not_implemented |
+| US-eCTD4-560 | Submission Unit Type is unique in the application for the regulatory activity | Warning | implemented_independent_precheck |
 | US-eCTD4-503 | Sequence number matches the sequence number folder | High Error | implemented_independent_precheck |
 | US-eCTD4-504 | More than one sequence number value is referenced for the same application number | High Error | implemented_independent_precheck |
 | US-eCTD4-505 | Context of Use Priority Number is a duplicate for the context group | Warning | implemented_independent_precheck |
@@ -406,3 +406,17 @@ group.
 Criterion-specific fixtures cover matching and conflicting grouped values,
 single submissions, independent messages, invalid OID, malformed XML and
 profile dispatch.
+
+## US-eCTD4-560 implementation and evidence
+
+US-eCTD4-560 is implemented as an independent Warning-level history pre-check, effective 2027-01-16. It flags a repeat of an FDA one-time Submission Unit Type (Application, Original, Report or Correspondence) in a later sequence for the same application identity and Submission UUID. The handler uses the FDA CL13 code values and the FDA Submission Type code-system OID; Amendment, Presubmission and Resubmission are not treated as one-time types by this check.
+
+Scope boundary: the evaluator sees only the local sequence history supplied by the operator. It cannot establish that omitted application history is complete. Same-sequence grouped-submission consistency is separate and is not claimed by this handler.
+
+Implementation:
+- Handler: `validate_fda_v4_criterion_560` in `src/open_ectd_validator/validator.py`.
+- Runtime dispatch: FDA eCTD v4.0 profile only.
+- Severity: Warning; effective 2027-01-16.
+- Regression tests cover all four restricted unit types, repeatable Amendment/Resubmission types, activity UUID and application scoping, same-sequence behavior, missing activity identity, malformed XML and profile dispatch.
+
+Source: [FDA Specifications for eCTD v4.0 Validation Criteria v1.7](https://www.fda.gov/media/194434/download), US-eCTD4-560.

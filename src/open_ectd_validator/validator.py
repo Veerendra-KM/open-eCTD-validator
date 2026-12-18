@@ -2064,6 +2064,220 @@ def validate_fda_v4_criterion_561(
         )
     return findings
 
+
+def validate_fda_v4_criterion_560(
+    root: str | Path,
+) -> list[Finding] | RuleHandlerOutcome:
+    """Warn when a one-time FDA Submission Unit Type recurs in an activity.
+
+    FDA v1.7 identifies Application, Original, Report and Correspondence as
+    types that should only occur once for a regulatory activity. Activity
+    identity is scoped by FDA Application identity and Submission UUID.
+    Only the local sequence history supplied by the operator is visible.
+    """
+    package_root = Path(root).expanduser().resolve()
+    if not package_root.is_dir():
+        return RuleHandlerOutcome(
+            "not_evaluable",
+            detail="The selected package root is not a directory; US-eCTD4-560 was not evaluated.",
+        )
+
+    message_files = sorted(
+        (
+            path for path in package_root.rglob("*")
+            if path.is_file() and not path.is_symlink()
+            and path.name.casefold() == "submissionunit.xml"
+        ),
+        key=lambda path: (str(path.parent), str(path)),
+    )
+    if not message_files:
+        return RuleHandlerOutcome(
+            "not_evaluable",
+            detail="No submissionunit.xml was found; US-eCTD4-560 could not be evaluated.",
+        )
+
+    unit_type_oid = "2.16.840.1.113883.3.989.5.1.2.2.1.13.2"
+    one_time_types = {
+        "us_submission_unit_type_1": "Original",
+        "us_submission_unit_type_3": "Application",
+        "us_submission_unit_type_6": "Report",
+        "us_submission_unit_type_7": "Correspondence",
+    }
+    submission_type_oid = "2.16.840.1.113883.3.989.5.1.2.2.1.12.5"
+    records: list[tuple[int, str, str, str, str, str]] = []
+    unevaluable: list[str] = []
+
+    for message_path in message_files:
+        relative = _relative_path(message_path, package_root)
+        try:
+            message_path.resolve().relative_to(package_root)
+            document = etree.parse(str(message_path), _safe_xml_parser())
+        except (ValueError, etree.XMLSyntaxError, OSError) as exc:
+            raise ValueError(
+                f"Could not inspect US-eCTD4-560 in {relative}: {exc}"
+            ) from exc
+
+        units = document.xpath("//*[local-name()='submissionUnit']")
+        if len(units) != 1:
+            unevaluable.append(
+                f"{relative}: expected one submissionUnit; found {len(units)}."
+            )
+            continue
+        unit_codes = units[0].xpath("./*[local-name()='code']")
+        if len(unit_codes) != 1:
+            unevaluable.append(
+                f"{relative}: expected one Submission Unit Type code; found {len(unit_codes)}."
+            )
+            continue
+        unit_code_system = (unit_codes[0].get("codeSystem") or "").strip()
+        unit_code = (unit_codes[0].get("code") or "").strip()
+        if unit_code_system != unit_type_oid:
+            # This is not an FDA CL13 Submission Unit Type message.
+            continue
+        if unit_code not in one_time_types:
+            # Presubmission, Amendment and Resubmission are not the one-time
+            # types identified by FDA's criterion description.
+            continue
+
+        components = units[0].xpath("./*[local-name()='componentOf1']")
+        if not components:
+            unevaluable.append(f"{relative}: no componentOf1 entries were found.")
+            continue
+
+        for component in components:
+            sequence_nodes = component.xpath("./*[local-name()='sequenceNumber']")
+            if len(sequence_nodes) != 1:
+                unevaluable.append(
+                    f"{relative}: expected one sequenceNumber; found {len(sequence_nodes)}."
+                )
+                continue
+            try:
+                sequence_number = _parse_xml_integer(
+                    sequence_nodes[0].get("value") or ""
+                )
+            except ValueError:
+                unevaluable.append(
+                    f"{relative}: sequenceNumber@value is not an XML Schema integer."
+                )
+                continue
+
+            submissions = component.xpath("./*[local-name()='submission']")
+            if len(submissions) != 1:
+                unevaluable.append(
+                    f"{relative}: expected one Submission; found {len(submissions)}."
+                )
+                continue
+            submission = submissions[0]
+            ids = submission.xpath("./*[local-name()='id']")
+            items = ids[0].xpath("./*[local-name()='item']") if len(ids) == 1 else []
+            activity_uuids = []
+            for item in items:
+                value = (item.get("root") or "").strip()
+                try:
+                    activity_uuids.append(str(UUID(value)))
+                except (ValueError, AttributeError):
+                    continue
+            if len(activity_uuids) != 1:
+                unevaluable.append(
+                    f"{relative}: Submission must resolve to exactly one UUID activity identifier."
+                )
+                continue
+
+            applications = submission.xpath(
+                "./*[local-name()='componentOf']/*[local-name()='application']"
+            )
+            if len(applications) != 1:
+                unevaluable.append(
+                    f"{relative}: expected exactly one linked Application; found {len(applications)}."
+                )
+                continue
+            app_ids = applications[0].xpath("./*[local-name()='id']")
+            app_items = app_ids[0].xpath("./*[local-name()='item']") if len(app_ids) == 1 else []
+            if len(app_items) != 1:
+                unevaluable.append(
+                    f"{relative}: linked Application must contain exactly one id.item."
+                )
+                continue
+            app_root = (app_items[0].get("root") or "").strip()
+            app_extension = (app_items[0].get("extension") or "").strip()
+            if not app_root or not app_extension:
+                unevaluable.append(
+                    f"{relative}: linked Application id.item requires root and extension."
+                )
+                continue
+
+            submission_codes = submission.xpath("./*[local-name()='code']")
+            if (
+                len(submission_codes) != 1
+                or (submission_codes[0].get("codeSystem") or "").strip() != submission_type_oid
+                or not (submission_codes[0].get("code") or "").strip()
+            ):
+                unevaluable.append(
+                    f"{relative}: Submission Type code and FDA code-system OID are required."
+                )
+                continue
+
+            records.append((
+                sequence_number, relative, app_root, app_extension,
+                activity_uuids[0], unit_code,
+            ))
+
+    records.sort(key=lambda item: (item[0], item[1], item[4]))
+    first_seen: dict[tuple[str, str, str, str], tuple[int, str]] = {}
+    findings: list[Finding] = []
+    reported: set[tuple[tuple[str, str, str, str], int, str]] = set()
+
+    for sequence, relative, app_root, app_extension, activity_id, unit_code in records:
+        key = (app_root, app_extension, activity_id, unit_code)
+        prior = first_seen.get(key)
+        if prior is None:
+            first_seen[key] = (sequence, relative)
+            continue
+        first_sequence, first_path = prior
+        # A repeated value within the same sequence is not a prior submission
+        # to the regulatory activity; grouped-submission rules are separate.
+        if sequence <= first_sequence:
+            continue
+        report_key = (key, sequence, relative)
+        if report_key in reported:
+            continue
+        reported.add(report_key)
+        label = one_time_types[unit_code]
+        findings.append(Finding(
+            rule_id="US-eCTD4-560",
+            severity="WARNING",
+            message=(
+                "FDA validation criterion US-eCTD4-560 (Warning): "
+                f"Submission Unit Type {label!r} was already provided for "
+                f"this regulatory activity in sequence {first_sequence}."
+            ),
+            path=relative,
+            recommendation=(
+                "Confirm that this Application, Original, Report or Correspondence "
+                "Submission Unit Type is not being submitted again for the same "
+                "regulatory activity. Verify the Submission UUID and application identity."
+            ),
+            category="FDA eCTD v4.0 validation criterion",
+            source=(
+                "FDA Specifications for eCTD v4.0 Validation Criteria v1.7 "
+                "(US-eCTD4-560), effective 2027-01-16"
+            ),
+            technical_detail=(
+                f"application_root={app_root}; application_number={app_extension}; "
+                f"activity_uuid={activity_id}; submission_unit_type={unit_code}; "
+                f"original_sequence={first_sequence}; new_sequence={sequence}; "
+                f"original_path={first_path}"
+            ),
+        ))
+
+    if unevaluable:
+        return RuleHandlerOutcome(
+            "not_evaluable",
+            findings=tuple(findings),
+            detail="US-eCTD4-560 was not fully evaluable for: " + " | ".join(unevaluable),
+        )
+    return findings
+
 def validate_fda_v4_criterion_514(
     root: str | Path,
 ) -> list[Finding] | RuleHandlerOutcome:
@@ -3149,6 +3363,7 @@ def validate_submission(
                 "US-eCTD4-524": lambda context: validate_fda_v4_criterion_524(context.submission_root),
                 "US-eCTD4-559": lambda context: validate_fda_v4_criterion_559(context.submission_root),
                 "US-eCTD4-507": lambda context: validate_fda_v4_criterion_507(context.submission_root),
+                "US-eCTD4-560": lambda context: validate_fda_v4_criterion_560(context.submission_root),
                 "US-eCTD4-561": lambda context: validate_fda_v4_criterion_561(context.submission_root),
                 "US-eCTD4-505": lambda context: validate_fda_v4_criterion_505(context.submission_root),
                 "FDA-CRIT-0002": lambda context: validate_fda_criterion_2(context.submission_root),

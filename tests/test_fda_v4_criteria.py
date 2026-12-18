@@ -14,6 +14,7 @@ from open_ectd_validator.validator import (
     validate_fda_v4_criterion_515,
     validate_fda_v4_criterion_524,
     validate_fda_v4_criterion_559,
+    validate_fda_v4_criterion_560,
     validate_fda_v4_criterion_561,
     validate_submission,
 )
@@ -1621,6 +1622,102 @@ def test_fda_507_is_not_evaluable_without_submission_type_oid(tmp_path):
     xml = xml.replace("2.16.840.1.113883.3.989.5.1.2.2.1.12.5", "1.2.3")
     _write_message(tmp_path, "1", xml)
     result = validate_fda_v4_criterion_507(tmp_path)
+
+
+def _one_time_unit_history_message(
+    *,
+    sequence="1",
+    unit_type="us_submission_unit_type_1",
+    activity_uuid="20b45e49-a226-4bd4-a716-bb54eba3b0ed",
+    application_root="app-root",
+    application_number="123456",
+):
+    xml = _activity_history_message(
+        sequence=sequence,
+        activity_uuid=activity_uuid,
+        application_root=application_root,
+        application_number=application_number,
+    )
+    return xml.replace(
+        "<submissionUnit>",
+        "<submissionUnit><code code='" + unit_type
+        + "' codeSystem='2.16.840.1.113883.3.989.5.1.2.2.1.13.2'/>",
+        1,
+    )
+
+
+def test_fda_560_warns_when_original_unit_type_repeats_in_same_activity(tmp_path):
+    _write_message(tmp_path, "1", _one_time_unit_history_message(sequence="1"))
+    _write_message(tmp_path, "2", _one_time_unit_history_message(sequence="2"))
+    result = validate_fda_v4_criterion_560(tmp_path)
+    assert len(result) == 1
+    assert result[0].rule_id == "US-eCTD4-560"
+    assert result[0].severity == "WARNING"
+    assert "Original" in result[0].message
+
+
+def test_fda_560_does_not_cross_flag_distinct_one_time_types(tmp_path):
+    for sequence, unit_type in [
+        ("1", "us_submission_unit_type_3"),
+        ("2", "us_submission_unit_type_6"),
+        ("3", "us_submission_unit_type_7"),
+    ]:
+        _write_message(
+            tmp_path, sequence,
+            _one_time_unit_history_message(sequence=sequence, unit_type=unit_type),
+        )
+    result = validate_fda_v4_criterion_560(tmp_path)
+    assert len(result) == 0
+
+
+def test_fda_560_allows_repeatable_amendment_and_resubmission_types(tmp_path):
+    for sequence, unit_type in [
+        ("1", "us_submission_unit_type_4"),
+        ("2", "us_submission_unit_type_4"),
+        ("3", "us_submission_unit_type_5"),
+        ("4", "us_submission_unit_type_5"),
+    ]:
+        _write_message(
+            tmp_path, sequence,
+            _one_time_unit_history_message(sequence=sequence, unit_type=unit_type),
+        )
+    assert validate_fda_v4_criterion_560(tmp_path) == []
+
+
+def test_fda_560_scopes_one_time_type_to_regulatory_activity_uuid(tmp_path):
+    _write_message(tmp_path, "1", _one_time_unit_history_message(sequence="1"))
+    _write_message(
+        tmp_path, "2",
+        _one_time_unit_history_message(
+            sequence="2", activity_uuid="f6e34476-8288-43f2-a2ea-5860d19fcf32",
+        ),
+    )
+    assert validate_fda_v4_criterion_560(tmp_path) == []
+
+
+def test_fda_560_scopes_one_time_type_to_application_identity(tmp_path):
+    _write_message(tmp_path, "1", _one_time_unit_history_message(sequence="1"))
+    _write_message(
+        tmp_path, "2",
+        _one_time_unit_history_message(
+            sequence="2", application_root="other-app", application_number="654321",
+        ),
+    )
+    assert validate_fda_v4_criterion_560(tmp_path) == []
+
+
+def test_fda_560_does_not_warn_for_same_sequence_grouped_submission(tmp_path):
+    _write_message(tmp_path, "1", _one_time_unit_history_message(sequence="1"))
+    _write_message(tmp_path, "1b", _one_time_unit_history_message(sequence="1"))
+    assert validate_fda_v4_criterion_560(tmp_path) == []
+
+
+def test_fda_560_is_not_evaluable_when_activity_uuid_is_missing(tmp_path):
+    _write_message(
+        tmp_path, "1",
+        _one_time_unit_history_message(activity_uuid="not-a-uuid"),
+    )
+    result = validate_fda_v4_criterion_560(tmp_path)
     assert isinstance(result, RuleHandlerOutcome)
     assert result.status == "not_evaluable"
 
@@ -1642,3 +1739,55 @@ def test_fda_507_is_wired_through_the_selected_fda_profile(tmp_path):
     assert execution["status"] == "executed"
     assert execution["finding_count"] == 1
     assert any(item.rule_id == "US-eCTD4-507" for item in findings)
+
+
+def test_fda_560_malformed_xml_is_a_failed_execution_not_a_pass(tmp_path):
+    _write_message(tmp_path, "1", "<submissionUnit>")
+    with pytest.raises(ValueError, match="Could not inspect US-eCTD4-560"):
+        validate_fda_v4_criterion_560(tmp_path)
+
+
+def test_fda_560_is_not_evaluable_without_submission_message(tmp_path):
+    result = validate_fda_v4_criterion_560(tmp_path)
+    assert isinstance(result, RuleHandlerOutcome)
+    assert result.status == "not_evaluable"
+
+
+def test_fda_560_is_wired_through_the_selected_fda_profile(tmp_path):
+    _write_message(tmp_path, "1", _one_time_unit_history_message(sequence="1"))
+    _write_message(tmp_path, "2", _one_time_unit_history_message(sequence="2"))
+    profile = Path(__file__).resolve().parents[1] / "profiles" / "fda_ectd_4_0.yaml"
+    execution_log = []
+    findings = validate_submission(
+        tmp_path, profile_path=profile, execution_log=execution_log
+    )
+    execution = next(
+        item for item in execution_log if item["rule_id"] == "US-eCTD4-560"
+    )
+    assert execution["status"] == "executed"
+    assert execution["finding_count"] == 1
+    assert any(item.rule_id == "US-eCTD4-560" for item in findings)
+
+
+@pytest.mark.parametrize(
+    "unit_type",
+    [
+        "us_submission_unit_type_1",  # Original
+        "us_submission_unit_type_3",  # Application
+        "us_submission_unit_type_6",  # Report
+        "us_submission_unit_type_7",  # Correspondence
+    ],
+)
+def test_fda_560_warns_when_each_restricted_type_repeats(tmp_path, unit_type):
+    _write_message(
+        tmp_path, "1",
+        _one_time_unit_history_message(sequence="1", unit_type=unit_type),
+    )
+    _write_message(
+        tmp_path, "2",
+        _one_time_unit_history_message(sequence="2", unit_type=unit_type),
+    )
+    result = validate_fda_v4_criterion_560(tmp_path)
+    assert len(result) == 1
+    assert result[0].rule_id == "US-eCTD4-560"
+    assert result[0].severity == "WARNING"
