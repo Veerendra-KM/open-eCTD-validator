@@ -14,9 +14,11 @@ from open_ectd_validator.report import (
 from open_ectd_validator.validator import validate_submission
 from open_ectd_validator.v4.fda_cv_validation import (
     FDA_SUBMISSION_TYPE_OID,
+    FDA_APPLICATION_TYPE_OID,
     FDA_SUBMISSION_UNIT_TYPE_OID,
     load_fda_cv_applicability,
     validate_us_ectd4_502,
+    validate_us_ectd4_508,
 )
 
 PACKAGE_ENV = "FDA_CV_PACKAGE_V1_2"
@@ -130,3 +132,54 @@ def test_official_fda_cv_v12_full_502_application_integration(tmp_path: Path):
     assert "US-eCTD4-502" in csv_path.read_text(encoding="utf-8-sig")
     assert "US-eCTD4-502" in html_path.read_text(encoding="utf-8")
     assert "executed" in json_path.read_text(encoding="utf-8").lower()
+
+def _application_message(application_code: str, submission_code: str, app_oid: str) -> str:
+    return f'''<PORP_IN000001UV xmlns="urn:hl7-org:v3">
+      <controlActProcess><subject><submissionUnit>
+        <componentOf1><submission>
+          <code code="{submission_code}" codeSystem="{FDA_SUBMISSION_TYPE_OID}"/>
+          <componentOf><application><code code="{application_code}" codeSystem="{app_oid}"/></application></componentOf>
+        </submission></componentOf1>
+      </submissionUnit></subject></controlActProcess>
+    </PORP_IN000001UV>'''
+
+
+def test_official_fda_cv_v12_us_ectd4_508_application_submission_compatibility(tmp_path: Path):
+    package = Path(PACKAGE_PATH)
+    cv = load_fda_cv_applicability(package)
+    assert cv.application_type_oid
+    assert len(cv.application_type_labels) >= 6
+    assert len(cv.allowed_applications_by_submission_type) == 11
+
+    code_by_label = {label: code for code, label in cv.application_type_labels.items()}
+    permitted = prohibited = 0
+    message = tmp_path / "submissionunit.xml"
+    for submission_code, allowed in cv.allowed_applications_by_submission_type.items():
+        for app_label, app_code in code_by_label.items():
+            message.write_text(_application_message(app_code, submission_code, cv.application_type_oid), encoding="utf-8")
+            result = validate_us_ectd4_508(message, package)
+            if app_label in allowed:
+                assert result == (), (submission_code, app_label, result)
+                permitted += 1
+            else:
+                assert len(result) == 1, (submission_code, app_label, result)
+                assert result[0].rule_id == "US-eCTD4-508"
+                assert result[0].severity == "High Error"
+                prohibited += 1
+    assert permitted > 0 and prohibited > 0
+
+    valid_root = tmp_path / "valid-508"
+    valid_seq = valid_root / "0000"
+    valid_seq.mkdir(parents=True)
+    first_submission = next(iter(cv.allowed_applications_by_submission_type))
+    allowed_label = next(iter(cv.allowed_applications_by_submission_type[first_submission]))
+    (valid_seq / "submissionunit.xml").write_text(
+        _application_message(code_by_label[allowed_label], first_submission, cv.application_type_oid),
+        encoding="utf-8",
+    )
+    findings, ledger = _run_application(valid_root, package)
+    execution = next(item for item in ledger if item["rule_id"] == "US-eCTD4-508")
+    assert execution["status"] == "executed"
+    assert execution["finding_count"] == 0
+    assert not any(item.rule_id == "US-eCTD4-508" for item in findings)
+

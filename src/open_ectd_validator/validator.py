@@ -17,7 +17,7 @@ from .profiles import load_profile
 from .rule_engine import RuleHandlerOutcome, execute_profile
 from .scanner import scan_submission
 from .v3_validation import validate_v3_package
-from .v4.fda_cv_validation import validate_us_ectd4_502
+from .v4.fda_cv_validation import validate_us_ectd4_502, validate_us_ectd4_508
 
 SEQUENCE_NAME = re.compile(r"^\d{4}$")
 MD5_TOKEN = re.compile(r"(?i)(?<![0-9a-f])[0-9a-f]{32}(?![0-9a-f])")
@@ -3351,6 +3351,43 @@ def _validate_fda_v4_502_profile(context):
     return findings
 
 
+def _validate_fda_v4_508_profile(context):
+    package_path = context.options.get("fda_cv_package_path")
+    if not package_path:
+        return None
+    message_files = sorted(
+        path for path in context.submission_root.rglob("submissionunit.xml")
+        if path.is_file() and not path.is_symlink()
+    )
+    if not message_files:
+        return RuleHandlerOutcome("not_evaluable", detail="No submissionunit.xml was found; US-eCTD4-508 could not be evaluated.")
+    findings = []
+    applicable = 0
+    non_applicable = 0
+    for message_file in message_files:
+        result = validate_us_ectd4_508(message_file, package_path)
+        if result is None:
+            non_applicable += 1
+            continue
+        if isinstance(result, RuleHandlerOutcome):
+            return result
+        applicable += 1
+        for item in result:
+            findings.append(Finding(
+                rule_id=item.rule_id,
+                severity="ERROR",
+                message=item.message,
+                path=_relative_path(message_file, context.submission_root),
+                recommendation="Use an FDA Submission Type permitted for the linked FDA Application Type, as specified in the active FDA Technical Conformance Guide Table 2.",
+                category="FDA eCTD v4.0 validation criterion",
+                source="FDA eCTD v4.0 Technical Conformance Guide v1.5, Appendix A, Table 2; FDA eCTD v4.0 Validation Criteria v1.7, US-eCTD4-508",
+                technical_detail=f"criterion_severity={item.severity}; xml_path={item.path}",
+            ))
+    if applicable == 0:
+        return RuleHandlerOutcome("not_applicable", detail=f"No FDA Submission Type code was found among {non_applicable} submissionunit.xml file(s).")
+    return findings
+
+
 def validate_submission(
     root: str | Path,
     xsd_path: str | Path | None = None,
@@ -3472,6 +3509,7 @@ def validate_submission(
             handlers={
                 "US-eCTD4-558": lambda context: validate_fda_v4_criterion_558(context.submission_root),
                 "US-eCTD4-502": _validate_fda_v4_502_profile,
+                "US-eCTD4-508": _validate_fda_v4_508_profile,
                 "US-eCTD4-503": lambda context: validate_fda_v4_criterion_503(context.submission_root),
                 "US-eCTD4-504": lambda context: validate_fda_v4_criterion_504(context.submission_root),
                 "US-eCTD4-510": lambda context: validate_fda_v4_criterion_510(context.submission_root),
