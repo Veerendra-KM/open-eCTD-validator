@@ -34,7 +34,7 @@ The FDA-specific rule IDs below are taken from Section 3, Summary of eCTD v4.0 V
 | US-eCTD4-505 | Context of Use Priority Number is a duplicate for the context group | Warning | implemented_independent_precheck |
 | US-eCTD4-506 | The submission identifier referenced is valid | High Error | not_implemented |
 | US-eCTD4-507 | All grouped submission submission-type values are the same | High Error | implemented_independent_precheck |
-| US-eCTD4-508 | Submission-type is valid for application-type | High Error | not_implemented |
+| US-eCTD4-508 | Submission-type is valid for application-type | High Error | implemented_independent_precheck |
 | US-eCTD4-561 | All submission-type values are the same for all sequences within a regulatory activity | High Error | implemented_independent_precheck |
 | US-eCTD4-562 | The submission identifier that starts a new regulatory activity must be unique in the application | High Error | not_implemented |
 | US-eCTD4-563 | All sequences within a regulatory activity should reference the same unique submission identifier | High Error | not_implemented |
@@ -440,4 +440,24 @@ regional validation.
 
 Sources: FDA Specifications for eCTD v4.0 Validation Criteria v1.7,
 US-eCTD4-509; FDA Regional eCTD v4.0 Module 1 Implementation Guide v1.9,
+section 8.2.10.2.2.
+
+
+## US-eCTD4-508 Application Type and Submission Type compatibility
+
+The US-eCTD4-508 pre-check reads the FDA Application Type code list from the
+active Regional CV v1.2 Genericode package and compares each linked
+Submission/Application pair with FDA eCTD v4.0 Technical Conformance Guide
+v1.5, Appendix A, Table 2. The compatibility matrix covers all 11 FDA
+Submission Types and the allowed application categories (NDA, ANDA, BLA,
+IND, MF and EUA). A prohibited pair produces a High Error.
+
+Missing or ambiguous Application Type vocabulary, unsupported code values,
+and structurally ambiguous relationships are reported as not evaluable.
+The rule does not independently validate every application code under
+eCTD4-040 or replace the remaining FDA validation criteria.
+
+Sources: FDA Specifications for eCTD v4.0 Validation Criteria v1.7,
+US-eCTD4-508; FDA eCTD v4.0 Technical Conformance Guide v1.5,
+Appendix A, Table 2; FDA Regional eCTD v4.0 Module 1 IG v1.9,
 section 8.2.10.2.2.
