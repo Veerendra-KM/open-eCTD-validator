@@ -192,7 +192,7 @@ def test_package_validator_isolates_document_checksum_mismatch_from_submission_c
         encoding="utf-8",
     )
     (sequence_folder / "sha256.txt").write_text(
-        f"{hashlib.sha256(message.read_bytes()).hexdigest()}  submissionunit.xml\\n",
+        f"{hashlib.sha256(message.read_bytes()).hexdigest()}  submissionunit.xml\n",
         encoding="utf-8",
     )
 
@@ -219,7 +219,7 @@ def test_package_validator_accepts_uppercase_document_sha256_hex(tmp_path: Path)
         encoding="utf-8",
     )
     (sequence_folder / "sha256.txt").write_text(
-        f"{hashlib.sha256(message.read_bytes()).hexdigest()}  submissionunit.xml\\n",
+        f"{hashlib.sha256(message.read_bytes()).hexdigest()}  submissionunit.xml\n",
         encoding="utf-8",
     )
 
