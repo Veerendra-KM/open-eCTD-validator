@@ -63,7 +63,7 @@ def test_main_window_passes_selected_fda_cv_zip_to_validation(monkeypatch, tmp_p
 
     window.run_validation()
 
-    assert captured["profile_path"] == window.profile_selector.currentData()
+    assert Path(captured["profile_path"]) == window.profile_directory / window.profile_registry.source_path(window.profile_selector.currentData())
     assert captured["fda_cv_package_path"] == package
     assert window.last_report["profile_execution"]["summary"]["executed"] == 1
     window.close()
