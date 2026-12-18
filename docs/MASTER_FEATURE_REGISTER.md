@@ -1,9 +1,9 @@
 # Master Feature Register
 
 **Repository:** [open-ectd-validator](https://github.com/Veerendra-KM/open-ectd-validator)  
-**Branch reviewed:** `work/pmda-v4-package-foundation`  
-**Review snapshot:** 2026-12-17  
-**Reviewed executable-code head:** `29a6f638fb53c138e2b5c528bb9e54fa5e825e0a`
+**Branch reviewed:** `main`  
+**Review snapshot:** 2026-12-18  
+**Reviewed executable-code head:** `50a69c626d245586b352781b74121719f92f5edd`
 
 This register is the project-level index of capabilities, implementation boundaries and remaining work. It is an engineering inventory, not a regulatory compliance declaration. A module or UI screen existing in the repository does not by itself prove that its workflow is complete, that every rule is implemented, or that an authority would accept the result.
 
@@ -28,7 +28,7 @@ This register is the project-level index of capabilities, implementation boundar
 - EU v4.0 controlled-vocabulary workbook work is documented, but the supplied EU Implementation Guide v1.3 is explicitly draft. Do not treat draft-derived checks as final authority requirements.
 - PMDA package metadata is inventoried. The actual package binaries, workbook layouts, OID mappings and domestic checklist rules still require package-level inspection. No PMDA criterion should be represented as implemented based only on the public index.
 - Health Canada currently has a v3.2.2 profile, not a verified v4.0 regional package implementation.
-- Latest verified baseline before the stored-only inclusion increment: [run #961](https://github.com/Veerendra-KM/open-ectd-validator/actions/runs/50036085567), executable-code commit `8efb98b631f7e863aa2d11b83023ab077b1a959c`: **544 passed, 3 skipped, 0 failed** (`pytest -q`, Python 3.11; 6.09 seconds). The explicit stored-only source-selection and evaluator-inclusion increment is pending CI verification. This automated baseline does not establish official-package integration coverage or regulatory completeness.
+- Latest verified main-branch baseline: [run #50287753460](https://github.com/Veerendra-KM/open-ectd-validator/actions/runs/50287753460), merge commit `50a69c626d245586b352781b74121719f92f5edd`: **635 passed, 3 skipped, 0 failed** (`pytest -q`, Python 3.11; 6.16 seconds). This includes the stored-only history inclusion and PR #12 legacy Leaf Reference bridge. Skipped tests are not passes; this automated baseline does not establish official-package integration coverage or regulatory completeness.
 
 ## Feature inventory
 
@@ -247,12 +247,12 @@ The Message Intelligence workflow now supports the previously stored-only branch
 
 The explicit candidate set is separate from ordinary message analysis and is cleared when a new standard analysis run starts. It does not mutate the snapshot store or source dossier, and stored JSONL records are not automatically evaluator input. A conflict between a session candidate and a currently loaded message with the same identity but different snapshot is withheld.
 
-Remaining boundaries: the user-supplied completeness attestation is not independent proof of a complete dossier; two-way histories remain blocked pending verified sender/party mapping; no Appendix 2 history-dependent rule status has been promoted. CI verification is pending for this increment.
+Remaining boundaries: the user-supplied completeness attestation is not independent proof of a complete dossier; two-way histories remain blocked pending verified sender/party mapping; no Appendix 2 history-dependent rule status has been promoted. CI verification passed on main in [run #50287753460](https://github.com/Veerendra-KM/open-ectd-validator/actions/runs/50287753460): 635 passed, 3 skipped, 0 failed. This confirms automated regression coverage, not full regulatory coverage.
 
 
 ### Cross-version v3.2.2 to v4.0 legacy Leaf Reference bridge (2026-12-18)
 
-**Status: Partial (draft PR #12; CI pending).** The `src/open_ectd_validator/v3_legacy_history_bridge.py` adapter builds an application-scoped index from read-only v3.2.2 sequence-history reconstruction. It requires per-sequence external validation evidence, checks each current `index.xml` SHA-256, records schema/DTD metadata and application-association evidence, and resolves only unique Leaf IDs active at the end of reconstructed history. Missing or changed evidence, reconstruction issues, duplicate IDs and cross-application references fail closed.
+**Status: Partial (merged to `main` in PR #12; CI verified).** The `src/open_ectd_validator/v3_legacy_history_bridge.py` adapter builds an application-scoped index from read-only v3.2.2 sequence-history reconstruction. It requires per-sequence external validation evidence, checks each current `index.xml` SHA-256, records schema/DTD metadata and application-association evidence, and resolves only unique Leaf IDs active at the end of reconstructed history. Missing or changed evidence, reconstruction issues, duplicate IDs and cross-application references fail closed.
 
 The v4 integration in `src/open_ectd_validator/v4/legacy_leaf_history.py` runs only after the normal v4 admission and completeness gates. It maps legacy Leaf references in suspended Context of Use identifiers to the historical-existence portion of eCTD4-080, and references in `relatedContextOfUse` to the historical-existence portion of eCTD4-026. It deliberately does not classify `documentReference` as eCTD4-080. A prior-active related Leaf satisfies the historical-existence check under eCTD4-026. eCTD4-025 separately compares the current and referenced Context of Use code, code system, and complete keyword-code combination (or matching v3.2.2 equivalents). The new `legacy_context_crosswalk.py` model accepts an application- and Leaf-specific reviewer-approved crosswalk, requires source bytes whose SHA-256 matches the declared digest, and compares the complete code/system/keyword tuple. A unique exact match resolves this comparison; a verified mismatch emits an eCTD4-025 error; missing, duplicate, rejected, wrong-application, malformed, or digest-invalid evidence remains a warning. Byte integrity does not authenticate reviewer identity or establish the correctness of the crosswalk interpretation. Integration regression tests cover match, code mismatch, keyword mismatch, provenance retention, and independence of eCTD4-080. The bridge retains source/evidence provenance and does not mutate submissions.
 
