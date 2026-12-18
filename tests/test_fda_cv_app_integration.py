@@ -33,7 +33,7 @@ def test_main_window_passes_selected_fda_cv_zip_to_validation(monkeypatch, tmp_p
     profile_index = next(
         index for index in range(window.profile_selector.count())
         if window.profile_selector.itemData(index)
-        and Path(window.profile_selector.itemData(index)).name == "fda_ectd_4_0.yaml"
+        and window.profile_selector.itemData(index) == "FDA-ECTD-4.0"
     )
     window.profile_selector.setCurrentIndex(profile_index)
     window.selected_folder = submission
