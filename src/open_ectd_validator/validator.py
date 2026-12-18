@@ -1337,6 +1337,132 @@ def validate_fda_v4_criterion_504(
 
 
 
+
+def validate_fda_v4_criterion_514(
+    root: str | Path,
+) -> list[Finding] | RuleHandlerOutcome:
+    """Warn when an FDA application reference lacks an uppercase prefix plus six digits.
+
+    FDA Regional IG v1.9 places the referenced application number in
+    application/reference/applicationReference/id@extension. The valid
+    prefixes are the finite list in IG section 10; this check does not infer
+    a prefix from the current application's type or validate the referenced
+    application's existence.
+    """
+    package_root = Path(root).expanduser().resolve()
+    if not package_root.is_dir():
+        return RuleHandlerOutcome(
+            "not_evaluable",
+            detail="The selected package root is not a directory; US-eCTD4-514 was not evaluated.",
+        )
+    message_files = sorted(
+        path for path in package_root.rglob("*")
+        if path.is_file() and not path.is_symlink()
+        and path.name.casefold() == "submissionunit.xml"
+    )
+    if not message_files:
+        return RuleHandlerOutcome(
+            "not_evaluable",
+            detail="No submissionunit.xml was found; US-eCTD4-514 could not be evaluated.",
+        )
+
+    # FDA Regional IG v1.9, section 10, Table 8. Prefix matching is
+    # case-sensitive. 510K is intentionally included as a numeric prefix.
+    valid_reference_number = re.compile(
+        r"^(?:NDA|ANDA|BLA|IND|MF|EUA|IDE|PMA|510K)[0-9]{6}$"
+    )
+    findings: list[Finding] = []
+    unevaluable: list[str] = []
+    for message_path in message_files:
+        relative = _relative_path(message_path, package_root)
+        try:
+            message_path.resolve().relative_to(package_root)
+            document = etree.parse(str(message_path), _safe_xml_parser())
+        except (ValueError, etree.XMLSyntaxError, OSError) as exc:
+            raise ValueError(
+                f"Could not inspect US-eCTD4-514 in {relative}: {exc}"
+            ) from exc
+
+        units = document.xpath("//*[local-name()='submissionUnit']")
+        if len(units) != 1:
+            unevaluable.append(
+                f"{relative}: expected one submissionUnit; found {len(units)}."
+            )
+            continue
+        submissions = units[0].xpath(
+            "./*[local-name()='componentOf1']/*[local-name()='submission']"
+        )
+        if not submissions:
+            unevaluable.append(
+                f"{relative}: no direct Submission entries were found."
+            )
+            continue
+
+        for submission in submissions:
+            applications = submission.xpath(
+                "./*[local-name()='componentOf']/*[local-name()='application']"
+            )
+            if len(applications) != 1:
+                unevaluable.append(
+                    f"{relative}: each Submission must resolve to exactly one application."
+                )
+                continue
+            # An application can have zero to many application references.
+            reference_containers = applications[0].xpath(
+                "./*[local-name()='reference']"
+            )
+            for reference_container in reference_containers:
+                references = reference_container.xpath(
+                    "./*[local-name()='applicationReference']"
+                )
+                for application_reference in references:
+                    identifiers = application_reference.xpath(
+                        "./*[local-name()='id']"
+                    )
+                    if len(identifiers) != 1:
+                        unevaluable.append(
+                            f"{relative}: each applicationReference must contain exactly one id element."
+                        )
+                        continue
+                    extension = identifiers[0].get("extension") or ""
+                    if valid_reference_number.fullmatch(extension) is None:
+                        findings.append(Finding(
+                            rule_id="US-eCTD4-514",
+                            severity="WARNING",
+                            message=(
+                                "FDA validation criterion US-eCTD4-514 (Warning): "
+                                f"applicationReference.id@extension value {extension!r} "
+                                "must contain a valid uppercase FDA application prefix "
+                                "followed by exactly six digits."
+                            ),
+                            path=relative,
+                            recommendation=(
+                                "Correct applicationReference.id@extension using one of "
+                                "the FDA Regional IG v1.9 prefixes (NDA, ANDA, BLA, IND, "
+                                "MF, EUA, IDE, PMA or 510K), in uppercase, followed by "
+                                "the assigned six-digit application number."
+                            ),
+                            category="FDA eCTD v4.0 validation criterion",
+                            source=(
+                                "FDA Specifications for eCTD v4.0 Validation Criteria v1.7 "
+                                "(US-eCTD4-514); FDA Regional eCTD v4.0 Module 1 IG v1.9, "
+                                "sections 8.2.12 and 10"
+                            ),
+                            technical_detail=(
+                                f"application_reference_extension={extension!r}; "
+                                "expected one of the IG v1.9 application prefixes "
+                                "followed by six ASCII digits"
+                            ),
+                        ))
+
+    if unevaluable:
+        return RuleHandlerOutcome(
+            "not_evaluable",
+            findings=tuple(findings),
+            detail="US-eCTD4-514 was not fully evaluable for: " + " | ".join(unevaluable),
+        )
+    return findings
+
 def validate_fda_v4_criterion_513(
     root: str | Path,
 ) -> list[Finding] | RuleHandlerOutcome:
@@ -2292,6 +2418,7 @@ def validate_submission(
                 "US-eCTD4-504": lambda context: validate_fda_v4_criterion_504(context.submission_root),
                 "US-eCTD4-510": lambda context: validate_fda_v4_criterion_510(context.submission_root),
                 "US-eCTD4-513": lambda context: validate_fda_v4_criterion_513(context.submission_root),
+                "US-eCTD4-514": lambda context: validate_fda_v4_criterion_514(context.submission_root),
                 "US-eCTD4-505": lambda context: validate_fda_v4_criterion_505(context.submission_root),
                 "FDA-CRIT-0002": lambda context: validate_fda_criterion_2(context.submission_root),
                 "FDA-CRIT-0004": lambda context: validate_fda_criterion_4(context.submission_root),
