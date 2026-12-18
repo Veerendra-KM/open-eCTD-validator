@@ -1283,7 +1283,7 @@ def validate_fda_v4_criterion_504(
                 )
                 break
             application_root = (item_nodes[0].get("root") or "").strip()
-            application_number = (item_nodes[0].get("extension") or "").strip()
+            application_number = item_nodes[0].get("extension") or ""
             if not application_root or not application_number:
                 malformed = (
                     "FDA application id.item must contain both root and extension"
