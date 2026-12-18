@@ -336,6 +336,13 @@ US-eCTD4-514 is merged to main and independently checks each application's appli
 
 US-eCTD4-524 is merged to main and independently checks that an initial sequence 1 Submission for a new FDA regulatory activity (Submission Type `us_submission_type_1`) contains at least one Contact Party. Any Contact Party type satisfies the presence requirement, consistent with the FDA corrective action. Post-merge main CI [#50306859008](https://github.com/Veerendra-KM/open-ectd-validator/actions/runs/50306859008) passed with 722 passed, 1 skipped and 0 failed. This is a presence pre-check, not full FDA contact validation.
 
-### FDA US-eCTD4-559 implementation in review
+### FDA US-eCTD4-559 implementation
+
+PR #32 is merged to main. Post-merge CI run #50308753133 passed with 731 passed, 1 skipped and 0 failed. The handler compares Contact Party code/codeSystem across supplied sequence history, scoped by FDA application identity and stable Contact Party ID.
 
 The feature branch adds a Warning-level history check that compares each Contact Party's `code/codeSystem` pair across supplied sequence history, scoped by FDA application identity and stable `contactParty.id@root`. A changed type under the same identifier is flagged; a new identifier is allowed for a new role. FDA IG v1.9 also permits multiple Contact Party elements for an individual when multiple roles are assigned. This remains unverified until PR CI and post-merge main CI complete.
+
+
+### FDA US-eCTD4-561 implementation (PR verification pending)
+
+The FDA Submission Type consistency pre-check compares code/codeSystem across supplied sequences, keyed by application identity and Submission UUID. It handles the first v4.0 message for an activity initiated in v3.2.2 by using the UUID item as the activity key while retaining the FDA namespace/legacy sequence item as a separate identifier. It emits a High Error when a later sequence in the same activity changes Submission Type. The handler is bounded by the supplied local history and cannot prove dossier completeness. Same-sequence grouped submission consistency remains US-eCTD4-507 and is not claimed here. Criterion-specific tests are included; PR CI and post-merge main CI are required before this capability enters the strict verified baseline.
