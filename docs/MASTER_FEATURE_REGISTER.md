@@ -63,7 +63,7 @@ The status distribution below is the historical **69-row snapshot recorded after
 | Verified CI baseline entry | 1 | 1.4% |
 | **Total** | **69** | **100%** |
 
-**Current strict verified capability share on main after PR #33: 42.5% (31/73).** This conservative baseline counts only separately tracked capabilities with merged implementation and completed main-branch CI. FDA regional coverage remains Partial. Do not combine partial infrastructure, tests, or documentation-only work into the verified capability count. The feature register uses coarse capability-level labels; this is not a code-line or effort-weighted metric.
+**Current strict verified capability share on main after PR #35: 44.0% (33/75).** This conservative baseline counts only separately tracked capabilities with merged implementation and completed main-branch CI. FDA regional coverage remains Partial. Do not combine partial infrastructure, tests, or documentation-only work into the verified capability count. The feature register uses coarse capability-level labels; this is not a code-line or effort-weighted metric.
 
 The ICH eCTD v4.0 Appendix 2 catalogue has a separate 85-rule measure: **44/85 implemented (51.8%)**, **12/85 partial (14.1%)**, and **29/85 conditional on history, regional data, schema package or submission root (34.1%)**. These conditional rules are not counted as fully implemented. Regional validation remains separately incomplete.
 
@@ -353,6 +353,14 @@ The FDA Submission Type consistency pre-check compares code/codeSystem across su
 PR #33 implements US-eCTD4-561 as an independent High Error pre-check. It compares FDA Submission Type code/codeSystem across supplied sequence history, keyed by FDA Application identity and the unique Submission UUID for a regulatory activity. It supports the first v4.0 message for an activity initiated in v3.2.2 by using the UUID item as the activity key while retaining the FDA namespace/legacy sequence item separately. The handler does not claim same-sequence grouped-submission consistency (US-eCTD4-507) and cannot prove that the local history is complete.
 
 PR #33 was squash-merged to main as `b0a3e1ff96f3b9396b4d3d7a54f9e52d3acf2881`. Post-merge main CI [#50310114585](https://github.com/Veerendra-KM/open-ectd-validator/actions/runs/50310114585) passed with **740 passed, 1 skipped, 0 failed**. The strict capability baseline therefore advances from 30/73 to **31/73 (42.5%)**. The FDA regional profile remains Partial.
+
+## Latest FDA grouped-submission capability evidence (2026-12-18)
+
+- **PR #34, US-eCTD4-560 one-time Submission Unit Type history:** merged as `26c668ba8976739f7b004c9e1929ccbb88c92f68`. Post-merge main CI [#50311084171](https://github.com/Veerendra-KM/open-eCTD-validator/actions/runs/50311084171) passed with **754 passed, 1 skipped, 0 failed**. The rule is a Warning-level history pre-check limited to supplied local sequence history, scoped by FDA Application identity and Submission UUID. It cannot prove omitted history is complete.
+- **PR #35, US-eCTD4-507 grouped Submission Type consistency:** merged as `45b95a4614c2039e2664479390248050d925d058`. Post-merge main CI [#50320718526](https://github.com/Veerendra-KM/open-eCTD-validator/actions/runs/50320718526) passed with **761 passed, 1 skipped, 0 failed**. It compares FDA Submission Type code/codeSystem among grouped Submission entries in one message; separate messages and US-eCTD4-508 compatibility are outside scope.
+- PR #36 was closed as a duplicate of PR #35 and is not counted separately.
+- The strict capability baseline advances from **31/73 (42.5%)** after PR #33 to **33/75 (44.0%)** after PRs #34 and #35. Documentation and CI-only changes do not increase this count. FDA regional coverage remains Partial.
+
 
 ### FDA US-eCTD4-507 grouped Submission Type consistency
 
