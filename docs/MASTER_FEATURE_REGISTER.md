@@ -3,7 +3,7 @@
 **Repository:** [open-ectd-validator](https://github.com/Veerendra-KM/open-ectd-validator)  
 **Branch reviewed:** `main`  
 **Review snapshot:** 2026-12-18  
-**Reviewed main-branch head:** `96561637e4c9ce0712e46a8fe590bdaadfc61ab6`
+**Reviewed main-branch head:** `58ebb7f1543bd9d93dbeda20e68871b61740d2c1`
 
 This register is the project-level index of capabilities, implementation boundaries and remaining work. It is an engineering inventory, not a regulatory compliance declaration. A module or UI screen existing in the repository does not by itself prove that its workflow is complete, that every rule is implemented, or that an authority would accept the result.
 
@@ -27,7 +27,11 @@ A separate post-merge main-branch run [#50294706222](https://github.com/Veerendr
 
 PR #26 adds a visible per-rule execution ledger to desktop results and exports profile execution rows to CSV, including zero-finding, skipped and not-evaluable rules. Its end-to-end test selects the exact FDA eCTD 4.0 profile, loads the checked-in official FDA CV v1.2 ZIP, evaluates an intentionally disallowed compatibility pair, and verifies the finding plus execution evidence in desktop output and JSON/HTML/CSV exports.
 
-CI [#50300965522](https://github.com/Veerendra-KM/open-eCTD-validator/actions/runs/50300965522) passed: **650 passed, 1 skipped, 0 failed**. The PR-branch strict capability count is **24/67 (35.8%)**, up from 23/67. This is not yet the main-branch count because PR #26 remains open. The capability is limited to US-eCTD4-502; no broader FDA regional validation claim is made.
+CI [#50300965522](https://github.com/Veerendra-KM/open-eCTD-validator/actions/runs/50300965522) passed: **650 passed, 1 skipped, 0 failed**. The PR-branch strict capability count is **24/67 (35.8%)**, up from 23/67. PR #26 is now merged to main as `58ebb7f1543bd9d93dbeda20e68871b61740d2c1`; post-merge main CI [#50301665539](https://github.com/Veerendra-KM/open-eCTD-validator/actions/runs/50301665539) passed with **660 passed, 1 skipped, 0 failed**. The capability is limited to US-eCTD4-502; no broader FDA regional validation claim is made.
+
+## Latest FDA criterion implementation (PR #27)
+
+PR #27 implements US-eCTD4-510 as an independent FDA eCTD v4.0 pre-check. It validates every direct Submission application's `application.id.item@extension` against exactly six ASCII digits, records invalid values as High Error findings, and returns not-evaluable for missing or ambiguous identifier structures. The exact FDA profile dispatches the handler. The wider FDA regional profile remains Partial. PR #27 is open pending CI verification and review; its branch-only capability inventory is 25/68 (36.8%), while main remains 24/67 (35.8%) until merge.
 
 ## Status vocabulary
 
@@ -43,7 +47,7 @@ CI [#50300965522](https://github.com/Veerendra-KM/open-eCTD-validator/actions/ru
 
 ### Implementation progress snapshot (2026-12-18)
 
-The feature inventory contains **67 capability rows** across the product workstreams. The counts below classify the register's current status labels; they are not weighted estimates of code completeness.
+The feature inventory contains **68 capability rows** across the product workstreams. The counts below classify the register's current status labels; they are not weighted estimates of code completeness.
 
 | Status group | Capabilities | Share |
 |---|---:|---:|
