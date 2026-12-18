@@ -3465,6 +3465,67 @@ def validate_fda_v4_criterion_527(submission_root: str | Path):
     return findings
 
 
+
+def validate_fda_v4_criterion_528(submission_root: str | Path):
+    """Warn for empty directories in the selected FDA eCTD v4.0 package.
+
+    The selected package root is included in the inspection. Symlinks are
+    ignored and are never traversed. A directory is empty when it contains no
+    regular file or real subdirectory.
+    """
+    root = Path(submission_root).resolve()
+    if not root.is_dir():
+        return RuleHandlerOutcome(
+            "not_evaluable",
+            detail="The selected package root is not a directory; US-eCTD4-528 was not evaluated.",
+        )
+
+    try:
+        directories = [root]
+        directories.extend(
+            path for path in root.rglob("*")
+            if not path.is_symlink() and path.is_dir()
+        )
+        findings: list[Finding] = []
+        for directory in sorted(directories, key=lambda path: path.as_posix().casefold()):
+            try:
+                entries = list(directory.iterdir())
+            except OSError as exc:
+                raise ValueError(
+                    f"Could not inspect US-eCTD4-528 directory "
+                    f"{_relative_path(directory, root)}: {exc}"
+                ) from exc
+            has_package_child = any(
+                not entry.is_symlink() and (entry.is_file() or entry.is_dir())
+                for entry in entries
+            )
+            if has_package_child:
+                continue
+            relative = "." if directory == root else _relative_path(directory, root)
+            findings.append(Finding(
+                rule_id="US-eCTD4-528",
+                severity="WARNING",
+                message=(
+                    "FDA validation criterion US-eCTD4-528 (Warning): "
+                    f"folder '{relative}' contains no files or subfolders."
+                ),
+                path=relative,
+                recommendation=(
+                    "Remove the empty folder from the submission package, "
+                    "or add the intended file or subfolder before submission."
+                ),
+                category="FDA eCTD v4.0 validation criterion",
+                source="FDA Specifications for eCTD v4.0 Validation Criteria v1.7, US-eCTD4-528",
+                technical_detail=(
+                    "Only regular files and non-symlink subdirectories count "
+                    "as package contents; symlinks are not followed."
+                ),
+            ))
+        return findings
+    except OSError as exc:
+        raise ValueError(f"Could not inspect US-eCTD4-528 package folders: {exc}") from exc
+
+
 def validate_submission(
     root: str | Path,
     xsd_path: str | Path | None = None,
