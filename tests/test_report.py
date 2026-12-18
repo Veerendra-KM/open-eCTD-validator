@@ -223,3 +223,42 @@ def test_report_includes_regulatory_vocabulary_analytics(tmp_path):
     rendered = render_html_report(report)
     assert "Regulatory vocabulary analytics" in rendered
     assert "By regulatory domain" in rendered
+
+
+def test_csv_report_includes_profile_execution_rows_even_without_findings(tmp_path):
+    report = build_report([], tmp_path)
+    report["profile_execution"] = {
+        "profile_id": "FDA-ECTD-4.0",
+        "summary": {"executed": 1, "skipped_not_implemented": 1},
+        "rules": [
+            {
+                "rule_id": "US-eCTD4-502",
+                "title": "FDA submission unit compatibility",
+                "status": "executed",
+                "execution_mode": "independent_precheck",
+                "finding_count": 0,
+                "detail": "Official CV package loaded and evaluated.",
+            },
+            {
+                "rule_id": "US-eCTD4-503",
+                "title": "Pending criterion",
+                "status": "skipped_not_implemented",
+                "execution_mode": "none",
+                "finding_count": 0,
+                "detail": "No validation result is claimed.",
+            },
+        ],
+    }
+
+    output = write_csv_report(report, tmp_path / "profile-coverage.csv")
+    with output.open(encoding="utf-8-sig", newline="") as stream:
+        rows = list(csv.DictReader(stream))
+
+    assert [row["record_type"] for row in rows] == [
+        "profile_execution", "profile_execution"
+    ]
+    assert rows[0]["profile_id"] == "FDA-ECTD-4.0"
+    assert rows[0]["profile_rule_id"] == "US-eCTD4-502"
+    assert rows[0]["execution_status"] == "executed"
+    assert rows[1]["execution_status"] == "skipped_not_implemented"
+    assert rows[1]["execution_detail"] == "No validation result is claimed."
