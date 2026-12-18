@@ -164,7 +164,7 @@ def test_related_legacy_leaf_reference_maps_to_rule_026():
     legacy_leaf = "2.16.840.1.113883.3.989.2.2.1.13.1#legacy-a"
     message = _message(
         1, "message-1",
-        _context("cou-new", related=(legacy_leaf,)),
+        V4ContextOfUse(context_of_use_id="cou-new", document_reference_id=None, code="ich_2.5", code_system="2.16.840.1.113883.3.989.2.2.1.1.1", related_context_of_use_ids=(legacy_leaf,)),
     )
 
     findings = validate_v4_history_rules([message])
