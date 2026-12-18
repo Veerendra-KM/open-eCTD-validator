@@ -1,9 +1,9 @@
 # Master Feature Register
 
 **Repository:** [open-ectd-validator](https://github.com/Veerendra-KM/open-ectd-validator)  
-**Branch reviewed:** `main`  
+**Branch reviewed:** `feat/fda-us-ectd4-513-applicant-company-name`  
 **Review snapshot:** 2026-12-18  
-**Reviewed main-branch head:** `58ebb7f1543bd9d93dbeda20e68871b61740d2c1`
+**Reviewed main-branch head:** `e73327d6a1e853b7feb434bec45dfcd7d222c699`
 
 This register is the project-level index of capabilities, implementation boundaries and remaining work. It is an engineering inventory, not a regulatory compliance declaration. A module or UI screen existing in the repository does not by itself prove that its workflow is complete, that every rule is implemented, or that an authority would accept the result.
 
@@ -31,7 +31,7 @@ CI [#50300965522](https://github.com/Veerendra-KM/open-eCTD-validator/actions/ru
 
 ## Latest FDA criterion implementation (PR #27)
 
-PR #27 implements US-eCTD4-510 as an independent FDA eCTD v4.0 pre-check. It validates every direct Submission application's `application.id.item@extension` against exactly six ASCII digits, records invalid values as High Error findings, and returns not-evaluable for missing or ambiguous identifier structures. The exact FDA profile dispatches the handler. The wider FDA regional profile remains Partial. PR #27 is open pending CI verification and review; its branch-only capability inventory is 25/68 (36.8%), while main remains 24/67 (35.8%) until merge.
+PR #27 is merged to main as `e73327d6a1e853b7feb434bec45dfcd7d222c699`. It implements US-eCTD4-510 as an independent FDA eCTD v4.0 pre-check, validating every direct Submission application's `application.id.item@extension` against exactly six ASCII digits. The first PR CI run exposed a whitespace edge case; post-merge main workflow [#50303263292](https://github.com/Veerendra-KM/open-eCTD-validator/actions/runs/50303263292) passed with **672 passed, 1 skipped, 0 failed**, including the whitespace rejection test. The wider FDA regional profile remains Partial.
 
 ## Status vocabulary
 
@@ -47,7 +47,7 @@ PR #27 implements US-eCTD4-510 as an independent FDA eCTD v4.0 pre-check. It val
 
 ### Implementation progress snapshot (2026-12-18)
 
-The feature inventory contains **68 capability rows** across the product workstreams. The counts below classify the register's current status labels; they are not weighted estimates of code completeness.
+The feature inventory contains **69 capability rows** across the product workstreams. The counts below classify the register's current status labels; they are not weighted estimates of code completeness.
 
 | Status group | Capabilities | Share |
 |---|---:|---:|
@@ -59,7 +59,7 @@ The feature inventory contains **68 capability rows** across the product workstr
 | Verified CI baseline entry | 1 | 1.5% |
 | **Total** | **68** | **100%** |
 
-**Strict fully-implemented feature share on main after PR #26: 35.8% (24/67).** PR #27 adds one separately tracked, independently executable FDA criterion capability, US-eCTD4-510, taking the PR branch to 25/68 (36.8%) when merged. The broader FDA regional profile remains Partial. A further 55.2% has partial implementation recorded. Do not combine these into a claim of complete implementation. The feature register uses coarse capability-level labels; this is not a code-line or effort-weighted metric.
+**Strict fully-implemented feature share on main after PR #27: 36.8% (25/68).** PR #27 adds one separately tracked, independently executable FDA criterion capability, US-eCTD4-510. This follow-on branch adds US-eCTD4-513 as a separate capability; if merged, the strict count becomes 26/69 (37.7%). The broader FDA regional profile remains Partial. A further 55.2% has partial implementation recorded. Do not combine these into a claim of complete implementation. The feature register uses coarse capability-level labels; this is not a code-line or effort-weighted metric.
 
 The ICH eCTD v4.0 Appendix 2 catalogue has a separate 85-rule measure: **44/85 implemented (51.8%)**, **12/85 partial (14.1%)**, and **29/85 conditional on history, regional data, schema package or submission root (34.1%)**. These conditional rules are not counted as fully implemented. Regional validation remains separately incomplete.
 
@@ -124,8 +124,8 @@ The exact-ID registry in `src/open_ectd_validator/profile_registry.py` discovers
 
 | Authority / region | Status | Scope / remaining work |
 |---|---|---|
-| FDA | Partial | See [FDA v4.0 coverage](FDA_ECTD_V4_0_VALIDATION_COVERAGE.md). US-eCTD4-501, -502, -503, -504, -505, -510 and -558 have scoped independent pre-checks with criterion-specific boundaries; most FDA-specific criteria remain pending. |
-| FDA US-eCTD4-510 application number format pre-check | Implemented (code present) | Checks every Submission application's `application.id.item@extension` for exactly six ASCII digits; invalid values produce High Error findings, and missing/ambiguous identifiers remain not evaluable. This is criterion-specific only, not complete FDA regional validation. |
+| FDA | Partial | See [FDA v4.0 coverage](FDA_ECTD_V4_0_VALIDATION_COVERAGE.md). US-eCTD4-501, -502, -503, -504, -505, -510, -513 and -558 have scoped independent pre-checks with criterion-specific boundaries; most FDA-specific criteria remain pending. |
+| FDA US-eCTD4-510 application number format pre-check | Implemented (code present) | Checks every Submission application's `application.id.item@extension` for exactly six ASCII digits; invalid values produce High Error findings, and missing/ambiguous identifiers remain not evaluable. This is criterion-specific only, not complete FDA regional validation. |\n| FDA US-eCTD4-513 applicant company-name pre-check | Implemented (code present) | Checks each Submission application's `applicant.sponsoringOrganization.name.part@value`; missing or blank values produce FDA Warning findings. Ambiguous structures remain not evaluable. Does not verify legal-entity identity or form consistency. |
 | EU | Partial / verification required | Workbook mapping work is documented in [EU CV workbook implementation](EU_CV_V4_WORKBOOK_IMPLEMENTATION.md). Regional IG v1.3 is a draft baseline; final requirements and complete M1 checks remain outstanding. |
 | Japan PMDA | Blocked on source evidence | See [PMDA package inventory](PMDA_JP_ECTD4_PACKAGE_INVENTORY.md). Public-index metadata is recorded; archive extraction, hashes, workbook/Genericode/OID mapping and checklist transcription remain pending. |
 | Australia/TGA | Partial | Profile exists. Complete M1 rule coverage and validation against current authoritative package evidence remain outstanding. |
@@ -312,3 +312,8 @@ PR #16 enables the checked-in official ICH eCTD v4.0 CV package in the full CI t
 ### FDA US-eCTD4-510 application number format pre-check
 
 Implemented as an independently executable FDA criterion handler and registered in the FDA-ECTD-4.0 profile. The handler checks every Submission entry in each local `submissionunit.xml`, requires exactly six ASCII digits in `application.id.item@extension`, and fails closed when the message or identifier structure cannot be evaluated. It does not claim to validate application-type compatibility, form selection, or application references. Criterion-specific tests cover valid and invalid values, grouped applications, absent files, missing extension, malformed XML and profile execution.
+
+
+### FDA US-eCTD4-513 implementation in progress
+
+This branch adds an independently executable US-eCTD4-513 Warning-level check for missing or blank applicant sponsoring-company names, using the FDA Regional IG v1.9 XML path. It includes profile dispatch and criterion-specific positive, negative, missing-applicant, malformed-XML and end-to-end profile tests. It is one additional capability only if merged and CI verified; current main remains at 25/68 (36.8%). FDA regional coverage remains Partial.
