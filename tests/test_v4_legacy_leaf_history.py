@@ -188,7 +188,7 @@ def test_prior_active_related_leaf_remains_warning_until_context_group_is_verifi
         related=(f"{LEGACY_LEAF_REFERENCE_ROOT}#legacy-a",),
     ), _legacy_index())
     assert len(result.findings) == 1
-    assert result.findings[0].rule_id == "eCTD4-026"
+    assert result.findings[0].rule_id == "eCTD4-025"
     assert result.findings[0].severity == "warning"
     assert "context-group metadata" in result.findings[0].message
 
