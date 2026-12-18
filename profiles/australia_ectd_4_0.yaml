@@ -15,6 +15,7 @@ sources:
   tga_v4_module_1:
     title: TGA Module 1 specifications and eCTD v4.0 adoption information
     version: "Draft specification, last updated 2025-07-28"
+    release_status: draft
     url: https://www.tga.gov.au/resources/resources/user-guide/ectd-v40-au-module-1-and-regional-information
   ich_v4:
     title: ICH eCTD v4.0 Implementation Guide Package

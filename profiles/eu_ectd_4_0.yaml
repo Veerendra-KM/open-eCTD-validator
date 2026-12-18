@@ -15,6 +15,8 @@ sources:
   eu_v4_guide:
     title: EU eCTD v4.0 Implementation Guide
     version: "draft v1.3 (published 2026-12-08)"
+    release_status: draft
+    published_date: "2026-12-08"
     url: https://esubmission.ema.europa.eu/eCTD%20NMV/eCTD.html
   eu_v4_cv:
     title: EU eCTD v4.0 Controlled Vocabularies

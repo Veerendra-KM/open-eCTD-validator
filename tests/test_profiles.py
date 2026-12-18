@@ -330,3 +330,141 @@ def test_fda_v4_505_profile_preserves_warning_severity_and_effective_date() -> N
     assert rule.regulatory_severity == "Warning"
     assert rule.effective_date == "2024-09-16"
     assert rule.source_ids == ("fda_validation_criteria", "ich_implementation_guide")
+
+
+def test_profile_source_release_metadata_and_artifact_fingerprint_are_preserved(tmp_path: Path) -> None:
+    profile_path = tmp_path / "source-provenance.yaml"
+    fingerprint = "A" * 64
+    profile_path.write_text(
+        "profile_id: TEST\nname: Test\nauthority: Test\nectd_version: '4.0'\n"
+        "module_1_version: '1'\ndescription: Test\n"
+        "sources:\n  SRC:\n    title: Regional guide\n    version: '1.2'\n"
+        "    url: https://example.org/guide\n    release_status: draft\n"
+        "    published_date: '2026-12-08'\n    retrieved_date: '2026-12-18'\n"
+        "    artifact_name: guide.zip\n    artifact_sha256: " + fingerprint + "\n"
+        "rules: []\n",
+        encoding="utf-8",
+    )
+    source = load_profile(profile_path).sources["SRC"]
+    assert source["release_status"] == "draft"
+    assert source["published_date"] == "2026-12-08"
+    assert source["retrieved_date"] == "2026-12-18"
+    assert source["artifact_name"] == "guide.zip"
+    assert source["artifact_sha256"] == fingerprint.lower()
+
+
+def test_profile_source_without_lifecycle_metadata_defaults_to_unknown(tmp_path: Path) -> None:
+    profile_path = tmp_path / "unknown-source-status.yaml"
+    profile_path.write_text(
+        "profile_id: TEST\nname: Test\nauthority: Test\nectd_version: '4.0'\n"
+        "module_1_version: '1'\ndescription: Test\n"
+        "sources:\n  SRC: {title: Spec, version: '1', url: 'https://example.org/spec'}\n"
+        "rules: []\n",
+        encoding="utf-8",
+    )
+    assert load_profile(profile_path).sources["SRC"]["release_status"] == "unknown"
+
+
+@pytest.mark.parametrize(
+    ("metadata", "message"),
+    [
+        ("release_status: unofficial", "release_status"),
+        ("published_date: '2026-13-40'", "published_date"),
+        ("artifact_sha256: 'not-a-hash'", "artifact_sha256"),
+        ("artifact_name: '../guide.zip'", "artifact_name"),
+    ],
+)
+def test_profile_rejects_invalid_source_provenance_metadata(
+    tmp_path: Path, metadata: str, message: str
+) -> None:
+    profile_path = tmp_path / "invalid-source-provenance.yaml"
+    profile_path.write_text(
+        "profile_id: TEST\nname: Test\nauthority: Test\nectd_version: '4.0'\n"
+        "module_1_version: '1'\ndescription: Test\n"
+        "sources:\n  SRC:\n    title: Spec\n    version: '1'\n"
+        "    url: https://example.org/spec\n    " + metadata + "\n"
+        "rules: []\n",
+        encoding="utf-8",
+    )
+    with pytest.raises(ValueError, match=message):
+        load_profile(profile_path)
+
+
+def test_profile_source_artifact_verification_matches_and_detects_mismatch(tmp_path: Path) -> None:
+    from open_ectd_validator.profiles import verify_profile_source_artifact
+
+    artifact = tmp_path / "guide.zip"
+    artifact.write_bytes(b"verified source artifact")
+    digest = __import__("hashlib").sha256(artifact.read_bytes()).hexdigest()
+    profile_path = tmp_path / "pinned-source.yaml"
+    profile_path.write_text(
+        "profile_id: TEST\nname: Test\nauthority: Test\nectd_version: '4.0'\n"
+        "module_1_version: '1'\ndescription: Test\n"
+        "sources:\n  SRC:\n    title: Guide\n    version: '1'\n"
+        "    url: https://example.org/guide\n    artifact_name: guide.zip\n"
+        "    artifact_sha256: " + digest + "\nrules: []\n",
+        encoding="utf-8",
+    )
+    profile = load_profile(profile_path)
+    assert verify_profile_source_artifact(profile, "SRC", artifact).status == "matched"
+
+    artifact.write_bytes(b"modified artifact")
+    result = verify_profile_source_artifact(profile, "SRC", artifact)
+    assert result.status == "mismatch"
+    assert result.actual_sha256 != result.expected_sha256
+
+
+def test_profile_source_artifact_without_fingerprint_is_not_a_match(tmp_path: Path) -> None:
+    from open_ectd_validator.profiles import verify_profile_source_artifact
+
+    artifact = tmp_path / "guide.zip"
+    artifact.write_bytes(b"source")
+    profile_path = tmp_path / "unpinned-source.yaml"
+    profile_path.write_text(
+        "profile_id: TEST\nname: Test\nauthority: Test\nectd_version: '4.0'\n"
+        "module_1_version: '1'\ndescription: Test\n"
+        "sources:\n  SRC: {title: Guide, version: '1', url: 'https://example.org/guide'}\n"
+        "rules: []\n",
+        encoding="utf-8",
+    )
+    result = verify_profile_source_artifact(load_profile(profile_path), "SRC", artifact)
+    assert result.status == "fingerprint_not_configured"
+    assert result.actual_sha256 is not None
+    assert result.expected_sha256 is None
+
+
+def test_profile_source_artifact_rejects_symlink(tmp_path: Path) -> None:
+    from open_ectd_validator.profiles import verify_profile_source_artifact
+
+    target = tmp_path / "target.zip"
+    target.write_bytes(b"source")
+    link = tmp_path / "link.zip"
+    link.symlink_to(target)
+    profile_path = tmp_path / "source.yaml"
+    profile_path.write_text(
+        "profile_id: TEST\nname: Test\nauthority: Test\nectd_version: '4.0'\n"
+        "module_1_version: '1'\ndescription: Test\n"
+        "sources:\n  SRC: {title: Guide, version: '1', url: 'https://example.org/guide'}\n"
+        "rules: []\n",
+        encoding="utf-8",
+    )
+    result = verify_profile_source_artifact(load_profile(profile_path), "SRC", link)
+    assert result.status == "unsafe_path"
+    assert result.actual_sha256 is None
+
+
+def test_profile_source_artifact_reports_missing_file_and_unknown_source(tmp_path: Path) -> None:
+    from open_ectd_validator.profiles import verify_profile_source_artifact
+
+    profile_path = tmp_path / "source.yaml"
+    profile_path.write_text(
+        "profile_id: TEST\nname: Test\nauthority: Test\nectd_version: '4.0'\n"
+        "module_1_version: '1'\ndescription: Test\n"
+        "sources:\n  SRC: {title: Guide, version: '1', url: 'https://example.org/guide'}\n"
+        "rules: []\n",
+        encoding="utf-8",
+    )
+    profile = load_profile(profile_path)
+    assert verify_profile_source_artifact(profile, "SRC", tmp_path / "missing.zip").status == "missing_file"
+    with pytest.raises(KeyError, match="Unknown profile source"):
+        verify_profile_source_artifact(profile, "UNKNOWN", tmp_path / "missing.zip")
