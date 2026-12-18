@@ -282,6 +282,23 @@ rules:
       that the supplied company name matches a legal entity or submitted form.
     source_ids: [fda_validation_criteria, fda_regional_implementation_guide]
 
+  - rule_id: US-eCTD4-560
+    title: FDA one-time Submission Unit Type uniqueness within a regulatory activity
+    status: implemented_independent_precheck
+    regulatory_criterion: true
+    regulatory_severity: Warning
+    effective_date: "2027-01-16"
+    description: >
+      Warns when an Application, Original, Report or Correspondence Submission
+      Unit Type (FDA CL13 codes 3, 1, 6 and 7 respectively) is repeated in a
+      later sequence for the same FDA Application identity and Submission UUID.
+      Amendment, Presubmission and Resubmission types are not restricted by
+      this one-time-type check. The evaluator sees only local sequence history
+      supplied by the operator and cannot establish completeness of omitted
+      application history. Same-sequence grouped-submission consistency is
+      outside this criterion handler.
+    source_ids: [fda_validation_criteria, fda_regional_implementation_guide, fda_regional_controlled_vocabulary]
+
   - rule_id: US-eCTD4-561
     title: FDA Submission Type remains consistent within a regulatory activity
     status: implemented_independent_precheck
