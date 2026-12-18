@@ -362,3 +362,33 @@ def test_conflicting_sender_keyword_definitions_do_not_create_false_uniqueness_m
       </keywordDefinition></referencedBy>
     </application></componentOf></submission></componentOf1></submissionUnit></message>''')
     assert validate_ich_keyword_type_uniqueness(xml, package) == ()
+
+
+
+def test_conflicting_sender_keyword_definitions_are_order_independent(tmp_path: Path) -> None:
+    package = load_ich_cv_package(str(_package(tmp_path)))
+
+    def build_xml(type_codes: list[str]):
+        definitions = "".join(
+            f'''<referencedBy><keywordDefinition>
+              <code code="{type_code}" codeSystem="{OIDS["ich-keyword-definition-type"]}"/>
+              <value><item code="IND1" codeSystem="1.2.3.4"/></value>
+            </keywordDefinition></referencedBy>'''
+            for type_code in type_codes
+        )
+        return etree.fromstring(f'''<message><submissionUnit><component><contextOfUse>
+          <code code="known" codeSystem="{OIDS["ich-context-of-use"]}"/>
+          <referencedBy><keyword><code code="IND1" codeSystem="1.2.3.4"/></keyword></referencedBy>
+        </contextOfUse></component><componentOf1><submission><componentOf><application>
+          {definitions}
+        </application></componentOf></submission></componentOf1></submissionUnit></message>''')
+
+    forward = validate_ich_context_keyword_matrix(
+        build_xml(["ich_keyword_type_1", "ich_keyword_type_8"]), package
+    )
+    reverse = validate_ich_context_keyword_matrix(
+        build_xml(["ich_keyword_type_8", "ich_keyword_type_1"]), package
+    )
+    assert [(item.rule_id, item.message) for item in forward] == [
+        (item.rule_id, item.message) for item in reverse
+    ]
