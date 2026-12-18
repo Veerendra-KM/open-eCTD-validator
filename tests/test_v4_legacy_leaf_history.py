@@ -151,6 +151,7 @@ def test_prior_active_leaf_suspension_passes_rule_080():
     ), _legacy_index())
     assert result.executed
     assert result.findings == ()
+    assert all(item.rule_id != "eCTD4-080" for item in result.history_evaluation.findings)
 
 
 def test_unresolved_suspended_leaf_is_rule_080_error_with_provenance():
