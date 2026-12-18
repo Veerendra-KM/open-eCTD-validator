@@ -19,7 +19,7 @@ The FDA standards page identifies the above versions and the 2026 support dates.
 
 The FDA validation-criteria document contains both harmonized ICH criteria and FDA-specific criteria. The harmonized ICH criteria eCTD4-001 through eCTD4-085 are tracked separately in [ICH_V4_0_V1_7_APPENDIX_2_COVERAGE.md](ICH_V4_0_V1_7_APPENDIX_2_COVERAGE.md). That ICH coverage report is not, by itself, proof of FDA regional coverage.
 
-The FDA-specific rule IDs below are taken from Section 3, Summary of eCTD v4.0 Validation Errors, of FDA criteria v1.7. US-eCTD4-501 is a warning-only message-level pre-check; US-eCTD4-502 is a CV-backed Submission Unit Type pre-check; US-eCTD4-503 compares the primary sequence number with the actual folder name; US-eCTD4-504 checks sequence consistency within each application in a grouped Submission Unit; and US-eCTD4-558 checks the FDA regional message-header OID, and US-eCTD4-510 checks the six-digit application number field. All other FDA-specific criteria in the register remain **not implemented** in the repository. Existing generic XML/schema utilities and ICH checks must not be counted as implementation of an FDA-specific criterion without an explicit handler and criterion-specific regression fixtures.
+The FDA-specific rule IDs below are taken from Section 3, Summary of eCTD v4.0 Validation Errors, of FDA criteria v1.7. US-eCTD4-501 is a warning-only message-level pre-check; US-eCTD4-502 is a CV-backed Submission Unit Type pre-check; US-eCTD4-503 compares the primary sequence number with the actual folder name; US-eCTD4-504 checks sequence consistency within each application in a grouped Submission Unit; and US-eCTD4-558 checks the FDA regional message-header OID; US-eCTD4-510 checks the six-digit application number field; US-eCTD4-513, -514, -515, -524 and -559 have criterion-specific independent pre-checks. All remaining FDA-specific criteria in the register remain **not implemented** in the repository. Existing generic XML/schema utilities and ICH checks must not be counted as implementation of an FDA-specific criterion without an explicit handler and criterion-specific regression fixtures.
 
 ## FDA-specific criteria inventory
 
@@ -28,12 +28,12 @@ The FDA-specific rule IDs below are taken from Section 3, Summary of eCTD v4.0 V
 | US-eCTD4-501 | Descriptions should adhere to character limits | Warning | implemented_independent_precheck |
 | US-eCTD4-558 | Message Header contains US Regional IG OID (effective 2025-02-18) | High Error | implemented_independent_precheck |
 | US-eCTD4-502 | Submission Unit Type is valid for the submission/regulatory activity | High Error | implemented_independent_precheck |
-| US-eCTD4-560 | Submission Unit Type is unique in the application for the regulatory activity | Warning | not_implemented |
+| US-eCTD4-560 | Submission Unit Type is unique in the application for the regulatory activity | Warning | implemented_independent_precheck |
 | US-eCTD4-503 | Sequence number matches the sequence number folder | High Error | implemented_independent_precheck |
 | US-eCTD4-504 | More than one sequence number value is referenced for the same application number | High Error | implemented_independent_precheck |
 | US-eCTD4-505 | Context of Use Priority Number is a duplicate for the context group | Warning | implemented_independent_precheck |
-| US-eCTD4-506 | The submission identifier referenced is valid | High Error | not_implemented |
-| US-eCTD4-507 | All grouped submission submission-type values are the same | High Error | not_implemented |
+| US-eCTD4-506 | The submission identifier referenced is valid | High Error | implemented_independent_precheck |
+| US-eCTD4-507 | All grouped submission submission-type values are the same | High Error | implemented_independent_precheck |
 | US-eCTD4-508 | Submission-type is valid for application-type | High Error | not_implemented |
 | US-eCTD4-561 | All submission-type values are the same for all sequences within a regulatory activity | High Error | not_implemented |
 | US-eCTD4-562 | The submission identifier that starts a new regulatory activity must be unique in the application | High Error | not_implemented |
@@ -335,3 +335,35 @@ Implementation:
 Sources:
 - [FDA Specifications for eCTD v4.0 Validation Criteria v1.7](https://www.fda.gov/media/194434/download), US-eCTD4-515.
 - [FDA Regional eCTD v4.0 Module 1 IG v1.9](https://www.fda.gov/media/194432/download), sections 8.2.9.1 and 8.2.9.2.2.2.
+
+
+## US-eCTD4-559 Contact Party type immutability pre-check
+
+US-eCTD4-559 is implemented as an independently executable FDA Warning-level
+history pre-check. It compares each Contact Party's `code@code` and
+`code@codeSystem` across the sequence messages supplied under the selected
+package root, scoped by the FDA application identifier and stable
+`contactParty.id@root`. A type change while retaining the same Contact Party
+identifier produces a Warning.
+
+The implementation follows FDA Regional eCTD v4.0 Module 1 IG v1.9:
+`contactParty.id@root` and `contactParty.code` are immutable. A Contact
+Person may be assigned more than one role by submitting multiple Contact
+Party elements; a role change is represented by suspending the old Contact
+Party and submitting a new Contact Party with a new identifier. Updates to
+the person's name or telecom details do not change the Contact Party type.
+
+Scope boundaries: this check only sees the local sequence history supplied
+to the validator. It cannot prove that earlier application history is
+complete, authenticate the real-world identity of a Contact Person, or infer
+a missing prior Contact Party record. It does not replace schema or
+controlled-vocabulary validation.
+
+Regression fixtures cover unchanged type with changed person details,
+changed type for a stable ID, a new ID for a new role, application scoping,
+same-message type conflict, missing identifiers, malformed XML, and profile
+dispatch.
+
+Sources:
+- [FDA Specifications for eCTD v4.0 Validation Criteria v1.7](https://www.fda.gov/media/194434/download), US-eCTD4-559.
+- [FDA Regional eCTD v4.0 Module 1 Implementation Guide v1.9](https://www.fda.gov/media/194432/download), sections 8.2.9.2.1.1, 8.2.9.2.1.2 and 8.2.9.6.
