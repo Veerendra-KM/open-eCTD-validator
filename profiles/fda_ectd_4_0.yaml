@@ -204,6 +204,22 @@ rules:
       references, which are separate criteria.
     source_ids: [fda_validation_criteria, fda_regional_implementation_guide]
 
+  - rule_id: US-eCTD4-514
+    title: FDA referenced application number prefix and six-digit value
+    status: implemented_independent_precheck
+    regulatory_criterion: true
+    regulatory_severity: Warning
+    effective_date: "2024-09-16"
+    description: >
+      For each applicationReference under each Submission application's
+      reference element, checks id@extension against the finite FDA Regional
+      IG v1.9 prefix list (NDA, ANDA, BLA, IND, MF, EUA, IDE, PMA, 510K),
+      case-sensitively, followed by exactly six ASCII digits. Zero references
+      are permitted. This does not validate the referenced application's
+      existence, Center OID/prefix compatibility, or application type of the
+      current Submission.
+    source_ids: [fda_validation_criteria, fda_regional_implementation_guide]
+
   - rule_id: US-eCTD4-513
     title: FDA applicant sponsoring company name is present
     status: implemented_independent_precheck
