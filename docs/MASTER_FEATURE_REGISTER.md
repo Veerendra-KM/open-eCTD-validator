@@ -23,6 +23,12 @@ A separate post-merge main-branch run [#50294706222](https://github.com/Veerendr
 - **PR #22, ICH keyword-definition conflict handling:** squash-merged as `96561637e4c9ce0712e46a8fe590bdaadfc61ab6`. Sender-defined code/code-system pairs resolve to a Keyword Type only when all definitions agree on exactly one type; conflicting pairs remain unresolved rather than being overwritten by XML order. Regression tests cover required-type and uniqueness false-classification risks. This does not automatically adjudicate a conflict as an ICH violation or expand regional vocabulary coverage. Pre-merge CI [#50296766672](https://github.com/Veerendra-KM/open-eCTD-validator/actions/runs/50296766672) and post-merge main CI [#50297347941](https://github.com/Veerendra-KM/open-eCTD-validator/actions/runs/50297347941) each completed with **643 passed, 1 skipped, 0 failed**.
 - Both post-merge runs executed the official FDA CV v1.2 and ICH CV v1.0.3 package integration tests successfully. The single skipped test is not counted as a pass. These merges strengthen document intelligence and conservative ICH ambiguity handling; neither changes the strict fully implemented capability count of **23/67 (34.3%)**.
 
+## Latest product-capability completion evidence (PR #26)
+
+PR #26 adds a visible per-rule execution ledger to desktop results and exports profile execution rows to CSV, including zero-finding, skipped and not-evaluable rules. Its end-to-end test selects the exact FDA eCTD 4.0 profile, loads the checked-in official FDA CV v1.2 ZIP, evaluates an intentionally disallowed compatibility pair, and verifies the finding plus execution evidence in desktop output and JSON/HTML/CSV exports.
+
+CI [#50300965522](https://github.com/Veerendra-KM/open-eCTD-validator/actions/runs/50300965522) passed: **650 passed, 1 skipped, 0 failed**. The PR-branch strict capability count is **24/67 (35.8%)**, up from 23/67. This is not yet the main-branch count because PR #26 remains open. The capability is limited to US-eCTD4-502; no broader FDA regional validation claim is made.
+
 ## Status vocabulary
 
 | Status | Meaning |
@@ -41,15 +47,15 @@ The feature inventory contains **67 capability rows** across the product workstr
 
 | Status group | Capabilities | Share |
 |---|---:|---:|
-| Implemented (code present) | 23 | 34.3% |
-| Partial (including partial / verification and pending / partial labels) | 38 | 56.7% |
+| Implemented (code present) | 24 | 35.8% |
+| Partial (including partial / verification and pending / partial labels) | 37 | 55.2% |
 | Pending (including pending for v4.0) | 3 | 4.5% |
 | Blocked on source evidence | 1 | 1.5% |
 | Verification required | 1 | 1.5% |
 | Verified CI baseline entry | 1 | 1.5% |
 | **Total** | **67** | **100%** |
 
-**Strict fully-implemented feature share: 34.3% (23/67).** A further 56.7% has partial implementation recorded. Do not combine these into a claim of complete implementation. The feature register uses coarse capability-level labels; this is not a code-line or effort-weighted metric.
+**Strict fully-implemented feature share on the PR #26 branch: 35.8% (24/67).** Main remains at 23/67 until PR #26 is merged. The increase is one capability: official FDA CV v1.2 / US-eCTD4-502 desktop execution and evidence export. A further 56.7% has partial implementation recorded. Do not combine these into a claim of complete implementation. The feature register uses coarse capability-level labels; this is not a code-line or effort-weighted metric.
 
 The ICH eCTD v4.0 Appendix 2 catalogue has a separate 85-rule measure: **44/85 implemented (51.8%)**, **12/85 partial (14.1%)**, and **29/85 conditional on history, regional data, schema package or submission root (34.1%)**. These conditional rules are not counted as fully implemented. Regional validation remains separately incomplete.
 
@@ -127,7 +133,7 @@ The exact-ID registry in `src/open_ectd_validator/profile_registry.py` discovers
 | Genericode import foundation | Implemented (code present) | Extend with real authority package fixtures and complete code-set mapping. |
 | ICH CV package manifest and field mappings | Partial | Verify all package members, versions, OIDs and active/inactive semantics. |
 | EU controlled-vocabulary workbook mapping | Partial | Validate every relevant worksheet, row, field mapping and runtime enforcement against the source workbook. |
-| FDA regional CV v1.2 loader / US-eCTD4-502 pre-check | Partial / verification required | Handler and integration test exist; actual official ZIP execution through the full application and report exports must be confirmed. |
+| FDA regional CV v1.2 loader / US-eCTD4-502 pre-check | Implemented (code present) | Loads the checked-in official FDA CV v1.2 package, applies the seven CL13 unit types and eleven Submission Type compatibility mappings, executes US-eCTD4-502 for FDA CL13 messages, and preserves executed/skipped/not-evaluable outcomes in desktop results plus HTML, JSON and CSV exports. End-to-end desktop and export evidence uses the official ZIP. Scope is US-eCTD4-502 only, not complete FDA regional validation. PR #26 CI [#50300965522](https://github.com/Veerendra-KM/open-eCTD-validator/actions/runs/50300965522): 650 passed, 1 skipped. |
 | OID registry loading and conflict detection | Implemented (code present) | Populate complete source-backed authority registries and validate them against official packages. |
 | Vocabulary release comparison and reviewer decisions | Implemented (code present) | Added/removed/label/status changes, OID changes, JSON/CSV export and rationale-backed review decisions are present. Integrate with package ingestion and downstream impact workflows. |
 | Vocabulary impact analysis across rules, submissions and portfolios | Pending / partial foundation | Build dependency graph and impact propagation only after authoritative vocabulary inventories and mappings are complete. |
