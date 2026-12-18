@@ -1609,7 +1609,7 @@ def test_fda_560_warns_when_original_unit_type_repeats_in_same_activity(tmp_path
     assert "Original" in result[0].message
 
 
-def test_fda_560_checks_application_report_and_correspondence_types(tmp_path):
+def test_fda_560_does_not_cross_flag_distinct_one_time_types(tmp_path):
     for sequence, unit_type in [
         ("1", "us_submission_unit_type_3"),
         ("2", "us_submission_unit_type_6"),
@@ -1701,3 +1701,27 @@ def test_fda_560_is_wired_through_the_selected_fda_profile(tmp_path):
     assert execution["status"] == "executed"
     assert execution["finding_count"] == 1
     assert any(item.rule_id == "US-eCTD4-560" for item in findings)
+
+
+@pytest.mark.parametrize(
+    "unit_type",
+    [
+        "us_submission_unit_type_1",  # Original
+        "us_submission_unit_type_3",  # Application
+        "us_submission_unit_type_6",  # Report
+        "us_submission_unit_type_7",  # Correspondence
+    ],
+)
+def test_fda_560_warns_when_each_restricted_type_repeats(tmp_path, unit_type):
+    _write_message(
+        tmp_path, "1",
+        _one_time_unit_history_message(sequence="1", unit_type=unit_type),
+    )
+    _write_message(
+        tmp_path, "2",
+        _one_time_unit_history_message(sequence="2", unit_type=unit_type),
+    )
+    result = validate_fda_v4_criterion_560(tmp_path)
+    assert len(result) == 1
+    assert result[0].rule_id == "US-eCTD4-560"
+    assert result[0].severity == "WARNING"
