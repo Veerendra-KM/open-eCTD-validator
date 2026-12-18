@@ -1569,6 +1569,187 @@ def validate_fda_v4_criterion_524(
     return findings
 
 
+
+def validate_fda_v4_criterion_559(
+    root: str | Path,
+) -> list[Finding] | RuleHandlerOutcome:
+    """Warn when a Contact Party's type changes for the same stable party ID.
+
+    FDA Regional IG v1.9 makes contactParty.id@root and contactParty.code
+    immutable. A role change is represented by suspending the prior Contact
+    Party and creating a new Contact Party with a new identifier. The check
+    compares the code/codeSystem pair for each stable Contact Party ID across
+    the sequence history supplied under the selected package root.
+    """
+    package_root = Path(root).expanduser().resolve()
+    if not package_root.is_dir():
+        return RuleHandlerOutcome(
+            "not_evaluable",
+            detail="The selected package root is not a directory; US-eCTD4-559 was not evaluated.",
+        )
+
+    message_files = sorted(
+        (
+            path for path in package_root.rglob("*")
+            if path.is_file() and not path.is_symlink()
+            and path.name.casefold() == "submissionunit.xml"
+        ),
+        key=lambda path: (
+            _parse_xml_integer(path.parent.name)
+            if path.parent.name.isdigit() else 10**12,
+            str(path),
+        ),
+    )
+    if not message_files:
+        return RuleHandlerOutcome(
+            "not_evaluable",
+            detail="No submissionunit.xml was found; US-eCTD4-559 could not be evaluated.",
+        )
+
+    # Key by FDA application identity and immutable Contact Party UUID. This
+    # prevents unrelated applications from sharing a history record.
+    original_types: dict[tuple[str, str, str], tuple[str, str, str, int]] = {}
+    findings: list[Finding] = []
+    unevaluable: list[str] = []
+
+    for message_path in message_files:
+        relative = _relative_path(message_path, package_root)
+        try:
+            message_path.resolve().relative_to(package_root)
+            document = etree.parse(str(message_path), _safe_xml_parser())
+        except (ValueError, etree.XMLSyntaxError, OSError) as exc:
+            raise ValueError(
+                f"Could not inspect US-eCTD4-559 in {relative}: {exc}"
+            ) from exc
+
+        units = document.xpath("//*[local-name()='submissionUnit']")
+        if len(units) != 1:
+            unevaluable.append(
+                f"{relative}: expected one submissionUnit; found {len(units)}."
+            )
+            continue
+
+        components = units[0].xpath("./*[local-name()='componentOf1']")
+        if not components:
+            continue
+
+        folder_sequence = message_path.parent.name
+        try:
+            sequence_number = _parse_xml_integer(folder_sequence)
+        except ValueError:
+            unevaluable.append(
+                f"{relative}: sequence folder name is not an integer; history order is ambiguous."
+            )
+            continue
+
+        for component in components:
+            submissions = component.xpath("./*[local-name()='submission']")
+            if len(submissions) != 1:
+                unevaluable.append(
+                    f"{relative}: expected one direct Submission; found {len(submissions)}."
+                )
+                continue
+            submission = submissions[0]
+            parties = submission.xpath(
+                "./*[local-name()='callBackContact']/*[local-name()='contactParty']"
+            )
+            if not parties:
+                continue
+
+            application_nodes = submission.xpath(
+                "./*[local-name()='componentOf']/*[local-name()='application']"
+            )
+            if len(application_nodes) != 1:
+                unevaluable.append(
+                    f"{relative}: Contact Party history requires exactly one linked application; "
+                    f"found {len(application_nodes)}."
+                )
+                continue
+            id_nodes = application_nodes[0].xpath("./*[local-name()='id']")
+            app_items = (
+                id_nodes[0].xpath("./*[local-name()='item']")
+                if len(id_nodes) == 1 else []
+            )
+            if len(app_items) != 1:
+                unevaluable.append(
+                    f"{relative}: linked application must contain exactly one id.item."
+                )
+                continue
+            app_root = (app_items[0].get("root") or "").strip()
+            app_extension = (app_items[0].get("extension") or "").strip()
+            if not app_root or not app_extension:
+                unevaluable.append(
+                    f"{relative}: linked application id.item requires root and extension."
+                )
+                continue
+
+            for party in parties:
+                party_ids = party.xpath("./*[local-name()='id']")
+                party_codes = party.xpath("./*[local-name()='code']")
+                if len(party_ids) != 1 or len(party_codes) != 1:
+                    unevaluable.append(
+                        f"{relative}: each Contact Party requires exactly one id and one code."
+                    )
+                    continue
+                party_id = (party_ids[0].get("root") or "").strip()
+                code = (party_codes[0].get("code") or "").strip()
+                code_system = (party_codes[0].get("codeSystem") or "").strip()
+                if not party_id or not code or not code_system:
+                    unevaluable.append(
+                        f"{relative}: Contact Party id@root, code@code and code@codeSystem "
+                        "are required to compare its type history."
+                    )
+                    continue
+
+                history_key = (app_root, app_extension, party_id)
+                prior = original_types.get(history_key)
+                if prior is None:
+                    original_types[history_key] = (
+                        code, code_system, relative, sequence_number
+                    )
+                    continue
+                original_code, original_system, original_path, original_sequence = prior
+                if (code, code_system) == (original_code, original_system):
+                    continue
+
+                findings.append(Finding(
+                    rule_id="US-eCTD4-559",
+                    severity="WARNING",
+                    message=(
+                        "FDA validation criterion US-eCTD4-559 (Warning): "
+                        f"Contact Party {party_id!r} changed its type from "
+                        f"{original_code!r} to {code!r} while retaining the same identifier."
+                    ),
+                    path=relative,
+                    recommendation=(
+                        "Keep the original Contact Party code and code system for this "
+                        "identifier. To assign a new role, suspend the previous Contact "
+                        "Party and submit a new Contact Party with a new identifier; "
+                        "send permitted Contact Person updates using the original code."
+                    ),
+                    category="FDA eCTD v4.0 validation criterion",
+                    source=(
+                        "FDA Specifications for eCTD v4.0 Validation Criteria v1.7 "
+                        "(US-eCTD4-559); FDA Regional eCTD v4.0 Module 1 IG v1.9, "
+                        "sections 8.2.9.2.1.1, 8.2.9.2.1.2 and 8.2.9.6"
+                    ),
+                    technical_detail=(
+                        f"application_root={app_root}; application_number={app_extension}; "
+                        f"contact_party_id={party_id}; original_type={original_code}; "
+                        f"original_code_system={original_system}; new_type={code}; "
+                        f"new_code_system={code_system}; original_path={original_path}; "
+                        f"original_sequence={original_sequence}; new_sequence={sequence_number}"
+                    ),
+                ))
+
+    if unevaluable:
+        return RuleHandlerOutcome(
+            "not_evaluable",
+            findings=tuple(findings),
+            detail="US-eCTD4-559 was not fully evaluable for: " + " | ".join(unevaluable),
+        )
+    return findings
+
 def validate_fda_v4_criterion_514(
     root: str | Path,
 ) -> list[Finding] | RuleHandlerOutcome:
@@ -2652,6 +2833,7 @@ def validate_submission(
                 "US-eCTD4-514": lambda context: validate_fda_v4_criterion_514(context.submission_root),
                 "US-eCTD4-515": lambda context: validate_fda_v4_criterion_515(context.submission_root),
                 "US-eCTD4-524": lambda context: validate_fda_v4_criterion_524(context.submission_root),
+                "US-eCTD4-559": lambda context: validate_fda_v4_criterion_559(context.submission_root),
                 "US-eCTD4-505": lambda context: validate_fda_v4_criterion_505(context.submission_root),
                 "FDA-CRIT-0002": lambda context: validate_fda_criterion_2(context.submission_root),
                 "FDA-CRIT-0004": lambda context: validate_fda_criterion_4(context.submission_root),
