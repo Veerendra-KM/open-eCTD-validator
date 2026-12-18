@@ -8,6 +8,7 @@ from open_ectd_validator.validator import (
     validate_fda_v4_criterion_504,
     validate_fda_v4_criterion_505,
     validate_fda_v4_criterion_510,
+    validate_fda_v4_criterion_513,
     validate_submission,
 )
 
@@ -960,3 +961,70 @@ def test_fda_510_is_wired_through_the_selected_fda_profile(tmp_path):
     assert execution["status"] == "executed"
     assert execution["finding_count"] == 1
     assert any(item.rule_id == "US-eCTD4-510" for item in findings)
+
+
+def _applicant_message(company_name=None, *, omit_applicant=False):
+    applicant = ""
+    if not omit_applicant:
+        name_part = (
+            f"<name><part value='{company_name}'/></name>"
+            if company_name is not None else "<name><part/></name>"
+        )
+        applicant = (
+            "<applicant><sponsoringOrganization>"
+            + name_part
+            + "</sponsoringOrganization></applicant>"
+        )
+    return (
+        "<message><submissionUnit><componentOf1><submission><componentOf>"
+        "<application>" + applicant + "</application>"
+        "</componentOf></submission></componentOf1></submissionUnit></message>"
+    )
+
+
+def test_fda_513_accepts_nonempty_applicant_company_name(tmp_path):
+    _write_message(tmp_path, "1", _applicant_message("Acme Biopharma"))
+    assert validate_fda_v4_criterion_513(tmp_path) == []
+
+
+@pytest.mark.parametrize("xml", [
+    _applicant_message(None),
+    _applicant_message(""),
+    _applicant_message("   "),
+    _applicant_message(omit_applicant=True),
+])
+def test_fda_513_warns_when_applicant_company_name_is_missing_or_blank(tmp_path, xml):
+    _write_message(tmp_path, "1", xml)
+    result = validate_fda_v4_criterion_513(tmp_path)
+    assert len(result) == 1
+    assert result[0].rule_id == "US-eCTD4-513"
+    assert result[0].severity == "WARNING"
+    assert "Company Name is missing" in result[0].message
+    assert result[0].path == "1/submissionunit.xml"
+
+
+def test_fda_513_is_not_evaluable_without_submission_message(tmp_path):
+    result = validate_fda_v4_criterion_513(tmp_path)
+    assert isinstance(result, RuleHandlerOutcome)
+    assert result.status == "not_evaluable"
+
+
+def test_fda_513_malformed_xml_is_a_failed_execution_not_a_pass(tmp_path):
+    _write_message(tmp_path, "1", "<submissionUnit>")
+    with pytest.raises(ValueError, match="Could not inspect US-eCTD4-513"):
+        validate_fda_v4_criterion_513(tmp_path)
+
+
+def test_fda_513_is_wired_through_the_selected_fda_profile(tmp_path):
+    _write_message(tmp_path, "1", _applicant_message(""))
+    profile = Path(__file__).resolve().parents[1] / "profiles" / "fda_ectd_4_0.yaml"
+    execution_log = []
+    findings = validate_submission(
+        tmp_path, profile_path=profile, execution_log=execution_log
+    )
+    execution = next(
+        item for item in execution_log if item["rule_id"] == "US-eCTD4-513"
+    )
+    assert execution["status"] == "executed"
+    assert execution["finding_count"] == 1
+    assert any(item.rule_id == "US-eCTD4-513" for item in findings)

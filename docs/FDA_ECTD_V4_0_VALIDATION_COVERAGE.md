@@ -282,3 +282,14 @@ Sources:
 US-eCTD4-510 is implemented as a scoped independent pre-check. For each `submissionunit.xml`, it inspects each direct `componentOf1/submission/componentOf/application/id/item` and requires `item@extension` to match exactly six ASCII digits. Invalid non-empty values produce a High Error finding. Missing or structurally ambiguous identifiers are reported as not evaluable rather than silently passed; required-identifier cardinality remains the responsibility of the separate ICH identifier criteria. This check does not validate application type, FDA form selection, or application references.
 
 The implementation is based on FDA Specifications for eCTD v4.0 Validation Criteria v1.7, US-eCTD4-510 (effective 2024-09-16), which explicitly identifies `application.id.item@extension` as the value to contain six digits. FDA Regional IG v1.9 remains the selected regional message baseline. Criterion-specific positive, negative, grouped-application, missing-field, malformed-message, and profile-dispatch tests are included. This is one criterion only and does not imply complete FDA regional validation.
+
+
+## US-eCTD4-513 applicant company-name pre-check
+
+US-eCTD4-513 is implemented as an independently executable FDA Warning-level pre-check. For every Submission application's applicant, it inspects sponsoringOrganization/name/part@value. A missing applicant/company-name path or a blank value produces a Warning. Multiple or ambiguous applicant/name structures are returned as not evaluable; malformed XML fails execution. The check does not verify the legal identity of the company or compare the name with an FDA form.
+
+The criterion is based on FDA Specifications for eCTD v4.0 Validation Criteria v1.7, US-eCTD4-513 (effective 2024-09-16), and the FDA Regional eCTD v4.0 Module 1 Implementation Guide v1.9. FDA's criterion states that no corrective action is necessary unless FDA notifies the applicant that it cannot process the submission. Criterion-specific positive, negative, missing-applicant, malformed-message and profile-dispatch tests are included.
+
+Sources:
+- [FDA Specifications for eCTD v4.0 Validation Criteria v1.7](https://www.fda.gov/media/194434/download), US-eCTD4-513.
+- [FDA Regional eCTD v4.0 Module 1 Implementation Guide v1.9](https://www.fda.gov/media/194432/download), section 8.2.11.
