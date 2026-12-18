@@ -63,7 +63,7 @@ The status distribution below is the historical **69-row snapshot recorded after
 | Verified CI baseline entry | 1 | 1.4% |
 | **Total** | **69** | **100%** |
 
-**Current strict verified capability share on main after PR #42: 49.3% (37/75).** This conservative baseline counts only separately tracked capabilities with merged implementation and completed main-branch CI. FDA regional coverage remains Partial. Do not combine partial infrastructure, tests, or documentation-only work into the verified capability count. The feature register uses coarse capability-level labels; this is not a code-line or effort-weighted metric.
+**Current strict verified capability share on main after PR #44: 50.7% (38/75).** This conservative baseline counts only separately tracked capabilities with merged implementation and completed main-branch CI. FDA regional coverage remains Partial. Do not combine partial infrastructure, tests, or documentation-only work into the verified capability count. The feature register uses coarse capability-level labels; this is not a code-line or effort-weighted metric.
 
 The ICH eCTD v4.0 Appendix 2 catalogue has a separate 85-rule measure: **44/85 implemented (51.8%)**, **12/85 partial (14.1%)**, and **29/85 conditional on history, regional data, schema package or submission root (34.1%)**. These conditional rules are not counted as fully implemented. Regional validation remains separately incomplete.
 
@@ -397,3 +397,14 @@ PR #42 implements US-eCTD4-528 as an independent FDA Warning-level pre-check. It
 The first PR CI run exposed an incorrect test fixture containing an empty nested folder; the fixture was corrected so the populated-folder test uses a file inside that nested folder. The rerun [#50356909865](https://github.com/Veerendra-KM/open-eCTD-validator/actions/runs/50356909865) passed with **782 passed, 1 skipped, 0 failed**. PR #42 was squash-merged as `74001430323908b0e957e041c04babc29c826c26`. Post-merge main CI [#50357111898](https://github.com/Veerendra-KM/open-eCTD-validator/actions/runs/50357111898) also passed with **782 passed, 1 skipped, 0 failed**. The strict verified capability count advanced from 36/75 to **37/75 (49.3%)**. One additional fully implemented capability is required to reach 50%.
 
 Both rules are criterion-specific pre-checks. FDA regional coverage remains Partial; neither change implies complete FDA eCTD v4.0 validation.
+
+
+## FDA US-eCTD4-529 PDF processability pre-check (PR #44)
+
+PR #44 implements US-eCTD4-529 as an independent FDA Warning-level pre-check. It uses `pypdf` to open each regular, non-symlink PDF in the selected package, enumerate pages, access page content streams and attempt text extraction. Corrupt or invalid PDFs that cannot be processed produce Warning findings. Password-protected PDFs that cannot be opened with an empty password are marked not evaluable under this criterion rather than mislabeled as corrupt; password protection is a separate criterion.
+
+The PR promotes `pypdf` to a core dependency so the check is available in the standard installation. Regression tests cover valid PDFs, corrupt PDFs, packages without PDFs, password-protected PDFs and selected-profile execution.
+
+PR #44 CI [#50357796181](https://github.com/Veerendra-KM/open-eCTD-validator/actions/runs/50357796181) passed with **787 passed, 1 skipped, 0 failed**. It was squash-merged as `32f728a1fbaacb9219262aa863e313b2e2acb280`. Post-merge main CI [#50358009884](https://github.com/Veerendra-KM/open-eCTD-validator/actions/runs/50358009884) also passed with **787 passed, 1 skipped, 0 failed**.
+
+The strict verified capability baseline advances from **37/75 (49.3%) to 38/75 (50.7%)**. This is a criterion-specific PDF processability pre-check, not full PDF validation or complete FDA regional validation. FDA regional coverage remains Partial.
