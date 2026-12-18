@@ -7,7 +7,7 @@ description: >
   Incremental FDA eCTD v4.0 profile. It executes scoped independent
   pre-checks for US-eCTD4-501, -502 and -508 (when the FDA Regional CV v1.2
   package is supplied), -503, -504, -505, -507, -510, -513, -514, -515, -524,
-  -558, -559, -560, -561 and -527. Full v4.0 business validation,
+  -558, -559, -560, -561, -527 and -528. Full v4.0 business validation,
   the remaining FDA Regional Module 1 checks, and complete FDA validation
   criteria remain unimplemented.
   It must not be used to imply complete regulatory validation coverage.
@@ -405,6 +405,21 @@ rules:
       permissible uses, or whether an alternative archival PDF is required.
       An empty package is recorded as not evaluable.
     source_ids: [fda_file_format_specification, fda_validation_criteria]
+
+  - rule_id: US-eCTD4-528
+    title: FDA package folder contains at least one file or subfolder
+    status: implemented_independent_precheck
+    regulatory_criterion: true
+    regulatory_severity: Warning
+    effective_date: "2024-09-16"
+    description: >
+      Inspects the selected package root and all real subdirectories. A
+      Warning is emitted for a folder with no regular files and no
+      non-symlink subdirectories. Symlinks are not followed or counted as
+      package content. This is an empty-folder check only; it does not
+      validate folder names, allowed paths, file associations or package
+      completeness.
+    source_ids: [fda_validation_criteria, fda_regional_implementation_guide]
 
   - rule_id: US-eCTD4-558
     title: FDA Regional Implementation Guide OID in message header
