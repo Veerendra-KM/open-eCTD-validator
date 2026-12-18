@@ -1672,6 +1672,12 @@ def test_fda_509_is_not_evaluable_without_fda_application_type_oid(tmp_path):
     assert result.status == "not_evaluable"
 
 
+def test_fda_509_malformed_xml_is_a_failed_execution_not_a_pass(tmp_path):
+    _write_message(tmp_path, "1", "<submissionUnit>")
+    with pytest.raises(ValueError, match="Could not inspect US-eCTD4-509"):
+        validate_fda_v4_criterion_509(tmp_path)
+
+
 def test_fda_509_is_wired_through_the_selected_fda_profile(tmp_path):
     _write_message(tmp_path, "1", _grouped_application_message(
         ["us_application_type_1", "us_application_type_2"]
@@ -1680,7 +1686,7 @@ def test_fda_509_is_wired_through_the_selected_fda_profile(tmp_path):
     execution_log = []
     findings = validate_submission(tmp_path, profile_path=profile, execution_log=execution_log)
     execution = next(item for item in execution_log if item["rule_id"] == "US-eCTD4-509")
-    assert execution["status"] == "findings"
+    assert execution["status"] == "executed"
     assert any(item.rule_id == "US-eCTD4-509" for item in findings)
 
 
