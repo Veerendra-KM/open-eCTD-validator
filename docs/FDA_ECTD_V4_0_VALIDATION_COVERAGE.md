@@ -215,10 +215,15 @@ ordering value for Context of Use elements. A context group is defined by the
 Context of Use code and code system together with the Keyword code and code
 system combination(s). The implementation therefore does not compare
 priority values across unrelated headings or keyword combinations. Suspended
-Contexts of Use are excluded from this ordering check: ICH permits a suspended
-CoU to contain only its priority number, identifier and suspended status, with
-its code, keywords and Document Reference omitted. It is a removal instruction,
-not an active context-group member whose display order is being evaluated.
+Contexts of Use are excluded from this ordering check. A suspension uses the
+same identifier and priority number as the prior active CoU; when that prior
+record is present in supplied local history, the handler retires it from the
+active duplicate-priority calculation. Missing prior history, an application/sequence that cannot be resolved from the prior CoU
+identifier and the current Submission Unit, or a changed priority is reported as not
+evaluable. Grouped Submission Units are supported when the prior CoU identifies one
+application and that application has one sequence in the suspending unit.
+The same identifier cannot be reactivated after suspension. This local pre-check
+does not replace ICH history criteria eCTD4-080 or eCTD4-026.
 
 The handler:
 - Reads every local `submissionunit.xml` under the selected package root.
