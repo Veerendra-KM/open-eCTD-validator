@@ -35,7 +35,7 @@ The FDA-specific rule IDs below are taken from Section 3, Summary of eCTD v4.0 V
 | US-eCTD4-506 | The submission identifier referenced is valid | High Error | not_implemented |
 | US-eCTD4-507 | All grouped submission submission-type values are the same | High Error | not_implemented |
 | US-eCTD4-508 | Submission-type is valid for application-type | High Error | not_implemented |
-| US-eCTD4-561 | All submission-type values are the same for all sequences within a regulatory activity | High Error | not_implemented |
+| US-eCTD4-561 | All submission-type values are the same for all sequences within a regulatory activity | High Error | implemented_independent_precheck |
 | US-eCTD4-562 | The submission identifier that starts a new regulatory activity must be unique in the application | High Error | not_implemented |
 | US-eCTD4-563 | All sequences within a regulatory activity should reference the same unique submission identifier | High Error | not_implemented |
 | US-eCTD4-509 | All grouped application type values must be the same | High Error | not_implemented |
@@ -367,3 +367,19 @@ dispatch.
 Sources:
 - [FDA Specifications for eCTD v4.0 Validation Criteria v1.7](https://www.fda.gov/media/194434/download), US-eCTD4-559.
 - [FDA Regional eCTD v4.0 Module 1 Implementation Guide v1.9](https://www.fda.gov/media/194432/download), sections 8.2.9.2.1.1, 8.2.9.2.1.2 and 8.2.9.6.
+
+
+## US-eCTD4-561 implementation and evidence
+
+US-eCTD4-561 is implemented as an independent High Error pre-check, effective 2027-01-16. It compares the FDA Submission Type code and code-system OID across supplied sequence history, keyed by the FDA application identity and the unique Submission UUID for the regulatory activity. The FDA Regional IG v1.9 identifies the Submission element as the regulatory activity and requires subsequent sequences to reference the UUID established for that activity. For the first v4.0 message to an activity opened in v3.2.2, the handler uses the unique UUID item while preserving the additional FDA namespace/legacy sequence item as a separate identifier; it does not mistake that OID item for a second activity.
+
+Implementation:
+- Handler: validate_fda_v4_criterion_561 in src/open_ectd_validator/validator.py.
+- Registered in profiles/fda_ectd_4_0.yaml.
+- Requires a unique Submission UUID, one linked FDA Application identity, one FDA Submission Type code, and the official FDA Submission Type OID.
+- Emits a High Error finding when a later sequence in the same application/regulatory activity changes the Submission Type.
+- Criterion tests cover consistent history, changed type, application scoping, distinct regulatory activities, the v3.2.2-to-v4.0 open-activity identifier pattern, missing/invalid identifiers, malformed XML and profile execution.
+- The evaluator only sees the local sequence history supplied by the operator. It cannot prove that omitted earlier sequences are absent or that the supplied dossier is complete.
+- Same-sequence grouped-submission consistency remains the separate scope of US-eCTD4-507. This handler does not claim to implement US-eCTD4-507.
+
+Source basis: FDA Specifications for eCTD v4.0 Validation Criteria v1.7, US-eCTD4-561; FDA Regional eCTD v4.0 Module 1 Implementation Guide v1.9, sections 7.4 and 8.2.8. FDA lists this High Error as effective 2027-01-16.
