@@ -56,8 +56,7 @@ the index from being marked complete.
   SHA-256 before a mismatch can be classified as an eCTD4-025 error. This
   verifies byte integrity, not the authenticity of the reviewer or the
   correctness of the crosswalk's interpretation. These values must never be
-  inferred from a Leaf ID, filename, or
-  folder path.
+  inferred from a Leaf ID, filename, or folder path.
 - **documentReference:** Deliberately not classified as eCTD4-080. The
   suspended-Context-of-Use rule applies to the Context of Use identifier,
   while the Related Context of Use rule applies to its related identifiers.
