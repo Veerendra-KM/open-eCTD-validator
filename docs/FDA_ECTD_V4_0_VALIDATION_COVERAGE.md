@@ -19,7 +19,7 @@ The FDA standards page identifies the above versions and the 2026 support dates.
 
 The FDA validation-criteria document contains both harmonized ICH criteria and FDA-specific criteria. The harmonized ICH criteria eCTD4-001 through eCTD4-085 are tracked separately in [ICH_V4_0_V1_7_APPENDIX_2_COVERAGE.md](ICH_V4_0_V1_7_APPENDIX_2_COVERAGE.md). That ICH coverage report is not, by itself, proof of FDA regional coverage.
 
-The FDA-specific rule IDs below are taken from Section 3, Summary of eCTD v4.0 Validation Errors, of FDA criteria v1.7. US-eCTD4-501 is a warning-only message-level pre-check; US-eCTD4-502 is a CV-backed Submission Unit Type pre-check; US-eCTD4-503 compares the primary sequence number with the actual folder name; US-eCTD4-504 checks sequence consistency within each application in a grouped Submission Unit; and US-eCTD4-558 checks the FDA regional message-header OID. All other FDA-specific criteria in the register remain **not implemented** in the repository. Existing generic XML/schema utilities and ICH checks must not be counted as implementation of an FDA-specific criterion without an explicit handler and criterion-specific regression fixtures.
+The FDA-specific rule IDs below are taken from Section 3, Summary of eCTD v4.0 Validation Errors, of FDA criteria v1.7. US-eCTD4-501 is a warning-only message-level pre-check; US-eCTD4-502 is a CV-backed Submission Unit Type pre-check; US-eCTD4-503 compares the primary sequence number with the actual folder name; US-eCTD4-504 checks sequence consistency within each application in a grouped Submission Unit; and US-eCTD4-558 checks the FDA regional message-header OID, and US-eCTD4-510 checks the six-digit application number field. All other FDA-specific criteria in the register remain **not implemented** in the repository. Existing generic XML/schema utilities and ICH checks must not be counted as implementation of an FDA-specific criterion without an explicit handler and criterion-specific regression fixtures.
 
 ## FDA-specific criteria inventory
 
@@ -39,7 +39,7 @@ The FDA-specific rule IDs below are taken from Section 3, Summary of eCTD v4.0 V
 | US-eCTD4-562 | The submission identifier that starts a new regulatory activity must be unique in the application | High Error | not_implemented |
 | US-eCTD4-563 | All sequences within a regulatory activity should reference the same unique submission identifier | High Error | not_implemented |
 | US-eCTD4-509 | All grouped application type values must be the same | High Error | not_implemented |
-| US-eCTD4-510 | Application number must contain 6 digits only | High Error | not_implemented |
+| US-eCTD4-510 | Application number must contain 6 digits only | High Error | implemented_independent_precheck |
 | US-eCTD4-511 | Application number in the FDA form matches the application number in submissionunit.xml | High Error | not_implemented |
 | US-eCTD4-512 | Correct application form is submitted | High Error | not_implemented |
 | US-eCTD4-513 | Company Name is missing | Warning | not_implemented |
@@ -275,3 +275,10 @@ Sources:
 - [FDA Specifications for eCTD v4.0 Validation Criteria v1.7](https://www.fda.gov/media/194434/download), US-eCTD4-505.
 - [ICH eCTD v4.0 Implementation Guide v1.7](https://admin.ich.org/page/ich-electronic-common-technical-document-ectd-v40), sections 9.2.5, 9.2.6.2.1, and 9.2.11.3.4 (unique CoU identifiers and explicit replacement lifecycle).
 - [FDA eCTD v4.0 Technical Conformance Guide v1.5](https://www.fda.gov/media/179700/download), section 1.5.2.
+
+
+## US-eCTD4-510 implementation and evidence
+
+US-eCTD4-510 is implemented as a scoped independent pre-check. For each `submissionunit.xml`, it inspects each direct `componentOf1/submission/componentOf/application/id/item` and requires `item@extension` to match exactly six ASCII digits. Invalid non-empty values produce a High Error finding. Missing or structurally ambiguous identifiers are reported as not evaluable rather than silently passed; required-identifier cardinality remains the responsibility of the separate ICH identifier criteria. This check does not validate application type, FDA form selection, or application references.
+
+The implementation is based on FDA Specifications for eCTD v4.0 Validation Criteria v1.7, US-eCTD4-510 (effective 2024-09-16), which explicitly identifies `application.id.item@extension` as the value to contain six digits. FDA Regional IG v1.9 remains the selected regional message baseline. Criterion-specific positive, negative, grouped-application, missing-field, malformed-message, and profile-dispatch tests are included. This is one criterion only and does not imply complete FDA regional validation.
