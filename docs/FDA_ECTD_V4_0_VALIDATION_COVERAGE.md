@@ -33,7 +33,7 @@ The FDA-specific rule IDs below are taken from Section 3, Summary of eCTD v4.0 V
 | US-eCTD4-504 | More than one sequence number value is referenced for the same application number | High Error | implemented_independent_precheck |
 | US-eCTD4-505 | Context of Use Priority Number is a duplicate for the context group | Warning | implemented_independent_precheck |
 | US-eCTD4-506 | The submission identifier referenced is valid | High Error | not_implemented |
-| US-eCTD4-507 | All grouped submission submission-type values are the same | High Error | not_implemented |
+| US-eCTD4-507 | All grouped submission submission-type values are the same | High Error | implemented_independent_precheck |
 | US-eCTD4-508 | Submission-type is valid for application-type | High Error | not_implemented |
 | US-eCTD4-561 | All submission-type values are the same for all sequences within a regulatory activity | High Error | implemented_independent_precheck |
 | US-eCTD4-562 | The submission identifier that starts a new regulatory activity must be unique in the application | High Error | not_implemented |
@@ -383,3 +383,26 @@ Implementation:
 - Same-sequence grouped-submission consistency remains the separate scope of US-eCTD4-507. This handler does not claim to implement US-eCTD4-507.
 
 Source basis: FDA Specifications for eCTD v4.0 Validation Criteria v1.7, US-eCTD4-561; FDA Regional eCTD v4.0 Module 1 Implementation Guide v1.9, sections 7.4 and 8.2.8. FDA lists this High Error as effective 2027-01-16.
+
+
+## US-eCTD4-507 grouped Submission Type consistency
+
+US-eCTD4-507 is implemented as a High Error independent pre-check. For each
+local `submissionunit.xml`, it examines the Submission entries under the
+Submission Unit's `componentOf1` elements. When more than one Submission is
+present, every entry must use the same FDA Submission Type code and code
+system. The comparison is confined to one message, matching FDA's grouped
+submission definition. Separate messages are not grouped together by this
+rule.
+
+The handler reports missing or structurally ambiguous Submission Type data as
+not evaluable, rejects malformed XML as a failed execution, and does not
+claim US-eCTD4-508 application-type compatibility or US-eCTD4-561 history
+consistency. FDA's Technical Conformance Guide describes grouped submissions
+as one submissionunit.xml containing multiple submissions and states that
+only one submission type may be used across all regulatory activities in the
+group.
+
+Criterion-specific fixtures cover matching and conflicting grouped values,
+single submissions, independent messages, invalid OID, malformed XML and
+profile dispatch.
