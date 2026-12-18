@@ -83,6 +83,11 @@ Before a profile or criterion is described as fully supported:
 
 The registry currently inventories manifest status, provides an exact-ID
 entry point into the shared rule engine, and supplies the desktop profile
-selector. It does not independently verify source URLs, package hashes, source
-withdrawal, criterion completeness or regulator acceptance. Those capabilities
-remain part of the implementation programme.
+selector. Source records now support explicit `release_status` values
+(`final`, `draft`, `pilot`, `withdrawn`, `unknown`), ISO publication,
+effective and retrieval dates, plus an optional artifact filename and SHA-256
+fingerprint. Missing lifecycle metadata defaults to `unknown`; the loader does
+not infer finality from a version label or URL. A fingerprint is recorded only
+when a source artifact has actually been inspected and hashed. These fields
+improve provenance but do not independently verify remote URLs, refresh status,
+criterion completeness or regulator acceptance.
