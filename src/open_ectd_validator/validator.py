@@ -3610,6 +3610,170 @@ def validate_fda_v4_criterion_529(submission_root: str | Path):
     return findings
 
 
+
+def validate_fda_v4_criterion_530(submission_root: str | Path):
+    """Warn when a used non-standard PDF font has no embedded font program."""
+    root = Path(submission_root).resolve()
+    if not root.is_dir():
+        return RuleHandlerOutcome(
+            "not_evaluable",
+            detail="The selected package root is not a directory; US-eCTD4-530 was not evaluated.",
+        )
+    try:
+        from pypdf import PdfReader
+        from pypdf.generic import ContentStream
+    except ImportError as exc:
+        return RuleHandlerOutcome(
+            "not_evaluable",
+            detail=f"PDF font inspection dependency is unavailable: {exc}",
+        )
+
+    standard_font_names = {
+        "timesnewroman", "timesnewromanmt", "timesnewromanpsmt",
+        "timesnewromanpsboldmt", "timesnewromanpsitalicmt",
+        "timesnewromanpsbolditalicmt", "arial", "arialmt", "arialbold",
+        "arialboldmt", "arialitalic", "arialitalicmt", "arialbolditalic",
+        "arialbolditalicmt", "couriernew", "couriernewpsmt",
+        "couriernewpsboldmt", "couriernewpsitalicmt",
+        "couriernewpsbolditalicmt", "symbol", "zapfdingbats",
+    }
+
+    def resolve_pdf_object(value):
+        getter = getattr(value, "get_object", None)
+        return getter() if callable(getter) else value
+
+    def is_standard_font(base_font: str) -> bool:
+        name = base_font.lstrip("/")
+        name = re.sub(r"^[A-Z]{6}\+", "", name)
+        normalized = re.sub(r"[^a-z0-9]", "", name.casefold())
+        return normalized in standard_font_names
+
+    def has_embedded_font_program(font) -> bool:
+        font = resolve_pdf_object(font)
+        if str(font.get("/Subtype", "")) == "/Type3":
+            # Type 3 glyph programs are stored as CharProcs in the PDF.
+            return font.get("/CharProcs") is not None
+        candidates = [font]
+        descendants = resolve_pdf_object(font.get("/DescendantFonts", [])) or []
+        candidates.extend(resolve_pdf_object(item) for item in descendants)
+        for candidate in candidates:
+            descriptor = resolve_pdf_object(candidate.get("/FontDescriptor"))
+            if descriptor is None:
+                continue
+            for key in ("/FontFile", "/FontFile2", "/FontFile3"):
+                stream = resolve_pdf_object(descriptor.get(key))
+                if stream is None:
+                    continue
+                try:
+                    if stream.get_data():
+                        return True
+                except Exception:
+                    continue
+        return False
+
+    try:
+        pdf_files = sorted(
+            (
+                path for path in root.rglob("*")
+                if not path.is_symlink() and path.is_file()
+                and path.suffix.casefold() == ".pdf"
+            ),
+            key=lambda path: path.as_posix().casefold(),
+        )
+    except OSError as exc:
+        raise ValueError(f"Could not inspect US-eCTD4-530 PDF files: {exc}") from exc
+
+    if not pdf_files:
+        return RuleHandlerOutcome(
+            "not_applicable",
+            detail="No PDF files were found in the selected package.",
+        )
+
+    findings: list[Finding] = []
+    unevaluable: list[str] = []
+    for path in pdf_files:
+        relative = _relative_path(path, root)
+        try:
+            with path.open("rb") as stream:
+                reader = PdfReader(stream, strict=False)
+                if reader.is_encrypted and reader.decrypt("") == 0:
+                    unevaluable.append(f"{relative}: password protected")
+                    continue
+                for page_number, page in enumerate(reader.pages, start=1):
+                    contents = page.get_contents()
+                    if contents is None:
+                        continue
+                    visited_forms: set[int] = set()
+                    reported_fonts: set[str] = set()
+
+                    def inspect_content(content_object, resources):
+                        resources = resolve_pdf_object(resources) or {}
+                        content_stream = ContentStream(content_object, reader)
+                        for operands, operator in content_stream.operations:
+                            if operator == b"Tf" and operands:
+                                resource_name = str(operands[0])
+                                font_resources = resolve_pdf_object(resources.get("/Font")) or {}
+                                font_object = font_resources.get(resource_name)
+                                if font_object is None:
+                                    unevaluable.append(
+                                        f"{relative}: page {page_number}, missing font resource {resource_name}"
+                                    )
+                                    continue
+                                font = resolve_pdf_object(font_object)
+                                base_font_value = font.get("/BaseFont")
+                                if base_font_value is None:
+                                    unevaluable.append(
+                                        f"{relative}: page {page_number}, font {resource_name} has no BaseFont"
+                                    )
+                                    continue
+                                base_font = str(base_font_value)
+                                if is_standard_font(base_font) or has_embedded_font_program(font):
+                                    continue
+                                if base_font not in reported_fonts:
+                                    reported_fonts.add(base_font)
+                                    findings.append(Finding(
+                                        rule_id="US-eCTD4-530",
+                                        severity="WARNING",
+                                        message=(
+                                            "FDA validation criterion US-eCTD4-530 (Warning): "
+                                            f"non-standard font '{base_font}' is used but has no embedded font program."
+                                        ),
+                                        path=relative,
+                                        recommendation=(
+                                            "Use an FDA standard font or fully embed the non-standard font "
+                                            "in the PDF before submission."
+                                        ),
+                                        category="FDA eCTD v4.0 validation criterion",
+                                        source="FDA Portable Document Format (PDF) Specifications v4.1",
+                                        technical_detail=f"page={page_number}; font_resource={resource_name}",
+                                    ))
+                            elif operator == b"Do" and operands:
+                                xobject_name = str(operands[0])
+                                xobjects = resolve_pdf_object(resources.get("/XObject")) or {}
+                                xobject = resolve_pdf_object(xobjects.get(xobject_name))
+                                if xobject is None or str(xobject.get("/Subtype", "")) != "/Form":
+                                    continue
+                                identity = id(xobject)
+                                if identity in visited_forms:
+                                    continue
+                                visited_forms.add(identity)
+                                form_resources = resolve_pdf_object(xobject.get("/Resources")) or resources
+                                inspect_content(xobject, form_resources)
+
+                    page_resources = resolve_pdf_object(page.get("/Resources")) or {}
+                    inspect_content(contents, page_resources)
+        except Exception as exc:
+            unevaluable.append(f"{relative}: {type(exc).__name__}: {exc}")
+
+    if unevaluable:
+        return RuleHandlerOutcome(
+            "not_evaluable",
+            findings=tuple(findings),
+            detail="Some PDF font resources could not be evaluated: " + " | ".join(unevaluable),
+        )
+    return findings
+
+
 def validate_submission(
     root: str | Path,
     xsd_path: str | Path | None = None,
@@ -3729,6 +3893,7 @@ def validate_submission(
             selected_profile,
             inventory.root,
             handlers={
+                "US-eCTD4-530": lambda context: validate_fda_v4_criterion_530(context.submission_root),
                 "US-eCTD4-529": lambda context: validate_fda_v4_criterion_529(context.submission_root),
                 "US-eCTD4-527": lambda context: validate_fda_v4_criterion_527(context.submission_root),
                 "US-eCTD4-528": lambda context: validate_fda_v4_criterion_528(context.submission_root),
