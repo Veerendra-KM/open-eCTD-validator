@@ -36,10 +36,10 @@ the index from being marked complete.
 - **eCTD4-026:** For each legacy Leaf Reference in
   `relatedContextOfUse`, the bridge checks prior-active existence. An
   unresolved Leaf in a complete index produces an error; missing/incomplete
-  history produces a warning. Even when the Leaf is prior-active, the result
-  remains a warning because this index does not contain the v3 context-group
-  metadata needed to verify the matching-equivalence requirement associated
-  with eCTD4-025.
+  history produces a warning. When the Leaf is prior-active, the historical-existence check under
+  eCTD4-026 does not emit a finding. A separate eCTD4-025 warning is retained
+  because this index does not contain the v3 context-group metadata needed to
+  verify matching-equivalence.
 - **documentReference:** Deliberately not classified as eCTD4-080. The
   suspended-Context-of-Use rule applies to the Context of Use identifier,
   while the Related Context of Use rule applies to its related identifiers.
