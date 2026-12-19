@@ -4,7 +4,7 @@ authority: US FDA CDER/CBER
 ectd_version: "4.0"
 module_1_version: "FDA Regional eCTD v4.0 IG 1.9"
 description: >
-  Incremental FDA eCTD v4.0 profile. It executes scoped independent
+  Incremental FDA eCTD v4.0 profile. It also includes the US-eCTD4-531 PDF security restriction pre-check. It executes scoped independent
   pre-checks for US-eCTD4-501, -502 and -508 (when the FDA Regional CV v1.2
   package is supplied), -503, -504, -505, -507, -510, -513, -514, -515, -524,
   -558, -559, -560, -561, -527, -528 and -529. Full v4.0 business validation,
