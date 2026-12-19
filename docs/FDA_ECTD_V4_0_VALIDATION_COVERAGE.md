@@ -64,7 +64,7 @@ The FDA-specific rule IDs below are taken from Section 3, Summary of eCTD v4.0 V
 | US-eCTD4-556 | Grouped submission contains at least one file to identify the primary application | High Error | not_implemented |
 | US-eCTD4-529 | Failed to process PDF contents | Warning | implemented_independent_precheck |
 | US-eCTD4-530 | Non-standard font (not embedded) | Warning | not_implemented |
-| US-eCTD4-531 | PDF security used | Warning | not_implemented |
+| US-eCTD4-531 | PDF security used | Warning | implemented_independent_precheck |
 | US-eCTD4-532 | PDF version of document is incorrect | Warning | not_implemented |
 | US-eCTD4-533 | PDF does not have Fast Web View enabled | Warning | not_implemented |
 | US-eCTD4-534 | PDF opening settings not optimal | Warning | not_implemented |
@@ -158,6 +158,35 @@ Boundary: this checks basic PDF processability only. It does not evaluate
 embedded fonts, PDF version, annotations, links, bookmarks, security settings
 or image-only content. Those are separate FDA PDF criteria. It does not
 establish complete FDA regional validation.
+
+## US-eCTD4-531 PDF security restriction pre-check
+
+US-eCTD4-531 is a Warning-level criterion effective 2024-09-16. FDA states
+that PDFs must not use security settings or password protection that prevent
+reviewers from printing, selecting text or graphics, or making changes to
+text, notes and form fields. FDA Forms downloaded from the FDA Forms website
+are an explicit exception and should be submitted as provided.
+
+Implementation:
+- Handler: `validate_fda_v4_criterion_531` in
+  `src/open_ectd_validator/v4/fda_pdf_security.py`.
+- Runtime dispatch: FDA eCTD v4.0 profile only.
+- Inspects the PDF Standard Security Handler permission flags for printing,
+  document modification, text/graphics extraction, annotation modification
+  and form filling.
+- Recognizes FDA Forms only when an explicit form identifier is present in
+  the filename or PDF metadata. This recognition is intentionally narrow and
+  is not an exhaustive FDA Forms catalogue.
+- Password-protected files that cannot be opened with an empty password and
+  ambiguous permission dictionaries are marked not evaluable. Password
+  protection is separately covered by US-eCTD4-535.
+- Regression fixtures cover restricted permissions, permitted encrypted
+  PDFs, password-protected PDFs, a recognized FDA Form, no-PDF packages and
+  selected-profile execution.
+
+Boundary: this is a permission-restriction pre-check. It does not remove or
+change security settings, does not infer FDA Form status from a folder path,
+and does not establish complete FDA PDF or regional validation.
 
 ## US-eCTD4-502 implementation and evidence
 

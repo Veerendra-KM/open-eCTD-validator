@@ -18,6 +18,7 @@ from .rule_engine import RuleHandlerOutcome, execute_profile
 from .scanner import scan_submission
 from .v3_validation import validate_v3_package
 from .v4.fda_cv_validation import validate_us_ectd4_502, validate_us_ectd4_508
+from .v4.fda_pdf_security import validate_fda_v4_criterion_531
 
 SEQUENCE_NAME = re.compile(r"^\d{4}$")
 MD5_TOKEN = re.compile(r"(?i)(?<![0-9a-f])[0-9a-f]{32}(?![0-9a-f])")
@@ -3730,6 +3731,7 @@ def validate_submission(
             inventory.root,
             handlers={
                 "US-eCTD4-529": lambda context: validate_fda_v4_criterion_529(context.submission_root),
+                "US-eCTD4-531": lambda context: validate_fda_v4_criterion_531(context.submission_root),
                 "US-eCTD4-527": lambda context: validate_fda_v4_criterion_527(context.submission_root),
                 "US-eCTD4-528": lambda context: validate_fda_v4_criterion_528(context.submission_root),
                 "US-eCTD4-558": lambda context: validate_fda_v4_criterion_558(context.submission_root),
