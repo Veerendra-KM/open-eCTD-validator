@@ -33,6 +33,10 @@ sources:
     title: eCTD v4.0 Technical Conformance Guide
     version: "1.5 (support begins 2026-07-09)"
     url: https://www.fda.gov/media/179700/download
+  fda_pdf_specification:
+    title: FDA Portable Document Format (PDF) Specifications
+    version: "4.1 (2016-09-14)"
+    url: https://www.fda.gov/media/76797/download
   fda_validation_criteria:
     title: Specifications for eCTD v4.0 Validation Criteria
     version: "1.7 (support begins 2026-10-16)"
@@ -437,6 +441,22 @@ rules:
       does not assess embedded fonts, PDF version, annotations, links,
       bookmarks, security policy or image-only content.
     source_ids: [fda_validation_criteria]
+
+  - rule_id: US-eCTD4-531
+    title: FDA PDF security restrictions are not used
+    status: implemented_independent_precheck
+    regulatory_criterion: true
+    regulatory_severity: Warning
+    effective_date: "2024-09-16"
+    description: >
+      Inspects encrypted PDFs for permission restrictions that prevent printing,
+      document modification, text and graphics extraction, annotation changes
+      or form filling. Recognized FDA Forms are excluded. PDFs that cannot be
+      opened without a password and ambiguous permission dictionaries are
+      marked not evaluable. This check does not remove or alter PDF security.
+      FDA form recognition is based on explicit form identifiers in the file
+      name or PDF metadata and is not an exhaustive FDA Forms catalogue.
+    source_ids: [fda_pdf_specification, fda_validation_criteria]
 
   - rule_id: US-eCTD4-558
     title: FDA Regional Implementation Guide OID in message header
