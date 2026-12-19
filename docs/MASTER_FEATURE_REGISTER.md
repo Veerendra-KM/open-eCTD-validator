@@ -417,7 +417,7 @@ following work is not included in that count until it is merged and the
 post-merge main-branch CI passes:
 
 - PR #46, US-eCTD4-530: non-standard PDF font embedding pre-check. Its PR CI
-  passed (787 passed, 1 skipped, 0 failed); merge and post-merge verification
+  passed (793 passed, 1 skipped, 0 failed); merge and post-merge verification
   are pending.
 - PR #47, US-eCTD4-531: PDF security permission restriction pre-check. CI is
   queued/running; no capability count is claimed yet.
