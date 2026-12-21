@@ -6,8 +6,8 @@ module_1_version: "JP IG v1.6.0; domestic package v1.6.0.5 (2026-12-18)"
 description: >
   Reference catalogue for Japan's eCTD v4.0 implementation. PMDA's official
   package index identifies the December 2026 domestic CV, Genericode and OID
-  resources. Seven package-level checklist checks (JP-eCTD4-025 through
-  JP-eCTD4-031) now have a separately callable implementation based on the
+  resources. Seventeen package-level checklist checks now have separately callable
+  implementations, with the first seven CI-verified and the next ten pending based on the
   published checklist v1.6.0.0. Full PMDA qualification and message/CV rules
   remain pending. This profile is not a PMDA-certified validator.
 
@@ -64,7 +64,7 @@ package_checks:
   source_url: https://www.pmda.go.jp/files/000275744.pdf
   translation_status: provisional_english_reference_japanese_original_prevails
   implementation_module: open_ectd_validator.v4.package_validation.validate_pmda_jp_v4_package
-  implementation_status: implemented_independent_precheck
+  implementation_status: in_progress
   checks:
     - rule_id: JP-eCTD4-002
       source_page: 11
