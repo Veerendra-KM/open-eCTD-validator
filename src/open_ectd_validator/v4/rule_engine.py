@@ -57,6 +57,8 @@ class V4RuleEngineResult:
     cv_package_sha256: str | None = None
     keyword_history_report: Any | None = None
     keyword_history_error: str | None = None
+    history_store_verified: bool = False
+    history_store_error: str | None = None
 
     @property
     def passed(self) -> bool:
@@ -547,6 +549,7 @@ def validate_v4_ich_rules(
     prior_sequence_numbers: Iterable[int] | None = None,
     prior_message_files: Iterable[str | Path] | None = None,
     discover_local_application_history: bool = False,
+    history_store_path: str | Path | None = None,
 ) -> V4RuleEngineResult:
     """Execute the configured ICH Appendix 2 checks.
 
@@ -564,6 +567,8 @@ def validate_v4_ich_rules(
         allowed_package_files = loaded_profile.package_inventory.allowed_files
     if allowed_package_files is None:
         allowed_package_files = ()
+    if history_store_path is not None and (prior_sequence_numbers is not None or prior_message_files is not None or discover_local_application_history):
+        raise ValueError("Archived history cannot be combined with another history inventory in the same validation call.")
     if discover_local_application_history:
         if submission_root is None:
             raise ValueError("discover_local_application_history requires submission_root.")
@@ -595,6 +600,50 @@ def validate_v4_ich_rules(
             item.submission_unit.sequence_number for item in prior_history_messages
             if item.submission_unit.sequence_number is not None
         ]
+    history_store_verified = False
+    history_store_error = None
+    if history_store_path is not None:
+        from .application_history import snapshot_message
+        from .history_replay import load_archived_application_history
+        try:
+            current_history_message = parse_v4_message(
+                xml_file, implementation_guide_version="1.7"
+            )
+            archived = load_archived_application_history(
+                history_store_path, current_history_message.application_id
+            )
+            current_snapshot = snapshot_message(current_history_message)
+            archived_current = next((
+                item for item in archived.snapshots
+                if item.sequence_number == current_snapshot.sequence_number
+                and item.message_id == current_snapshot.message_id
+            ), None)
+            if archived_current is None:
+                raise ValueError("Current XML message is not present in the selected application's verified archive.")
+            current_payload = json.loads(current_snapshot.normalized_payload)
+            archived_payload = json.loads(archived_current.normalized_payload)
+            current_payload.pop("source_xml", None)
+            archived_payload.pop("source_xml", None)
+            if (
+                current_snapshot.provenance.source_sha256 is None
+                or current_snapshot.provenance.source_sha256 != archived_current.provenance.source_sha256
+                or current_payload != archived_payload
+            ):
+                raise ValueError("Current XML content does not match its archived snapshot and source fingerprint.")
+            current_identity = (current_snapshot.application_id, current_snapshot.sequence_number, current_snapshot.message_id)
+            prior_history_messages = tuple(
+                message for message in archived.messages
+                if (message.application_id, message.submission_unit.sequence_number, message.message_id) != current_identity
+            )
+            prior_sequence_inventory = [
+                message.submission_unit.sequence_number for message in prior_history_messages
+                if message.submission_unit.sequence_number is not None
+            ]
+            history_store_verified = True
+        except (OSError, ValueError, TypeError, KeyError) as exc:
+            history_store_error = str(exc)
+            prior_history_messages = None
+            prior_sequence_inventory = None
     if prior_sequence_numbers is not None:
         prior_sequence_inventory = []
         for sequence in prior_sequence_numbers:
@@ -644,6 +693,12 @@ def validate_v4_ich_rules(
     units, submission, application = _message_components(root)
     unit = units[0] if units else None
     findings: list[V4RuleFinding] = list(schema_findings)
+    if history_store_error is not None:
+        findings.append(V4RuleFinding(
+            "eCTD4-014", "error", "Application History",
+            f"Archived application history was not admitted: {history_store_error}",
+            str(history_store_path), source_version, "verified local history archive",
+        ))
     executed: list[str] = ["eCTD4-001"]
     skipped: list[str] = []
     partial: list[str] = []
@@ -796,4 +851,6 @@ def validate_v4_ich_rules(
         cv_package_sha256=cv_package.package_sha256 if cv_package is not None else None,
         keyword_history_report=keyword_history_report,
         keyword_history_error=keyword_history_error,
+        history_store_verified=history_store_verified,
+        history_store_error=history_store_error,
     )
