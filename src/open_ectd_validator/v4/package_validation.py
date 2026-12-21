@@ -358,7 +358,8 @@ def validate_pmda_jp_v4_package(
     # JP-eCTD4-026: compressed archives are not permitted in CTD Modules 2-5.
     compressed_extensions = {".zip", ".7z", ".rar", ".tar", ".gz", ".tgz", ".bz2", ".xz"}
     for candidate in dossier_files:
-        if candidate.parent == sequence_folder / "m1":
+        relative_parts = candidate.relative_to(sequence_folder).parts
+        if not relative_parts or relative_parts[0] not in {"m2", "m3", "m4", "m5"}:
             continue
         if candidate.suffix.lower() in compressed_extensions:
             fail(
@@ -418,7 +419,7 @@ def validate_pmda_jp_v4_package(
         expected = None
         if len(lines) == 1:
             match = re.fullmatch(
-                r"([0-9a-fA-F]{64})(?:\\s+\\*?submissionunit\\.xml)?",
+                r"([0-9a-fA-F]{64})(?:\s+\*?submissionunit\.xml)?",
                 lines[0],
             )
             if match:
