@@ -87,6 +87,14 @@ def discover_complete_local_application_history(
         application_messages,
         key=lambda item: item[1].submission_unit.sequence_number or 0,
     )
+    current_sequence = current_message_model.submission_unit.sequence_number
+    latest_sequence = ordered[-1][1].submission_unit.sequence_number
+    if current_sequence != latest_sequence:
+        raise ValueError(
+            f"Current message is sequence {current_sequence}, but discovered application history "
+            f"continues through sequence {latest_sequence}; future sequences cannot be used as prior history."
+        )
+
     prior = tuple(path for path, _ in ordered if path != current)
     return V4LocalHistoryInventory(
         application_id=current_message_model.application_id,
