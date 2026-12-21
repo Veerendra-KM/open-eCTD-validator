@@ -99,3 +99,7 @@ A separately callable implementation is being expanded to cover JP-eCTD4-002 thr
 The English checklist is explicitly provisional; the Japanese original prevails. The implemented checks are pre-submission implementations based on the English checklist and PMDA tool manual mappings. They are not a claim of PMDA certification or full parity with PMDA's submission validation tool.
 
 The PMDA CV/Genericode and OID version inventory is recorded separately in `profiles/japan_ectd_v4_0_cv_manifest.yaml`; this is source metadata, not executable CV validation. No PMDA OID values have been fabricated while the December 2026 workbook remains inaccessible.
+
+## Genericode ingestion readiness
+
+A local archive importer is now available as `load_pmda_cv_genericode_archive` in `src/open_ectd_validator/v4/pmda_cv_package.py`. It expects the 14 PMDA code sets and their versions from the 2026-12 index, reads Genericode members without extracting archive paths, rejects unsafe ZIP members and duplicate/unexpected code sets, preserves each member SHA-256 and status column, and registers only OIDs explicitly declared in Genericode. The importer has synthetic-package regression tests. It has not yet been exercised against PMDA's actual 2026-12 ZIP because the official download endpoint is inaccessible from this environment. Therefore, this is ingestion readiness, not verified PMDA vocabulary validation.
