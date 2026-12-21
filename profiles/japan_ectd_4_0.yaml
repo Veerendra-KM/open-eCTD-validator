@@ -127,38 +127,31 @@ package_checks:
       pmda_tool_error_class: NG
       status: implemented_pending_ci
     - rule_id: JP-eCTD4-025
-      source_page: 11
-      pmda_tool_rule_id: 23
+      source_page: 11\n      pmda_tool_source_page: 37\n      pmda_tool_rule_id: 23
       pmda_tool_error_class: NG
       status: implemented_independent_precheck
     - rule_id: JP-eCTD4-026
-      source_page: 11
-      pmda_tool_rule_id: 21
+      source_page: 11\n      pmda_tool_source_page: 37\n      pmda_tool_rule_id: 21
       pmda_tool_error_class: NG
       status: implemented_independent_precheck
     - rule_id: JP-eCTD4-027
-      source_page: 11
-      pmda_tool_rule_id: 3
+      source_page: 11\n      pmda_tool_source_page: 37\n      pmda_tool_rule_id: 3
       pmda_tool_error_class: Warning
       status: implemented_independent_precheck
     - rule_id: JP-eCTD4-028
-      source_page: 64
-      pmda_tool_rule_id: 559
+      source_page: 11\n      pmda_tool_source_page: 64\n      pmda_tool_rule_id: 559
       pmda_tool_error_class: NG
       status: implemented_independent_precheck
     - rule_id: JP-eCTD4-029
-      source_page: 65
-      pmda_tool_rule_id: 561
+      source_page: 11\n      pmda_tool_source_page: 65\n      pmda_tool_rule_id: 561
       pmda_tool_error_class: Warning
       status: implemented_independent_precheck
     - rule_id: JP-eCTD4-030
-      source_page: 69
-      pmda_tool_rule_id: 635
+      source_page: 11\n      pmda_tool_source_page: 69\n      pmda_tool_rule_id: 635
       pmda_tool_error_class: NG
       status: implemented_independent_precheck
     - rule_id: JP-eCTD4-031
-      source_page: 11
-      pmda_tool_rule_id: 560
+      source_page: 11\n      pmda_tool_source_page: 64\n      pmda_tool_rule_id: 560
       pmda_tool_source_page: 64
       pmda_tool_error_class: NG
       status: implemented_independent_precheck
@@ -171,8 +164,9 @@ rules:
     status: implemented_generic
     regulatory_criterion: false
     description: >
-      Execute the separately tracked PMDA package checks JP-eCTD4-025 through
-      JP-eCTD4-031 for every discovered submissionunit.xml under the selected
+      Execute the separately tracked PMDA package checks JP-eCTD4-002,
+      JP-eCTD4-016 through JP-eCTD4-024, and JP-eCTD4-025 through JP-eCTD4-031
+      for every discovered submissionunit.xml under the selected
       package root. This wrapper is an execution entrypoint, not an additional
       regulatory criterion.
     source_ids: [pmda_tool_manual, pmda_checklist]
