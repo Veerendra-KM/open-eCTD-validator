@@ -62,3 +62,12 @@ def test_pmda_validation_tool_configuration_is_tracked_separately_from_package_c
     assert currency["status"] == "requires_update_confirmation"
     assert manifest["sources"]["validation_tool"]["version"] == "1.7.0"
     assert manifest["sources"]["validation_tool_manual"]["version"] == "1.7.0"
+
+
+
+def test_pmda_cv_release_asset_is_recorded_as_genericode_archive():
+    manifest = _manifest()
+    cv_source = manifest["sources"]["controlled_vocabulary"]
+    assert cv_source["genericode_archive_url"].endswith("000283878.zip")
+    assert "workbook" not in cv_source
+    assert manifest["binary_verification"]["genericode_archive_sha256"] is None
