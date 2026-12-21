@@ -392,3 +392,34 @@ def test_conflicting_sender_keyword_definitions_are_order_independent(tmp_path: 
     assert [(item.rule_id, item.message) for item in forward] == [
         (item.rule_id, item.message) for item in reverse
     ]
+
+
+def test_rule_engine_executes_eCTD4_053_with_selected_ich_cv_package(tmp_path: Path) -> None:
+    package_path = _package(tmp_path)
+
+    def run(code: str):
+        message = tmp_path / f"keyword-type-{code}.xml"
+        message.write_text(f'''<message><submissionUnit>
+          <componentOf><submission><componentOf><application>
+            <referencedBy><keywordDefinition>
+              <code code="{code}" codeSystem="{OIDS["ich-keyword-definition-type"]}"/>
+              <value><item code="known" codeSystem="{OIDS["ich-document"]}"/></value>
+            </keywordDefinition></referencedBy>
+          </application></componentOf></submission></componentOf>
+        </submissionUnit></message>''', encoding="utf-8")
+        return validate_v4_ich_rules(
+            message,
+            target_implementation_guide_version="1.7",
+            cv_package_file=package_path,
+        )
+
+    valid = run("ich_keyword_type_1")
+    assert "eCTD4-053" in valid.executed_rule_ids
+    assert "eCTD4-053" not in valid.partial_rule_ids
+    assert not any(item.rule_id == "eCTD4-053" for item in valid.findings)
+
+    invalid = run("not-an-ich-keyword-type")
+    assert "eCTD4-053" in invalid.executed_rule_ids
+    assert any(item.rule_id == "eCTD4-053" for item in invalid.findings)
+    assert any("ich-keyword-definition-type" in item.message for item in invalid.findings
+               if item.rule_id == "eCTD4-053")
