@@ -16,7 +16,7 @@ from .models import V4Message
 class V4KeywordDefinitionHistoryEvent:
     kind: str
     sequence_number: int
-    keyword_type: tuple[str | None, str | None]
+    keyword_type: tuple[str | None, str | None] | None
     value: tuple[str | None, str | None]
     previous_keyword_types: tuple[tuple[str | None, str | None], ...] = ()
     previous_display_name: str | None = None
@@ -66,10 +66,6 @@ def audit_keyword_definition_history(
     contract = build_application_history(ordered)
     # Pair-to-type mapping is accumulated over the whole supplied history.
     pair_types: dict[tuple[str | None, str | None], set[tuple[str | None, str | None]]] = {}
-    first_display: dict[
-        tuple[tuple[str | None, str | None], tuple[str | None, str | None]],
-        tuple[str | None, int],
-    ] = {}
     for message in ordered:
         sequence = message.submission_unit.sequence_number
         for definition in message.keyword_definitions:
@@ -77,9 +73,6 @@ def audit_keyword_definition_history(
             for value in definition.values:
                 pair = (value.code, value.code_system)
                 pair_types.setdefault(pair, set()).add(keyword_type)
-                identity = (keyword_type, pair)
-                if identity not in first_display:
-                    first_display[identity] = (value.display_name, sequence)
 
     events: list[V4KeywordDefinitionHistoryEvent] = []
     for pair, types in sorted(pair_types.items(), key=lambda item: (str(item[0]),)):
@@ -88,7 +81,7 @@ def audit_keyword_definition_history(
             events.append(V4KeywordDefinitionHistoryEvent(
                 kind="conflicting_sender_definition",
                 sequence_number=max(sequences),
-                keyword_type=("", ""),
+                keyword_type=None,
                 value=pair,
                 previous_keyword_types=tuple(sorted(types, key=lambda item: (str(item[0]), str(item[1])))),
             ))
