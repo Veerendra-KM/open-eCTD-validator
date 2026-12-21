@@ -63,6 +63,16 @@ The tool manual maps the implemented package checks to internal PMDA tool rule I
 
 | Checklist ID | PMDA tool rule ID | PMDA class | Description |
 |---|---:|---|---|
+| JP-eCTD4-002 | 11 | Error | Sequence folder matches XML sequence number |
+| JP-eCTD4-016 | 15, 16 | NG | Permitted lowercase names and characters |
+| JP-eCTD4-017 | 14 | NG | Electronic study-data name character set |
+| JP-eCTD4-018 | 12 | NG | 180-character non-study path limit |
+| JP-eCTD4-019 | 13 | NG | 160-character study-data path limit from m5 |
+| JP-eCTD4-020 | 19 | NG | 64-character non-study folder limit |
+| JP-eCTD4-021 | 20 | NG | 32-character study-data folder limit |
+| JP-eCTD4-022 | 17 | NG | 64-character non-study filename limit |
+| JP-eCTD4-023 | 18 | NG | Study-data filename limit, including 32-character dataset limit |
+| JP-eCTD4-024 | 22 | NG | Single extension only |
 | JP-eCTD4-025 | 23 | NG | Extension length |
 | JP-eCTD4-026 | 21 | NG | Compressed archives in Modules 2-5 |
 | JP-eCTD4-027 | 3 | Warning | Permitted PDF/XLSX file format |
@@ -77,7 +87,7 @@ Official sources: validation-tool manual https://www.pmda.go.jp/files/000252245.
 
 ## Executable package checks now staged
 
-A separately callable implementation has been added for JP-eCTD4-025 through JP-eCTD4-031 in `src/open_ectd_validator/v4/package_validation.py` (`validate_pmda_jp_v4_package`). It is also registered as `JP-ECTD4-PKG-PRECHECK` in the Japan profile and runs through the application's profile execution ledger for every discovered `submissionunit.xml`. These cover extension length, archive exclusion in Modules 2-5, permitted PDF/XLSX formats, the 500 MB limit, PDF annotation detection, the submissionunit.xml SHA-256 checksum file, and unreferenced-file detection within the selected Submission Unit. Regression tests are included. All seven checks passed the full repository CI workflow on 2026-12-21 (862 passed, 1 skipped) and are now marked `implemented_independent_precheck` in the profile. They remain an independent pre-submission implementation, not PMDA certification. Other message-level and lifecycle checks remain unimplemented.
+A separately callable implementation is being expanded to cover JP-eCTD4-002, JP-eCTD4-016 through JP-eCTD4-024, and JP-eCTD4-025 through JP-eCTD4-031 in `src/open_ectd_validator/v4/package_validation.py` (`validate_pmda_jp_v4_package`). It is also registered as `JP-ECTD4-PKG-PRECHECK` in the Japan profile and runs through the application's profile execution ledger for every discovered `submissionunit.xml`. These cover extension length, archive exclusion in Modules 2-5, permitted PDF/XLSX formats, the 500 MB limit, PDF annotation detection, the submissionunit.xml SHA-256 checksum file, and unreferenced-file detection within the selected Submission Unit. Regression tests are included. The first seven checks (JP-eCTD4-025 through JP-eCTD4-031) passed the full repository CI workflow on 2026-12-21 (862 passed, 1 skipped) and are marked `implemented_independent_precheck`. The additional ten checks (JP-eCTD4-002 and JP-eCTD4-016 through JP-eCTD4-024) have been implemented in the branch and are pending their own full CI run. All are independent pre-submission checks, not PMDA certification. Other message-level and lifecycle checks remain unimplemented.
 
 The English checklist is explicitly provisional; the Japanese original prevails. The six checks are a pre-submission implementation based on the English checklist and PMDA tool manual mappings. They are not a claim of PMDA certification or full parity with PMDA's submission validation tool.
 
