@@ -219,6 +219,8 @@ def test_keyword_matrix_rules_are_skipped_without_official_cv_package(tmp_path: 
     message = tmp_path / "submissionunit.xml"
     message.write_text("<message><submissionUnit/></message>", encoding="utf-8")
     result = validate_v4_ich_rules(message, target_implementation_guide_version="1.7")
+    assert "eCTD4-053" in result.skipped_rule_ids
+    assert "eCTD4-053" not in result.executed_rule_ids
     assert "eCTD4-070" in result.skipped_rule_ids
     assert "eCTD4-071" in result.skipped_rule_ids
     assert "eCTD4-072" in result.skipped_rule_ids
