@@ -27,3 +27,25 @@ def test_japan_profile_and_cv_manifest_are_aligned_to_december_2026_release():
     assert "1.6.0.5 (2026-12-18)" in profile["module_1_version"]
     assert profile["sources"]["pmda_cv"]["version"] == "2026-12"
     assert manifest["package_version"] == "1.6.0.5"
+
+
+
+def test_pmda_profile_maps_checklist_rules_to_official_tool_rule_ids():
+    path = Path(__file__).resolve().parents[1] / "profiles" / "japan_ectd_4_0.yaml"
+    profile = yaml.safe_load(path.read_text(encoding="utf-8"))
+    checks = {item["rule_id"]: item for item in profile["package_checks"]["checks"]}
+
+    expected = {
+        "JP-eCTD4-025": (23, "NG"),
+        "JP-eCTD4-026": (21, "NG"),
+        "JP-eCTD4-027": (3, "Warning"),
+        "JP-eCTD4-028": (559, "NG"),
+        "JP-eCTD4-029": (561, "Warning"),
+        "JP-eCTD4-030": (635, "NG"),
+    }
+    assert {
+        key: (value["pmda_tool_rule_id"], value["pmda_tool_error_class"])
+        for key, value in checks.items()
+    } == expected
+    assert profile["sources"]["pmda_tool"]["version"] == "1.7.0"
+    assert profile["sources"]["pmda_tool_configuration"]["version"] == "2026-11-05"
