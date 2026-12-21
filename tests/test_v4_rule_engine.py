@@ -837,3 +837,33 @@ def test_v1_7_document_identifier_uniqueness_rule_046_detects_duplicate_roots(tm
     )
 
     assert "eCTD4-046" in {finding.rule_id for finding in result.findings}
+
+
+def test_package_validator_rejects_missing_and_malformed_document_sha256(tmp_path: Path):
+    from open_ectd_validator.v4.package_validation import validate_v4_submission_package
+
+    package = tmp_path / "package"
+    sequence_folder = package / "1"
+    document = sequence_folder / "m2" / "clinical.pdf"
+    document.parent.mkdir(parents=True)
+    document.write_bytes(b"document bytes for checksum validation")
+    message = sequence_folder / "submissionunit.xml"
+    for checksum in ("", "not-a-sha256", "0" * 64):
+        message.write_text(
+            _valid_message().replace("0123456789abcdef", checksum),
+            encoding="utf-8",
+        )
+        (sequence_folder / "sha256.txt").write_text(
+            f"{hashlib.sha256(message.read_bytes()).hexdigest()}  submissionunit.xml\n",
+            encoding="utf-8",
+        )
+        findings = validate_v4_submission_package(package, message)
+        assert "eCTD4-064" in {finding.rule_id for finding in findings}, repr(checksum)
+
+
+def test_ich_rule_engine_skips_document_checksum_without_submission_root(tmp_path: Path):
+    message = tmp_path / "submissionunit.xml"
+    message.write_text(_valid_message(), encoding="utf-8")
+    result = validate_v4_ich_rules(message, target_implementation_guide_version="1.7")
+    assert "eCTD4-064" in result.skipped_rule_ids
+    assert "eCTD4-064" not in result.executed_rule_ids

@@ -83,7 +83,7 @@
 | `eCTD4-061` | Business Rule | Only one Submission Unit file is allowed | 123 | `requires_submission_root` | selected submission package root |
 | `eCTD4-062` | Business Rule | Submission Unit checksum file value is valid | 123 | `requires_submission_root` | selected submission package root |
 | `eCTD4-063` | Business Rule | Submission Unit file is in the sequence number folder | 123 | `requires_submission_root` | selected submission package root |
-| `eCTD4-064` | Business Rule | Document checksum value is valid | 123 | `requires_submission_root` | selected submission package root and SHA256 files |
+| `eCTD4-064` | Business Rule | Document checksum value is valid | 123 | `implemented` | selected submission package root; referenced local document bytes; SHA256 |
 | `eCTD4-065` | Business Rule | File name length is met | 123 | `requires_submission_root` | selected submission package root |
 | `eCTD4-066` | Business Rule | Folder name length is met | 123 | `requires_submission_root` | selected submission package root |
 | `eCTD4-067` | Business Rule | Folder path length is met | 124 | `partial` | selected submission package root; first-level regional folder inclusion is not yet independently resolved |
@@ -237,4 +237,24 @@ The focused regression tests independently cover a missing `id` element, an `id`
 
 ### Status synchronization note (2026-12-16)
 
-The Markdown matrix is synchronized to the runtime YAML catalogue. Current counts are 47 implemented, 12 partial, 8 requiring history, 7 requiring regional data, 1 requiring the schema package and 10 requiring the submission root (85 total). eCTD4-070 and eCTD4-071 are partial because their CV-dependent checks are conditional on supplying the ICH CV package; eCTD4-072 is partial because the message-level duplicate-type check does not alone establish full vocabulary applicability. See [the evaluator-to-execution-to-test audit](ICH_V4_APPENDIX2_EVALUATOR_AUDIT.md).
+The Markdown matrix is synchronized to the runtime YAML catalogue. Current counts are 48 implemented, 12 partial, 8 requiring history, 7 requiring regional data, 1 requiring the schema package and 9 requiring the submission root (85 total). eCTD4-070 and eCTD4-071 are partial because their CV-dependent checks are conditional on supplying the ICH CV package; eCTD4-072 is partial because the message-level duplicate-type check does not alone establish full vocabulary applicability. See [the evaluator-to-execution-to-test audit](ICH_V4_APPENDIX2_EVALUATOR_AUDIT.md).
+
+
+### eCTD4-064: Document checksum value validity
+
+When a submission package root is selected, the validator resolves each Document
+reference inside that package and computes SHA-256 over the referenced file's
+actual bytes. The message must declare `integrityCheckAlgorithm="SHA256"` and
+provide an `integrityCheck` value that matches the computed digest. A missing
+checksum, unsupported algorithm, malformed value, or byte mismatch produces an
+eCTD4-064 finding. References that are missing, escape the package root, or
+traverse a symbolic link are handled by eCTD4-051 and are not checksum-tested.
+Without a selected package root, eCTD4-064 is skipped rather than passed.
+
+- Handler: `validate_v4_submission_package` in
+  `src/open_ectd_validator/v4/package_validation.py`.
+- Regression coverage: matching document bytes, mismatched bytes isolated from
+'the submissionunit.xml checksum, uppercase hexadecimal digest, unsupported
+algorithm, missing or malformed values, and no-root skip behaviour.
+- Coverage status: `implemented` when a selected package root and local
+referenced document are available.
