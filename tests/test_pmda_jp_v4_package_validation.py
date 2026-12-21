@@ -101,3 +101,17 @@ def test_pmda_jp_030_rejects_mismatched_message_checksum(tmp_path: Path):
     findings = validate_pmda_jp_v4_package(receipt, message)
 
     assert "JP-eCTD4-030" in {item.rule_id for item in findings}
+
+
+
+def test_pmda_jp_025_accepts_four_character_xlsx_extension(tmp_path: Path):
+    receipt, message, sequence = _package(tmp_path)
+    workbook = sequence / "m3" / "summary.xlsx"
+    workbook.parent.mkdir()
+    workbook.write_bytes(b"placeholder workbook bytes")
+
+    findings = validate_pmda_jp_v4_package(receipt, message)
+    rule_ids = {item.rule_id for item in findings}
+
+    assert "JP-eCTD4-025" not in rule_ids
+    assert "JP-eCTD4-027" not in rule_ids
