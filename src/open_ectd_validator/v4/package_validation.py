@@ -320,8 +320,12 @@ def validate_pmda_jp_v4_package(
     except ValueError:
         fail("JP-eCTD4-030", "submissionunit.xml must be inside the selected receipt-number folder.", message)
         return tuple(findings)
-    if message.name != "submissionunit.xml" or not message.is_file():
-        fail("JP-eCTD4-030", "A regular submissionunit.xml file is required.", message)
+    if message.name != "submissionunit.xml":
+        fail("JP-eCTD4-003", "The required message filename is submissionunit.xml.", message)
+        return tuple(findings)
+    if not message.is_file():
+        fail("JP-eCTD4-003", "submissionunit.xml must exist directly under the sequence folder.", message)
+        fail("JP-eCTD4-030", "The submissionunit.xml checksum cannot be verified because the message file is missing.", message)
         return tuple(findings)
 
     sequence_folder = message.parent
