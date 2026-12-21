@@ -8,11 +8,11 @@
 
 | Status | Rules |
 |---|---:|
-| `implemented` | 45 |
+| `implemented` | 46 |
 | `not_implemented` | 0 |
 | `partial` | 12 |
 | `requires_history` | 8 |
-| `requires_regional_data` | 8 |
+| `requires_regional_data` | 7 |
 | `requires_schema_package` | 1 |
 | `requires_submission_root` | 11 |
 
@@ -74,7 +74,7 @@
 | `eCTD4-052` | Business Rule | Keyword Definition code is required | 121 | `implemented` | all messages |
 | `eCTD4-053` | Business Rule | Keyword Definition code has a valid value | 121 | `implemented` | exact ICH CV package v1.0.3 and matching ICH Keyword Definition Type OID |
 | `eCTD4-054` | Business Rule | Keyword Definition value code is required | 121 | `implemented` | all messages |
-| `eCTD4-055` | Business Rule | Keyword Definition value code has a valid value | 121 | `requires_regional_data` | exact ICH or regional vocabulary release |
+| `eCTD4-055` | Business Rule | Keyword Definition value code has a valid value | 121 | `implemented` | exact ICH CV package v1.0.3 and matching ICH value code-system OID; regional OIDs require a separate profile |
 | `eCTD4-056` | Business Rule | Keyword Definition value is required | 121 | `implemented` | all messages |
 | `eCTD4-057` | Business Rule | Keyword Definition value has exactly one item | 121 | `implemented` | all messages |
 | `eCTD4-058` | Business Rule | Keyword Definition display name is required | 121 | `implemented` | all messages |
@@ -105,6 +105,27 @@
 | `eCTD4-083` | Business Rule | Keyword Definition code system is a valid OID | 122 | `partial` | OID syntax and registered code-system inventory |
 | `eCTD4-084` | Business Rule | Message Header contains valid ICH and Regional IG OID values | 124 | `requires_regional_data` | selected ICH and regional implementation guide configuration |
 | `eCTD4-085` | Business Rule | Document updateMode R is not combined with document content attribute updates | 120 | `implemented` | document update messages |
+
+### eCTD4-055: Keyword Definition value code validity
+
+When the operator supplies the official ICH eCTD v4.0 CV package v1.0.3, the
+validator resolves each `keywordDefinition/value/item/code` by its explicit
+`codeSystem` OID against the matching ICH Genericode vocabulary. A code absent
+from that vocabulary produces an eCTD4-055 finding. A code from a recognised
+ICH vocabulary is not validated against a different list merely because its
+literal value happens to match.
+
+This is a conditional ICH-only implementation. Unknown OIDs are left unresolved
+for a separately selected regional or sender-defined vocabulary profile; they
+are not silently treated as invalid. The selected package and vocabulary
+versions are retained as execution provenance. This does not implement
+regional vocabulary coverage or the broader eCTD4-079 active-status rule.
+
+- Handler: `validate_ich_cv_message` in
+  `src/open_ectd_validator/v4/ich_cv_package.py`.
+- Regression coverage: valid ICH value code, unknown value under a recognised
+  ICH OID, and an unrecognised OID remaining outside the ICH-only check.
+- Coverage status: `implemented` within the package-and-OID scope above.
 
 ### eCTD4-053: Keyword Definition code validity
 
