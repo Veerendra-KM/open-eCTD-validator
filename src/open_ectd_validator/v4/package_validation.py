@@ -349,7 +349,9 @@ def validate_pmda_jp_v4_package(
             relative_to_module = candidate.relative_to(module_root)
             if module == "m5" and relative_to_module.parts[:1] == ("datasets",):
                 continue
-            if candidate.name.lower() == "cover.pdf":
+            if tuple(part.lower() for part in candidate.relative_to(sequence_folder).parts) == (
+                "m1", "jp", "cover.pdf"
+            ):
                 continue
             dossier_files.append(candidate)
 
