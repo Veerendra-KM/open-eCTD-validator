@@ -1,0 +1,79 @@
+from __future__ import annotations
+
+from pathlib import Path
+
+import pytest
+
+from open_ectd_validator.v4.application_history_discovery import (
+    discover_complete_local_application_history,
+)
+
+
+def _message(sequence: int, application_id: str = "application-1") -> str:
+    return f"""<?xml version="1.0" encoding="UTF-8"?>
+<PORP_IN000001UV xmlns="urn:hl7-org:v3" root="message-{sequence}">
+  <controlActProcess><subject><submissionUnit>
+    <id root="unit-{sequence}"/>
+    <code code="regional_sub_unit_1" codeSystem="2.16.840.1.113883.3.989.1.1"/>
+    <statusCode code="active"/>
+    <componentOf1><sequenceNumber value="{sequence}"/>
+      <submission><id><item root="submission-{sequence}"/></id>
+        <componentOf><application><id><item root="{application_id}"/></id></application></componentOf>
+      </submission>
+    </componentOf1>
+  </submissionUnit></subject></controlActProcess>
+</PORP_IN000001UV>"""
+
+
+def _write(root: Path, sequence: int, application_id: str = "application-1") -> Path:
+    folder = root / str(sequence)
+    folder.mkdir(parents=True, exist_ok=True)
+    path = folder / "submissionunit.xml"
+    path.write_text(_message(sequence, application_id), encoding="utf-8")
+    return path
+
+
+def test_local_history_discovery_returns_ordered_prior_messages(tmp_path: Path):
+    _write(tmp_path, 1)
+    current = _write(tmp_path, 2)
+
+    inventory = discover_complete_local_application_history(tmp_path, current)
+
+    assert inventory.application_id == "application-1"
+    assert inventory.current_message == current.resolve()
+    assert inventory.prior_message_files == ((tmp_path / "1" / "submissionunit.xml").resolve(),)
+    assert inventory.sequence_numbers == (1, 2)
+    assert inventory.inspected_message_files == 2
+
+
+def test_local_history_discovery_rejects_sequence_gaps(tmp_path: Path):
+    _write(tmp_path, 1)
+    current = _write(tmp_path, 3)
+
+    with pytest.raises(ValueError, match="incomplete or inconsistent"):
+        discover_complete_local_application_history(tmp_path, current)
+
+
+def test_local_history_discovery_rejects_folder_message_sequence_mismatch(tmp_path: Path):
+    current = _write(tmp_path, 2)
+    current.write_text(_message(3), encoding="utf-8")
+
+    with pytest.raises(ValueError, match="does not match message sequence"):
+        discover_complete_local_application_history(tmp_path, current)
+
+
+def test_local_history_discovery_requires_current_message_inside_dossier(tmp_path: Path):
+    dossier = tmp_path / "dossier"
+    dossier.mkdir()
+    current = _write(tmp_path, 1)
+
+    with pytest.raises(ValueError, match="inside the selected dossier root"):
+        discover_complete_local_application_history(dossier, current)
+
+
+def test_local_history_discovery_rejects_scan_limit(tmp_path: Path):
+    current = _write(tmp_path, 1)
+    (tmp_path / "extra.xml").write_text("<not-a-message/>", encoding="utf-8")
+
+    with pytest.raises(ValueError, match="scan limit"):
+        discover_complete_local_application_history(tmp_path, current, max_xml_files=1)
