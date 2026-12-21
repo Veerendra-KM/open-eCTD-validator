@@ -478,3 +478,17 @@ def test_japan_profile_accepts_selected_sequence_folder_as_root(tmp_path: Path):
     assert next(
         item for item in execution_log if item["rule_id"] == "JP-ECTD4-PKG-PRECHECK"
     )["status"] == "executed"
+
+
+def test_pmda_jp_031_rejects_symlinked_directories(tmp_path: Path):
+    receipt, message, sequence = _package(tmp_path)
+    outside = tmp_path / "outside"
+    outside.mkdir()
+    _write_pdf(outside / "hidden.pdf")
+    link = sequence / "m3" / "linked"
+    link.parent.mkdir(parents=True)
+    link.symlink_to(outside, target_is_directory=True)
+
+    findings = validate_pmda_jp_v4_package(receipt, message)
+
+    assert "JP-eCTD4-031" in {item.rule_id for item in findings}
