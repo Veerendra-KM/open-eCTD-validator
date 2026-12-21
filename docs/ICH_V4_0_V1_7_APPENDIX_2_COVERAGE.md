@@ -8,13 +8,13 @@
 
 | Status | Rules |
 |---|---:|
-| `implemented` | 46 |
+| `implemented` | 47 |
 | `not_implemented` | 0 |
 | `partial` | 12 |
 | `requires_history` | 8 |
 | `requires_regional_data` | 7 |
 | `requires_schema_package` | 1 |
-| `requires_submission_root` | 11 |
+| `requires_submission_root` | 10 |
 
 ## Rule-by-rule inventory
 
@@ -70,7 +70,7 @@
 | `eCTD4-048` | Business Rule | Document checksum required | 119 | `implemented` | all document additions except title-only update |
 | `eCTD4-049` | Business Rule | Document checksum valid | 120 | `partial` | SHA256 syntax pre-check only; byte comparison is eCTD4-064 |
 | `eCTD4-050` | Business Rule | Document path required | 120 | `implemented` | all document additions except title-only update |
-| `eCTD4-051` | Business Rule | Document path exists | 120 | `requires_submission_root` | selected submission package root |
+| `eCTD4-051` | Business Rule | Document path exists | 120 | `implemented` | selected submission package root; regular local file, no symbolic-link traversal or root escape |
 | `eCTD4-052` | Business Rule | Keyword Definition code is required | 121 | `implemented` | all messages |
 | `eCTD4-053` | Business Rule | Keyword Definition code has a valid value | 121 | `implemented` | exact ICH CV package v1.0.3 and matching ICH Keyword Definition Type OID |
 | `eCTD4-054` | Business Rule | Keyword Definition value code is required | 121 | `implemented` | all messages |
@@ -105,6 +105,16 @@
 | `eCTD4-083` | Business Rule | Keyword Definition code system is a valid OID | 122 | `partial` | OID syntax and registered code-system inventory |
 | `eCTD4-084` | Business Rule | Message Header contains valid ICH and Regional IG OID values | 124 | `requires_regional_data` | selected ICH and regional implementation guide configuration |
 | `eCTD4-085` | Business Rule | Document updateMode R is not combined with document content attribute updates | 120 | `implemented` | document update messages |
+
+### eCTD4-051: Document path exists
+
+When a submission package root is supplied, the package validator resolves each
+Document text reference relative to the sequence folder and verifies that the
+target is a regular local file inside the selected package root. References
+that escape the root, resolve to missing files, or traverse symbolic links
+produce an eCTD4-051 finding. Without a selected package root, the rule is
+reported as skipped rather than passed. This check does not establish that the
+PDF or other document content is readable or semantically valid.
 
 ### eCTD4-053: Keyword Definition code validity
 
@@ -227,4 +237,4 @@ The focused regression tests independently cover a missing `id` element, an `id`
 
 ### Status synchronization note (2026-12-16)
 
-The Markdown matrix is synchronized to the runtime YAML catalogue. Current counts are 44 implemented, 12 partial, 8 requiring history, 9 requiring regional data, 1 requiring the schema package and 11 requiring the submission root (85 total). eCTD4-070 and eCTD4-071 are partial because their CV-dependent checks are conditional on supplying the ICH CV package; eCTD4-072 is partial because the message-level duplicate-type check does not alone establish full vocabulary applicability. See [the evaluator-to-execution-to-test audit](ICH_V4_APPENDIX2_EVALUATOR_AUDIT.md).
+The Markdown matrix is synchronized to the runtime YAML catalogue. Current counts are 47 implemented, 12 partial, 8 requiring history, 7 requiring regional data, 1 requiring the schema package and 10 requiring the submission root (85 total). eCTD4-070 and eCTD4-071 are partial because their CV-dependent checks are conditional on supplying the ICH CV package; eCTD4-072 is partial because the message-level duplicate-type check does not alone establish full vocabulary applicability. See [the evaluator-to-execution-to-test audit](ICH_V4_APPENDIX2_EVALUATOR_AUDIT.md).
