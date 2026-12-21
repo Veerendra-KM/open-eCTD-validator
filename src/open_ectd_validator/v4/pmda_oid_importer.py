@@ -47,6 +47,7 @@ def import_pmda_oid_workbook(
     if any(not str(column_map[key]).strip() for key in required):
         raise ValueError("OID workbook column labels must be non-empty.")
 
+    digest = hashlib.sha256(path.read_bytes()).hexdigest()
     try:
         workbook = load_workbook(path, read_only=True, data_only=True)
     except Exception as exc:
@@ -66,9 +67,9 @@ def import_pmda_oid_workbook(
         ]
         positions: dict[str, int] = {}
         for logical_name, header_name in column_map.items():
-            if header_name not in headers:
+            if headers.count(header_name) != 1:
                 raise ValueError(
-                    f"Mapped column '{header_name}' for '{logical_name}' was not found."
+                    f"Mapped column '{header_name}' for '{logical_name}' must occur exactly once."
                 )
             positions[logical_name] = headers.index(header_name)
 
@@ -92,6 +93,12 @@ def import_pmda_oid_workbook(
                 raise ValueError(
                     f"OID workbook row {row_number} is incomplete: {', '.join(sorted(missing))}."
                 )
+            oid_index = positions["oid"]
+            oid_cell = row[oid_index] if oid_index < len(row) else None
+            if not isinstance(oid_cell, str):
+                raise ValueError(
+                    f"OID workbook row {row_number} OID must be stored as text to preserve dotted-decimal precision."
+                )
             registrations.append(OIDRegistration(
                 authority=values.get("authority") or authority,
                 region=values.get("region") or region,
@@ -100,7 +107,7 @@ def import_pmda_oid_workbook(
                 oid=values["oid"],
                 source_name=path.name,
                 source_version=source_version,
-                source_sha256=hashlib.sha256(path.read_bytes()).hexdigest(),
+                source_sha256=digest,
             ))
     finally:
         workbook.close()
@@ -115,7 +122,6 @@ def import_pmda_oid_workbook(
         raise ValueError(
             f"PMDA OID vocabulary inventory mismatch; missing={missing}, unexpected={unexpected}."
         )
-    digest = hashlib.sha256(path.read_bytes()).hexdigest()
     return PMDAOIDWorkbookImport(
         registry=OIDRegistry(registrations),
         source_name=path.name,
