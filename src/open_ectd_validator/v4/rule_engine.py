@@ -544,6 +544,7 @@ def validate_v4_ich_rules(
     profile: ValidationProfile | str | Path | None = None,
     prior_sequence_numbers: Iterable[int] | None = None,
     prior_message_files: Iterable[str | Path] | None = None,
+    discover_local_application_history: bool = False,
 ) -> V4RuleEngineResult:
     """Execute the configured ICH Appendix 2 checks.
 
@@ -561,6 +562,14 @@ def validate_v4_ich_rules(
         allowed_package_files = loaded_profile.package_inventory.allowed_files
     if allowed_package_files is None:
         allowed_package_files = ()
+    if discover_local_application_history:
+        if submission_root is None:
+            raise ValueError("discover_local_application_history requires submission_root.")
+        if prior_sequence_numbers is not None or prior_message_files is not None:
+            raise ValueError("Local history discovery cannot be combined with an explicit history inventory.")
+        from .application_history_discovery import discover_complete_local_application_history
+        inventory = discover_complete_local_application_history(submission_root, xml_file)
+        prior_message_files = inventory.prior_message_files
     if prior_sequence_numbers is not None and prior_message_files is not None:
         raise ValueError("Pass prior_message_files or prior_sequence_numbers, not both.")
     prior_sequence_inventory = None
