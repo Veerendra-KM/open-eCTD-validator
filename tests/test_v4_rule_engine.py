@@ -992,8 +992,8 @@ def test_ectd4_076_resolves_document_reference_against_supplied_prior_inventory(
     assert reference_id is not None
     replacement_id = str(uuid.uuid4())
     xml = re.sub(
-        r'(<component><document>\\s*<id root=\")[^\"]+',
-        r"\\g<1>" + replacement_id,
+        r'(<component><document>\s*<id root=\")[^\"]+',
+        r"\g<1>" + replacement_id,
         xml,
         count=1,
     )
@@ -1025,8 +1025,8 @@ def test_ectd4_076_preserves_identifier_extension_when_matching_history(tmp_path
         f'<documentReference><id root="{old_root}" extension="prior-doc"/></documentReference>',
     )
     xml = re.sub(
-        r'(<component><document>\\s*<id root=\")[^\"]+',
-        r"\\g<1>" + str(uuid.uuid4()),
+        r'(<component><document>\s*<id root=\")[^\"]+',
+        r"\g<1>" + str(uuid.uuid4()),
         xml,
         count=1,
     )
