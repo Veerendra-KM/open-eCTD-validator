@@ -1119,6 +1119,8 @@ def test_xml_application_history_detects_duplicate_sequence_and_rejects_mixed_ap
         target_implementation_guide_version="1.7",
         prior_message_files=(first, duplicate),
     )
+    assert result.keyword_history_report is None
+    assert result.keyword_history_error == "Duplicate sequence numbers are not allowed."
     assert any(item.rule_id == "eCTD4-015" for item in result.findings)
 
     mixed_application = tmp_path / "mixed.xml"
