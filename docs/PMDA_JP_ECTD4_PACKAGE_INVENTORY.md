@@ -69,7 +69,7 @@ The tool manual maps the implemented package checks to internal PMDA tool rule I
 | JP-eCTD4-028 | 559 | NG | 500 MB maximum, excluding electronic study data |
 | JP-eCTD4-029 | 561 | Warning | PDF annotations, excluding electronic study data |
 | JP-eCTD4-030 | 635 | NG | sha256.txt matches submissionunit.xml |
-| JP-eCTD4-031 | 560 | NG | No unreferenced files except sha256.txt and cover.pdf; not yet implemented |
+| JP-eCTD4-031 | 560 | NG | No unreferenced files except sha256.txt and cover.pdf |
 
 The PMDA manual's revision history states that PDF form fields were excluded from the annotation check in tool version 1.1. The implementation therefore excludes `/Widget` annotations and reports the PMDA Warning classification for JP-eCTD4-027 and JP-eCTD4-029.
 
@@ -77,7 +77,7 @@ Official sources: validation-tool manual https://www.pmda.go.jp/files/000252245.
 
 ## Executable package checks now staged
 
-A separately callable implementation has been added for JP-eCTD4-025 through JP-eCTD4-030 in `src/open_ectd_validator/v4/package_validation.py` (`validate_pmda_jp_v4_package`). These cover extension length, archive exclusion in Modules 2-5, permitted PDF/XLSX formats, the 500 MB limit, PDF annotation detection and the submissionunit.xml SHA-256 checksum file. Regression tests are included. Their status remains `implemented_pending_ci` until the complete repository workflow passes. JP-eCTD4-031 and all message-level checks remain unimplemented.
+A separately callable implementation has been added for JP-eCTD4-025 through JP-eCTD4-031 in `src/open_ectd_validator/v4/package_validation.py` (`validate_pmda_jp_v4_package`). These cover extension length, archive exclusion in Modules 2-5, permitted PDF/XLSX formats, the 500 MB limit, PDF annotation detection, the submissionunit.xml SHA-256 checksum file, and unreferenced-file detection within the selected Submission Unit. Regression tests are included. Their status remains `implemented_pending_ci` until the complete repository workflow passes. Other message-level and lifecycle checks remain unimplemented.
 
 The English checklist is explicitly provisional; the Japanese original prevails. The six checks are a pre-submission implementation based on the English checklist and PMDA tool manual mappings. They are not a claim of PMDA certification or full parity with PMDA's submission validation tool.
 
