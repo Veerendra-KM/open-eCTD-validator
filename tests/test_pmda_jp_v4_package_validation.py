@@ -421,3 +421,24 @@ def test_pmda_jp_008_requires_module_one_files_under_m1_jp(tmp_path: Path):
     findings = validate_pmda_jp_v4_package(receipt, message)
 
     assert "JP-eCTD4-008" in {item.rule_id for item in findings}
+
+
+def test_japan_profile_reports_missing_message_and_checksum_files(tmp_path: Path):
+    receipt, message, sequence = _package(tmp_path)
+    message.unlink()
+    (sequence / "sha256.txt").unlink()
+    profile_path = Path(__file__).resolve().parents[1] / "profiles" / "japan_ectd_4_0.yaml"
+    execution_log = []
+
+    findings = validate_submission(
+        receipt,
+        profile_path=profile_path,
+        execution_log=execution_log,
+    )
+
+    rule_ids = {item.rule_id for item in findings}
+    assert "JP-eCTD4-003" in rule_ids
+    assert "JP-eCTD4-030" in rule_ids
+    assert next(
+        item for item in execution_log if item["rule_id"] == "JP-ECTD4-PKG-PRECHECK"
+    )["status"] == "executed"
