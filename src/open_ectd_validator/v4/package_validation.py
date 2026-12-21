@@ -470,7 +470,7 @@ def validate_pmda_jp_v4_package(
             "The submission sequence number could not be read from submissionunit.xml.",
             message,
         )
-    elif sequence_folder.name != str(sequence_number):
+    elif not sequence_folder.name.isdigit() or int(sequence_folder.name) != sequence_number:
         fail(
             "JP-eCTD4-002",
             f"The sequence folder name must equal the submission sequence number {sequence_number}.",
