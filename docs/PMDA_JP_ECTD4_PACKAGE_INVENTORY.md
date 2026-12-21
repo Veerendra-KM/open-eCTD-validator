@@ -55,4 +55,10 @@ Checklist page: https://www.pmda.go.jp/int-activities/int-harmony/ich/0113.html
 - Checklist rule IDs and precise requirement text.
 - Regression fixtures derived from actual PMDA examples.
 
-No PMDA validation criterion should be marked implemented from this index-only inventory. The PMDA CV and OID version inventory is recorded separately in `profiles/japan_ectd_v4_0_cv_manifest.yaml`; this is source metadata, not executable CV validation.
+## Executable package checks now staged
+
+A separately callable implementation has been added for JP-eCTD4-025 through JP-eCTD4-030 in `src/open_ectd_validator/v4/package_validation.py` (`validate_pmda_jp_v4_package`). These cover extension length, archive exclusion in Modules 2-5, permitted PDF/XLSX formats, the 500 MB limit, PDF annotation detection and the submissionunit.xml SHA-256 checksum file. Regression tests are included. Their status remains `implemented_pending_ci` until the complete repository workflow passes. JP-eCTD4-031 and all message-level checks remain unimplemented.
+
+The English checklist is explicitly provisional; the Japanese original prevails. The six checks are a pre-submission implementation based on the English reference and are not a claim of PMDA certification or parity with PMDA's submission validation tool.
+
+The PMDA CV and OID version inventory is recorded separately in `profiles/japan_ectd_v4_0_cv_manifest.yaml`; this is source metadata, not executable CV validation. No PMDA OID values have been fabricated while the December 2026 workbook remains inaccessible.
