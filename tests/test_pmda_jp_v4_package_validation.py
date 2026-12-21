@@ -32,6 +32,8 @@ def _package(tmp_path: Path, *, annotated: bool = False):
     receipt = tmp_path / "receipt-123"
     sequence = receipt / "1"
     (sequence / "m2").mkdir(parents=True)
+    (sequence / "m1" / "jp").mkdir(parents=True)
+    _write_pdf(sequence / "m1" / "jp" / "cover.pdf")
     message = sequence / "submissionunit.xml"
     message.write_text('<PORP_IN000001UV><submissionUnit><componentOf1><sequenceNumber>1</sequenceNumber></componentOf1></submissionUnit><document><text><reference value="m2/overview.pdf"/></text></document></PORP_IN000001UV>', encoding="utf-8")
     document = sequence / "m2" / "overview.pdf"
@@ -368,3 +370,54 @@ def test_pmda_jp_024_rejects_double_file_extensions(tmp_path: Path):
     findings = validate_pmda_jp_v4_package(receipt, message)
 
     assert "JP-eCTD4-024" in {item.rule_id for item in findings}
+
+
+def test_pmda_jp_003_rejects_extra_items_in_sequence_folder(tmp_path: Path):
+    receipt, message, sequence = _package(tmp_path)
+    (sequence / "readme.txt").write_text("unexpected", encoding="utf-8")
+
+    findings = validate_pmda_jp_v4_package(receipt, message)
+
+    assert "JP-eCTD4-003" in {item.rule_id for item in findings}
+
+
+def test_pmda_jp_004_rejects_more_than_six_folder_levels(tmp_path: Path):
+    receipt, message, sequence = _package(tmp_path)
+    directory = sequence / "m2"
+    for _ in range(7):
+        directory = directory / "a"
+        directory.mkdir()
+    _write_pdf(directory / "x.pdf")
+
+    findings = validate_pmda_jp_v4_package(receipt, message)
+
+    assert "JP-eCTD4-004" in {item.rule_id for item in findings}
+
+
+def test_pmda_jp_005_rejects_empty_third_level_folder(tmp_path: Path):
+    receipt, message, sequence = _package(tmp_path)
+    (sequence / "m3" / "empty").mkdir(parents=True)
+
+    findings = validate_pmda_jp_v4_package(receipt, message)
+
+    assert "JP-eCTD4-005" in {item.rule_id for item in findings}
+
+
+def test_pmda_jp_007_requires_m1_jp_folder(tmp_path: Path):
+    receipt, message, sequence = _package(tmp_path)
+    cover = sequence / "m1" / "jp" / "cover.pdf"
+    cover.unlink()
+    cover.parent.rmdir()
+
+    findings = validate_pmda_jp_v4_package(receipt, message)
+
+    assert "JP-eCTD4-007" in {item.rule_id for item in findings}
+
+
+def test_pmda_jp_008_requires_module_one_files_under_m1_jp(tmp_path: Path):
+    receipt, message, sequence = _package(tmp_path)
+    _write_pdf(sequence / "m1" / "outside.pdf")
+
+    findings = validate_pmda_jp_v4_package(receipt, message)
+
+    assert "JP-eCTD4-008" in {item.rule_id for item in findings}
