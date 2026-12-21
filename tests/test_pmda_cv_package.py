@@ -70,7 +70,7 @@ def test_loads_all_fourteen_pmda_genericode_code_sets_and_oid_provenance(tmp_pat
 def test_rejects_missing_pmda_code_set(tmp_path: Path):
     source = _archive(tmp_path / "missing.zip", omit="jp-analysis-type")
 
-    with pytest.raises(ValueError, match="missing code sets"):
+    with pytest.raises(ValueError, match="must contain 14 Genericode code lists"):
         load_pmda_cv_genericode_archive(source)
 
 
