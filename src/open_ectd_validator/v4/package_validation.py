@@ -282,7 +282,7 @@ def validate_pmda_jp_v4_package(
     submission_root: str | Path,
     message_file: str | Path,
 ) -> tuple[V4PackageFinding, ...]:
-    """Evaluate PMDA JP checklist package checks JP-eCTD4-025..030.
+    """Evaluate PMDA JP checklist package checks JP-eCTD4-025..031.
 
     The implementation follows the PMDA JP Check Items List v1.6.0.0.
     The English list is provisional; confirm the Japanese original before
@@ -431,6 +431,53 @@ def validate_pmda_jp_v4_package(
                 candidate,
                 severity="warning",
             )
+
+    # JP-eCTD4-031: every file in this Submission Unit must be referenced
+    # by a Document, except the message, checksum file and cover letter.
+    referenced_paths = {
+        "submissionunit.xml",
+        "sha256.txt",
+        "m1/jp/cover.pdf",
+    }
+    for document in _desc(xml_root, "document"):
+        text_node = next((child for child in document if _local(child) == "text"), None)
+        reference = next(
+            (child for child in text_node if _local(child) == "reference"),
+            None,
+        ) if text_node is not None else None
+        raw_path = _attr(reference, "value")
+        if not raw_path or "\\" in raw_path:
+            continue
+        reference_path = PurePosixPath(raw_path)
+        if reference_path.is_absolute() or any(part == ".." for part in reference_path.parts):
+            continue
+        normalized = PurePosixPath(*(
+            part for part in reference_path.parts if part not in {"", "."}
+        )).as_posix()
+        if normalized:
+            referenced_paths.add(normalized)
+
+    for candidate in sequence_folder.rglob("*"):
+        if not candidate.is_file():
+            continue
+        relative_name = candidate.relative_to(sequence_folder).as_posix()
+        if relative_name in referenced_paths:
+            continue
+        if candidate.is_symlink() or any(
+            parent.is_symlink() for parent in candidate.parents
+            if parent != sequence_folder.parent
+        ):
+            fail(
+                "JP-eCTD4-031",
+                "Submission Unit contains a symbolic-link file that cannot be admitted as a referenced dossier file.",
+                candidate,
+            )
+            continue
+        fail(
+            "JP-eCTD4-031",
+            f"Submission Unit file is not referenced by the XML message: {relative_name}.",
+            candidate,
+        )
 
     # JP-eCTD4-030: sha256.txt must match the message instance.
     if not checksum_file.is_file() or checksum_file.is_symlink():
