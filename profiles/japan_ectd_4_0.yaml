@@ -108,7 +108,7 @@ package_checks:
 rules:
   - rule_id: JP-ECTD4-PKG-PRECHECK
     title: PMDA Japan eCTD v4 package pre-checks
-    status: implemented_independent_precheck
+    status: implemented_generic
     regulatory_criterion: false
     description: >
       Execute the separately tracked PMDA package checks JP-eCTD4-025 through
