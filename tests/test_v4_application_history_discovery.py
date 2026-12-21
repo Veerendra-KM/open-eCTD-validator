@@ -12,6 +12,7 @@ from open_ectd_validator.v4.application_history_discovery import (
 def _message(sequence: int, application_id: str = "application-1") -> str:
     return f"""<?xml version="1.0" encoding="UTF-8"?>
 <PORP_IN000001UV xmlns="urn:hl7-org:v3" root="message-{sequence}">
+  <id root="message-{sequence}"/>
   <controlActProcess><subject><submissionUnit>
     <id root="unit-{sequence}"/>
     <code code="regional_sub_unit_1" codeSystem="2.16.840.1.113883.3.989.1.1"/>
