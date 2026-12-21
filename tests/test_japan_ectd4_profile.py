@@ -17,16 +17,12 @@ def test_japan_profile_tracks_pmda_checklist_implementation_separately():
         "JP-eCTD4-026", "JP-eCTD4-027", "JP-eCTD4-028", "JP-eCTD4-029",
         "JP-eCTD4-030", "JP-eCTD4-031",
     }
-    assert checks["implementation_status"] == "in_progress"
+    assert checks["implementation_status"] == "implemented_independent_precheck"
     statuses = {item["rule_id"]: item["status"] for item in checks["checks"]}
-    verified = {f"JP-eCTD4-{number:03d}" for number in range(25, 32)}
-    pending = {
-        "JP-eCTD4-002", "JP-eCTD4-003", "JP-eCTD4-004", "JP-eCTD4-005",
-        "JP-eCTD4-007", "JP-eCTD4-008",
-        *(f"JP-eCTD4-{number:03d}" for number in range(16, 25)),
-    }
-    assert all(statuses[rule_id] == "implemented_independent_precheck" for rule_id in verified)
-    assert all(statuses[rule_id] == "implemented_pending_ci" for rule_id in pending)
+    assert all(
+        status == "implemented_independent_precheck"
+        for status in statuses.values()
+    )
     assert checks["translation_status"] == "provisional_english_reference_japanese_original_prevails"
 
 
