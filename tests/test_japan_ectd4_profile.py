@@ -13,7 +13,8 @@ def test_japan_profile_tracks_pmda_checklist_implementation_separately():
         "JP-eCTD4-025", "JP-eCTD4-026", "JP-eCTD4-027",
         "JP-eCTD4-028", "JP-eCTD4-029", "JP-eCTD4-030", "JP-eCTD4-031",
     }
-    assert checks["implementation_status"] == "implemented_pending_ci"
+    assert checks["implementation_status"] == "implemented_independent_precheck"
+    assert all(item["status"] == "implemented_independent_precheck" for item in checks["checks"])
     assert checks["translation_status"] == "provisional_english_reference_japanese_original_prevails"
 
 
