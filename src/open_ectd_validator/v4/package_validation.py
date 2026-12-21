@@ -392,6 +392,10 @@ def validate_pmda_jp_v4_package(
         if candidate.suffix.lower() != ".pdf":
             continue
         try:
+            if candidate.stat().st_size > maximum_bytes:
+                # JP-eCTD4-028 already reports the size violation. Avoid
+                # loading an oversized PDF into memory for annotation checks.
+                continue
             reader = PdfReader(str(candidate), strict=False)
             if reader.is_encrypted:
                 raise ValueError("encrypted PDF")
