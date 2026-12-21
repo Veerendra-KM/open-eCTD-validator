@@ -686,18 +686,25 @@ def validate_pmda_jp_v4_package(
             referenced_paths.add(normalized)
 
     for candidate in sequence_folder.rglob("*"):
+        if candidate.is_symlink():
+            fail(
+                "JP-eCTD4-031",
+                "Submission Unit contains a symbolic link that cannot be admitted as a referenced dossier file.",
+                candidate,
+            )
+            continue
         if not candidate.is_file():
             continue
         relative_name = candidate.relative_to(sequence_folder).as_posix()
         if relative_name in referenced_paths:
             continue
-        if candidate.is_symlink() or any(
+        if any(
             parent.is_symlink() for parent in candidate.parents
             if parent != sequence_folder.parent
         ):
             fail(
                 "JP-eCTD4-031",
-                "Submission Unit contains a symbolic-link file that cannot be admitted as a referenced dossier file.",
+                "Submission Unit file traverses a symbolic link and cannot be admitted as a referenced dossier file.",
                 candidate,
             )
             continue
