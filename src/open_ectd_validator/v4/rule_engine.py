@@ -131,6 +131,22 @@ def _root_of_id(parent: etree._Element | None) -> str | None:
     return _id_value(_first(parent, "id"))
 
 
+def _identifier_key(parent: etree._Element | None) -> str | None:
+    """Return an HL7 II identifier key, preserving an optional extension."""
+    identifier = _first(parent, "id")
+    if identifier is None:
+        return None
+    if not (identifier.get("root") or "").strip():
+        identifier = _first(identifier, "item")
+    if identifier is None:
+        return None
+    root = (identifier.get("root") or "").strip()
+    extension = (identifier.get("extension") or "").strip()
+    if not root:
+        return None
+    return f"{root}#{extension}" if extension else root
+
+
 def _message_components(root: etree._Element) -> tuple[list[etree._Element], etree._Element | None, etree._Element | None]:
     units = _desc(root, "submissionUnit")
     unit = units[0] if units else None
@@ -149,7 +165,8 @@ def _documents(application: etree._Element | None) -> list[etree._Element]:
 
 def _rule_check(evaluator: str, root: etree._Element, unit: etree._Element | None,
                 submission: etree._Element | None, application: etree._Element | None,
-                submission_root: Path | None) -> list[tuple[str, str | None]]:
+                submission_root: Path | None,
+                prior_document_ids: set[str] | None = None) -> list[tuple[str, str | None]]:
     units, _, _ = _message_components(root)
     contexts = _contexts(unit)
     documents = _documents(application)
@@ -486,13 +503,18 @@ def _rule_check(evaluator: str, root: etree._Element, unit: etree._Element | Non
             ):
                 fail("Document updateMode='R' must not include concurrent text integrity or reference updates.", document)
     elif evaluator == "document_reference_resolves":
-        known = {_root_of_id(document) for document in documents}
+        known = {
+            key for document in documents
+            if (key := _identifier_key(document)) is not None
+        }
+        if prior_document_ids is not None:
+            known.update(prior_document_ids)
         for context in contexts:
             derived = _first(context, "derivedFrom")
             reference = _first(derived, "documentReference") if derived is not None else None
-            value = _root_of_id(reference)
+            value = _identifier_key(reference)
             if value and value not in known and not value.startswith("2.16.840.1.113883.3.989.2.2.1.13.1#"):
-                fail(f"Context of Use Document Reference does not resolve in this message or recognised forward-compatibility namespace: {value}.", reference)
+                fail(f"Context of Use Document Reference does not resolve in the current message or supplied prior-document inventory: {value}.", reference)
     else:
         raise ValueError(f"Unknown v4 rule evaluator: {evaluator}")
     return failures
@@ -542,6 +564,7 @@ def validate_v4_ich_rules(
     cv_package_file: str | Path | None = None,
     allowed_package_files: Iterable[str] | None = None,
     profile: ValidationProfile | str | Path | None = None,
+    prior_document_ids: Iterable[str] | None = None,
 ) -> V4RuleEngineResult:
     """Execute the configured ICH Appendix 2 checks.
 
@@ -559,6 +582,13 @@ def validate_v4_ich_rules(
         allowed_package_files = loaded_profile.package_inventory.allowed_files
     if allowed_package_files is None:
         allowed_package_files = ()
+    prior_document_inventory = None
+    if prior_document_ids is not None:
+        prior_document_inventory = set()
+        for identifier in prior_document_ids:
+            if not isinstance(identifier, str) or not identifier.strip():
+                raise ValueError("prior_document_ids must contain non-empty identifier strings.")
+            prior_document_inventory.add(identifier.strip())
     path = Path(xml_file)
     source_version = str(payload.get("source_guide_version", "unknown"))
     pack_id = str(payload.get("rule_pack_id", "ICH-v4-Appendix-2"))
@@ -612,6 +642,9 @@ def validate_v4_ich_rules(
     }
 
     for rule in rules:
+        if rule.rule_id == "eCTD4-076" and prior_document_inventory is None:
+            skipped.append(rule.rule_id)
+            continue
         if rule.rule_id in {"eCTD4-053", "eCTD4-055"}:
             if cv_package is None:
                 skipped.append(rule.rule_id)
@@ -628,14 +661,16 @@ def validate_v4_ich_rules(
             "eCTD4-079", "eCTD4-081", "eCTD4-083",
         }
         if rule.status not in {"implemented", "partial"}:
-            if not (cv_package is not None and rule.rule_id in cv_executable_rule_ids):
+            history_inventory_rule = rule.rule_id == "eCTD4-076" and prior_document_inventory is not None
+            if not history_inventory_rule and not (cv_package is not None and rule.rule_id in cv_executable_rule_ids):
                 skipped.append(rule.rule_id)
-            continue
+                continue
         if rule.status == "partial":
             partial.append(rule.rule_id)
         failures = _rule_check(
             rule.evaluator, root, unit, submission, application,
             Path(submission_root).resolve() if submission_root is not None else None,
+            prior_document_inventory,
         )
         executed.append(rule.rule_id)
         for message_text, xml_path in failures:
