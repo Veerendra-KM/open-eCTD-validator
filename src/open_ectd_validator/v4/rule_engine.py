@@ -543,6 +543,7 @@ def validate_v4_ich_rules(
     allowed_package_files: Iterable[str] | None = None,
     profile: ValidationProfile | str | Path | None = None,
     prior_sequence_numbers: Iterable[int] | None = None,
+    prior_message_files: Iterable[str | Path] | None = None,
 ) -> V4RuleEngineResult:
     """Execute the configured ICH Appendix 2 checks.
 
@@ -560,7 +561,29 @@ def validate_v4_ich_rules(
         allowed_package_files = loaded_profile.package_inventory.allowed_files
     if allowed_package_files is None:
         allowed_package_files = ()
+    if prior_sequence_numbers is not None and prior_message_files is not None:
+        raise ValueError("Pass prior_message_files or prior_sequence_numbers, not both.")
     prior_sequence_inventory = None
+    prior_history_messages = None
+    if prior_message_files is not None:
+        from .message_parser import parse_v4_message
+        prior_paths = tuple(Path(item) for item in prior_message_files)
+        prior_history_messages = tuple(
+            parse_v4_message(item, implementation_guide_version="1.7")
+            for item in prior_paths
+        )
+        current_history_message = parse_v4_message(
+            xml_file, implementation_guide_version="1.7"
+        )
+        application_ids = {
+            item.application_id for item in (*prior_history_messages, current_history_message)
+        }
+        if len(application_ids) != 1 or not current_history_message.application_id.strip():
+            raise ValueError("Current and prior XML messages must share one non-empty application identity.")
+        prior_sequence_inventory = [
+            item.submission_unit.sequence_number for item in prior_history_messages
+            if item.submission_unit.sequence_number is not None
+        ]
     if prior_sequence_numbers is not None:
         prior_sequence_inventory = []
         for sequence in prior_sequence_numbers:
@@ -697,6 +720,27 @@ def validate_v4_ich_rules(
                 item.rule_id, "error", "Controlled Vocabulary", item.message,
                 item.path, source_version,
                 f"ICH CV package {cv_package.package_version}; vocabulary {item.vocabulary_id or 'selected ICH code system'} v{item.vocabulary_version or 'unknown'}",
+            ))
+
+    if prior_history_messages is not None:
+        from .lifecycle import validate_v4_history_rules
+        current_history_message = parse_v4_message(
+            xml_file, implementation_guide_version="1.7"
+        )
+        history_findings = validate_v4_history_rules(
+            (*prior_history_messages, current_history_message)
+        )
+        history_rule_ids = {
+            "eCTD4-014", "eCTD4-015", "eCTD4-025", "eCTD4-026",
+            "eCTD4-068", "eCTD4-076", "eCTD4-080",
+        }
+        executed.extend(sorted(history_rule_ids))
+        for item in history_findings:
+            if item.rule_id not in history_rule_ids:
+                continue
+            findings.append(V4RuleFinding(
+                item.rule_id, item.severity, "Application History", item.message,
+                None, source_version, "explicit prior_message_files inventory",
             ))
 
     if schema_validated:
