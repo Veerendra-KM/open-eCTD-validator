@@ -49,3 +49,14 @@ def test_pmda_profile_maps_checklist_rules_to_official_tool_rule_ids():
     } == expected
     assert profile["sources"]["pmda_tool"]["version"] == "1.7.0"
     assert profile["sources"]["pmda_tool_configuration"]["version"] == "2026-11-05"
+
+
+
+def test_pmda_profile_registers_package_precheck_entrypoint_without_double_counting():
+    path = Path(__file__).resolve().parents[1] / "profiles" / "japan_ectd_4_0.yaml"
+    profile = yaml.safe_load(path.read_text(encoding="utf-8"))
+    wrapper = next(rule for rule in profile["rules"] if rule["rule_id"] == "JP-ECTD4-PKG-PRECHECK")
+
+    assert wrapper["status"] == "implemented_independent_precheck"
+    assert wrapper["regulatory_criterion"] is False
+    assert len(profile["package_checks"]["checks"]) == 7
