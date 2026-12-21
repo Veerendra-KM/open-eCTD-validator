@@ -1,0 +1,122 @@
+manifest:
+  id: PMDA-JP-ECTD4-DOMESTIC-CV-OID-2026-12
+  authority: PMDA
+  region: JP
+  checked_on: "2026-12-21"
+  package_version: "1.6.0.5"
+  package_published: "2026-12-18"
+  status: source_metadata_verified_binary_pending
+  sources:
+    package:
+      title: PMDA Japan eCTD v4.0 domestic implementation package
+      url: https://www.pmda.go.jp/int-activities/int-harmony/ich/0092.html
+      version: "1.6.0.5"
+      published: "2026-12-18"
+    controlled_vocabulary:
+      title: PMDA Japan eCTD v4.0 controlled vocabularies and Genericode
+      url: https://www.pmda.go.jp/int-activities/int-harmony/ich/0104.html
+      version: "2026-12"
+      published: "2026-12-18"
+      workbook: JP_eCTDv4_CV_2026_12.xlsx
+    oid_listing:
+      title: PMDA Japan eCTD v4.0 OID listing
+      url: https://www.pmda.go.jp/int-activities/int-harmony/ich/0114.html
+      version: "2026-12-18"
+      published: "2026-12-18"
+      workbook: JP_OID_Listing_261218.xlsx
+    checklist:
+      title: PMDA Japan eCTD v4.0 domestic check items list
+      url: https://www.pmda.go.jp/int-activities/int-harmony/ich/0113.html
+      version: "1.6.0.0"
+      published: "2025-03-26"
+      english_reference_pdf: https://www.pmda.go.jp/files/000275744.pdf
+      note: English translation is provisional; Japanese original prevails.
+  code_sets:
+    - id: jp-submission-unit
+      display_name: JP Submission Unit
+      version: "3"
+      last_changed: "2025-03-26"
+    - id: jp-category-event
+      display_name: JP Category Event
+      version: "5"
+      last_changed: "2026-12-18"
+      changed_in_current_release: true
+    - id: jp-initial-submission-type
+      display_name: JP Initial Submission Type
+      version: "4"
+      last_changed: "2026-12-18"
+      changed_in_current_release: true
+    - id: jp-context-of-use
+      display_name: JP Context of Use
+      version: "5"
+      last_changed: "2026-12-18"
+      changed_in_current_release: true
+    - id: jp-submission
+      display_name: JP Submission
+      version: "3"
+      last_changed: "2025-03-26"
+    - id: jp-product-category
+      display_name: JP Product Category
+      version: "4"
+      last_changed: "2025-03-26"
+    - id: jp-substance-name-type
+      display_name: JP Substance Name Type
+      version: "4"
+      last_changed: "2026-12-18"
+      changed_in_current_release: true
+    - id: jp-application
+      display_name: JP Application
+      version: "5"
+      last_changed: "2026-12-18"
+      changed_in_current_release: true
+    - id: jp-application-reference-reason
+      display_name: JP Application Reference Reason
+      version: "3"
+      last_changed: "2025-03-26"
+    - id: jp-study-data-category
+      display_name: JP Study Data Category
+      version: "3"
+      last_changed: "2025-03-26"
+    - id: jp-analysis-type
+      display_name: JP Analysis Type
+      version: "5"
+      last_changed: "2026-12-18"
+      changed_in_current_release: true
+    - id: jp-japanese-character-code
+      display_name: JP Japanese Character Code
+      version: "4"
+      last_changed: "2025-03-26"
+    - id: jp-terminology-tabulation
+      display_name: JP Terminology (Tabulation)
+      version: "23"
+      last_changed: "2026-11-12"
+    - id: jp-terminology-analysis
+      display_name: JP Terminology (Analysis)
+      version: "14"
+      last_changed: "2026-11-12"
+  oid_release_changes:
+    - vocabulary_id: jp-category-event
+      version: "5"
+      published: "2026-12-18"
+    - vocabulary_id: jp-initial-submission-type
+      version: "4"
+      published: "2026-12-18"
+    - vocabulary_id: jp-context-of-use
+      version: "5"
+      published: "2026-12-18"
+    - vocabulary_id: jp-substance-name-type
+      version: "4"
+      published: "2026-12-18"
+    - vocabulary_id: jp-application
+      version: "5"
+      published: "2026-12-18"
+    - vocabulary_id: jp-analysis-type
+      version: "5"
+      published: "2026-12-18"
+  binary_verification:
+    package_archive_sha256: null
+    cv_workbook_sha256: null
+    oid_workbook_sha256: null
+    genericode_archive_sha256: null
+    status: blocked_download
+    note: Official download endpoints could not be retrieved in this execution environment. Do not infer OID values, workbook columns, or Genericode member mappings from the index page.
