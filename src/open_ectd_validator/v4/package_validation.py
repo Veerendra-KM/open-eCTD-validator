@@ -385,7 +385,10 @@ def validate_pmda_jp_v4_package(
         iter(_desc(component_of1, "sequenceNumber")),
         None,
     ) if component_of1 is not None else None
-    raw_sequence = _attr(sequence_node, "value")
+    raw_sequence = (
+        sequence_node.get("value") or "".join(sequence_node.itertext()).strip()
+        if sequence_node is not None else None
+    )
     try:
         sequence_number = int(raw_sequence or "")
     except ValueError:
