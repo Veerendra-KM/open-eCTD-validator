@@ -32,7 +32,7 @@ def _package(tmp_path: Path, *, annotated: bool = False):
     receipt = tmp_path / "receipt-123"
     sequence = receipt / "1"
     (sequence / "m2").mkdir(parents=True)
-    (sequence / "m1" / "jp").mkdir(parents=True)
+    (sequence / "m1" / "jp").mkdir(parents=True, exist_ok=True)
     _write_pdf(sequence / "m1" / "jp" / "cover.pdf")
     message = sequence / "submissionunit.xml"
     message.write_text('<PORP_IN000001UV><submissionUnit><componentOf1><sequenceNumber>1</sequenceNumber></componentOf1></submissionUnit><document><text><reference value="m2/overview.pdf"/></text></document></PORP_IN000001UV>', encoding="utf-8")
@@ -81,7 +81,7 @@ def test_pmda_jp_025_and_026_reject_short_extension_and_archive_in_module_2(tmp_
 def test_pmda_jp_026_does_not_apply_to_module_1_archive(tmp_path: Path):
     receipt, message, sequence = _package(tmp_path)
     module_one_archive = sequence / "m1" / "jp" / "support.zip"
-    module_one_archive.parent.mkdir(parents=True)
+    module_one_archive.parent.mkdir(parents=True, exist_ok=True)
     module_one_archive.write_bytes(b"zip-placeholder")
 
     findings = validate_pmda_jp_v4_package(receipt, message)
@@ -196,7 +196,7 @@ def test_pmda_jp_031_rejects_unreferenced_submission_unit_file(tmp_path: Path):
 def test_pmda_jp_031_allows_checksum_and_exact_m1_jp_cover_letter(tmp_path: Path):
     receipt, message, sequence = _package(tmp_path)
     cover = sequence / "m1" / "jp" / "cover.pdf"
-    cover.parent.mkdir(parents=True)
+    cover.parent.mkdir(parents=True, exist_ok=True)
     _write_pdf(cover)
 
     findings = validate_pmda_jp_v4_package(receipt, message)
