@@ -55,10 +55,30 @@ Checklist page: https://www.pmda.go.jp/int-activities/int-harmony/ich/0113.html
 - Checklist rule IDs and precise requirement text.
 - Regression fixtures derived from actual PMDA examples.
 
+## PMDA validation-tool baseline
+
+The official PMDA eCTD v4 validation-tool operation manual is version 1.7.0, updated 2025-10-14. The downloadable tool is version 1.7.0, updated 2026-11-12; PMDA publishes its SHA-256 as `7d0c0fbc682f00faabcf25ac1115331046a1ccf671a1ee2a63419f0efc1b3304`. The separately published configuration-data update page currently lists 2026-11-05 and says it reflects JP CV 2026-11. PMDA's domestic package page now lists JP CV 2026-12, published 2026-12-18. Therefore, do not assume the currently listed tool configuration includes the latest December 2026 vocabularies. This discrepancy is tracked in the CV manifest pending a newer official configuration package or confirmation.
+
+The tool manual maps the implemented package checks to internal PMDA tool rule IDs as follows:
+
+| Checklist ID | PMDA tool rule ID | PMDA class | Description |
+|---|---:|---|---|
+| JP-eCTD4-025 | 23 | NG | Extension length |
+| JP-eCTD4-026 | 21 | NG | Compressed archives in Modules 2-5 |
+| JP-eCTD4-027 | 3 | Warning | Permitted PDF/XLSX file format |
+| JP-eCTD4-028 | 559 | NG | 500 MB maximum, excluding electronic study data |
+| JP-eCTD4-029 | 561 | Warning | PDF annotations, excluding electronic study data |
+| JP-eCTD4-030 | 635 | NG | sha256.txt matches submissionunit.xml |
+| JP-eCTD4-031 | 560 | NG | No unreferenced files except sha256.txt and cover.pdf; not yet implemented |
+
+The PMDA manual's revision history states that PDF form fields were excluded from the annotation check in tool version 1.1. The implementation therefore excludes `/Widget` annotations and reports the PMDA Warning classification for JP-eCTD4-027 and JP-eCTD4-029.
+
+Official sources: validation-tool manual https://www.pmda.go.jp/files/000252245.pdf ; tool download page https://www.pmda.go.jp/int-activities/int-harmony/ich/0109.html ; configuration update page https://www.pmda.go.jp/int-activities/int-harmony/ich/0121.html.
+
 ## Executable package checks now staged
 
 A separately callable implementation has been added for JP-eCTD4-025 through JP-eCTD4-030 in `src/open_ectd_validator/v4/package_validation.py` (`validate_pmda_jp_v4_package`). These cover extension length, archive exclusion in Modules 2-5, permitted PDF/XLSX formats, the 500 MB limit, PDF annotation detection and the submissionunit.xml SHA-256 checksum file. Regression tests are included. Their status remains `implemented_pending_ci` until the complete repository workflow passes. JP-eCTD4-031 and all message-level checks remain unimplemented.
 
-The English checklist is explicitly provisional; the Japanese original prevails. The six checks are a pre-submission implementation based on the English reference and are not a claim of PMDA certification or parity with PMDA's submission validation tool.
+The English checklist is explicitly provisional; the Japanese original prevails. The six checks are a pre-submission implementation based on the English checklist and PMDA tool manual mappings. They are not a claim of PMDA certification or full parity with PMDA's submission validation tool.
 
 The PMDA CV and OID version inventory is recorded separately in `profiles/japan_ectd_v4_0_cv_manifest.yaml`; this is source metadata, not executable CV validation. No PMDA OID values have been fabricated while the December 2026 workbook remains inaccessible.
