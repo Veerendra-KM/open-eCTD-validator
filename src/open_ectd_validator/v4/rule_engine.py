@@ -724,9 +724,6 @@ def validate_v4_ich_rules(
 
     if prior_history_messages is not None:
         from .lifecycle import validate_v4_history_rules
-        current_history_message = parse_v4_message(
-            xml_file, implementation_guide_version="1.7"
-        )
         history_findings = validate_v4_history_rules(
             (*prior_history_messages, current_history_message)
         )
