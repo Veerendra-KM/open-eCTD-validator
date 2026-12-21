@@ -985,18 +985,20 @@ def test_v1_7_checksum_syntax_excludes_title_only_replacement(tmp_path: Path):
     assert "eCTD4-049" in result.executed_rule_ids
 
 
+def _replace_document_identifier(xml: str, replacement_id: str) -> str:
+    document_start = xml.index("<component><document>")
+    identifier_start = xml.index('<id root="', document_start)
+    value_start = identifier_start + len('<id root="')
+    value_end = xml.index('"', value_start)
+    return xml[:value_start] + replacement_id + xml[value_end:]
+
+
 def test_ectd4_076_resolves_document_reference_against_supplied_prior_inventory(tmp_path: Path):
     message = tmp_path / "document-reference-history.xml"
     xml = _valid_message()
-    reference_id = re.search(r"<documentReference><id root=\"([^\"]+)\"/>", xml)
+    reference_id = re.search(r'<documentReference><id root="([^"]+)"', xml)
     assert reference_id is not None
-    replacement_id = str(uuid.uuid4())
-    xml = re.sub(
-        r'(<component><document>\s*<id root=\")[^\"]+',
-        r"\g<1>" + replacement_id,
-        xml,
-        count=1,
-    )
+    xml = _replace_document_identifier(xml, str(uuid.uuid4()))
     message.write_text(xml, encoding="utf-8")
 
     without_history = validate_v4_ich_rules(
@@ -1017,19 +1019,14 @@ def test_ectd4_076_resolves_document_reference_against_supplied_prior_inventory(
 def test_ectd4_076_preserves_identifier_extension_when_matching_history(tmp_path: Path):
     message = tmp_path / "document-reference-extension.xml"
     xml = _valid_message()
-    reference_id = re.search(r"<documentReference><id root=\"([^\"]+)\"/>", xml)
+    reference_id = re.search(r'<documentReference><id root="([^"]+)"', xml)
     assert reference_id is not None
     old_root = reference_id.group(1)
     xml = xml.replace(
         f'<documentReference><id root="{old_root}"/></documentReference>',
         f'<documentReference><id root="{old_root}" extension="prior-doc"/></documentReference>',
     )
-    xml = re.sub(
-        r'(<component><document>\s*<id root=\")[^\"]+',
-        r"\g<1>" + str(uuid.uuid4()),
-        xml,
-        count=1,
-    )
+    xml = _replace_document_identifier(xml, str(uuid.uuid4()))
     message.write_text(xml, encoding="utf-8")
 
     result = validate_v4_ich_rules(
