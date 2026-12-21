@@ -8,13 +8,13 @@
 
 | Status | Rules |
 |---|---:|
-| `implemented` | 47 |
+| `implemented` | 57 |
 | `not_implemented` | 0 |
-| `partial` | 12 |
+| `partial` | 11 |
 | `requires_history` | 8 |
 | `requires_regional_data` | 7 |
 | `requires_schema_package` | 1 |
-| `requires_submission_root` | 10 |
+| `requires_submission_root` | 1 |
 
 ## Rule-by-rule inventory
 
@@ -78,14 +78,14 @@
 | `eCTD4-056` | Business Rule | Keyword Definition value is required | 121 | `implemented` | all messages |
 | `eCTD4-057` | Business Rule | Keyword Definition value has exactly one item | 121 | `implemented` | all messages |
 | `eCTD4-058` | Business Rule | Keyword Definition display name is required | 121 | `implemented` | all messages |
-| `eCTD4-059` | Business Rule | Submission Unit file named submissionunit.xml exists | 122 | `requires_submission_root` | selected submission package root |
-| `eCTD4-060` | Business Rule | sha256.txt checksum file exists | 122 | `requires_submission_root` | selected submission package root |
-| `eCTD4-061` | Business Rule | Only one Submission Unit file is allowed | 123 | `requires_submission_root` | selected submission package root |
+| `eCTD4-059` | Business Rule | Submission Unit file named submissionunit.xml exists | 122 | `implemented` | selected submission package root |
+| `eCTD4-060` | Business Rule | sha256.txt checksum file exists | 122 | `implemented` | selected submission package root |
+| `eCTD4-061` | Business Rule | Only one Submission Unit file is allowed | 123 | `implemented` | selected submission package root |
 | `eCTD4-062` | Business Rule | Submission Unit checksum file value is valid | 123 | `implemented` | selected package root; exactly one valid SHA-256 digest for submissionunit.xml |
-| `eCTD4-063` | Business Rule | Submission Unit file is in the sequence number folder | 123 | `requires_submission_root` | selected submission package root |
+| `eCTD4-063` | Business Rule | Submission Unit file is in the sequence number folder | 123 | `implemented` | selected submission package root |
 | `eCTD4-064` | Business Rule | Document checksum value is valid | 123 | `implemented` | selected submission package root; referenced local document bytes; SHA256 |
-| `eCTD4-065` | Business Rule | File name length is met | 123 | `requires_submission_root` | selected submission package root |
-| `eCTD4-066` | Business Rule | Folder name length is met | 123 | `requires_submission_root` | selected submission package root |
+| `eCTD4-065` | Business Rule | File name length is met | 123 | `implemented` | selected submission package root |
+| `eCTD4-066` | Business Rule | Folder name length is met | 123 | `implemented` | selected submission package root |
 | `eCTD4-067` | Business Rule | Folder path length is met | 124 | `implemented` | selected submission package root; text.reference@value path including its first-level folder is limited to 180 characters |
 | `eCTD4-068` | Business Rule | Keyword Definition display name matches previously submitted value | 121 | `requires_history` | application history |
 | `eCTD4-069` | Business Rule | Unassociated file found | 124 | `requires_submission_root` | selected package root plus explicit regional allow-list; unlisted files are reported provisionally |
@@ -93,7 +93,7 @@
 | `eCTD4-071` | Business Rule | Keyword Type is valid for the Context of Use heading | 117 | `partial` | exact ICH and regional heading-to-keyword mapping |
 | `eCTD4-072` | Business Rule | Each Keyword Type is used only once per Context of Use | 117 | `partial` | all messages |
 | `eCTD4-073` | Business Rule | Study Id and Study Title keyword definition follows the required format | 122 | `implemented` | ich_keyword_type_8 |
-| `eCTD4-074` | Business Rule | Folder path contains only allowable special characters | 124 | `requires_submission_root` | selected submission package root; ICH IG 1.7 section 5.2.1 character set |
+| `eCTD4-074` | Business Rule | Folder path contains only allowable special characters | 124 | `implemented` | selected submission package root; ICH IG 1.7 section 5.2.1 character set |
 | `eCTD4-075` | Business Rule | Context of Use code valid for code system | 115 | `requires_regional_data` | exact controlled vocabulary release |
 | `eCTD4-076` | Business Rule | Context of Use Document Reference resolves | 116 | `requires_history` | complete v4 document and v3.2.2 forward compatibility history |
 | `eCTD4-077` | Business Rule | Submission identifier is UUID | 118 | `implemented` | all messages |
