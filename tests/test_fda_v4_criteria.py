@@ -2,6 +2,7 @@ from pathlib import Path
 
 import pytest
 from pypdf import PdfWriter
+from pypdf.generic import DecodedStreamObject, DictionaryObject, NameObject
 
 from open_ectd_validator.rule_engine import RuleHandlerOutcome
 from open_ectd_validator.validator import (
@@ -21,6 +22,7 @@ from open_ectd_validator.validator import (
     validate_fda_v4_criterion_527,
     validate_fda_v4_criterion_528,
     validate_fda_v4_criterion_529,
+    validate_fda_v4_criterion_530,
     validate_submission,
 )
 
@@ -2030,3 +2032,92 @@ def test_fda_529_is_wired_through_the_selected_fda_profile(tmp_path):
     assert execution["status"] == "executed"
     assert execution["finding_count"] == 1
     assert any(item.rule_id == "US-eCTD4-529" for item in findings)
+
+
+
+def _write_pdf_with_font(
+    path: Path, base_font: str, *, embedded: bool = False, used: bool = True
+) -> None:
+    writer = PdfWriter()
+    page = writer.add_blank_page(width=72, height=72)
+    font = DictionaryObject({
+        NameObject("/Type"): NameObject("/Font"),
+        NameObject("/Subtype"): NameObject("/Type1"),
+        NameObject("/BaseFont"): NameObject(base_font),
+    })
+    if embedded:
+        font_stream = DecodedStreamObject()
+        font_stream.set_data(b"synthetic embedded font program")
+        font_stream_ref = writer._add_object(font_stream)
+        descriptor = DictionaryObject({
+            NameObject("/Type"): NameObject("/FontDescriptor"),
+            NameObject("/FontName"): NameObject(base_font),
+            NameObject("/FontFile2"): font_stream_ref,
+        })
+        font[NameObject("/FontDescriptor")] = writer._add_object(descriptor)
+    font_ref = writer._add_object(font)
+    font_resources = DictionaryObject({NameObject("/F1"): font_ref})
+    page[NameObject("/Resources")] = DictionaryObject({
+        NameObject("/Font"): font_resources
+    })
+    content = DecodedStreamObject()
+    content.set_data(
+        b"BT /F1 12 Tf (Hello) Tj ET" if used else b"BT ET"
+    )
+    page[NameObject("/Contents")] = writer._add_object(content)
+    with path.open("wb") as stream:
+        writer.write(stream)
+
+
+def test_fda_530_accepts_fda_standard_font_without_embedding(tmp_path):
+    _write_pdf_with_font(tmp_path / "standard.pdf", "/ArialMT")
+
+    assert validate_fda_v4_criterion_530(tmp_path) == []
+
+
+def test_fda_530_warns_for_used_nonstandard_font_without_embedding(tmp_path):
+    _write_pdf_with_font(tmp_path / "custom.pdf", "/CustomSans")
+
+    result = validate_fda_v4_criterion_530(tmp_path)
+
+    assert len(result) == 1
+    assert result[0].rule_id == "US-eCTD4-530"
+    assert result[0].severity == "WARNING"
+    assert result[0].path == "custom.pdf"
+    assert "CustomSans" in result[0].message
+
+
+def test_fda_530_accepts_nonstandard_font_with_embedded_program(tmp_path):
+    _write_pdf_with_font(tmp_path / "embedded.pdf", "/CustomSans", embedded=True)
+
+    assert validate_fda_v4_criterion_530(tmp_path) == []
+
+
+def test_fda_530_ignores_unreferenced_font_resources(tmp_path):
+    _write_pdf_with_font(tmp_path / "unused.pdf", "/CustomSans", used=False)
+
+    assert validate_fda_v4_criterion_530(tmp_path) == []
+
+
+def test_fda_530_is_not_applicable_when_package_has_no_pdf(tmp_path):
+    (tmp_path / "readme.txt").write_text("not a PDF", encoding="utf-8")
+
+    result = validate_fda_v4_criterion_530(tmp_path)
+
+    assert isinstance(result, RuleHandlerOutcome)
+    assert result.status == "not_applicable"
+
+
+def test_fda_530_is_wired_through_the_selected_fda_profile(tmp_path):
+    _write_pdf_with_font(tmp_path / "custom.pdf", "/CustomSans")
+    profile = Path(__file__).resolve().parents[1] / "profiles" / "fda_ectd_4_0.yaml"
+    execution_log = []
+
+    findings = validate_submission(
+        tmp_path, profile_path=profile, execution_log=execution_log
+    )
+
+    execution = next(item for item in execution_log if item["rule_id"] == "US-eCTD4-530")
+    assert execution["status"] == "executed"
+    assert execution["finding_count"] == 1
+    assert any(item.rule_id == "US-eCTD4-530" for item in findings)
