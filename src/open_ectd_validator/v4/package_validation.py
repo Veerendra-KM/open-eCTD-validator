@@ -328,7 +328,12 @@ def validate_pmda_jp_v4_package(
     checksum_file = sequence_folder / "sha256.txt"
     try:
         xml_root = etree.parse(str(message), _parser()).getroot()
-    except (OSError, etree.XMLSyntaxError):
+    except (OSError, etree.XMLSyntaxError) as exc:
+        fail(
+            "PMDA-PKG-SETUP-001",
+            f"PMDA package checks could not run because submissionunit.xml is unreadable or malformed: {type(exc).__name__}.",
+            message,
+        )
         return tuple(findings)
 
     module_files: list[Path] = []
