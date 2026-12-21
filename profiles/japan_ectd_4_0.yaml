@@ -40,6 +40,43 @@ package_inventory:
   allowed_files: []
   source_ids: [pmda_package]
 
+controlled_vocabulary_release:
+  version: "2026-12"
+  published_at: "2026-12-18"
+  source_file: JP_eCTDv4_CV_2026_12.xlsx
+  code_sets:
+    - {id: jp-submission-unit, name: "JP Submission Unit", version: "3", published_at: "2025-03-26"}
+    - {id: jp-category-event, name: "JP Category Event", version: "5", published_at: "2026-12-18"}
+    - {id: jp-initial-submission-type, name: "JP Initial Submission Type", version: "4", published_at: "2026-12-18"}
+    - {id: jp-context-of-use, name: "JP Context of Use", version: "5", published_at: "2026-12-18"}
+    - {id: jp-submission, name: "JP Submission", version: "3", published_at: "2025-03-26"}
+    - {id: jp-product-category, name: "JP Product Category", version: "4", published_at: "2025-03-26"}
+    - {id: jp-substance-name-type, name: "JP Substance Name Type", version: "4", published_at: "2026-12-18"}
+    - {id: jp-application, name: "JP Application", version: "5", published_at: "2026-12-18"}
+    - {id: jp-application-reference-reason, name: "JP Application Reference Reason", version: "3", published_at: "2025-03-26"}
+    - {id: jp-study-data-category, name: "JP Study Data Category", version: "3", published_at: "2025-03-26"}
+    - {id: jp-analysis-type, name: "JP Analysis Type", version: "5", published_at: "2026-12-18"}
+    - {id: jp-japanese-character-code, name: "JP Japanese Character Code", version: "4", published_at: "2025-03-26"}
+    - {id: jp-terminology-tabulation, name: "JP Terminology (Tabulation)", version: "23", published_at: "2026-11-12"}
+    - {id: jp-terminology-analysis, name: "JP Terminology (Analysis)", version: "14", published_at: "2026-11-12"}
+oid_release:
+  version: "2026-12-18"
+  source_file: JP_OID_Listing_261218.xlsx
+  added_code_sets:
+    - {id: jp-category-event, version: "5"}
+    - {id: jp-initial-submission-type, version: "4"}
+    - {id: jp-context-of-use, version: "5"}
+    - {id: jp-substance-name-type, version: "4"}
+    - {id: jp-application, version: "5"}
+    - {id: jp-analysis-type, version: "5"}
+  mappings_status: pending_workbook_inspection
+bundled_archive:
+  path: docs/000283350.zip
+  version: "v1.6.0.4"
+  status: stale_against_official_release
+  latest_official_version: "v1.6.0.5"
+  latest_official_download_url: https://www.pmda.go.jp/files/000283876.zip
+  latest_archive_binary_inspected: false
 rules:
   - rule_id: JP-ECTD4-MSG-001
     title: ICH v4.0 message and schema validation
