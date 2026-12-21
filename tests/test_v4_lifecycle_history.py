@@ -3,6 +3,8 @@ from __future__ import annotations
 from open_ectd_validator.v4.lifecycle import validate_v4_history_rules
 from open_ectd_validator.v4.models import (
     V4ContextOfUse,
+    V4KeywordDefinition,
+    V4KeywordValue,
     V4Message,
     V4SubmissionUnit,
 )
@@ -173,3 +175,51 @@ def test_related_legacy_leaf_reference_maps_to_rule_026():
 
     assert [item.rule_id for item in findings] == ["eCTD4-026"]
     assert findings[0].severity == "warning"
+
+
+
+def _keyword_message(sequence: int, message_id: str, display_name: str) -> V4Message:
+    return V4Message(
+        message_id=message_id,
+        application_id="application-1",
+        implementation_guide_version="1.7",
+        submission_unit=V4SubmissionUnit(
+            submission_unit_id=f"unit-{message_id}",
+            sequence_number=sequence,
+        ),
+        keyword_definitions=(
+            V4KeywordDefinition(
+                code="ich_keyword_type_1",
+                code_system="2.16.840.1.113883.3.989.2.2.1.5.4",
+                values=(
+                    V4KeywordValue(
+                        code="IND-1",
+                        code_system="1.2.3.4",
+                        display_name=display_name,
+                    ),
+                ),
+            ),
+        ),
+    )
+
+
+def test_keyword_display_name_change_is_reported_with_complete_history():
+    initial = _keyword_message(1, "message-1", "Initial indication")
+    changed = _keyword_message(2, "message-2", "Changed indication")
+
+    findings = _rule_findings([initial, changed], "eCTD4-068")
+
+    assert len(findings) == 1
+    assert findings[0].severity == "error"
+    assert "displayName differs" in findings[0].message
+
+
+def test_keyword_display_name_change_is_not_asserted_with_incomplete_history():
+    initial = _keyword_message(1, "message-1", "Initial indication")
+    changed = _keyword_message(3, "message-3", "Changed indication")
+
+    findings = _rule_findings([initial, changed], "eCTD4-068")
+
+    assert len(findings) == 1
+    assert findings[0].severity == "warning"
+    assert "history is incomplete or ambiguous" in findings[0].message
