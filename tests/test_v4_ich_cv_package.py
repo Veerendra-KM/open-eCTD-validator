@@ -425,3 +425,71 @@ def test_rule_engine_executes_eCTD4_053_with_selected_ich_cv_package(tmp_path: P
     assert any(item.rule_id == "eCTD4-053" for item in invalid.findings)
     assert any("ich-keyword-definition-type" in item.message for item in invalid.findings
                if item.rule_id == "eCTD4-053")
+
+
+def test_keyword_definition_value_code_validity_is_scoped_to_ich_oid(tmp_path: Path) -> None:
+    package = load_ich_cv_package(str(_package(tmp_path)))
+    ich_oid = OIDS["ich-document"]
+    type_oid = OIDS["ich-keyword-definition-type"]
+
+    valid_xml = etree.fromstring(f'''<message><submissionUnit>
+      <componentOf><submission><componentOf><application>
+        <referencedBy><keywordDefinition>
+          <code code="ich_keyword_type_1" codeSystem="{type_oid}"/>
+          <value><item><code code="known" codeSystem="{ich_oid}"/></item></value>
+        </keywordDefinition></referencedBy>
+      </application></componentOf></submission></componentOf>
+    </submissionUnit></message>''')
+    valid_findings = validate_ich_cv_message(valid_xml, package)
+    assert not any(item.rule_id == "eCTD4-055" for item in valid_findings)
+
+    invalid_xml = etree.fromstring(f'''<message><submissionUnit>
+      <componentOf><submission><componentOf><application>
+        <referencedBy><keywordDefinition>
+          <code code="ich_keyword_type_1" codeSystem="{type_oid}"/>
+          <value><item><code code="not-in-ich-list" codeSystem="{ich_oid}"/></item></value>
+        </keywordDefinition></referencedBy>
+      </application></componentOf></submission></componentOf>
+    </submissionUnit></message>''')
+    invalid_findings = validate_ich_cv_message(invalid_xml, package)
+    assert any(item.rule_id == "eCTD4-055" for item in invalid_findings)
+
+    unknown_oid_xml = etree.fromstring('''<message><submissionUnit>
+      <componentOf><submission><componentOf><application>
+        <referencedBy><keywordDefinition>
+          <code code="ich_keyword_type_1" codeSystem="1.2.3.4"/>
+          <value><item><code code="unknown" codeSystem="1.2.3.4"/></item></value>
+        </keywordDefinition></referencedBy>
+      </application></componentOf></submission></componentOf>
+    </submissionUnit></message>''')
+    unknown_oid_findings = validate_ich_cv_message(unknown_oid_xml, package)
+    assert not any(item.rule_id == "eCTD4-055" for item in unknown_oid_findings)
+
+
+def test_rule_engine_skips_eCTD4_055_without_official_cv_package(tmp_path: Path) -> None:
+    message = tmp_path / "no-cv-keyword-value.xml"
+    message.write_text("<message><submissionUnit/></message>", encoding="utf-8")
+    result = validate_v4_ich_rules(message, target_implementation_guide_version="1.7")
+    assert "eCTD4-055" in result.skipped_rule_ids
+    assert "eCTD4-055" not in result.executed_rule_ids
+
+
+def test_rule_engine_executes_eCTD4_055_with_selected_ich_cv_package(tmp_path: Path) -> None:
+    package_path = _package(tmp_path)
+    message = tmp_path / "keyword-value-invalid.xml"
+    message.write_text(f'''<message><submissionUnit>
+      <componentOf><submission><componentOf><application>
+        <referencedBy><keywordDefinition>
+          <code code="ich_keyword_type_1" codeSystem="{OIDS["ich-keyword-definition-type"]}"/>
+          <value><item><code code="not-in-ich-list" codeSystem="{OIDS["ich-document"]}"/></item></value>
+        </keywordDefinition></referencedBy>
+      </application></componentOf></submission></componentOf>
+    </submissionUnit></message>''', encoding="utf-8")
+    result = validate_v4_ich_rules(
+        message,
+        target_implementation_guide_version="1.7",
+        cv_package_file=package_path,
+    )
+    assert "eCTD4-055" in result.executed_rule_ids
+    assert "eCTD4-055" not in result.partial_rule_ids
+    assert any(item.rule_id == "eCTD4-055" for item in result.findings)
