@@ -78,11 +78,6 @@ def discover_complete_local_application_history(
         (path, message) for path, message in parsed
         if message.application_id == current_message_model.application_id
     ]
-    history = build_application_history(message for _, message in application_messages)
-    if not history.complete:
-        details = "; ".join(issue.message for issue in history.issues)
-        raise ValueError(f"Discovered application history is incomplete or inconsistent: {details}")
-
     ordered = sorted(
         application_messages,
         key=lambda item: item[1].submission_unit.sequence_number or 0,
@@ -94,6 +89,11 @@ def discover_complete_local_application_history(
             f"Current message is sequence {current_sequence}, but discovered application history "
             f"continues through sequence {latest_sequence}; future sequences cannot be used as prior history."
         )
+
+    history = build_application_history(message for _, message in application_messages)
+    if not history.complete:
+        details = "; ".join(issue.message for issue in history.issues)
+        raise ValueError(f"Discovered application history is incomplete or inconsistent: {details}")
 
     prior = tuple(path for path, _ in ordered if path != current)
     return V4LocalHistoryInventory(
