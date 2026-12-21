@@ -69,5 +69,7 @@ def test_pmda_cv_release_asset_is_recorded_as_genericode_archive():
     manifest = _manifest()
     cv_source = manifest["sources"]["controlled_vocabulary"]
     assert cv_source["genericode_archive_url"].endswith("000283878.zip")
-    assert "workbook" not in cv_source
+    assert cv_source["workbook"] == "JP_eCTDv4_CV_2026_12.xlsx"
+    assert cv_source["workbook_in_package_archive"] is True
+    assert manifest["binary_verification"]["cv_workbook_sha256"] is None
     assert manifest["binary_verification"]["genericode_archive_sha256"] is None
