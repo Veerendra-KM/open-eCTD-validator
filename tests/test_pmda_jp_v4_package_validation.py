@@ -164,3 +164,16 @@ def test_pmda_jp_026_still_checks_compressed_archives_in_m5_datasets(tmp_path: P
     assert "JP-eCTD4-026" in rule_ids
     assert "JP-eCTD4-025" not in rule_ids
     assert "JP-eCTD4-027" not in rule_ids
+
+
+
+def test_pmda_jp_027_only_exempts_the_actual_m1_jp_cover_letter(tmp_path: Path):
+    receipt, message, sequence = _package(tmp_path)
+    (sequence / "m1" / "jp").mkdir(parents=True)
+    _write_pdf(sequence / "m1" / "jp" / "cover.pdf")
+    unrelated = sequence / "m2" / "cover.docx"
+    unrelated.write_bytes(b"not a permitted dossier format")
+
+    findings = validate_pmda_jp_v4_package(receipt, message)
+
+    assert "JP-eCTD4-027" in {item.rule_id for item in findings}
