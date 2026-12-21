@@ -50,3 +50,15 @@ def test_pmda_checklist_translation_is_explicitly_provisional():
     note = manifest["sources"]["checklist"]["note"]
     assert "provisional" in note
     assert "Japanese original prevails" in note
+
+
+
+def test_pmda_validation_tool_configuration_is_tracked_separately_from_package_cv():
+    manifest = _manifest()
+    currency = manifest["tool_configuration_currency"]
+    assert currency["latest_cv_release"] == "2026-12"
+    assert currency["latest_tool_configuration_release"] == "2026-11-05"
+    assert currency["latest_cv_release_in_tool_configuration"] == "2026-11"
+    assert currency["status"] == "requires_update_confirmation"
+    assert manifest["sources"]["validation_tool"]["version"] == "1.7.0"
+    assert manifest["sources"]["validation_tool_manual"]["version"] == "1.7.0"
