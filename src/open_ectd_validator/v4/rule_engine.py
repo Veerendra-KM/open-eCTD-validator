@@ -7,6 +7,7 @@ application history or additional package context remain explicitly conditional.
 from __future__ import annotations
 
 import hashlib
+import json
 import re
 import uuid
 from dataclasses import dataclass
@@ -604,6 +605,7 @@ def validate_v4_ich_rules(
     history_store_error = None
     if history_store_path is not None:
         from .application_history import snapshot_message
+        from .message_parser import parse_v4_message
         from .history_replay import load_archived_application_history
         try:
             current_history_message = parse_v4_message(
