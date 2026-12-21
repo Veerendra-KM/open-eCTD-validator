@@ -86,7 +86,7 @@
 | `eCTD4-064` | Business Rule | Document checksum value is valid | 123 | `implemented` | selected submission package root; referenced local document bytes; SHA256 |
 | `eCTD4-065` | Business Rule | File name length is met | 123 | `requires_submission_root` | selected submission package root |
 | `eCTD4-066` | Business Rule | Folder name length is met | 123 | `requires_submission_root` | selected submission package root |
-| `eCTD4-067` | Business Rule | Folder path length is met | 124 | `partial` | selected submission package root; first-level regional folder inclusion is not yet independently resolved |
+| `eCTD4-067` | Business Rule | Folder path length is met | 124 | `implemented` | selected submission package root; text.reference@value path including its first-level folder is limited to 180 characters |
 | `eCTD4-068` | Business Rule | Keyword Definition display name matches previously submitted value | 121 | `requires_history` | application history |
 | `eCTD4-069` | Business Rule | Unassociated file found | 124 | `requires_submission_root` | selected package root plus explicit regional allow-list; unlisted files are reported provisionally |
 | `eCTD4-070` | Business Rule | Required keywords for a Context of Use code are included | 117 | `partial` | exact ICH and regional heading-to-keyword mapping |
@@ -237,7 +237,7 @@ The focused regression tests independently cover a missing `id` element, an `id`
 
 ### Status synchronization note (2026-12-16)
 
-The Markdown matrix is synchronized to the runtime YAML catalogue. Current counts are 48 implemented, 12 partial, 8 requiring history, 7 requiring regional data, 1 requiring the schema package and 9 requiring the submission root (85 total). eCTD4-070 and eCTD4-071 are partial because their CV-dependent checks are conditional on supplying the ICH CV package; eCTD4-072 is partial because the message-level duplicate-type check does not alone establish full vocabulary applicability. See [the evaluator-to-execution-to-test audit](ICH_V4_APPENDIX2_EVALUATOR_AUDIT.md).
+The Markdown matrix is synchronized to the runtime YAML catalogue. Current counts are 49 implemented, 11 partial, 8 requiring history, 7 requiring regional data, 1 requiring the schema package and 9 requiring the submission root (85 total). eCTD4-070 and eCTD4-071 are partial because their CV-dependent checks are conditional on supplying the ICH CV package; eCTD4-072 is partial because the message-level duplicate-type check does not alone establish full vocabulary applicability. See [the evaluator-to-execution-to-test audit](ICH_V4_APPENDIX2_EVALUATOR_AUDIT.md).
 
 
 ### eCTD4-064: Document checksum value validity
@@ -258,3 +258,8 @@ Without a selected package root, eCTD4-064 is skipped rather than passed.
 algorithm, missing or malformed values, and no-root skip behaviour.
 - Coverage status: `implemented` when a selected package root and local
 referenced document are available.
+
+
+### eCTD4-067: Folder path length
+
+The 180-character limit is applied to the path supplied in `text.reference@value`, which includes the first-level folder (for example, `m2/...`). The sequence-number directory containing `submissionunit.xml` is not part of that reference value and is not counted again. Regression tests cover an exactly 180-character reference path and a 181-character path. The check requires a selected local submission package root and a resolvable referenced document; regional limits, if any, remain separate profile-specific requirements.
