@@ -3892,20 +3892,26 @@ def validate_submission(
             return []
 
         def _pmda_package_precheck(context):
-            sequence_folders: list[Path] = []
-            if context.submission_root.name.isdigit():
-                sequence_folders.append(context.submission_root)
+            try:
+                numeric_children = [
+                    path for path in context.submission_root.iterdir()
+                    if path.is_dir() and not path.is_symlink() and path.name.isdigit()
+                ]
+            except OSError:
+                return RuleHandlerOutcome(
+                    "not_evaluable",
+                    detail="The selected PMDA package root could not be enumerated.",
+                )
+            if numeric_children:
+                sequence_folders = numeric_children
+            elif (
+                context.submission_root.name.isdigit()
+                and any((context.submission_root / name).exists()
+                        for name in ("submissionunit.xml", "sha256.txt", "m1", "m2", "m3", "m4", "m5"))
+            ):
+                sequence_folders = [context.submission_root]
             else:
-                try:
-                    sequence_folders.extend(
-                        path for path in context.submission_root.iterdir()
-                        if path.is_dir() and not path.is_symlink() and path.name.isdigit()
-                    )
-                except OSError:
-                    return RuleHandlerOutcome(
-                        "not_evaluable",
-                        detail="The selected PMDA package root could not be enumerated.",
-                    )
+                sequence_folders = []
             if not sequence_folders:
                 return RuleHandlerOutcome(
                     "not_evaluable",
