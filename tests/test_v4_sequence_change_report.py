@@ -1,4 +1,3 @@
-from dataclasses import replace
 import json
 from hashlib import sha256
 
@@ -13,11 +12,12 @@ from open_ectd_validator.v4.sequence_change_report import compare_sequence_snaps
 
 def _snapshot(sequence, payload):
     normalized = json.dumps(payload, sort_keys=True, separators=(",", ":"))
+    submission_unit = payload["submission_unit"]
     return V4ApplicationSnapshot(
-        application_id="APP-1",
+        application_id=payload["application_id"],
         sequence_number=sequence,
-        submission_unit_id=f"SU-{sequence}",
-        message_id=f"MSG-{sequence}",
+        submission_unit_id=submission_unit["submission_unit_id"],
+        message_id=payload["message_id"],
         provenance=V4HistoryProvenance(
             source_name=f"{sequence}.xml",
             source_sha256=None,
