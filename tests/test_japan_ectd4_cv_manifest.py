@@ -73,3 +73,12 @@ def test_pmda_cv_release_asset_is_recorded_as_genericode_archive():
     assert cv_source["workbook_in_package_archive"] is True
     assert manifest["binary_verification"]["cv_workbook_sha256"] is None
     assert manifest["binary_verification"]["genericode_archive_sha256"] is None
+
+
+
+def test_pmda_oid_workbook_is_recorded_as_package_member_and_standalone_asset():
+    manifest = _manifest()
+    oid_source = manifest["sources"]["oid_listing"]
+    assert oid_source["workbook"] == "JP_OID_Listing_261218.xlsx"
+    assert oid_source["workbook_in_package_archive"] is True
+    assert oid_source["workbook_url"].endswith("000283875.xlsx")
