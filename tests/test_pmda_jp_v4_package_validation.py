@@ -9,14 +9,14 @@ from pypdf.generic import ArrayObject, DictionaryObject, NameObject, NumberObjec
 from open_ectd_validator.v4.package_validation import validate_pmda_jp_v4_package
 
 
-def _write_pdf(path: Path, *, annotated: bool = False) -> None:
+def _write_pdf(path: Path, *, annotated: bool = False, widget: bool = False) -> None:
     writer = PdfWriter()
     page = writer.add_blank_page(width=300, height=300)
     if annotated:
         annotation = DictionaryObject()
         annotation.update({
             NameObject("/Type"): NameObject("/Annot"),
-            NameObject("/Subtype"): NameObject("/Text"),
+            NameObject("/Subtype"): NameObject("/Widget" if widget else "/Text"),
             NameObject("/Rect"): ArrayObject([
                 NumberObject(10), NumberObject(10),
                 NumberObject(30), NumberObject(30),
@@ -127,3 +127,40 @@ def test_pmda_jp_028_rejects_dossier_file_larger_than_500_mb_without_reading_it(
     findings = validate_pmda_jp_v4_package(receipt, message)
 
     assert "JP-eCTD4-028" in {item.rule_id for item in findings}
+
+
+
+def test_pmda_jp_027_uses_warning_severity_from_official_tool_manual(tmp_path: Path):
+    receipt, message, sequence = _package(tmp_path)
+    invalid = sequence / "m3" / "report.docx"
+    invalid.parent.mkdir()
+    invalid.write_bytes(b"not a real office document")
+
+    findings = validate_pmda_jp_v4_package(receipt, message)
+    finding = next(item for item in findings if item.rule_id == "JP-eCTD4-027")
+
+    assert finding.severity == "warning"
+
+
+def test_pmda_jp_029_uses_warning_severity_and_excludes_form_widgets(tmp_path: Path):
+    receipt, message, sequence = _package(tmp_path)
+    (sequence / "m2" / "annotated.pdf").unlink()
+    _write_pdf(sequence / "m2" / "form.pdf", annotated=True, widget=True)
+
+    findings = validate_pmda_jp_v4_package(receipt, message)
+
+    assert "JP-eCTD4-029" not in {item.rule_id for item in findings}
+
+
+def test_pmda_jp_026_still_checks_compressed_archives_in_m5_datasets(tmp_path: Path):
+    receipt, message, sequence = _package(tmp_path)
+    dataset_archive = sequence / "m5" / "datasets" / "data.zip"
+    dataset_archive.parent.mkdir(parents=True)
+    dataset_archive.write_bytes(b"zip-placeholder")
+
+    findings = validate_pmda_jp_v4_package(receipt, message)
+    rule_ids = {item.rule_id for item in findings}
+
+    assert "JP-eCTD4-026" in rule_ids
+    assert "JP-eCTD4-025" not in rule_ids
+    assert "JP-eCTD4-027" not in rule_ids
