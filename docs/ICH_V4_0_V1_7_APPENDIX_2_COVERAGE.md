@@ -8,11 +8,11 @@
 
 | Status | Rules |
 |---|---:|
-| `implemented` | 45 |
+| `implemented` | 46 |
 | `not_implemented` | 0 |
 | `partial` | 12 |
 | `requires_history` | 8 |
-| `requires_regional_data` | 8 |
+| `requires_regional_data` | 7 |
 | `requires_schema_package` | 1 |
 | `requires_submission_root` | 11 |
 
@@ -125,6 +125,27 @@ remains separate and is not included in this implementation.
   `src/open_ectd_validator/v4/ich_cv_package.py`.
 - Regression coverage: valid active ICH keyword type, unknown ICH keyword
   type, and rule-engine execution with the selected CV package.
+- Coverage status: `implemented` within the package-and-OID scope above.
+
+### eCTD4-055: Keyword Definition value code validity
+
+When the operator supplies the official ICH eCTD v4.0 CV package v1.0.3, the
+validator resolves each `keywordDefinition/value/item/code` by its explicit
+`codeSystem` OID against the matching ICH Genericode vocabulary. A code absent
+from that vocabulary produces an eCTD4-055 finding. A code from a recognised
+ICH vocabulary is not validated against a different list merely because its
+literal value happens to match.
+
+This is a conditional ICH-only implementation. Unknown OIDs are left unresolved
+for a separately selected regional or sender-defined vocabulary profile; they
+are not silently treated as invalid. The selected package and vocabulary
+versions are retained as execution provenance. This does not implement
+regional vocabulary coverage or the broader eCTD4-079 active-status rule.
+
+- Handler: `validate_ich_cv_message` in
+  `src/open_ectd_validator/v4/ich_cv_package.py`.
+- Regression coverage: valid ICH value code, unknown value under a recognised
+  ICH OID, and an unrecognised OID remaining outside the ICH-only check.
 - Coverage status: `implemented` within the package-and-OID scope above.
 
 ## Interpretation
