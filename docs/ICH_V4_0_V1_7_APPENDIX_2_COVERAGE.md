@@ -8,13 +8,13 @@
 
 | Status | Rules |
 |---|---:|
-| `implemented` | 47 |
+| `implemented` | 48 |
 | `not_implemented` | 0 |
 | `partial` | 12 |
 | `requires_history` | 8 |
 | `requires_regional_data` | 7 |
 | `requires_schema_package` | 1 |
-| `requires_submission_root` | 10 |
+| `requires_submission_root` | 9 |
 
 ## Rule-by-rule inventory
 
@@ -74,7 +74,7 @@
 | `eCTD4-052` | Business Rule | Keyword Definition code is required | 121 | `implemented` | all messages |
 | `eCTD4-053` | Business Rule | Keyword Definition code has a valid value | 121 | `implemented` | exact ICH CV package v1.0.3 and matching ICH Keyword Definition Type OID |
 | `eCTD4-054` | Business Rule | Keyword Definition value code is required | 121 | `implemented` | all messages |
-| `eCTD4-055` | Business Rule | Keyword Definition value code has a valid value | 121 | `requires_regional_data` | exact ICH or regional vocabulary release |
+| `eCTD4-055` | Business Rule | Keyword Definition value code has a valid value | 121 | `implemented` | exact ICH CV package v1.0.3 and matching ICH value code-system OID |
 | `eCTD4-056` | Business Rule | Keyword Definition value is required | 121 | `implemented` | all messages |
 | `eCTD4-057` | Business Rule | Keyword Definition value has exactly one item | 121 | `implemented` | all messages |
 | `eCTD4-058` | Business Rule | Keyword Definition display name is required | 121 | `implemented` | all messages |
