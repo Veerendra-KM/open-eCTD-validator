@@ -7,6 +7,7 @@ from pypdf import PdfWriter
 from pypdf.generic import ArrayObject, DictionaryObject, NameObject, NumberObject
 
 from open_ectd_validator.v4.package_validation import validate_pmda_jp_v4_package
+from open_ectd_validator.validator import validate_submission
 
 
 def _write_pdf(path: Path, *, annotated: bool = False, widget: bool = False) -> None:
@@ -217,3 +218,32 @@ def test_pmda_jp_031_counts_referenced_electronic_study_data_files(tmp_path: Pat
     findings = validate_pmda_jp_v4_package(receipt, message)
 
     assert "JP-eCTD4-031" not in {item.rule_id for item in findings}
+
+
+
+def test_japan_profile_executes_pmda_package_checks_and_records_ledger(tmp_path: Path):
+    receipt, message, sequence = _package(tmp_path)
+    profile_path = Path(__file__).resolve().parents[1] / "profiles" / "japan_ectd_4_0.yaml"
+    execution_log = []
+
+    findings = validate_submission(
+        receipt,
+        profile_path=profile_path,
+        execution_log=execution_log,
+    )
+
+    assert "JP-ECTD4-PKG-PRECHECK" in {item["rule_id"] for item in execution_log}
+    assert "JP-eCTD4-031" not in {item.rule_id for item in findings}
+
+    orphan = sequence / "m2" / "orphan.pdf"
+    _write_pdf(orphan)
+    execution_log.clear()
+    findings = validate_submission(
+        receipt,
+        profile_path=profile_path,
+        execution_log=execution_log,
+    )
+
+    assert "JP-eCTD4-031" in {item.rule_id for item in findings}
+    execution = next(item for item in execution_log if item["rule_id"] == "JP-ECTD4-PKG-PRECHECK")
+    assert execution["status"] == "executed"
