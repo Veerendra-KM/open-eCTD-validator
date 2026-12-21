@@ -65,25 +65,25 @@ def audit_keyword_definition_history(
     ordered = tuple(sorted(supplied, key=lambda item: item.submission_unit.sequence_number))
     contract = build_application_history(ordered)
     # Pair-to-type mapping is accumulated over the whole supplied history.
-    pair_types: dict[tuple[str | None, str | None], set[tuple[str | None, str | None]]] = {}
+    pair_types: dict[tuple[str | None, str | None], dict[tuple[str | None, str | None], int]] = {}
     for message in ordered:
         sequence = message.submission_unit.sequence_number
         for definition in message.keyword_definitions:
             keyword_type = (definition.code, definition.code_system)
             for value in definition.values:
                 pair = (value.code, value.code_system)
-                pair_types.setdefault(pair, set()).add(keyword_type)
+                pair_types.setdefault(pair, {}).setdefault(keyword_type, sequence)
 
     events: list[V4KeywordDefinitionHistoryEvent] = []
-    for pair, types in sorted(pair_types.items(), key=lambda item: (str(item[0]),)):
-        if len(types) > 1:
+    for pair, type_first_seen in sorted(pair_types.items(), key=lambda item: (str(item[0]),)):
+        if len(type_first_seen) > 1:
             # One event per conflict pair, independent of XML order.
             events.append(V4KeywordDefinitionHistoryEvent(
                 kind="conflicting_sender_definition",
-                sequence_number=max(sequences),
+                sequence_number=max(type_first_seen.values()),
                 keyword_type=None,
                 value=pair,
-                previous_keyword_types=tuple(sorted(types, key=lambda item: (str(item[0]), str(item[1])))),
+                previous_keyword_types=tuple(sorted(type_first_seen, key=lambda item: (str(item[0]), str(item[1])))),
             ))
 
     seen_display: dict[
