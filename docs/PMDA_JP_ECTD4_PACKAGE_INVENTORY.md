@@ -98,4 +98,4 @@ A separately callable implementation is being expanded to cover JP-eCTD4-002 thr
 
 The English checklist is explicitly provisional; the Japanese original prevails. The implemented checks are pre-submission implementations based on the English checklist and PMDA tool manual mappings. They are not a claim of PMDA certification or full parity with PMDA's submission validation tool.
 
-The PMDA CV and OID version inventory is recorded separately in `profiles/japan_ectd_v4_0_cv_manifest.yaml`; this is source metadata, not executable CV validation. No PMDA OID values have been fabricated while the December 2026 workbook remains inaccessible.
+The PMDA CV/Genericode and OID version inventory is recorded separately in `profiles/japan_ectd_v4_0_cv_manifest.yaml`; this is source metadata, not executable CV validation. No PMDA OID values have been fabricated while the December 2026 workbook remains inaccessible.
