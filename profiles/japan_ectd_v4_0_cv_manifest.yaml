@@ -29,6 +29,7 @@ manifest:
       version: "2026-12-18"
       published: "2026-12-18"
       workbook: JP_OID_Listing_261218.xlsx
+      workbook_in_package_archive: true
       workbook_url: https://www.pmda.go.jp/files/000283875.xlsx
       workbook_size_kb: 22
     checklist:
