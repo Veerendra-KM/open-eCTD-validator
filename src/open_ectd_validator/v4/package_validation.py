@@ -303,9 +303,15 @@ def validate_pmda_jp_v4_package(
     message = raw_message.resolve()
     findings: list[V4PackageFinding] = []
 
-    def fail(rule_id: str, text: str, path: Path | None = None) -> None:
+    def fail(
+        rule_id: str,
+        text: str,
+        path: Path | None = None,
+        *,
+        severity: str = "error",
+    ) -> None:
         findings.append(V4PackageFinding(
-            rule_id, "error", "PMDA JP Package", text,
+            rule_id, severity, "PMDA JP Package", text,
             str(path) if path is not None else None,
         ))
 
@@ -378,6 +384,7 @@ def validate_pmda_jp_v4_package(
                 "JP-eCTD4-027",
                 "CTD dossier files must be PDF (.pdf) or Microsoft Excel (.xlsx).",
                 candidate,
+                severity="warning",
             )
         try:
             if candidate.stat().st_size > maximum_bytes:
@@ -409,12 +416,18 @@ def validate_pmda_jp_v4_package(
                 for page in reader.pages
             )
             if has_non_widget_annotation:
-                fail("JP-eCTD4-029", "CTD dossier PDF contains one or more non-form annotations.", candidate)
+                fail(
+                    "JP-eCTD4-029",
+                    "CTD dossier PDF contains one or more non-form annotations.",
+                    candidate,
+                    severity="warning",
+                )
         except Exception as exc:
             fail(
                 "JP-eCTD4-029",
                 f"PDF annotation status could not be verified ({type(exc).__name__}).",
                 candidate,
+                severity="warning",
             )
 
     # JP-eCTD4-030: sha256.txt must match the message instance.
