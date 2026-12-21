@@ -254,8 +254,12 @@ def validate_v4_submission_package(
         for part in package_relative.parts[:-1]:
             if len(part) > 64:
                 fail("eCTD4-066", f"Folder name exceeds the 64-character limit: {part}.", reference)
-        if len(str(package_relative)) > 180:
-            fail("eCTD4-067", f"Folder path exceeds the 180-character limit: {package_relative}.", reference)
+        # ICH IG 1.7 section 5.2.2 measures the referenced path including
+        # its first-level folder. The sequence-folder prefix is not part of
+        # text.reference@value and must not be counted a second time.
+        reference_path = PurePosixPath(raw_path).as_posix()
+        if len(reference_path) > 180:
+            fail("eCTD4-067", f"Folder path exceeds the 180-character limit: {reference_path}.", reference)
 
 
         algorithm = (_attr(text_node, "integrityCheckAlgorithm") or "").upper()
