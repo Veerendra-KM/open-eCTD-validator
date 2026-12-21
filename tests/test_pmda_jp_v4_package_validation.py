@@ -33,7 +33,7 @@ def _package(tmp_path: Path, *, annotated: bool = False):
     sequence = receipt / "1"
     (sequence / "m2").mkdir(parents=True)
     message = sequence / "submissionunit.xml"
-    message.write_text('<PORP_IN000001UV><submissionUnit><componentOf1><sequenceNumber value="1"/></componentOf1></submissionUnit><document><text><reference value="m2/overview.pdf"/></text></document></PORP_IN000001UV>', encoding="utf-8")
+    message.write_text('<PORP_IN000001UV><submissionUnit><componentOf1><sequenceNumber>1</sequenceNumber></componentOf1></submissionUnit><document><text><reference value="m2/overview.pdf"/></text></document></PORP_IN000001UV>', encoding="utf-8")
     document = sequence / "m2" / "overview.pdf"
     _write_pdf(document, annotated=annotated)
     checksum = hashlib.sha256(message.read_bytes()).hexdigest()
