@@ -31,6 +31,23 @@ manifest:
       published: "2025-03-26"
       english_reference_pdf: https://www.pmda.go.jp/files/000275744.pdf
       note: English translation is provisional; Japanese original prevails.
+    validation_tool_manual:
+      title: PMDA eCTD v4 validation tool operation manual
+      url: https://www.pmda.go.jp/files/000252245.pdf
+      version: "1.7.0"
+      updated: "2025-10-14"
+    validation_tool:
+      title: PMDA eCTD v4 validation tool
+      url: https://www.pmda.go.jp/int-activities/int-harmony/ich/0109.html
+      version: "1.7.0"
+      updated: "2026-11-12"
+      official_sha256: 7d0c0fbc682f00faabcf25ac1115331046a1ccf671a1ee2a63419f0efc1b3304
+    validation_tool_configuration:
+      title: PMDA eCTD v4 validation tool configuration data
+      url: https://www.pmda.go.jp/int-activities/int-harmony/ich/0121.html
+      version: "2026-11-05"
+      updated: "2026-11-05"
+      listed_cv_release: "2026-11"
   code_sets:
     - id: jp-submission-unit
       display_name: JP Submission Unit
@@ -113,6 +130,16 @@ manifest:
     - vocabulary_id: jp-analysis-type
       version: "5"
       published: "2026-12-18"
+  tool_configuration_currency:
+    latest_cv_release: "2026-12"
+    latest_tool_configuration_release: "2026-11-05"
+    latest_cv_release_in_tool_configuration: "2026-11"
+    status: requires_update_confirmation
+    note: >-
+      The official tool configuration page currently lists the 2026-11-05
+      update reflecting JP CV 2026-11. PMDA's domestic package index lists
+      JP CV 2026-12 published 2026-12-18. Do not assume the tool's settings
+      package has incorporated the December 2026 vocabulary changes.
   binary_verification:
     package_archive_sha256: null
     cv_workbook_sha256: null
