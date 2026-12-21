@@ -17,6 +17,36 @@ This inventory deliberately records only facts visible on PMDA's official packag
 | Japan OID listing | `JP_OID_Listing_261218.xlsx` | 2026-12-18 | 2026-12-18 | OID schema and mappings pending workbook inspection |
 | Domestic checklist | `eCTDv4_0_国内チェック項目一覧_v1_6_0_0.pdf` | 1.6.0.0 | 2025-03-26 | Rule transcription pending PDF inspection |
 
+## Legacy bundled archive member audit (v1.6.0.4)
+
+The repository's current docs/000283350.zip was inspected at the ZIP central-directory level. It is a 2,600,801-byte archive with 23 entries (21 files and 2 directories). The listing below records uncompressed member sizes and ZIP CRC-32 values; it does not claim that PDF, workbook or XML payloads were parsed or semantically validated.
+
+| Member (relative to archive root) | Uncompressed bytes | ZIP CRC-32 |
+|---|---:|---|
+| eCTDv4_0_国内チェック項目一覧_v1_6_0_0.pdf | 1,012,868 | 408aa9a6 |
+| JP_eCTDv4_0_CV_2026_11.xlsx | 52,033 | bef3cf45 |
+| JP_eCTDv4_0_IG_v1_6_0.pdf | 1,328,608 | 8d994cde |
+| JP_eCTDv4_0_Implementation_Package_History_v1_6_0_4.pdf | 258,363 | 4cb52e2c |
+| JP_Genericode/genericode.xsd | 54,826 | 807ed1ea |
+| JP_Genericode/jp-japanese-character-code.gc_v4.xml | 3,922 | 4177cbdf |
+| JP_Genericode/JP_CL1-submission-unit.gc_v3.xml | 2,792 | 606b4f38 |
+| JP_Genericode/JP_CL10-study-data-category.gc_v3.xml | 3,712 | b7220d5e |
+| JP_Genericode/JP_CL11-analysis-type.gc_v4.xml | 4,641 | c73bf6b9 |
+| JP_Genericode/JP_CL14-terminology(tabulation).gc_v23.xml | 30,099 | 4958e797 |
+| JP_Genericode/JP_CL15-terminology(analysis).gc_v14.xml | 13,540 | 94fd72be |
+| JP_Genericode/JP_CL2-category-event.gc_v4.xml | 4,912 | ab42495e |
+| JP_Genericode/JP_CL3-initial-submission-type.gc_v3.xml | 4,173 | 3ded73e4 |
+| JP_Genericode/JP_CL4-context-of-use.gc_v4.xml | 60,928 | 5d51d848 |
+| JP_Genericode/JP_CL5-submission.gc_v3.xml | 3,145 | a65eca34 |
+| JP_Genericode/JP_CL6-product-category.gc_v4.xml | 12,967 | 037353b4 |
+| JP_Genericode/JP_CL7-substance-name-type.gc_v3.xml | 3,102 | 41f7bf22 |
+| JP_Genericode/JP_CL8-application.gc_v4.xml | 3,223 | b47ebea6 |
+| JP_Genericode/JP_CL9-application-reference-reason.gc_v3.xml | 2,953 | 8399f888 |
+| JP_Genericode/JP_eCTD_Codelist.xsl | 16,321 | 3ea35269 |
+| JP_OID_Listing_261112.xlsx | 21,667 | 395433c6 |
+
+This confirms the bundled ZIP is the November 2026 v1.6.0.4 package, not the current December 2026 v1.6.0.5 release. CRC-32 is an archive-integrity field, not a cryptographic provenance hash. SHA-256 fingerprints and payload-level parsing remain pending.
+
 ## CV and OID change history visible on PMDA's official pages
 
 The 2026-12 CV release (published 2026-12-18) revises six code sets:
