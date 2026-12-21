@@ -150,6 +150,7 @@ manifest:
   binary_verification:
     package_archive_url: https://www.pmda.go.jp/files/000283876.zip
     package_archive_sha256: null
+    cv_workbook_sha256: null
     cv_genericode_archive_url: https://www.pmda.go.jp/files/000283878.zip
     oid_workbook_url: https://www.pmda.go.jp/files/000283875.xlsx
     oid_workbook_sha256: null
