@@ -898,3 +898,46 @@ def test_ich_rule_engine_skips_document_checksum_without_submission_root(tmp_pat
     result = validate_v4_ich_rules(message, target_implementation_guide_version="1.7")
     assert "eCTD4-064" in result.skipped_rule_ids
     assert "eCTD4-064" not in result.executed_rule_ids
+
+
+def test_package_validator_rejects_malformed_or_ambiguous_submission_checksum_files(tmp_path: Path):
+    from open_ectd_validator.v4.package_validation import validate_v4_submission_package
+
+    invalid_checksum_files = (
+        "not-a-sha256-digest\\n",
+        f"{'0' * 63}  submissionunit.xml\\n",
+        "wrong-filename",
+        "duplicate-entry",
+        bytes([255, 254]),
+    )
+
+    for index, checksum_content in enumerate(invalid_checksum_files):
+        package = tmp_path / f"case-{index}" / "package"
+        sequence_folder = package / "1"
+        (sequence_folder / "m2").mkdir(parents=True)
+        document_bytes = b"document bytes for checksum fixture"
+        document = sequence_folder / "m2" / "clinical.pdf"
+        document.write_bytes(document_bytes)
+        xml = _valid_message().replace(
+            "0123456789abcdef", hashlib.sha256(document_bytes).hexdigest()
+        )
+        message = sequence_folder / "submissionunit.xml"
+        message.write_text(xml, encoding="utf-8")
+        actual_message_digest = hashlib.sha256(message.read_bytes()).hexdigest()
+        if checksum_content == "wrong-filename":
+            checksum_content = f"{actual_message_digest}  another-file.xml\\n"
+        elif checksum_content == "duplicate-entry":
+            checksum_content = (
+                f"{actual_message_digest}  submissionunit.xml\\n"
+                f"{actual_message_digest}  submissionunit.xml\\n"
+            )
+        elif isinstance(checksum_content, str) and checksum_content.startswith("000"):
+            checksum_content = f"{'0' * 63}  submissionunit.xml\\n"
+        checksum_file = sequence_folder / "sha256.txt"
+        if isinstance(checksum_content, bytes):
+            checksum_file.write_bytes(checksum_content)
+        else:
+            checksum_file.write_text(checksum_content, encoding="utf-8")
+
+        findings = validate_v4_submission_package(package, message)
+        assert "eCTD4-062" in {finding.rule_id for finding in findings}, index
