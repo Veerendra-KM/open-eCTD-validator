@@ -32,7 +32,7 @@ def _package(tmp_path: Path, *, annotated: bool = False):
     sequence = receipt / "1"
     (sequence / "m2").mkdir(parents=True)
     message = sequence / "submissionunit.xml"
-    message.write_text("<PORP_IN000001UV/>", encoding="utf-8")
+    message.write_text('<PORP_IN000001UV><document><text><reference value="m2/overview.pdf"/></text></document></PORP_IN000001UV>', encoding="utf-8")
     document = sequence / "m2" / "overview.pdf"
     _write_pdf(document, annotated=annotated)
     checksum = hashlib.sha256(message.read_bytes()).hexdigest()
@@ -177,3 +177,44 @@ def test_pmda_jp_027_only_exempts_the_actual_m1_jp_cover_letter(tmp_path: Path):
     findings = validate_pmda_jp_v4_package(receipt, message)
 
     assert "JP-eCTD4-027" in {item.rule_id for item in findings}
+
+
+def test_pmda_jp_031_rejects_unreferenced_submission_unit_file(tmp_path: Path):
+    receipt, message, sequence = _package(tmp_path)
+    orphan = sequence / "m3" / "orphan.pdf"
+    orphan.parent.mkdir()
+    _write_pdf(orphan)
+
+    findings = validate_pmda_jp_v4_package(receipt, message)
+
+    finding = next(item for item in findings if item.rule_id == "JP-eCTD4-031")
+    assert "m3/orphan.pdf" in finding.message
+
+
+def test_pmda_jp_031_allows_checksum_and_exact_m1_jp_cover_letter(tmp_path: Path):
+    receipt, message, sequence = _package(tmp_path)
+    cover = sequence / "m1" / "jp" / "cover.pdf"
+    cover.parent.mkdir(parents=True)
+    _write_pdf(cover)
+
+    findings = validate_pmda_jp_v4_package(receipt, message)
+
+    assert "JP-eCTD4-031" not in {item.rule_id for item in findings}
+
+
+def test_pmda_jp_031_counts_referenced_electronic_study_data_files(tmp_path: Path):
+    receipt, message, sequence = _package(tmp_path)
+    dataset = sequence / "m5" / "datasets" / "data.xpt"
+    dataset.parent.mkdir(parents=True)
+    dataset.write_bytes(b"study-data")
+    message.write_text(
+        '<PORP_IN000001UV><document><text><reference value="m2/overview.pdf"/></text></document>'
+        '<document><text><reference value="m5/datasets/data.xpt"/></text></document></PORP_IN000001UV>',
+        encoding="utf-8",
+    )
+    checksum = hashlib.sha256(message.read_bytes()).hexdigest()
+    (sequence / "sha256.txt").write_text(checksum + "  submissionunit.xml\n", encoding="utf-8")
+
+    findings = validate_pmda_jp_v4_package(receipt, message)
+
+    assert "JP-eCTD4-031" not in {item.rule_id for item in findings}
