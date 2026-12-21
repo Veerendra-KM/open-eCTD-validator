@@ -115,3 +115,15 @@ def test_pmda_jp_025_accepts_four_character_xlsx_extension(tmp_path: Path):
 
     assert "JP-eCTD4-025" not in rule_ids
     assert "JP-eCTD4-027" not in rule_ids
+
+
+
+def test_pmda_jp_028_rejects_dossier_file_larger_than_500_mb_without_reading_it(tmp_path: Path):
+    receipt, message, sequence = _package(tmp_path)
+    oversized = sequence / "m2" / "large.pdf"
+    with oversized.open("wb") as stream:
+        stream.truncate(500 * 1024 * 1024 + 1)
+
+    findings = validate_pmda_jp_v4_package(receipt, message)
+
+    assert "JP-eCTD4-028" in {item.rule_id for item in findings}
