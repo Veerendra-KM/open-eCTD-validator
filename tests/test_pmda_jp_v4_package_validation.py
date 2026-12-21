@@ -247,3 +247,13 @@ def test_japan_profile_executes_pmda_package_checks_and_records_ledger(tmp_path:
     assert "JP-eCTD4-031" in {item.rule_id for item in findings}
     execution = next(item for item in execution_log if item["rule_id"] == "JP-ECTD4-PKG-PRECHECK")
     assert execution["status"] == "executed"
+
+
+
+def test_pmda_package_checks_fail_closed_for_malformed_submissionunit_xml(tmp_path: Path):
+    receipt, message, _ = _package(tmp_path)
+    message.write_text("<broken", encoding="utf-8")
+
+    findings = validate_pmda_jp_v4_package(receipt, message)
+
+    assert "PMDA-PKG-SETUP-001" in {item.rule_id for item in findings}
