@@ -3892,17 +3892,28 @@ def validate_submission(
             return []
 
         def _pmda_package_precheck(context):
-            message_files = sorted(
-                path for path in context.submission_root.rglob("submissionunit.xml")
-                if path.is_file() and not path.is_symlink()
-            )
-            if not message_files:
+            sequence_folders: list[Path] = []
+            if context.submission_root.name.isdigit():
+                sequence_folders.append(context.submission_root)
+            else:
+                try:
+                    sequence_folders.extend(
+                        path for path in context.submission_root.iterdir()
+                        if path.is_dir() and not path.is_symlink() and path.name.isdigit()
+                    )
+                except OSError:
+                    return RuleHandlerOutcome(
+                        "not_evaluable",
+                        detail="The selected PMDA package root could not be enumerated.",
+                    )
+            if not sequence_folders:
                 return RuleHandlerOutcome(
                     "not_evaluable",
-                    detail="No submissionunit.xml was found under the selected PMDA package root.",
+                    detail="No numeric Submission Unit folder was found under the selected PMDA package root.",
                 )
             produced: list[Finding] = []
-            for message_file in message_files:
+            for sequence_folder in sorted(sequence_folders):
+                message_file = sequence_folder / "submissionunit.xml"
                 for item in validate_pmda_jp_v4_package(
                     context.submission_root, message_file
                 ):
