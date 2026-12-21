@@ -10,6 +10,7 @@ from open_ectd_validator.v4.application_history import (
 )
 from open_ectd_validator.v4.history_replay import load_archived_application_history
 from open_ectd_validator.v4.message_parser import parse_v4_message
+from open_ectd_validator.v4.rule_engine import validate_v4_ich_rules
 
 
 def _message(root: Path, sequence: int, *, keyword_type: str = "type-indication") -> Path:
@@ -103,3 +104,49 @@ def test_archive_replay_rejects_tampered_snapshot_payload(tmp_path: Path):
 
     with pytest.raises(ValueError, match="Invalid history snapshot"):
         load_archived_application_history(store_path, "application-1")
+
+
+
+def test_rule_engine_uses_verified_archive_history_for_lifecycle_and_keyword_audit(tmp_path: Path):
+    first = _message(tmp_path, 1)
+    second = _message(tmp_path, 2, keyword_type="type-study")
+    store_path = tmp_path / "history.jsonl"
+    V4JsonlSnapshotStore(store_path).append_many((
+        snapshot_message(parse_v4_message(first, implementation_guide_version="1.7")),
+        snapshot_message(parse_v4_message(second, implementation_guide_version="1.7")),
+    ))
+
+    result = validate_v4_ich_rules(
+        second,
+        target_implementation_guide_version="1.7",
+        history_store_path=store_path,
+    )
+
+    assert result.history_store_verified is True
+    assert result.history_store_error is None
+    assert "eCTD4-014" in result.executed_rule_ids
+    assert "eCTD4-015" in result.executed_rule_ids
+    assert result.keyword_history_report is not None
+    assert result.keyword_history_report.conflict_count == 1
+
+
+def test_rule_engine_rejects_current_xml_that_differs_from_verified_archive(tmp_path: Path):
+    first = _message(tmp_path, 1)
+    second = _message(tmp_path, 2)
+    store_path = tmp_path / "history.jsonl"
+    V4JsonlSnapshotStore(store_path).append_many((
+        snapshot_message(parse_v4_message(first, implementation_guide_version="1.7")),
+        snapshot_message(parse_v4_message(second, implementation_guide_version="1.7")),
+    ))
+    second.write_text(second.read_text(encoding="utf-8") + "\n<!-- changed after archival -->\n", encoding="utf-8")
+
+    result = validate_v4_ich_rules(
+        second,
+        target_implementation_guide_version="1.7",
+        history_store_path=store_path,
+    )
+
+    assert result.history_store_verified is False
+    assert "source fingerprint" in (result.history_store_error or "")
+    assert any(finding.category == "Application History" for finding in result.findings)
+    assert result.keyword_history_report is None
