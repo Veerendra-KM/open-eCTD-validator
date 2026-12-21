@@ -14,8 +14,8 @@ This inventory deliberately records only facts visible on PMDA's official packag
 |---|---|---:|---|---|
 | Package history | `JP_eCTDv4_0_Implementation_Package_History_v1_6_0_5.pdf` | v1.6.0.5 | 2026-12-18 package | Pending archive inspection |
 | Japan Implementation Guide | `JP_eCTDv4_0_IG_v1_6_0.pdf` | v1.6.0 | 2025-03-10 | Profile source recorded; content review pending |
-| Japan Controlled Vocabularies | `JP_eCTDv4_CV_2026_12.xlsx` | 2026-12 | 2026-12-18 | Importer mapping pending workbook inspection |
-| Japan Genericode | `JP_Genericode/` | Package release | 2026-11-12 | Existing generic importer available; files pending |
+| Japan CV / Genericode | `000283878.zip` | 2026-12 | 2026-12-18 | ZIP importer implemented; official archive inspection pending |
+| Japan Genericode | Included in `000283878.zip` | 2026-12 | 2026-12-18 | Exact member inventory pending official archive access |
 | Japan OID listing | `JP_OID_Listing_261218.xlsx` | 2026-12-18 | 2026-12-18 | OID schema and mappings pending workbook inspection |
 | Domestic checklist | `eCTDv4_0_国内チェック項目一覧_v1_6_0_0.pdf` | 1.6.0.0 | 2025-03-26 | Rule transcription pending PDF inspection |
 
@@ -44,8 +44,8 @@ Checklist page: https://www.pmda.go.jp/int-activities/int-harmony/ich/0113.html
 ## Work that can proceed before archive access
 
 1. Build the package manifest and source provenance model.
-2. Implement reusable workbook inventory and OID-list parsing primitives only after workbook structure is confirmed from a representative source or documented layout.
-3. Harden the existing Genericode importer with namespace and status fixtures.
+2. Inspect the official OID workbook and implement its worksheet/column mappings only after the actual workbook structure is available.
+3. Run the PMDA Genericode ZIP importer against the official 2026-12 archive and reconcile all declared OIDs against the December OID listing.
 4. Add profile-level tests that ensure JP rules remain unimplemented until evidence-backed fixtures pass.
 5. Prepare a rule-transcription template with source page, requirement text, applicability, severity, implementation status and fixture references.
 
@@ -53,7 +53,7 @@ Checklist page: https://www.pmda.go.jp/int-activities/int-harmony/ich/0113.html
 
 - Archive member listing and path-safety checks against the real archive.
 - SHA-256 fingerprints of the archive and each extracted component.
-- Exact worksheet names, column mappings, OID/code-set crosswalks and Genericode file-to-code-set mapping.
+- Exact OID workbook worksheet/column mappings, OID-to-code-set crosswalks and the actual Genericode member inventory.
 - Checklist rule IDs and precise requirement text.
 - Regression fixtures derived from actual PMDA examples.
 
@@ -98,7 +98,7 @@ A separately callable implementation is being expanded to cover JP-eCTD4-002 thr
 
 The English checklist is explicitly provisional; the Japanese original prevails. The implemented checks are pre-submission implementations based on the English checklist and PMDA tool manual mappings. They are not a claim of PMDA certification or full parity with PMDA's submission validation tool.
 
-The PMDA CV/Genericode and OID version inventory is recorded separately in `profiles/japan_ectd_v4_0_cv_manifest.yaml`; this is source metadata, not executable CV validation. No PMDA OID values have been fabricated while the December 2026 workbook remains inaccessible.
+The PMDA CV/Genericode and OID version inventory is recorded separately in `profiles/japan_ectd_v4_0_cv_manifest.yaml`; this is source metadata, not executable CV validation. No PMDA OID values have been fabricated while the December 2026 Genericode ZIP and OID workbook remain inaccessible.
 
 ## Genericode ingestion readiness
 
