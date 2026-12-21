@@ -478,7 +478,7 @@ def test_v1_7_document_checksum_syntax_is_checked_separately_from_package_bytes(
     message.write_text(_valid_message(), encoding="utf-8")
     result = validate_v4_ich_rules(message, target_implementation_guide_version="1.7")
     assert "eCTD4-049" in {finding.rule_id for finding in result.findings}
-    assert "eCTD4-049" in result.partial_rule_ids
+    assert "eCTD4-049" in result.executed_rule_ids
 
 
 def test_v1_7_schema_valid_fixture_passes_selected_message_rule_checks():
@@ -574,7 +574,7 @@ def test_v1_7_checksum_rule_accepts_sha256_hex_and_rejects_malformed_values(tmp_
         valid, target_implementation_guide_version="1.7"
     )
     assert "eCTD4-049" not in {item.rule_id for item in valid_result.findings}
-    assert "eCTD4-049" in valid_result.partial_rule_ids
+    assert "eCTD4-049" in valid_result.executed_rule_ids
 
     invalid = tmp_path / "invalid-checksum.xml"
     invalid.write_text(
@@ -941,3 +941,45 @@ def test_package_validator_rejects_malformed_or_ambiguous_submission_checksum_fi
 
         findings = validate_v4_submission_package(package, message)
         assert "eCTD4-062" in {finding.rule_id for finding in findings}, index
+
+
+def test_v1_7_checksum_syntax_rejects_wrong_lengths_and_non_hex_values(tmp_path: Path):
+    invalid_values = ("a" * 63, "a" * 65, "g" * 64, "a" * 63 + " ")
+    for index, checksum in enumerate(invalid_values):
+        message = tmp_path / f"invalid-checksum-{index}.xml"
+        message.write_text(
+            _valid_message().replace("0123456789abcdef", checksum),
+            encoding="utf-8",
+        )
+        result = validate_v4_ich_rules(
+            message, target_implementation_guide_version="1.7"
+        )
+        assert "eCTD4-049" in {item.rule_id for item in result.findings}, repr(checksum)
+
+
+def test_v1_7_checksum_syntax_rejects_unsupported_or_missing_algorithm(tmp_path: Path):
+    for index, algorithm in enumerate(("MD5", "")):
+        message = tmp_path / f"unsupported-checksum-algorithm-{index}.xml"
+        xml = _valid_message().replace(
+            "0123456789abcdef", "a" * 64
+        ).replace('integrityCheckAlgorithm="SHA256"',
+                  f'integrityCheckAlgorithm="{algorithm}"')
+        message.write_text(xml, encoding="utf-8")
+        result = validate_v4_ich_rules(
+            message, target_implementation_guide_version="1.7"
+        )
+        assert "eCTD4-049" in {item.rule_id for item in result.findings}
+
+
+def test_v1_7_checksum_syntax_excludes_title_only_replacement(tmp_path: Path):
+    message = tmp_path / "title-only-replacement.xml"
+    xml = _valid_message().replace(
+        '<title value="Clinical overview"/>',
+        '<title value="Updated title" updateMode="R"/>',
+    )
+    message.write_text(xml, encoding="utf-8")
+    result = validate_v4_ich_rules(
+        message, target_implementation_guide_version="1.7"
+    )
+    assert "eCTD4-049" not in {item.rule_id for item in result.findings}
+    assert "eCTD4-049" in result.executed_rule_ids
