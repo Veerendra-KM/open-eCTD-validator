@@ -662,8 +662,12 @@ def validate_v4_ich_rules(
         }
         if rule.status not in {"implemented", "partial"}:
             history_inventory_rule = rule.rule_id == "eCTD4-076" and prior_document_inventory is not None
-            if not history_inventory_rule and not (cv_package is not None and rule.rule_id in cv_executable_rule_ids):
-                skipped.append(rule.rule_id)
+            if history_inventory_rule:
+                pass
+            else:
+                if not (cv_package is not None and rule.rule_id in cv_executable_rule_ids):
+                    skipped.append(rule.rule_id)
+                # CV-backed rules are executed by the dedicated package validator below.
                 continue
         if rule.status == "partial":
             partial.append(rule.rule_id)
