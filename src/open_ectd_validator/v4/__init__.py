@@ -110,6 +110,7 @@ from .fda_cv_validation import (
 from .package_validation import (
     V4PackageFinding,
     validate_v4_submission_package,
+    validate_pmda_jp_v4_package,
 )
 from .message_parser import (
     parse_v4_message,
@@ -263,4 +264,5 @@ __all__ = [
     "validate_v4_message_vocabularies",
     "validate_v4_message_with_package",
     "validate_v4_submission_package",
+    "validate_pmda_jp_v4_package",
 ]
