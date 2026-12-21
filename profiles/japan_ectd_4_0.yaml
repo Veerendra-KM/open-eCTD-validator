@@ -64,44 +64,44 @@ package_checks:
   source_url: https://www.pmda.go.jp/files/000275744.pdf
   translation_status: provisional_english_reference_japanese_original_prevails
   implementation_module: open_ectd_validator.v4.package_validation.validate_pmda_jp_v4_package
-  implementation_status: implemented_pending_ci
+  implementation_status: implemented_independent_precheck
   checks:
     - rule_id: JP-eCTD4-025
       source_page: 11
       pmda_tool_rule_id: 23
       pmda_tool_error_class: NG
-      status: implemented_pending_ci
+      status: implemented_independent_precheck
     - rule_id: JP-eCTD4-026
       source_page: 11
       pmda_tool_rule_id: 21
       pmda_tool_error_class: NG
-      status: implemented_pending_ci
+      status: implemented_independent_precheck
     - rule_id: JP-eCTD4-027
       source_page: 11
       pmda_tool_rule_id: 3
       pmda_tool_error_class: Warning
-      status: implemented_pending_ci
+      status: implemented_independent_precheck
     - rule_id: JP-eCTD4-028
       source_page: 64
       pmda_tool_rule_id: 559
       pmda_tool_error_class: NG
-      status: implemented_pending_ci
+      status: implemented_independent_precheck
     - rule_id: JP-eCTD4-029
       source_page: 65
       pmda_tool_rule_id: 561
       pmda_tool_error_class: Warning
-      status: implemented_pending_ci
+      status: implemented_independent_precheck
     - rule_id: JP-eCTD4-030
       source_page: 69
       pmda_tool_rule_id: 635
       pmda_tool_error_class: NG
-      status: implemented_pending_ci
+      status: implemented_independent_precheck
     - rule_id: JP-eCTD4-031
       source_page: 11
       pmda_tool_rule_id: 560
       pmda_tool_source_page: 64
       pmda_tool_error_class: NG
-      status: implemented_pending_ci
+      status: implemented_independent_precheck
   not_implemented_tool_rules:
     - all other PMDA tool rules pending rule-by-rule transcription and fixtures
 
