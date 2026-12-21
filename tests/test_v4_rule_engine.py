@@ -1052,3 +1052,99 @@ def test_prior_sequence_inventory_rejects_invalid_values(tmp_path: Path):
             message, target_implementation_guide_version="1.7",
             prior_sequence_numbers=[0],
         )
+
+
+
+def _message_for_application_history(sequence: int, application_id: str | None = None) -> str:
+    xml = _valid_message()
+    xml = re.sub(
+        r'(<sequenceNumber value=")1("/>)',
+        rf'\\g<1>{sequence}\\g<2>',
+        xml,
+        count=1,
+    )
+    if application_id is not None:
+        xml = re.sub(
+            r'(<application>\\s*<id><item root=")[^"]+',
+            rf'\\g<1>{application_id}',
+            xml,
+            count=1,
+        )
+    return xml
+
+
+def test_xml_application_history_executes_sequence_and_context_history_checks(tmp_path: Path):
+    prior_xml = _message_for_application_history(1)
+    application_id = re.search(
+        r'<application>\\s*<id><item root="([^"]+)"', prior_xml
+    )
+    assert application_id is not None
+    current_xml = _message_for_application_history(2, application_id.group(1))
+    prior = tmp_path / "prior.xml"
+    current = tmp_path / "current.xml"
+    prior.write_text(prior_xml, encoding="utf-8")
+    current.write_text(current_xml, encoding="utf-8")
+
+    result = validate_v4_ich_rules(
+        current,
+        target_implementation_guide_version="1.7",
+        prior_message_files=(prior,),
+    )
+
+    assert {"eCTD4-014", "eCTD4-015", "eCTD4-025", "eCTD4-026",
+            "eCTD4-068", "eCTD4-076", "eCTD4-080"} <= set(result.executed_rule_ids)
+    assert not any(item.rule_id in {"eCTD4-014", "eCTD4-015",
+                                    "eCTD4-025", "eCTD4-026",
+                                    "eCTD4-068", "eCTD4-076",
+                                    "eCTD4-080"} for item in result.findings)
+
+
+def test_xml_application_history_detects_duplicate_sequence_and_rejects_mixed_application(tmp_path: Path):
+    first_xml = _message_for_application_history(1)
+    application_id = re.search(
+        r'<application>\\s*<id><item root="([^"]+)"', first_xml
+    )
+    assert application_id is not None
+    duplicate_xml = _message_for_application_history(1, application_id.group(1))
+    current_xml = _message_for_application_history(2, application_id.group(1))
+    first = tmp_path / "first.xml"
+    duplicate = tmp_path / "duplicate.xml"
+    current = tmp_path / "current.xml"
+    first.write_text(first_xml, encoding="utf-8")
+    duplicate.write_text(duplicate_xml, encoding="utf-8")
+    current.write_text(current_xml, encoding="utf-8")
+
+    result = validate_v4_ich_rules(
+        current,
+        target_implementation_guide_version="1.7",
+        prior_message_files=(first, duplicate),
+    )
+    assert any(item.rule_id == "eCTD4-015" for item in result.findings)
+
+    mixed_application = tmp_path / "mixed.xml"
+    mixed_application.write_text(_message_for_application_history(1), encoding="utf-8")
+    import pytest
+    with pytest.raises(ValueError, match="share one non-empty application identity"):
+        validate_v4_ich_rules(
+            current,
+            target_implementation_guide_version="1.7",
+            prior_message_files=(mixed_application,),
+        )
+
+
+def test_xml_application_history_requires_explicit_inventory_and_rejects_conflicting_inputs(tmp_path: Path):
+    current = tmp_path / "current.xml"
+    current.write_text(_message_for_application_history(1), encoding="utf-8")
+    without_history = validate_v4_ich_rules(
+        current, target_implementation_guide_version="1.7"
+    )
+    assert "eCTD4-014" in without_history.skipped_rule_ids
+
+    import pytest
+    with pytest.raises(ValueError, match="not both"):
+        validate_v4_ich_rules(
+            current,
+            target_implementation_guide_version="1.7",
+            prior_sequence_numbers=(),
+            prior_message_files=(),
+        )
