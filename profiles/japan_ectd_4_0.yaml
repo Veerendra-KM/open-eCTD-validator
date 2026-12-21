@@ -106,6 +106,16 @@ package_checks:
     - all other PMDA tool rules pending rule-by-rule transcription and fixtures
 
 rules:
+  - rule_id: JP-ECTD4-PKG-PRECHECK
+    title: PMDA Japan eCTD v4 package pre-checks
+    status: implemented_independent_precheck
+    regulatory_criterion: false
+    description: >
+      Execute the separately tracked PMDA package checks JP-eCTD4-025 through
+      JP-eCTD4-031 for every discovered submissionunit.xml under the selected
+      package root. This wrapper is an execution entrypoint, not an additional
+      regulatory criterion.
+    source_ids: [pmda_tool_manual, pmda_checklist]
   - rule_id: JP-ECTD4-MSG-001
     title: ICH v4.0 message and schema validation
     status: not_implemented
