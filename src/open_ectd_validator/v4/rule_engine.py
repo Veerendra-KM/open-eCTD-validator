@@ -56,6 +56,7 @@ class V4RuleEngineResult:
     cv_package_version: str | None = None
     cv_package_sha256: str | None = None
     keyword_history_report: Any | None = None
+    keyword_history_error: str | None = None
 
     @property
     def passed(self) -> bool:
@@ -733,11 +734,18 @@ def validate_v4_ich_rules(
             ))
 
     keyword_history_report = None
+    keyword_history_error = None
     if prior_history_messages is not None:
         from .keyword_definition_history import audit_keyword_definition_history
-        keyword_history_report = audit_keyword_definition_history(
-            (*prior_history_messages, current_history_message)
-        )
+        try:
+            keyword_history_report = audit_keyword_definition_history(
+                (*prior_history_messages, current_history_message)
+            )
+        except ValueError as exc:
+            # Keep an invalid sequence inventory visible to the lifecycle
+            # validator instead of allowing the supplementary audit to abort
+            # the complete validation run.
+            keyword_history_error = str(exc)
         from .lifecycle import validate_v4_history_rules
         history_findings = validate_v4_history_rules(
             (*prior_history_messages, current_history_message)
@@ -787,4 +795,5 @@ def validate_v4_ich_rules(
         cv_package_version=cv_package.package_version if cv_package is not None else None,
         cv_package_sha256=cv_package.package_sha256 if cv_package is not None else None,
         keyword_history_report=keyword_history_report,
+        keyword_history_error=keyword_history_error,
     )
