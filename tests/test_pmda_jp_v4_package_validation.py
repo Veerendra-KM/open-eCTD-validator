@@ -442,3 +442,39 @@ def test_japan_profile_reports_missing_message_and_checksum_files(tmp_path: Path
     assert next(
         item for item in execution_log if item["rule_id"] == "JP-ECTD4-PKG-PRECHECK"
     )["status"] == "executed"
+
+
+def test_japan_profile_distinguishes_numeric_receipt_folder_from_sequence_folder(tmp_path: Path):
+    receipt, message, _ = _package(tmp_path)
+    numeric_receipt = tmp_path / "123456789"
+    receipt.rename(numeric_receipt)
+    profile_path = Path(__file__).resolve().parents[1] / "profiles" / "japan_ectd_4_0.yaml"
+    execution_log = []
+
+    findings = validate_submission(
+        numeric_receipt,
+        profile_path=profile_path,
+        execution_log=execution_log,
+    )
+
+    assert "JP-eCTD4-002" not in {item.rule_id for item in findings}
+    assert next(
+        item for item in execution_log if item["rule_id"] == "JP-ECTD4-PKG-PRECHECK"
+    )["status"] == "executed"
+
+
+def test_japan_profile_accepts_selected_sequence_folder_as_root(tmp_path: Path):
+    receipt, message, sequence = _package(tmp_path)
+    profile_path = Path(__file__).resolve().parents[1] / "profiles" / "japan_ectd_4_0.yaml"
+    execution_log = []
+
+    findings = validate_submission(
+        sequence,
+        profile_path=profile_path,
+        execution_log=execution_log,
+    )
+
+    assert "JP-eCTD4-002" not in {item.rule_id for item in findings}
+    assert next(
+        item for item in execution_log if item["rule_id"] == "JP-ECTD4-PKG-PRECHECK"
+    )["status"] == "executed"
