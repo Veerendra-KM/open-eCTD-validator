@@ -44,6 +44,7 @@ from .vocabulary_change_intelligence import (
     export_change_report_json,
 )
 from .pmda_cv_package import PMDACVPackage, load_pmda_cv_genericode_archive
+from .pmda_oid_importer import PMDAOIDWorkbookImport, import_pmda_oid_workbook
 from .oid_registry import (
     OIDRegistration,
     OIDRegistry,
@@ -205,6 +206,8 @@ __all__ = [
     "export_change_report_json",
     "PMDACVPackage",
     "load_pmda_cv_genericode_archive",
+    "PMDAOIDWorkbookImport",
+    "import_pmda_oid_workbook",
     "OIDRegistration",
     "OIDRegistry",
     "VocabularyChange",
