@@ -374,6 +374,73 @@ def validate_pmda_jp_v4_package(
                 continue
             dossier_files.append(candidate)
 
+    # JP-eCTD4-003: the sequence folder contains only the required message,
+    # checksum file and CTD module folders.
+    allowed_sequence_items = {
+        "submissionunit.xml", "sha256.txt", "m1", "m2", "m3", "m4", "m5",
+    }
+    try:
+        sequence_children = tuple(sequence_folder.iterdir())
+    except OSError:
+        sequence_children = ()
+    for child in sequence_children:
+        if child.name not in allowed_sequence_items:
+            fail(
+                "JP-eCTD4-003",
+                "The sequence folder contains an item other than submissionunit.xml, sha256.txt or m1-m5.",
+                child,
+            )
+            continue
+        if child.name in {"m1", "m2", "m3", "m4", "m5"} and not child.is_dir():
+            fail("JP-eCTD4-003", f"{child.name} must be a folder.", child)
+        if child.name in {"submissionunit.xml", "sha256.txt"} and not child.is_file():
+            fail("JP-eCTD4-003", f"{child.name} must be a regular file.", child)
+    if not checksum_file.is_file() or checksum_file.is_symlink():
+        fail("JP-eCTD4-003", "sha256.txt must exist directly under the sequence folder.", checksum_file)
+
+    # JP-eCTD4-004: at most six folder levels below the sequence folder,
+    # excluding electronic study-data paths.
+    for entry in dossier_entries:
+        if entry.is_dir() and len(entry.relative_to(sequence_folder).parts) > 6:
+            fail(
+                "JP-eCTD4-004",
+                "The folder hierarchy must not exceed six levels below the sequence folder.",
+                entry,
+            )
+
+    # JP-eCTD4-005: no empty folders at the third level or below.
+    for entry in module_entries:
+        if entry.is_dir():
+            try:
+                is_empty = not any(entry.iterdir())
+            except OSError:
+                is_empty = True
+            if is_empty:
+                fail(
+                    "JP-eCTD4-005",
+                    "Empty folders are not permitted at the third level or below.",
+                    entry,
+                )
+
+    # JP-eCTD4-007: the Japanese regional m1/jp folder must exist.
+    m1_root = sequence_folder / "m1"
+    m1_jp_root = m1_root / "jp"
+    if not m1_jp_root.is_dir() or m1_jp_root.is_symlink():
+        fail("JP-eCTD4-007", "The m1/jp folder must exist as a regular directory.", m1_jp_root)
+
+    # JP-eCTD4-008: CTD Module 1 files must be placed under m1/jp.
+    if m1_root.is_dir() and not m1_root.is_symlink():
+        for candidate in m1_root.rglob("*"):
+            if not candidate.is_file() or candidate.is_symlink():
+                continue
+            relative = candidate.relative_to(m1_root)
+            if not relative.parts or relative.parts[0].lower() != "jp":
+                fail(
+                    "JP-eCTD4-008",
+                    "CTD Module 1 files must be placed under m1/jp.",
+                    candidate,
+                )
+
     # JP-eCTD4-002: the sequence directory must match the message sequence number.
     units = _desc(xml_root, "submissionUnit")
     unit = units[0] if len(units) == 1 else None
