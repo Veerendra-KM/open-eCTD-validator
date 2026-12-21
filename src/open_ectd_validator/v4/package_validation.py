@@ -336,23 +336,37 @@ def validate_pmda_jp_v4_package(
         )
         return tuple(findings)
 
+    module_entries: list[Path] = []
     module_files: list[Path] = []
+    dossier_entries: list[Path] = []
     dossier_files: list[Path] = []
+    study_data_entries: list[Path] = []
+    study_data_files: list[Path] = []
     for module in ("m1", "m2", "m3", "m4", "m5"):
         module_root = sequence_folder / module
-        if not module_root.exists():
+        if not module_root.exists() or module_root.is_symlink():
             continue
+        module_entries.append(module_root)
+        dossier_entries.append(module_root)
         for candidate in module_root.rglob("*"):
-            if not candidate.is_file() or candidate.is_symlink():
+            if candidate.is_symlink() or not (candidate.is_file() or candidate.is_dir()):
                 continue
             try:
-                resolved = candidate.resolve()
-                resolved.relative_to(root)
+                candidate.resolve().relative_to(root)
             except (OSError, ValueError):
                 continue
-            module_files.append(candidate)
+            module_entries.append(candidate)
             relative_to_module = candidate.relative_to(module_root)
-            if module == "m5" and relative_to_module.parts[:1] == ("datasets",):
+            is_study_data = module == "m5" and relative_to_module.parts[:1] == ("datasets",)
+            if is_study_data:
+                study_data_entries.append(candidate)
+            else:
+                dossier_entries.append(candidate)
+            if not candidate.is_file():
+                continue
+            module_files.append(candidate)
+            if is_study_data:
+                study_data_files.append(candidate)
                 continue
             if tuple(part.lower() for part in candidate.relative_to(sequence_folder).parts) == (
                 "m1", "jp", "cover.pdf"
