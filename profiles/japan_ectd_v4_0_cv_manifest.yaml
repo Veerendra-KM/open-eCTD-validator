@@ -12,18 +12,24 @@ manifest:
       url: https://www.pmda.go.jp/int-activities/int-harmony/ich/0092.html
       version: "1.6.0.5"
       published: "2026-12-18"
+      archive_url: https://www.pmda.go.jp/files/000283876.zip
+      archive_size_kb: 2542
     controlled_vocabulary:
       title: PMDA Japan eCTD v4.0 controlled vocabularies and Genericode
       url: https://www.pmda.go.jp/int-activities/int-harmony/ich/0104.html
       version: "2026-12"
       published: "2026-12-18"
       workbook: JP_eCTDv4_CV_2026_12.xlsx
+      genericode_archive_url: https://www.pmda.go.jp/files/000283878.zip
+      archive_size_kb: 77
     oid_listing:
       title: PMDA Japan eCTD v4.0 OID listing
       url: https://www.pmda.go.jp/int-activities/int-harmony/ich/0114.html
       version: "2026-12-18"
       published: "2026-12-18"
       workbook: JP_OID_Listing_261218.xlsx
+      workbook_url: https://www.pmda.go.jp/files/000283875.xlsx
+      workbook_size_kb: 22
     checklist:
       title: PMDA Japan eCTD v4.0 domestic check items list
       url: https://www.pmda.go.jp/int-activities/int-harmony/ich/0113.html
@@ -141,8 +147,11 @@ manifest:
       JP CV 2026-12 published 2026-12-18. Do not assume the tool's settings
       package has incorporated the December 2026 vocabulary changes.
   binary_verification:
+    package_archive_url: https://www.pmda.go.jp/files/000283876.zip
     package_archive_sha256: null
+    cv_genericode_archive_url: https://www.pmda.go.jp/files/000283878.zip
     cv_workbook_sha256: null
+    oid_workbook_url: https://www.pmda.go.jp/files/000283875.xlsx
     oid_workbook_sha256: null
     genericode_archive_sha256: null
     status: blocked_download
