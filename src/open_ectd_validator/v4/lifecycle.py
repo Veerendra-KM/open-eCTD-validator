@@ -402,25 +402,6 @@ def validate_v4_history_rules(messages: Iterable[V4Message]) -> tuple[V4Finding,
         ordered_applications[application_id] = ordered_history
         findings.extend(validate_v4_sequence_identity_history(ordered_history))
 
-        prior_keyword_display_names: dict[tuple[str | None, str | None, str | None, str | None], str | None] = {}
-        for message in ordered_history:
-            for definition in message.keyword_definitions:
-                for value in definition.values:
-                    key = (
-                        definition.code_system, definition.code,
-                        value.code_system, value.code,
-                    )
-                    if key in prior_keyword_display_names:
-                        previous_display = prior_keyword_display_names[key]
-                        if value.display_name != previous_display:
-                            findings.append(V4Finding(
-                                "eCTD4-068", "error",
-                                "Keyword Definition displayName differs from the value previously submitted "
-                                f"for keyword type {definition.code!r} and value {value.code!r}.",
-                            ))
-                    else:
-                        prior_keyword_display_names[key] = value.display_name
-
         if not history_contract.complete:
             has_related_contexts = any(
                 context.related_context_of_use_ids
@@ -451,7 +432,35 @@ def validate_v4_history_rules(messages: Iterable[V4Message]) -> tuple[V4Finding,
                     "Suspended Context of Use history was not evaluated because the "
                     "supplied application history is incomplete or ambiguous.",
                 ))
+            has_keyword_definitions = any(
+                message.keyword_definitions for message in ordered_history
+            )
+            if has_keyword_definitions:
+                findings.append(V4Finding(
+                    "eCTD4-068", "warning",
+                    "Keyword Definition displayName history was not evaluated because the "
+                    "supplied application history is incomplete or ambiguous.",
+                ))
             continue
+
+        prior_keyword_display_names: dict[tuple[str | None, str | None, str | None, str | None], str | None] = {}
+        for message in ordered_history:
+            for definition in message.keyword_definitions:
+                for value in definition.values:
+                    key = (
+                        definition.code_system, definition.code,
+                        value.code_system, value.code,
+                    )
+                    if key in prior_keyword_display_names:
+                        previous_display = prior_keyword_display_names[key]
+                        if value.display_name != previous_display:
+                            findings.append(V4Finding(
+                                "eCTD4-068", "error",
+                                "Keyword Definition displayName differs from the value previously submitted "
+                                f"for keyword type {definition.code!r} and value {value.code!r}.",
+                            ))
+                    else:
+                        prior_keyword_display_names[key] = value.display_name
 
     mapping = {
         "ICH4-LC-007": "eCTD4-025",
