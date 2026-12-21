@@ -257,3 +257,114 @@ def test_pmda_package_checks_fail_closed_for_malformed_submissionunit_xml(tmp_pa
     findings = validate_pmda_jp_v4_package(receipt, message)
 
     assert "PMDA-PKG-SETUP-001" in {item.rule_id for item in findings}
+
+
+def test_pmda_jp_002_requires_sequence_folder_to_match_xml_sequence_number(tmp_path: Path):
+    receipt, message, sequence = _package(tmp_path)
+    wrong_sequence = receipt / "2"
+    sequence.rename(wrong_sequence)
+
+    findings = validate_pmda_jp_v4_package(receipt, wrong_sequence / "submissionunit.xml")
+
+    assert "JP-eCTD4-002" in {item.rule_id for item in findings}
+
+
+def test_pmda_jp_016_rejects_uppercase_and_unsupported_filename_characters(tmp_path: Path):
+    receipt, message, sequence = _package(tmp_path)
+    invalid = sequence / "m2" / "Bad Name.pdf"
+    _write_pdf(invalid)
+
+    findings = validate_pmda_jp_v4_package(receipt, message)
+
+    assert "JP-eCTD4-016" in {item.rule_id for item in findings}
+
+
+def test_pmda_jp_017_restricts_electronic_study_data_names(tmp_path: Path):
+    receipt, message, sequence = _package(tmp_path)
+    invalid = sequence / "m5" / "datasets" / "Bad Data.xpt"
+    invalid.parent.mkdir(parents=True)
+    invalid.write_bytes(b"study-data")
+
+    findings = validate_pmda_jp_v4_package(receipt, message)
+
+    assert "JP-eCTD4-017" in {item.rule_id for item in findings}
+
+
+def test_pmda_jp_018_enforces_180_character_non_study_path_limit(tmp_path: Path):
+    receipt, message, sequence = _package(tmp_path)
+    directory = sequence / "m2"
+    for _ in range(3):
+        directory = directory / ("a" * 60)
+        directory.mkdir()
+    _write_pdf(directory / "x.pdf")
+
+    findings = validate_pmda_jp_v4_package(receipt, message)
+
+    assert "JP-eCTD4-018" in {item.rule_id for item in findings}
+
+
+def test_pmda_jp_019_enforces_160_character_m5_study_data_path_limit(tmp_path: Path):
+    receipt, message, sequence = _package(tmp_path)
+    directory = sequence / "m5" / "datasets"
+    directory.mkdir(parents=True)
+    for _ in range(5):
+        directory = directory / ("b" * 32)
+        directory.mkdir()
+    (directory / "x.xpt").write_bytes(b"study-data")
+
+    findings = validate_pmda_jp_v4_package(receipt, message)
+
+    assert "JP-eCTD4-019" in {item.rule_id for item in findings}
+
+
+def test_pmda_jp_020_rejects_non_study_folder_names_over_64_characters(tmp_path: Path):
+    receipt, message, sequence = _package(tmp_path)
+    directory = sequence / "m2" / ("c" * 65)
+    directory.mkdir()
+    _write_pdf(directory / "x.pdf")
+
+    findings = validate_pmda_jp_v4_package(receipt, message)
+
+    assert "JP-eCTD4-020" in {item.rule_id for item in findings}
+
+
+def test_pmda_jp_021_rejects_study_data_folder_names_over_32_characters(tmp_path: Path):
+    receipt, message, sequence = _package(tmp_path)
+    directory = sequence / "m5" / "datasets" / ("d" * 33)
+    directory.mkdir(parents=True)
+    (directory / "x.xpt").write_bytes(b"study-data")
+
+    findings = validate_pmda_jp_v4_package(receipt, message)
+
+    assert "JP-eCTD4-021" in {item.rule_id for item in findings}
+
+
+def test_pmda_jp_022_rejects_non_study_file_names_over_64_characters(tmp_path: Path):
+    receipt, message, sequence = _package(tmp_path)
+    filename = ("e" * 65) + ".pdf"
+    _write_pdf(sequence / "m2" / filename)
+
+    findings = validate_pmda_jp_v4_package(receipt, message)
+
+    assert "JP-eCTD4-022" in {item.rule_id for item in findings}
+
+
+def test_pmda_jp_023_limits_dataset_file_names_to_32_characters(tmp_path: Path):
+    receipt, message, sequence = _package(tmp_path)
+    filename = ("f" * 33) + ".xpt"
+    dataset = sequence / "m5" / "datasets" / filename
+    dataset.parent.mkdir(parents=True)
+    dataset.write_bytes(b"study-data")
+
+    findings = validate_pmda_jp_v4_package(receipt, message)
+
+    assert "JP-eCTD4-023" in {item.rule_id for item in findings}
+
+
+def test_pmda_jp_024_rejects_double_file_extensions(tmp_path: Path):
+    receipt, message, sequence = _package(tmp_path)
+    _write_pdf(sequence / "m2" / "report.v1.pdf")
+
+    findings = validate_pmda_jp_v4_package(receipt, message)
+
+    assert "JP-eCTD4-024" in {item.rule_id for item in findings}
