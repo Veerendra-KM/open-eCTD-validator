@@ -103,3 +103,6 @@ The PMDA CV/Genericode and OID version inventory is recorded separately in `prof
 ## Genericode ingestion readiness
 
 A local archive importer is now available as `load_pmda_cv_genericode_archive` in `src/open_ectd_validator/v4/pmda_cv_package.py`. It expects the 14 PMDA code sets and their versions from the 2026-12 index, reads Genericode members without extracting archive paths, rejects unsafe ZIP members and duplicate/unexpected code sets, preserves each member SHA-256 and status column, and registers only OIDs explicitly declared in Genericode. The importer has synthetic-package regression tests. It has not yet been exercised against PMDA's actual 2026-12 ZIP because the official download endpoint is inaccessible from this environment. Therefore, this is ingestion readiness, not verified PMDA vocabulary validation.
+
+An explicit-mapping OID workbook importer is also available as `import_pmda_oid_workbook` in `src/open_ectd_validator/v4/pmda_oid_importer.py`. It requires the exact worksheet, header row and column names from the workbook; it does not guess the PMDA layout. It preserves workbook SHA-256 provenance, rejects duplicate or malformed registrations, and rejects numeric OID cells to avoid Excel precision loss. Synthetic workbook tests pass. The actual PMDA workbook has not been imported because its download endpoint is inaccessible.
+
