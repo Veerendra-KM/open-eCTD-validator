@@ -64,7 +64,7 @@ rules:
   - {rule_id: eCTD4-048, category: Business Rule, title: Document checksum required, evaluator: document_checksum_required, source_page: 119, applicability: all document additions except title-only update, status: implemented}
   - {rule_id: eCTD4-049, category: Business Rule, title: Document checksum valid, evaluator: document_checksum_valid, source_page: 120, applicability: SHA256 syntax pre-check only; byte comparison is eCTD4-064, status: partial}
   - {rule_id: eCTD4-050, category: Business Rule, title: Document path required, evaluator: document_path_required, source_page: 120, applicability: all document additions except title-only update, status: implemented}
-  - {rule_id: eCTD4-051, category: Business Rule, title: Document path exists, evaluator: package_document_path, source_page: 120, applicability: selected submission package root, status: requires_submission_root}
+  - {rule_id: eCTD4-051, category: Business Rule, title: Document path exists, evaluator: package_document_path, source_page: 120, applicability: selected submission package root; regular local file; no symbolic-link traversal or root escape, status: implemented}
 
   - {rule_id: eCTD4-059, category: Business Rule, title: Submission Unit file named submissionunit.xml exists, evaluator: package_message_file, source_page: 122, applicability: selected submission package root, status: requires_submission_root}
   - {rule_id: eCTD4-060, category: Business Rule, title: sha256.txt checksum file exists, evaluator: package_checksum_file, source_page: 122, applicability: selected submission package root, status: requires_submission_root}
