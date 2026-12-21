@@ -19,6 +19,8 @@ manifest:
       url: https://www.pmda.go.jp/int-activities/int-harmony/ich/0104.html
       version: "2026-12"
       published: "2026-12-18"
+      workbook: JP_eCTDv4_CV_2026_12.xlsx
+      workbook_in_package_archive: true
       genericode_archive_url: https://www.pmda.go.jp/files/000283878.zip
       archive_size_kb: 77
     oid_listing:
