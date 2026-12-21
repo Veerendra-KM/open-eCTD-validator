@@ -171,7 +171,7 @@ def test_pmda_jp_026_still_checks_compressed_archives_in_m5_datasets(tmp_path: P
 
 def test_pmda_jp_027_only_exempts_the_actual_m1_jp_cover_letter(tmp_path: Path):
     receipt, message, sequence = _package(tmp_path)
-    (sequence / "m1" / "jp").mkdir(parents=True)
+    (sequence / "m1" / "jp").mkdir(parents=True, exist_ok=True)
     _write_pdf(sequence / "m1" / "jp" / "cover.pdf")
     unrelated = sequence / "m2" / "cover.docx"
     unrelated.write_bytes(b"not a permitted dossier format")
