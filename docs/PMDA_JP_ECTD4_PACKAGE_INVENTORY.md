@@ -1,7 +1,9 @@
 # PMDA Japan eCTD v4.0 package inventory
 
 **Evidence status:** official public-index metadata verified through 2026-12-21; latest package binaries remain inaccessible to the current execution environment.  
-**Latest domestic package:** v1.6.0.5, published 2026-12-18.  
+**Latest domestic package:** v1.6.0.5, published 2026-12-18.
+
+Exact official download assets have now been resolved: [PMDA package ZIP](https://www.pmda.go.jp/files/000283876.zip) (2,542 KB), [2026-12 CV/Genericode ZIP](https://www.pmda.go.jp/files/000283878.zip) (77 KB), and [2026-12 OID workbook](https://www.pmda.go.jp/files/000283875.xlsx) (22 KB). The download endpoints returned errors from the current execution environment, so their contents and SHA-256 digests remain unverified. The URLs are recorded in the CV manifest for retrieval when an accessible source or user-provided upload is available.  
 **Official index:** https://www.pmda.go.jp/int-activities/int-harmony/ich/0092.html
 
 This inventory deliberately records only facts visible on PMDA's official package pages. It is not a substitute for extracting and hashing the package archive.
