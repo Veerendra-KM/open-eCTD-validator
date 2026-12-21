@@ -612,6 +612,9 @@ def validate_v4_ich_rules(
     }
 
     for rule in rules:
+        if rule.rule_id == "eCTD4-053" and cv_package is None:
+            skipped.append(rule.rule_id)
+            continue
         if rule.rule_id in {"eCTD4-070", "eCTD4-071", "eCTD4-072"}:
             if cv_package is None:
                 skipped.append(rule.rule_id)
