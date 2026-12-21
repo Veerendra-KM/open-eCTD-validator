@@ -64,98 +64,98 @@ package_checks:
   source_url: https://www.pmda.go.jp/files/000275744.pdf
   translation_status: provisional_english_reference_japanese_original_prevails
   implementation_module: open_ectd_validator.v4.package_validation.validate_pmda_jp_v4_package
-  implementation_status: in_progress
+  implementation_status: implemented_independent_precheck
   checks:
     - rule_id: JP-eCTD4-003
       source_page: 11
       pmda_tool_rule_ids: [7, 8]
       pmda_tool_source_page: 36
       pmda_tool_error_classes: [Error, NG]
-      status: implemented_pending_ci
+      status: implemented_independent_precheck
     - rule_id: JP-eCTD4-004
       source_page: 11
       pmda_tool_rule_id: 6
       pmda_tool_source_page: 36
       pmda_tool_error_class: NG
-      status: implemented_pending_ci
+      status: implemented_independent_precheck
     - rule_id: JP-eCTD4-005
       source_page: 11
       pmda_tool_rule_id: 4
       pmda_tool_source_page: 36
       pmda_tool_error_class: NG
-      status: implemented_pending_ci
+      status: implemented_independent_precheck
     - rule_id: JP-eCTD4-007
       source_page: 11
       pmda_tool_rule_id: 1
       pmda_tool_source_page: 36
       pmda_tool_error_class: NG
-      status: implemented_pending_ci
+      status: implemented_independent_precheck
     - rule_id: JP-eCTD4-008
       source_page: 11
       pmda_tool_rule_id: 2
       pmda_tool_source_page: 36
       pmda_tool_error_class: NG
-      status: implemented_pending_ci
+      status: implemented_independent_precheck
     - rule_id: JP-eCTD4-002
       source_page: 11
       pmda_tool_rule_id: 11
       pmda_tool_source_page: 37
       pmda_tool_error_class: Error
-      status: implemented_pending_ci
+      status: implemented_independent_precheck
     - rule_id: JP-eCTD4-016
       source_page: 11
       pmda_tool_rule_ids: [15, 16]
       pmda_tool_source_page: 37
       pmda_tool_error_class: NG
-      status: implemented_pending_ci
+      status: implemented_independent_precheck
     - rule_id: JP-eCTD4-017
       source_page: 11
       pmda_tool_rule_id: 14
       pmda_tool_source_page: 37
       pmda_tool_error_class: NG
-      status: implemented_pending_ci
+      status: implemented_independent_precheck
     - rule_id: JP-eCTD4-018
       source_page: 11
       pmda_tool_rule_id: 12
       pmda_tool_source_page: 37
       pmda_tool_error_class: NG
-      status: implemented_pending_ci
+      status: implemented_independent_precheck
     - rule_id: JP-eCTD4-019
       source_page: 11
       pmda_tool_rule_id: 13
       pmda_tool_source_page: 37
       pmda_tool_error_class: NG
-      status: implemented_pending_ci
+      status: implemented_independent_precheck
     - rule_id: JP-eCTD4-020
       source_page: 11
       pmda_tool_rule_id: 19
       pmda_tool_source_page: 38
       pmda_tool_error_class: NG
-      status: implemented_pending_ci
+      status: implemented_independent_precheck
     - rule_id: JP-eCTD4-021
       source_page: 11
       pmda_tool_rule_id: 20
       pmda_tool_source_page: 38
       pmda_tool_error_class: NG
-      status: implemented_pending_ci
+      status: implemented_independent_precheck
     - rule_id: JP-eCTD4-022
       source_page: 11
       pmda_tool_rule_id: 17
       pmda_tool_source_page: 37
       pmda_tool_error_class: NG
-      status: implemented_pending_ci
+      status: implemented_independent_precheck
     - rule_id: JP-eCTD4-023
       source_page: 11
       pmda_tool_rule_id: 18
       pmda_tool_source_page: 38
       pmda_tool_error_class: NG
-      status: implemented_pending_ci
+      status: implemented_independent_precheck
     - rule_id: JP-eCTD4-024
       source_page: 11
       pmda_tool_rule_id: 22
       pmda_tool_source_page: 38
       pmda_tool_error_class: NG
-      status: implemented_pending_ci
+      status: implemented_independent_precheck
     - rule_id: JP-eCTD4-025
       source_page: 11
       pmda_tool_source_page: 37
