@@ -108,6 +108,7 @@ def test_ich_rule_engine_identifies_core_business_rule_failures(tmp_path: Path):
 
     assert "eCTD4-050" in triggered
     assert "eCTD4-051" not in triggered
+    assert "eCTD4-051" in result.skipped_rule_ids
     assert not result.passed
 
 
@@ -133,6 +134,31 @@ def test_ich_rule_engine_checks_local_document_path_and_rejects_escape(tmp_path:
     )
 
     assert "eCTD4-051" in {finding.rule_id for finding in result.findings}
+
+
+def test_package_validator_eCTD4_051_rejects_missing_and_symlinked_documents(tmp_path: Path):
+    from open_ectd_validator.v4.package_validation import validate_v4_submission_package
+
+    # Missing references and symbolic-link traversal are both invalid even
+    # when the message and its sequence-folder checksum file are present.
+    for case in ("missing", "symlink"):
+        package = tmp_path / case / "package"
+        sequence_folder = package / "1"
+        sequence_folder.mkdir(parents=True)
+        if case == "symlink":
+            outside = tmp_path / case / "outside.pdf"
+            outside.write_bytes(b"outside package")
+            (sequence_folder / "m2").mkdir()
+            (sequence_folder / "m2" / "clinical.pdf").symlink_to(outside)
+        message = sequence_folder / "submissionunit.xml"
+        message.write_text(_valid_message(), encoding="utf-8")
+        (sequence_folder / "sha256.txt").write_text(
+            f"{hashlib.sha256(message.read_bytes()).hexdigest()}  submissionunit.xml\\n",
+            encoding="utf-8",
+        )
+
+        findings = validate_v4_submission_package(package, message)
+        assert "eCTD4-051" in {finding.rule_id for finding in findings}, case
 
 
 def test_ich_rule_engine_reports_well_formed_xml_failure(tmp_path: Path):
