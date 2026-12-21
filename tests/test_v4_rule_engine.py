@@ -906,10 +906,9 @@ def test_package_validator_rejects_malformed_or_ambiguous_submission_checksum_fi
     invalid_checksum_files = (
         "not-a-sha256-digest\\n",
         f"{'0' * 63}  submissionunit.xml\\n",
-        f"{hashlib.sha256(b'other').hexdigest()}  another-file.xml\\n",
-        f"{hashlib.sha256(b'other').hexdigest()}  submissionunit.xml\\n"
-        f"{hashlib.sha256(b'other').hexdigest()}  submissionunit.xml\\n",
-        b"\\xff\\xfe",
+        "wrong-filename",
+        "duplicate-entry",
+        bytes([255, 254]),
     )
 
     for index, checksum_content in enumerate(invalid_checksum_files):
@@ -925,16 +924,14 @@ def test_package_validator_rejects_malformed_or_ambiguous_submission_checksum_fi
         message = sequence_folder / "submissionunit.xml"
         message.write_text(xml, encoding="utf-8")
         actual_message_digest = hashlib.sha256(message.read_bytes()).hexdigest()
-        if isinstance(checksum_content, str) and checksum_content.startswith("not-a"):
-            pass
-        elif isinstance(checksum_content, str) and "another-file.xml" in checksum_content:
+        if checksum_content == "wrong-filename":
             checksum_content = f"{actual_message_digest}  another-file.xml\\n"
-        elif isinstance(checksum_content, str) and checksum_content.count("submissionunit.xml") == 2:
+        elif checksum_content == "duplicate-entry":
             checksum_content = (
                 f"{actual_message_digest}  submissionunit.xml\\n"
                 f"{actual_message_digest}  submissionunit.xml\\n"
             )
-        elif isinstance(checksum_content, str):
+        elif isinstance(checksum_content, str) and checksum_content.startswith("000"):
             checksum_content = f"{'0' * 63}  submissionunit.xml\\n"
         checksum_file = sequence_folder / "sha256.txt"
         if isinstance(checksum_content, bytes):
