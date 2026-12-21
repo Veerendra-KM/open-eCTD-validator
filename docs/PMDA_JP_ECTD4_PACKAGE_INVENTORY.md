@@ -1,7 +1,7 @@
 # PMDA Japan eCTD v4.0 package inventory
 
-**Evidence status:** public-index metadata verified; package binaries not yet inspected.  
-**Latest domestic package:** v1.6.0.4, published 2026-11-12.  
+**Evidence status:** official public-index metadata verified; v1.6.0.5 archive binary not yet inspected. The repository's existing `docs/000283350.zip` is v1.6.0.4 and is stale relative to the current official release.  
+**Latest domestic package:** v1.6.0.5, published 2026-11-12.  
 **Official index:** https://www.pmda.go.jp/int-activities/int-harmony/ich/0092.html
 
 This inventory deliberately records only facts visible on PMDA's official package pages. It is not a substitute for extracting and hashing the package archive.
@@ -10,22 +10,30 @@ This inventory deliberately records only facts visible on PMDA's official packag
 
 | Component | Official filename / folder | Version | Published / updated | Current repository status |
 |---|---|---:|---|---|
-| Package history | `JP_eCTDv4_0_Implementation_Package_History_v1_6_0_4.pdf` | v1.6.0.4 | 2026-11-12 package | Pending archive inspection |
+| Package history | `JP_eCTDv4_0_Implementation_Package_History_v1_6_0_4.pdf` | v1.6.0.5 | 2026-12-18 package | Pending archive inspection |
 | Japan Implementation Guide | `JP_eCTDv4_0_IG_v1_6_0.pdf` | v1.6.0 | 2025-03-10 | Profile source recorded; content review pending |
-| Japan Controlled Vocabularies | `JP_eCTDv4_CV_2026_11.xlsx` | 2026-11 | 2026-11-12 | Importer mapping pending workbook inspection |
+| Japan Controlled Vocabularies | `JP_eCTDv4_CV_2026_12.xlsx` | 2026-12 | 2026-12-18 | Importer mapping pending workbook inspection |
 | Japan Genericode | `JP_Genericode/` | Package release | 2026-11-12 | Existing generic importer available; files pending |
-| Japan OID listing | `JP_OID_Listing_261112.xlsx` | 2026-11-12 | 2026-11-12 | OID schema and mappings pending workbook inspection |
+| Japan OID listing | `JP_OID_Listing_261218.xlsx` | 2026-12-18 | 2026-12-18 | OID schema and mappings pending workbook inspection |
 | Domestic checklist | `eCTDv4_0_国内チェック項目一覧_v1_6_0_0.pdf` | 1.6.0.0 | 2025-03-26 | Rule transcription pending PDF inspection |
 
-## CV change history visible on PMDA's CV page
+## CV and OID change history visible on PMDA's official pages
 
-The 2026-11 release records changes to:
-- JP Terminology (Tabulation)
-- JP Terminology (Analysis)
+The 2026-12 CV release (published 2026-12-18) revises six code sets:
+- JP Category Event (version 5)
+- JP Initial Submission Type (version 4)
+- JP Context of Use (version 5)
+- JP Substance Name Type (version 4)
+- JP Application (version 5)
+- JP Analysis Type (version 5)
 
-The page lists 14 code sets. The two terminology sets are version 23 and version 14 respectively. The other listed code-set versions are: JP Submission Unit 3; JP Category Event 4; JP Initial Submission Type 3; JP Context of Use 4; JP Submission 3; JP Product Category 4; JP Substance Name Type 3; JP Application 4; JP Application Reference Reason 3; JP Study Data Category 3; JP Analysis Type 4; JP Japanese Character Code 4.
+The 2026-11 versions of JP Terminology (Tabulation) v23 and JP Terminology (Analysis) v14 remain the latest versions listed for those two sets. The public CV page lists 14 code sets in total.
+
+The 2026-12-18 OID listing adds the same six code-set versions above. Exact OID values, worksheet layout, row-level mappings and effective-use semantics remain pending workbook inspection.
 
 Official CV page: https://www.pmda.go.jp/int-activities/int-harmony/ich/0104.html
+
+Official OID page: https://www.pmda.go.jp/int-activities/int-harmony/ich/0114.html
 
 ## Important distinction
 
@@ -43,7 +51,8 @@ Checklist page: https://www.pmda.go.jp/int-activities/int-harmony/ich/0113.html
 
 ## Deferred until the ZIP is available
 
-- Archive member listing and path-safety checks against the real archive.
+- Archive member listing and path-safety checks against the real v1.6.0.5 archive.
+- Replacement of the repository's stale v1.6.0.4 ZIP with the official v1.6.0.5 archive and SHA-256 fingerprinting.
 - SHA-256 fingerprints of the archive and each extracted component.
 - Exact worksheet names, column mappings, OID/code-set crosswalks and Genericode file-to-code-set mapping.
 - Checklist rule IDs and precise requirement text.
