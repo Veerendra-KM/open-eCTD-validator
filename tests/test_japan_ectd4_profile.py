@@ -57,6 +57,6 @@ def test_pmda_profile_registers_package_precheck_entrypoint_without_double_count
     profile = yaml.safe_load(path.read_text(encoding="utf-8"))
     wrapper = next(rule for rule in profile["rules"] if rule["rule_id"] == "JP-ECTD4-PKG-PRECHECK")
 
-    assert wrapper["status"] == "implemented_independent_precheck"
+    assert wrapper["status"] == "implemented_generic"
     assert wrapper["regulatory_criterion"] is False
     assert len(profile["package_checks"]["checks"]) == 7
