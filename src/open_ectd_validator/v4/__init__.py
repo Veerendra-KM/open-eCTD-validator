@@ -43,6 +43,7 @@ from .vocabulary_change_intelligence import (
     export_change_report_csv,
     export_change_report_json,
 )
+from .pmda_cv_package import PMDACVPackage, load_pmda_cv_genericode_archive
 from .oid_registry import (
     OIDRegistration,
     OIDRegistry,
@@ -202,6 +203,8 @@ __all__ = [
     "build_vocabulary_change_report",
     "export_change_report_csv",
     "export_change_report_json",
+    "PMDACVPackage",
+    "load_pmda_cv_genericode_archive",
     "OIDRegistration",
     "OIDRegistry",
     "VocabularyChange",
