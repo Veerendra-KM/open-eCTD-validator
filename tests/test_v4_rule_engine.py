@@ -478,7 +478,7 @@ def test_v1_7_document_checksum_syntax_is_checked_separately_from_package_bytes(
     message.write_text(_valid_message(), encoding="utf-8")
     result = validate_v4_ich_rules(message, target_implementation_guide_version="1.7")
     assert "eCTD4-049" in {finding.rule_id for finding in result.findings}
-    assert "eCTD4-049" in result.partial_rule_ids
+    assert "eCTD4-049" in result.executed_rule_ids
 
 
 def test_v1_7_schema_valid_fixture_passes_selected_message_rule_checks():
@@ -574,7 +574,7 @@ def test_v1_7_checksum_rule_accepts_sha256_hex_and_rejects_malformed_values(tmp_
         valid, target_implementation_guide_version="1.7"
     )
     assert "eCTD4-049" not in {item.rule_id for item in valid_result.findings}
-    assert "eCTD4-049" in valid_result.partial_rule_ids
+    assert "eCTD4-049" in valid_result.executed_rule_ids
 
     invalid = tmp_path / "invalid-checksum.xml"
     invalid.write_text(
