@@ -983,3 +983,72 @@ def test_v1_7_checksum_syntax_excludes_title_only_replacement(tmp_path: Path):
     )
     assert "eCTD4-049" not in {item.rule_id for item in result.findings}
     assert "eCTD4-049" in result.executed_rule_ids
+
+
+def test_ectd4_014_requires_initial_sequence_one_when_history_is_supplied(tmp_path: Path):
+    message = tmp_path / "submissionunit.xml"
+    message.write_text(_valid_message().replace(
+        '<sequenceNumber value="1"/>', '<sequenceNumber value="2"/>'
+    ), encoding="utf-8")
+
+    result = validate_v4_ich_rules(
+        message, target_implementation_guide_version="1.7",
+        prior_sequence_numbers=[3],
+    )
+
+    assert "eCTD4-014" in result.executed_rule_ids
+    assert "eCTD4-014" in {finding.rule_id for finding in result.findings}
+
+
+def test_ectd4_014_accepts_sequence_two_after_sequence_one(tmp_path: Path):
+    message = tmp_path / "submissionunit.xml"
+    message.write_text(_valid_message().replace(
+        '<sequenceNumber value="1"/>', '<sequenceNumber value="2"/>'
+    ), encoding="utf-8")
+
+    result = validate_v4_ich_rules(
+        message, target_implementation_guide_version="1.7",
+        prior_sequence_numbers=[1],
+    )
+
+    assert "eCTD4-014" in result.executed_rule_ids
+    assert "eCTD4-014" not in {finding.rule_id for finding in result.findings}
+
+
+def test_ectd4_015_rejects_duplicate_sequence_across_application_history(tmp_path: Path):
+    message = tmp_path / "submissionunit.xml"
+    message.write_text(_valid_message().replace(
+        '<sequenceNumber value="1"/>', '<sequenceNumber value="2"/>'
+    ), encoding="utf-8")
+
+    result = validate_v4_ich_rules(
+        message, target_implementation_guide_version="1.7",
+        prior_sequence_numbers=[1, 2],
+    )
+
+    assert "eCTD4-015" in result.executed_rule_ids
+    assert "eCTD4-015" in {finding.rule_id for finding in result.findings}
+
+
+def test_ectd4_014_and_015_remain_skipped_without_explicit_history(tmp_path: Path):
+    message = tmp_path / "submissionunit.xml"
+    message.write_text(_valid_message(), encoding="utf-8")
+
+    result = validate_v4_ich_rules(
+        message, target_implementation_guide_version="1.7"
+    )
+
+    assert "eCTD4-014" in result.skipped_rule_ids
+    assert "eCTD4-015" in result.skipped_rule_ids
+
+
+def test_prior_sequence_inventory_rejects_invalid_values(tmp_path: Path):
+    message = tmp_path / "submissionunit.xml"
+    message.write_text(_valid_message(), encoding="utf-8")
+
+    import pytest
+    with pytest.raises(ValueError, match="prior_sequence_numbers"):
+        validate_v4_ich_rules(
+            message, target_implementation_guide_version="1.7",
+            prior_sequence_numbers=[0],
+        )
