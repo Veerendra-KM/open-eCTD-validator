@@ -153,7 +153,7 @@ def test_package_validator_eCTD4_051_rejects_missing_and_symlinked_documents(tmp
         message = sequence_folder / "submissionunit.xml"
         message.write_text(_valid_message(), encoding="utf-8")
         (sequence_folder / "sha256.txt").write_text(
-            f"{hashlib.sha256(message.read_bytes()).hexdigest()}  submissionunit.xml\\n",
+            f"{hashlib.sha256(message.read_bytes()).hexdigest()}  submissionunit.xml\n",
             encoding="utf-8",
         )
 
