@@ -7,7 +7,7 @@ description: >
   Incremental FDA eCTD v4.0 profile. It executes scoped independent
   pre-checks for US-eCTD4-501, -502 and -508 (when the FDA Regional CV v1.2
   package is supplied), -503, -504, -505, -507, -510, -513, -514, -515, -524,
-  -558, -559, -560, -561, -527, -528, -529 and -530. Full v4.0 business validation,
+  -558, -559, -560, -561, -527, -528, -529, -530 and -531. Full v4.0 business validation,
   the remaining FDA Regional Module 1 checks, and complete FDA validation
   criteria remain unimplemented.
   It must not be used to imply complete regulatory validation coverage.
@@ -458,6 +458,22 @@ rules:
       protected PDFs and ambiguous or unresolvable font resources are marked
       not evaluable. This pre-check does not verify that every glyph is
       embedded, subset completeness, font licensing, or visual rendering.
+    source_ids: [fda_pdf_specification, fda_validation_criteria]
+
+  - rule_id: US-eCTD4-531
+    title: FDA PDF security restrictions are not used
+    status: implemented_independent_precheck
+    regulatory_criterion: true
+    regulatory_severity: Warning
+    effective_date: "2024-09-16"
+    description: >
+      Inspects encrypted PDFs for permission restrictions that prevent printing,
+      document modification, text and graphics extraction, annotation changes
+      or form filling. Recognized FDA Forms are excluded. PDFs that cannot be
+      opened without a password and ambiguous permission dictionaries are
+      marked not evaluable. This check does not remove or alter PDF security.
+      FDA form recognition is based on explicit form identifiers in the file
+      name or PDF metadata and is not an exhaustive FDA Forms catalogue.
     source_ids: [fda_pdf_specification, fda_validation_criteria]
 
   - rule_id: US-eCTD4-558

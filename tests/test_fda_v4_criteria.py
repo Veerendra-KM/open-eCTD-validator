@@ -23,6 +23,7 @@ from open_ectd_validator.validator import (
     validate_fda_v4_criterion_528,
     validate_fda_v4_criterion_529,
     validate_fda_v4_criterion_530,
+    validate_fda_v4_criterion_531,
     validate_submission,
 )
 
@@ -2121,3 +2122,84 @@ def test_fda_530_is_wired_through_the_selected_fda_profile(tmp_path):
     assert execution["status"] == "executed"
     assert execution["finding_count"] == 1
     assert any(item.rule_id == "US-eCTD4-530" for item in findings)
+
+
+def _write_encrypted_pdf(path: Path, *, permissions_flag: int, user_password: str = "") -> None:
+    writer = PdfWriter()
+    writer.add_blank_page(width=72, height=72)
+    writer.encrypt(
+        user_password=user_password,
+        owner_password="owner-secret",
+        permissions_flag=permissions_flag,
+    )
+    with path.open("wb") as stream:
+        writer.write(stream)
+
+
+def test_fda_531_warns_when_reviewer_actions_are_restricted(tmp_path):
+    _write_encrypted_pdf(tmp_path / "restricted.pdf", permissions_flag=0)
+
+    result = validate_fda_v4_criterion_531(tmp_path)
+
+    assert len(result) == 1
+    assert result[0].rule_id == "US-eCTD4-531"
+    assert result[0].severity == "WARNING"
+    assert "printing" in result[0].message
+    assert "text and graphics extraction" in result[0].message
+
+
+def test_fda_531_accepts_encrypted_pdf_with_required_reviewer_permissions(tmp_path):
+    required_permissions = sum(1 << (bit - 1) for bit in (3, 4, 5, 6, 9))
+    _write_encrypted_pdf(
+        tmp_path / "permitted.pdf",
+        permissions_flag=required_permissions,
+    )
+
+    assert validate_fda_v4_criterion_531(tmp_path) == []
+
+
+def test_fda_531_marks_password_protected_pdf_not_evaluable(tmp_path):
+    _write_encrypted_pdf(
+        tmp_path / "locked.pdf",
+        permissions_flag=0,
+        user_password="secret",
+    )
+
+    result = validate_fda_v4_criterion_531(tmp_path)
+
+    assert isinstance(result, RuleHandlerOutcome)
+    assert result.status == "not_evaluable"
+    assert "US-eCTD4-535" in result.detail
+
+
+def test_fda_531_does_not_flag_recognized_fda_forms(tmp_path):
+    _write_encrypted_pdf(
+        tmp_path / "FDA Form 1571.pdf",
+        permissions_flag=0,
+    )
+
+    assert validate_fda_v4_criterion_531(tmp_path) == []
+
+
+def test_fda_531_is_not_applicable_when_package_has_no_pdf(tmp_path):
+    (tmp_path / "readme.txt").write_text("not a PDF", encoding="utf-8")
+
+    result = validate_fda_v4_criterion_531(tmp_path)
+
+    assert isinstance(result, RuleHandlerOutcome)
+    assert result.status == "not_applicable"
+
+
+def test_fda_531_is_wired_through_the_selected_fda_profile(tmp_path):
+    _write_encrypted_pdf(tmp_path / "restricted.pdf", permissions_flag=0)
+    profile = Path(__file__).resolve().parents[1] / "profiles" / "fda_ectd_4_0.yaml"
+    execution_log = []
+
+    findings = validate_submission(
+        tmp_path, profile_path=profile, execution_log=execution_log
+    )
+
+    execution = next(item for item in execution_log if item["rule_id"] == "US-eCTD4-531")
+    assert execution["status"] == "executed"
+    assert execution["finding_count"] == 1
+    assert any(item.rule_id == "US-eCTD4-531" for item in findings)
