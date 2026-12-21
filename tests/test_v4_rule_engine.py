@@ -854,7 +854,7 @@ def test_package_validator_rejects_missing_and_malformed_document_sha256(tmp_pat
             encoding="utf-8",
         )
         (sequence_folder / "sha256.txt").write_text(
-            f"{hashlib.sha256(message.read_bytes()).hexdigest()}  submissionunit.xml\\n",
+            f"{hashlib.sha256(message.read_bytes()).hexdigest()}  submissionunit.xml\n",
             encoding="utf-8",
         )
         findings = validate_v4_submission_package(package, message)
