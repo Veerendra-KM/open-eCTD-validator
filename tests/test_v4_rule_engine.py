@@ -1059,14 +1059,14 @@ def _message_for_application_history(sequence: int, application_id: str | None =
     xml = _valid_message()
     xml = re.sub(
         r'(<sequenceNumber value=")1("/>)',
-        rf'\\g<1>{sequence}\\g<2>',
+        rf'\g<1>{sequence}\g<2>',
         xml,
         count=1,
     )
     if application_id is not None:
         xml = re.sub(
-            r'(<application>\\s*<id><item root=")[^"]+',
-            rf'\\g<1>{application_id}',
+            r'(<application>\s*<id><item root=")[^"]+',
+            rf'\g<1>{application_id}',
             xml,
             count=1,
         )
@@ -1076,7 +1076,7 @@ def _message_for_application_history(sequence: int, application_id: str | None =
 def test_xml_application_history_executes_sequence_and_context_history_checks(tmp_path: Path):
     prior_xml = _message_for_application_history(1)
     application_id = re.search(
-        r'<application>\\s*<id><item root="([^"]+)"', prior_xml
+        r'<application>\s*<id><item root="([^"]+)"', prior_xml
     )
     assert application_id is not None
     current_xml = _message_for_application_history(2, application_id.group(1))
@@ -1102,7 +1102,7 @@ def test_xml_application_history_executes_sequence_and_context_history_checks(tm
 def test_xml_application_history_detects_duplicate_sequence_and_rejects_mixed_application(tmp_path: Path):
     first_xml = _message_for_application_history(1)
     application_id = re.search(
-        r'<application>\\s*<id><item root="([^"]+)"', first_xml
+        r'<application>\s*<id><item root="([^"]+)"', first_xml
     )
     assert application_id is not None
     duplicate_xml = _message_for_application_history(1, application_id.group(1))
