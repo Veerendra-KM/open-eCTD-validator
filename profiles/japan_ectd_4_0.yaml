@@ -6,9 +6,10 @@ module_1_version: "JP IG v1.6.0; domestic package v1.6.0.5 (2026-12-18)"
 description: >
   Reference catalogue for Japan's eCTD v4.0 implementation. PMDA's official
   package index identifies the December 2026 domestic CV, Genericode and OID
-  resources. Package-level metadata is recorded, but workbook layouts,
-  individual OID mappings and checklist criteria remain pending direct
-  inspection of the package files. This profile is not a PMDA validator.
+  resources. Six package-level checklist checks (JP-eCTD4-025 through
+  JP-eCTD4-030) now have a separately callable implementation based on the
+  published checklist v1.6.0.0. Full PMDA qualification and message/CV rules
+  remain pending. This profile is not a PMDA-certified validator.
 
 sources:
   pmda_package:
@@ -41,6 +42,35 @@ package_inventory:
   status: not_configured
   allowed_files: []
   source_ids: [pmda_package]
+
+package_checks:
+  source_version: "JP Check Items List v1.6.0.0"
+  source_url: https://www.pmda.go.jp/files/000275744.pdf
+  translation_status: provisional_english_reference_japanese_original_prevails
+  implementation_module: open_ectd_validator.v4.package_validation.validate_pmda_jp_v4_package
+  implementation_status: implemented_pending_ci
+  checks:
+    - rule_id: JP-eCTD4-025
+      source_page: 11
+      status: implemented_pending_ci
+    - rule_id: JP-eCTD4-026
+      source_page: 11
+      status: implemented_pending_ci
+    - rule_id: JP-eCTD4-027
+      source_page: 11
+      status: implemented_pending_ci
+    - rule_id: JP-eCTD4-028
+      source_page: 11
+      status: implemented_pending_ci
+    - rule_id: JP-eCTD4-029
+      source_page: 11
+      status: implemented_pending_ci
+    - rule_id: JP-eCTD4-030
+      source_page: 11
+      status: implemented_pending_ci
+  not_implemented:
+    - JP-eCTD4-031
+    - all other checklist message rules pending rule-by-rule transcription and fixtures
 
 rules:
   - rule_id: JP-ECTD4-MSG-001
