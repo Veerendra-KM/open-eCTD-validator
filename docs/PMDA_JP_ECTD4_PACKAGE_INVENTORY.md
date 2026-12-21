@@ -1,7 +1,7 @@
 # PMDA Japan eCTD v4.0 package inventory
 
 **Evidence status:** official public-index metadata verified; v1.6.0.5 archive binary not yet inspected. The repository's existing `docs/000283350.zip` is v1.6.0.4 and is stale relative to the current official release.  
-**Latest domestic package:** v1.6.0.5, published 2026-11-12.  
+**Latest domestic package:** v1.6.0.5, published 2026-12-18.  
 **Official index:** https://www.pmda.go.jp/int-activities/int-harmony/ich/0092.html
 
 This inventory deliberately records only facts visible on PMDA's official package pages. It is not a substitute for extracting and hashing the package archive.
@@ -10,10 +10,10 @@ This inventory deliberately records only facts visible on PMDA's official packag
 
 | Component | Official filename / folder | Version | Published / updated | Current repository status |
 |---|---|---:|---|---|
-| Package history | `JP_eCTDv4_0_Implementation_Package_History_v1_6_0_4.pdf` | v1.6.0.5 | 2026-12-18 package | Pending archive inspection |
+| Package history | `JP_eCTDv4_0_Implementation_Package_History_v1_6_0_5.pdf` | v1.6.0.5 | 2026-12-18 package | Pending archive inspection |
 | Japan Implementation Guide | `JP_eCTDv4_0_IG_v1_6_0.pdf` | v1.6.0 | 2025-03-10 | Profile source recorded; content review pending |
 | Japan Controlled Vocabularies | `JP_eCTDv4_CV_2026_12.xlsx` | 2026-12 | 2026-12-18 | Importer mapping pending workbook inspection |
-| Japan Genericode | `JP_Genericode/` | Package release | 2026-11-12 | Existing generic importer available; files pending |
+| Japan Genericode | `JP_Genericode/` | Package release | 2026-12-18 | Existing generic importer available; files pending |
 | Japan OID listing | `JP_OID_Listing_261218.xlsx` | 2026-12-18 | 2026-12-18 | OID schema and mappings pending workbook inspection |
 | Domestic checklist | `eCTDv4_0_国内チェック項目一覧_v1_6_0_0.pdf` | 1.6.0.0 | 2025-03-26 | Rule transcription pending PDF inspection |
 
