@@ -70,8 +70,12 @@ def audit_keyword_definition_history(
         sequence = message.submission_unit.sequence_number
         for definition in message.keyword_definitions:
             keyword_type = (definition.code, definition.code_system)
+            if not all(keyword_type):
+                continue
             for value in definition.values:
                 pair = (value.code, value.code_system)
+                if not all(pair):
+                    continue
                 pair_types.setdefault(pair, {}).setdefault(keyword_type, sequence)
 
     events: list[V4KeywordDefinitionHistoryEvent] = []
@@ -94,8 +98,12 @@ def audit_keyword_definition_history(
         sequence = message.submission_unit.sequence_number
         for definition in message.keyword_definitions:
             keyword_type = (definition.code, definition.code_system)
+            if not all(keyword_type):
+                continue
             for value in definition.values:
                 pair = (value.code, value.code_system)
+                if not all(pair):
+                    continue
                 identity = (keyword_type, pair)
                 prior = seen_display.get(identity)
                 if prior is not None and prior[0] != value.display_name:
