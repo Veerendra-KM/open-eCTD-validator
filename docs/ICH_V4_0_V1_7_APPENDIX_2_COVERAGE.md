@@ -68,7 +68,7 @@
 | `eCTD4-046` | Business Rule | Document identifier unique | 119 | `implemented` | all messages |
 | `eCTD4-047` | Business Rule | Document title required | 119 | `implemented` | all messages |
 | `eCTD4-048` | Business Rule | Document checksum required | 119 | `implemented` | all document additions except title-only update |
-| `eCTD4-049` | Business Rule | Document checksum valid | 120 | `partial` | SHA256 syntax pre-check only; byte comparison is eCTD4-064 |
+| `eCTD4-049` | Business Rule | Document checksum valid | 120 | `implemented` | SHA256 syntax validation only; byte comparison is independently evaluated by eCTD4-064 |
 | `eCTD4-050` | Business Rule | Document path required | 120 | `implemented` | all document additions except title-only update |
 | `eCTD4-051` | Business Rule | Document path exists | 120 | `implemented` | selected submission package root; regular local file, no symbolic-link traversal or root escape |
 | `eCTD4-052` | Business Rule | Keyword Definition code is required | 121 | `implemented` | all messages |
@@ -237,7 +237,7 @@ The focused regression tests independently cover a missing `id` element, an `id`
 
 ### Status synchronization note (2026-12-16)
 
-The Markdown matrix is synchronized to the runtime YAML catalogue. Current counts are 50 implemented, 11 partial, 8 requiring history, 7 requiring regional data, 1 requiring the schema package and 8 requiring the submission root (85 total). eCTD4-070 and eCTD4-071 are partial because their CV-dependent checks are conditional on supplying the ICH CV package; eCTD4-072 is partial because the message-level duplicate-type check does not alone establish full vocabulary applicability. See [the evaluator-to-execution-to-test audit](ICH_V4_APPENDIX2_EVALUATOR_AUDIT.md).
+The Markdown matrix is synchronized to the runtime YAML catalogue. Current counts are 51 implemented, 10 partial, 8 requiring history, 7 requiring regional data, 1 requiring the schema package and 8 requiring the submission root (85 total). eCTD4-070 and eCTD4-071 are partial because their CV-dependent checks are conditional on supplying the ICH CV package; eCTD4-072 is partial because the message-level duplicate-type check does not alone establish full vocabulary applicability. See [the evaluator-to-execution-to-test audit](ICH_V4_APPENDIX2_EVALUATOR_AUDIT.md).
 
 
 ### eCTD4-064: Document checksum value validity
@@ -263,3 +263,24 @@ referenced document are available.
 ### eCTD4-067: Folder path length
 
 The 180-character limit is applied to the path supplied in `text.reference@value`, which includes the first-level folder (for example, `m2/...`). The sequence-number directory containing `submissionunit.xml` is not part of that reference value and is not counted again. Regression tests cover an exactly 180-character reference path and a 181-character path. The check requires a selected local submission package root and a resolvable referenced document; regional limits, if any, remain separate profile-specific requirements.
+
+
+### eCTD4-049: Document checksum syntax validity
+
+The message-level evaluator checks a supplied Document `integrityCheck` value
+against the SHA-256 hexadecimal syntax: exactly 64 hexadecimal characters.
+The algorithm identifier must be SHA256 (case-insensitive). A malformed digest
+or unsupported/missing algorithm produces an eCTD4-049 finding. A missing
+checksum value remains the responsibility of eCTD4-048. Title-only replacement
+updates are excluded from this syntax check.
+
+This is deliberately separate from eCTD4-064, which compares the declared
+digest with the bytes of the referenced local document when a submission
+package root is selected. eCTD4-049 does not establish byte integrity.
+
+- Handler: `document_checksum_valid` in
+  `src/open_ectd_validator/v4/rule_engine.py`.
+- Regression coverage: valid 64-character hexadecimal values, malformed
+  lengths and characters, unsupported algorithms, and title-only replacement
+  exclusion.
+- Coverage status: `implemented` for the stated SHA-256 syntax check.
