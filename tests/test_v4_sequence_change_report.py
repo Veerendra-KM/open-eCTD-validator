@@ -68,6 +68,7 @@ def test_sequence_change_report_rejects_cross_application_or_reverse_order():
                            "submission_unit": {"submission_unit_id": "SU-2", "sequence_number": 2}})
     with pytest.raises(ValueError, match="later"):
         compare_sequence_snapshots(second, first)
-    other = replace(second, application_id="APP-2")
+    other = _snapshot(2, {"application_id": "APP-2", "message_id": "MSG-2",
+                           "submission_unit": {"submission_unit_id": "SU-2", "sequence_number": 2}})
     with pytest.raises(ValueError, match="same application"):
         compare_sequence_snapshots(first, other)
