@@ -3,7 +3,7 @@
 **Evidence status:** official public-index metadata verified through 2026-12-21; latest package binaries remain inaccessible to the current execution environment.  
 **Latest domestic package:** v1.6.0.5, published 2026-12-18.
 
-Exact official download assets have now been resolved: [PMDA package ZIP](https://www.pmda.go.jp/files/000283876.zip) (2,542 KB), [2026-12 CV/Genericode ZIP](https://www.pmda.go.jp/files/000283878.zip) (77 KB), and [2026-12 OID workbook](https://www.pmda.go.jp/files/000283875.xlsx) (22 KB). The download endpoints returned errors from the current execution environment, so their contents and SHA-256 digests remain unverified. The URLs are recorded in the CV manifest for retrieval when an accessible source or user-provided upload is available.  
+Exact official download assets have now been resolved: [PMDA package ZIP](https://www.pmda.go.jp/files/000283876.zip) (2,542 KB), which contains the December CV workbook and OID workbook; [standalone 2026-12 Genericode ZIP](https://www.pmda.go.jp/files/000283878.zip) (77 KB); and [standalone 2026-12 OID workbook](https://www.pmda.go.jp/files/000283875.xlsx) (22 KB). The download endpoints returned errors from the current execution environment, so their contents and SHA-256 digests remain unverified. The URLs and package-member names are recorded in the CV manifest for retrieval when an accessible source or user-provided upload is available.  
 **Official index:** https://www.pmda.go.jp/int-activities/int-harmony/ich/0092.html
 
 This inventory deliberately records only facts visible on PMDA's official package pages. It is not a substitute for extracting and hashing the package archive.
@@ -14,7 +14,8 @@ This inventory deliberately records only facts visible on PMDA's official packag
 |---|---|---:|---|---|
 | Package history | `JP_eCTDv4_0_Implementation_Package_History_v1_6_0_5.pdf` | v1.6.0.5 | 2026-12-18 package | Pending archive inspection |
 | Japan Implementation Guide | `JP_eCTDv4_0_IG_v1_6_0.pdf` | v1.6.0 | 2025-03-10 | Profile source recorded; content review pending |
-| Japan CV / Genericode | `000283878.zip` | 2026-12 | 2026-12-18 | ZIP importer implemented; official archive inspection pending |
+| Japan CV workbook | `JP_eCTDv4_CV_2026_12.xlsx` (inside package ZIP) | 2026-12 | 2026-12-18 | Workbook contents pending retrieval |
+| Japan Genericode | `000283878.zip` | 2026-12 | 2026-12-18 | ZIP importer implemented; official archive inspection pending |
 | Japan Genericode | Included in `000283878.zip` | 2026-12 | 2026-12-18 | Exact member inventory pending official archive access |
 | Japan OID listing | `JP_OID_Listing_261218.xlsx` | 2026-12-18 | 2026-12-18 | OID schema and mappings pending workbook inspection |
 | Domestic checklist | `eCTDv4_0_国内チェック項目一覧_v1_6_0_0.pdf` | 1.6.0.0 | 2025-03-26 | Rule transcription pending PDF inspection |
@@ -98,11 +99,11 @@ A separately callable implementation is being expanded to cover JP-eCTD4-002 thr
 
 The English checklist is explicitly provisional; the Japanese original prevails. The implemented checks are pre-submission implementations based on the English checklist and PMDA tool manual mappings. They are not a claim of PMDA certification or full parity with PMDA's submission validation tool.
 
-The PMDA CV/Genericode and OID version inventory is recorded separately in `profiles/japan_ectd_v4_0_cv_manifest.yaml`; this is source metadata, not executable CV validation. No PMDA OID values have been fabricated while the December 2026 Genericode ZIP and OID workbook remain inaccessible.
+The PMDA CV/Genericode and OID version inventory is recorded separately in `profiles/japan_ectd_v4_0_cv_manifest.yaml`; this is source metadata, not executable CV validation. No PMDA OID values have been fabricated while the December 2026 package, Genericode ZIP and OID workbook remain inaccessible.
 
 ## Genericode ingestion readiness
 
 A local archive importer is now available as `load_pmda_cv_genericode_archive` in `src/open_ectd_validator/v4/pmda_cv_package.py`. It expects the 14 PMDA code sets and their versions from the 2026-12 index, reads Genericode members without extracting archive paths, rejects unsafe ZIP members and duplicate/unexpected code sets, preserves each member SHA-256 and status column, and registers only OIDs explicitly declared in Genericode. The importer has synthetic-package regression tests. It has not yet been exercised against PMDA's actual 2026-12 ZIP because the official download endpoint is inaccessible from this environment. Therefore, this is ingestion readiness, not verified PMDA vocabulary validation.
 
-An explicit-mapping OID workbook importer is also available as `import_pmda_oid_workbook` in `src/open_ectd_validator/v4/pmda_oid_importer.py`. It requires the exact worksheet, header row and column names from the workbook; it does not guess the PMDA layout. It preserves workbook SHA-256 provenance, rejects duplicate or malformed registrations, and rejects numeric OID cells to avoid Excel precision loss. Synthetic workbook tests pass. The actual PMDA workbook has not been imported because its download endpoint is inaccessible.
+An explicit-mapping OID workbook importer is also available as `import_pmda_oid_workbook` in `src/open_ectd_validator/v4/pmda_oid_importer.py`. It requires the exact worksheet, header row and column names from the workbook; it does not guess the PMDA layout. It preserves workbook SHA-256 provenance, rejects duplicate or malformed registrations, and rejects numeric OID cells to avoid Excel precision loss. Synthetic workbook tests pass. The actual PMDA OID workbook has not been imported because its download endpoint is inaccessible.
 
