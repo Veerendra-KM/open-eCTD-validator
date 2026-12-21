@@ -325,6 +325,7 @@ def validate_pmda_jp_v4_package(
     except (OSError, etree.XMLSyntaxError):
         return tuple(findings)
 
+    module_files: list[Path] = []
     dossier_files: list[Path] = []
     for module in ("m1", "m2", "m3", "m4", "m5"):
         module_root = sequence_folder / module
@@ -338,6 +339,7 @@ def validate_pmda_jp_v4_package(
                 resolved.relative_to(root)
             except (OSError, ValueError):
                 continue
+            module_files.append(candidate)
             relative_to_module = candidate.relative_to(module_root)
             if module == "m5" and relative_to_module.parts[:1] == ("datasets",):
                 continue
@@ -357,7 +359,7 @@ def validate_pmda_jp_v4_package(
 
     # JP-eCTD4-026: compressed archives are not permitted in CTD Modules 2-5.
     compressed_extensions = {".zip", ".7z", ".rar", ".tar", ".gz", ".tgz", ".bz2", ".xz"}
-    for candidate in dossier_files:
+    for candidate in module_files:
         relative_parts = candidate.relative_to(sequence_folder).parts
         if not relative_parts or relative_parts[0] not in {"m2", "m3", "m4", "m5"}:
             continue
@@ -399,8 +401,15 @@ def validate_pmda_jp_v4_package(
             reader = PdfReader(str(candidate), strict=False)
             if reader.is_encrypted:
                 raise ValueError("encrypted PDF")
-            if any(page.get("/Annots") for page in reader.pages):
-                fail("JP-eCTD4-029", "CTD dossier PDF contains one or more annotations.", candidate)
+            has_non_widget_annotation = any(
+                any(
+                    str(annotation.get_object().get("/Subtype", "")) != "/Widget"
+                    for annotation in (page.get("/Annots") or [])
+                )
+                for page in reader.pages
+            )
+            if has_non_widget_annotation:
+                fail("JP-eCTD4-029", "CTD dossier PDF contains one or more non-form annotations.", candidate)
         except Exception as exc:
             fail(
                 "JP-eCTD4-029",
