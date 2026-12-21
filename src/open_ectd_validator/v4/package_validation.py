@@ -374,6 +374,141 @@ def validate_pmda_jp_v4_package(
                 continue
             dossier_files.append(candidate)
 
+    # JP-eCTD4-002: the sequence directory must match the message sequence number.
+    units = _desc(xml_root, "submissionUnit")
+    unit = units[0] if len(units) == 1 else None
+    component_of1 = next(
+        (child for child in unit if _local(child) == "componentOf1"),
+        None,
+    ) if unit is not None else None
+    sequence_node = next(
+        iter(_desc(component_of1, "sequenceNumber")),
+        None,
+    ) if component_of1 is not None else None
+    raw_sequence = _attr(sequence_node, "value")
+    try:
+        sequence_number = int(raw_sequence or "")
+    except ValueError:
+        sequence_number = None
+    if sequence_number is None or sequence_number < 1:
+        fail(
+            "JP-eCTD4-002",
+            "The submission sequence number could not be read from submissionunit.xml.",
+            message,
+        )
+    elif sequence_folder.name != str(sequence_number):
+        fail(
+            "JP-eCTD4-002",
+            f"The sequence folder name must equal the submission sequence number {sequence_number}.",
+            sequence_folder,
+        )
+
+    # JP-eCTD4-016: non-study-data names use the PMDA character set and lowercase.
+    allowed_special = set("$-_+!'()")
+    for entry in dossier_entries:
+        if entry.is_dir():
+            name = entry.name
+            if name != name.lower() or any(
+                not (char.isascii() and char.isalnum()) and char not in allowed_special
+                for char in name
+            ):
+                fail(
+                    "JP-eCTD4-016",
+                    "Folder names must be lowercase and use only ASCII alphanumerics or $ - _ + ! ' ( ).",
+                    entry,
+                )
+            continue
+        name = entry.name
+        stem, extension = name.rsplit(".", 1) if "." in name else (name, "")
+        invalid = any(
+            not (char.isascii() and char.isalnum()) and char not in allowed_special
+            for char in stem
+        ) or any(not (char.isascii() and char.isalnum()) for char in extension)
+        if name != name.lower() or invalid:
+            fail(
+                "JP-eCTD4-016",
+                "File names must be lowercase and use only ASCII alphanumerics or $ - _ + ! ' ( ), with a single file extension.",
+                entry,
+            )
+
+    # JP-eCTD4-017: study-data folder/file stems are restricted to a-z, 0-9, hyphen and underscore.
+    for entry in study_data_entries:
+        name = entry.name
+        stem = name.rsplit(".", 1)[0] if entry.is_file() and "." in name else name
+        if not re.fullmatch(r"[a-z0-9_-]+", stem):
+            fail(
+                "JP-eCTD4-017",
+                "Electronic study-data folder and file names must use only lowercase a-z, 0-9, hyphen and underscore (excluding the extension).",
+                entry,
+            )
+
+    # JP-eCTD4-018: non-study-data paths are limited to 180 characters from the receipt folder.
+    for entry in dossier_entries:
+        relative = entry.relative_to(root)
+        full_path = PurePosixPath(root.name, *relative.parts).as_posix()
+        if len(full_path) > 180:
+            fail(
+                "JP-eCTD4-018",
+                "The path from the first-level receipt-number folder must not exceed 180 characters.",
+                entry,
+            )
+
+    # JP-eCTD4-019: electronic study-data paths are limited to 160 characters from m5.
+    m5_root = sequence_folder / "m5"
+    for entry in study_data_entries:
+        try:
+            relative = entry.relative_to(m5_root)
+        except ValueError:
+            continue
+        if len(PurePosixPath(*relative.parts).as_posix()) > 160:
+            fail(
+                "JP-eCTD4-019",
+                "The electronic study-data path from the m5 folder must not exceed 160 characters.",
+                entry,
+            )
+
+    # JP-eCTD4-020 and -021: folder-name length limits.
+    for entry in dossier_entries:
+        if entry.is_dir() and len(entry.name) > 64:
+            fail(
+                "JP-eCTD4-020",
+                "Non-study-data folder names must not exceed 64 characters.",
+                entry,
+            )
+    for entry in study_data_entries:
+        if entry.is_dir() and len(entry.name) > 32:
+            fail(
+                "JP-eCTD4-021",
+                "Electronic study-data folder names must not exceed 32 characters.",
+                entry,
+            )
+
+    # JP-eCTD4-022 and -023: filename limits, with dataset-specific length.
+    for entry in dossier_entries:
+        if entry.is_file() and len(entry.name) > 64:
+            fail(
+                "JP-eCTD4-022",
+                "Non-study-data file names, including the extension, must not exceed 64 characters.",
+                entry,
+            )
+    for entry in study_data_files:
+        limit = 32 if entry.suffix.lower() in {".xpt", ".sas7bdat"} else 64
+        if len(entry.name) > limit:
+            fail(
+                "JP-eCTD4-023",
+                f"Electronic study-data file names, including the extension, must not exceed {limit} characters.",
+                entry,
+            )
+
+    # JP-eCTD4-024: file names may contain only one extension.
+    for candidate in module_files:
+        if candidate.name.count(".") > 1:
+            fail(
+                "JP-eCTD4-024",
+                "File names must contain only one extension; periods are not permitted in the base name.",
+                candidate,
+            )
+
     # JP-eCTD4-025: CTD dossier file extensions are three or four characters.
     for candidate in dossier_files:
         extension = candidate.suffix[1:] if candidate.suffix.startswith(".") else ""
