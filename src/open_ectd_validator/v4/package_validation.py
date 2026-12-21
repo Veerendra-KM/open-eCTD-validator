@@ -276,3 +276,158 @@ def validate_v4_submission_package(
             fail("eCTD4-064", f"Document SHA-256 checksum does not match the referenced file: {raw_path}.", reference)
 
     return tuple(findings)
+
+
+def validate_pmda_jp_v4_package(
+    submission_root: str | Path,
+    message_file: str | Path,
+) -> tuple[V4PackageFinding, ...]:
+    """Evaluate PMDA JP checklist package checks JP-eCTD4-025..030.
+
+    The implementation follows the PMDA JP Check Items List v1.6.0.0.
+    The English list is provisional; confirm the Japanese original before
+    production qualification. The selected root is the receipt-number folder
+    containing the numeric sequence folder and submissionunit.xml.
+    """
+    from pypdf import PdfReader
+
+    raw_root = Path(submission_root)
+    raw_message = Path(message_file)
+    if raw_root.is_symlink() or raw_message.is_symlink():
+        return (V4PackageFinding(
+            "JP-eCTD4-030", "error", "PMDA JP Package",
+            "The selected package root and submissionunit.xml must not be symbolic links.",
+            str(raw_message),
+        ),)
+    root = raw_root.resolve()
+    message = raw_message.resolve()
+    findings: list[V4PackageFinding] = []
+
+    def fail(rule_id: str, text: str, path: Path | None = None) -> None:
+        findings.append(V4PackageFinding(
+            rule_id, "error", "PMDA JP Package", text,
+            str(path) if path is not None else None,
+        ))
+
+    try:
+        message.relative_to(root)
+    except ValueError:
+        fail("JP-eCTD4-030", "submissionunit.xml must be inside the selected receipt-number folder.", message)
+        return tuple(findings)
+    if message.name != "submissionunit.xml" or not message.is_file():
+        fail("JP-eCTD4-030", "A regular submissionunit.xml file is required.", message)
+        return tuple(findings)
+
+    sequence_folder = message.parent
+    checksum_file = sequence_folder / "sha256.txt"
+    try:
+        xml_root = etree.parse(str(message), _parser()).getroot()
+    except (OSError, etree.XMLSyntaxError):
+        return tuple(findings)
+
+    dossier_files: list[Path] = []
+    for module in ("m1", "m2", "m3", "m4", "m5"):
+        module_root = sequence_folder / module
+        if not module_root.exists():
+            continue
+        for candidate in module_root.rglob("*"):
+            if not candidate.is_file() or candidate.is_symlink():
+                continue
+            try:
+                resolved = candidate.resolve()
+                resolved.relative_to(root)
+            except (OSError, ValueError):
+                continue
+            relative_to_module = candidate.relative_to(module_root)
+            if module == "m5" and relative_to_module.parts[:1] == ("datasets",):
+                continue
+            if candidate.name.lower() == "cover.pdf":
+                continue
+            dossier_files.append(candidate)
+
+    # JP-eCTD4-025: CTD dossier file extensions are three or four characters.
+    for candidate in dossier_files:
+        extension = candidate.suffix[1:] if candidate.suffix.startswith(".") else ""
+        if len(extension) not in {3, 4}:
+            fail(
+                "JP-eCTD4-025",
+                "The CTD dossier file extension must contain exactly 3 or 4 characters.",
+                candidate,
+            )
+
+    # JP-eCTD4-026: compressed archives are not permitted in CTD Modules 2-5.
+    compressed_extensions = {".zip", ".7z", ".rar", ".tar", ".gz", ".tgz", ".bz2", ".xz"}
+    for candidate in dossier_files:
+        if candidate.parent == sequence_folder / "m1":
+            continue
+        if candidate.suffix.lower() in compressed_extensions:
+            fail(
+                "JP-eCTD4-026",
+                "Compressed archive files are not permitted in CTD Modules 2 through 5.",
+                candidate,
+            )
+
+    # JP-eCTD4-027 and -028: permitted format and 500 MiB maximum.
+    maximum_bytes = 500 * 1024 * 1024
+    for candidate in dossier_files:
+        if candidate.suffix.lower() not in {".pdf", ".xlsx"}:
+            fail(
+                "JP-eCTD4-027",
+                "CTD dossier files must be PDF (.pdf) or Microsoft Excel (.xlsx).",
+                candidate,
+            )
+        try:
+            if candidate.stat().st_size > maximum_bytes:
+                fail(
+                    "JP-eCTD4-028",
+                    "CTD dossier file size must not exceed 500 MB.",
+                    candidate,
+                )
+        except OSError:
+            fail("JP-eCTD4-028", "CTD dossier file size could not be inspected.", candidate)
+
+    # JP-eCTD4-029: PDFs must not contain annotations.
+    for candidate in dossier_files:
+        if candidate.suffix.lower() != ".pdf":
+            continue
+        try:
+            reader = PdfReader(str(candidate), strict=False)
+            if reader.is_encrypted:
+                raise ValueError("encrypted PDF")
+            if any(page.get("/Annots") for page in reader.pages):
+                fail("JP-eCTD4-029", "CTD dossier PDF contains one or more annotations.", candidate)
+        except Exception as exc:
+            fail(
+                "JP-eCTD4-029",
+                f"PDF annotation status could not be verified ({type(exc).__name__}).",
+                candidate,
+            )
+
+    # JP-eCTD4-030: sha256.txt must match the message instance.
+    if not checksum_file.is_file() or checksum_file.is_symlink():
+        fail("JP-eCTD4-030", "A regular sha256.txt file is required beside submissionunit.xml.", checksum_file)
+    else:
+        try:
+            lines = [
+                line.strip()
+                for line in checksum_file.read_text(encoding="utf-8").splitlines()
+                if line.strip()
+            ]
+        except (OSError, UnicodeError):
+            lines = []
+        expected = None
+        if len(lines) == 1:
+            match = re.fullmatch(
+                r"([0-9a-fA-F]{64})(?:\\s+\\*?submissionunit\\.xml)?",
+                lines[0],
+            )
+            if match:
+                expected = match.group(1).lower()
+        if expected is None or expected != _sha256(message):
+            fail(
+                "JP-eCTD4-030",
+                "sha256.txt must contain the matching SHA-256 checksum for submissionunit.xml.",
+                checksum_file,
+            )
+
+    return tuple(findings)
