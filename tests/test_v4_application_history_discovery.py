@@ -77,3 +77,39 @@ def test_local_history_discovery_rejects_scan_limit(tmp_path: Path):
 
     with pytest.raises(ValueError, match="scan limit"):
         discover_complete_local_application_history(tmp_path, current, max_xml_files=1)
+
+
+
+def test_rule_engine_can_discover_local_history_without_manual_prior_file_list(tmp_path: Path):
+    from open_ectd_validator.v4.rule_engine import validate_v4_ich_rules
+
+    _write(tmp_path, 1)
+    current = _write(tmp_path, 2)
+
+    result = validate_v4_ich_rules(
+        current,
+        target_implementation_guide_version="1.7",
+        submission_root=tmp_path,
+        discover_local_application_history=True,
+    )
+
+    assert {"eCTD4-014", "eCTD4-015"}.issubset(set(result.executed_rule_ids))
+    assert not {
+        finding.rule_id for finding in result.findings
+        if finding.rule_id in {"eCTD4-014", "eCTD4-015"}
+    }
+
+
+def test_rule_engine_rejects_ambiguous_local_history_discovery_inputs(tmp_path: Path):
+    from open_ectd_validator.v4.rule_engine import validate_v4_ich_rules
+
+    current = _write(tmp_path, 1)
+
+    with pytest.raises(ValueError, match="cannot be combined"):
+        validate_v4_ich_rules(
+            current,
+            target_implementation_guide_version="1.7",
+            submission_root=tmp_path,
+            prior_sequence_numbers=[1],
+            discover_local_application_history=True,
+        )
