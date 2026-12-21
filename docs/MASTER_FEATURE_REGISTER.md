@@ -408,3 +408,11 @@ The PR promotes `pypdf` to a core dependency so the check is available in the st
 PR #44 CI [#50357796181](https://github.com/Veerendra-KM/open-eCTD-validator/actions/runs/50357796181) passed with **787 passed, 1 skipped, 0 failed**. It was squash-merged as `32f728a1fbaacb9219262aa863e313b2e2acb280`. Post-merge main CI [#50358009884](https://github.com/Veerendra-KM/open-eCTD-validator/actions/runs/50358009884) also passed with **787 passed, 1 skipped, 0 failed**.
 
 The strict verified capability baseline advances from **37/75 (49.3%) to 38/75 (50.7%)**. This is a criterion-specific PDF processability pre-check, not full PDF validation or complete FDA regional validation. FDA regional coverage remains Partial.
+
+## FDA PDF font and security pre-checks (2026-12-21)
+
+PR #46, US-eCTD4-530, is merged as `af35012b1dee27c439fbebf7d49bd5e660cabe90`. Its post-merge main CI run [#50706024922](https://github.com/Veerendra-KM/open-eCTD-validator/actions/runs/50706024922) passed with **793 passed, 1 skipped, 0 failed**. The strict verified capability baseline advances from **38/75 (50.7%) to 39/75 (52.0%)**.
+
+PR #47, US-eCTD4-531, adds an independent Warning-level PDF permission-restriction pre-check. The branch is being rebased onto the current main commit so the 530 and 531 implementations, profile entries, tests and documentation are retained together. It is not counted in the verified capability total until its updated CI and post-merge main CI pass.
+
+Both checks are criterion-specific PDF pre-checks. FDA regional validation remains Partial; neither establishes complete FDA PDF or regional validation.
