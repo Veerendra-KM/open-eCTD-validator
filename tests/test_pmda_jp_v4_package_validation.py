@@ -492,3 +492,13 @@ def test_pmda_jp_031_rejects_symlinked_directories(tmp_path: Path):
     findings = validate_pmda_jp_v4_package(receipt, message)
 
     assert "JP-eCTD4-031" in {item.rule_id for item in findings}
+
+
+def test_pmda_jp_002_accepts_zero_padded_numeric_sequence_folder(tmp_path: Path):
+    receipt, message, sequence = _package(tmp_path)
+    zero_padded = receipt / "0001"
+    sequence.rename(zero_padded)
+
+    findings = validate_pmda_jp_v4_package(receipt, zero_padded / "submissionunit.xml")
+
+    assert "JP-eCTD4-002" not in {item.rule_id for item in findings}
