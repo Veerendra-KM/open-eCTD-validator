@@ -144,7 +144,6 @@ def test_pmda_jp_027_uses_warning_severity_from_official_tool_manual(tmp_path: P
 
 def test_pmda_jp_029_uses_warning_severity_and_excludes_form_widgets(tmp_path: Path):
     receipt, message, sequence = _package(tmp_path)
-    (sequence / "m2" / "annotated.pdf").unlink()
     _write_pdf(sequence / "m2" / "form.pdf", annotated=True, widget=True)
 
     findings = validate_pmda_jp_v4_package(receipt, message)
