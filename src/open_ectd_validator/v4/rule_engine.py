@@ -612,7 +612,7 @@ def validate_v4_ich_rules(
     }
 
     for rule in rules:
-        if rule.rule_id == "eCTD4-053":
+        if rule.rule_id in {"eCTD4-053", "eCTD4-055"}:
             if cv_package is None:
                 skipped.append(rule.rule_id)
             # The dedicated ICH CV message validator executes this rule below.
@@ -651,7 +651,7 @@ def validate_v4_ich_rules(
         cv_findings.extend(validate_ich_keyword_type_uniqueness(root, cv_package))
         for rule_id in ("eCTD4-032", "eCTD4-053", "eCTD4-055", "eCTD4-070", "eCTD4-071", "eCTD4-072", "eCTD4-075", "eCTD4-079", "eCTD4-081", "eCTD4-083"):
             executed.append(rule_id)
-        partial.extend(("eCTD4-032", "eCTD4-055", "eCTD4-070", "eCTD4-071", "eCTD4-072", "eCTD4-079", "eCTD4-081", "eCTD4-083"))
+        partial.extend(("eCTD4-032", "eCTD4-070", "eCTD4-071", "eCTD4-072", "eCTD4-079", "eCTD4-081", "eCTD4-083"))
         for item in cv_findings:
             findings.append(V4RuleFinding(
                 item.rule_id, "error", "Controlled Vocabulary", item.message,
