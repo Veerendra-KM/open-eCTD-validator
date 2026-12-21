@@ -80,6 +80,13 @@ def test_local_history_discovery_rejects_scan_limit(tmp_path: Path):
         discover_complete_local_application_history(tmp_path, current, max_xml_files=1)
 
 
+def test_local_history_discovery_rejects_current_message_before_latest_sequence(tmp_path: Path):
+    current = _write(tmp_path, 2)
+    _write(tmp_path, 3)
+
+    with pytest.raises(ValueError, match="future sequences cannot be used as prior history"):
+        discover_complete_local_application_history(tmp_path, current)
+
 
 def test_rule_engine_can_discover_local_history_without_manual_prior_file_list(tmp_path: Path):
     from open_ectd_validator.v4.rule_engine import validate_v4_ich_rules
