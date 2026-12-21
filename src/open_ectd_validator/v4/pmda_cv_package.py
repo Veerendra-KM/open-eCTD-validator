@@ -86,11 +86,8 @@ def load_pmda_cv_genericode_archive(
             item for item in archive.infolist()
             if not item.is_dir() and PurePosixPath(item.filename).suffix.lower() in {".gc", ".xml"}
         ]
-        if len(members) != len(EXPECTED_PMDA_CODE_SETS):
-            raise ValueError(
-                f"PMDA CV archive must contain {len(EXPECTED_PMDA_CODE_SETS)} Genericode lists; "
-                f"found {len(members)}."
-            )
+        if len(members) > 100:
+            raise ValueError("PMDA CV archive contains too many candidate members.")
         if sum(item.file_size for item in members) > 20 * 1024 * 1024:
             raise ValueError("PMDA CV Genericode archive exceeds the 20 MiB safety limit.")
 
@@ -98,7 +95,7 @@ def load_pmda_cv_genericode_archive(
             member_bytes = archive.read(member)
             parsed = _parse_genericode(member_bytes, PurePosixPath(member.filename).name)
             if parsed is None:
-                raise ValueError(f"Archive member is not a Genericode CodeList: {member.filename}")
+                continue
             vocabulary_id = _normalise_vocabulary_id(parsed.vocabulary_id)
             if vocabulary_id not in EXPECTED_PMDA_CODE_SETS:
                 raise ValueError(
@@ -128,6 +125,11 @@ def load_pmda_cv_genericode_archive(
             source_files.append(member.filename)
             seen_ids.add(vocabulary_id)
 
+    if len(vocabularies) != len(EXPECTED_PMDA_CODE_SETS):
+        raise ValueError(
+            f"PMDA CV archive must contain {len(EXPECTED_PMDA_CODE_SETS)} Genericode code lists; "
+            f"found {len(vocabularies)}."
+        )
     missing = sorted(set(EXPECTED_PMDA_CODE_SETS) - seen_ids)
     if missing:
         raise ValueError(f"PMDA CV archive is missing code sets: {', '.join(missing)}.")
