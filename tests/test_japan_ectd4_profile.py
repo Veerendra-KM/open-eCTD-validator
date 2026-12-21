@@ -11,10 +11,9 @@ def test_japan_profile_tracks_pmda_checklist_implementation_separately():
 
     assert implemented == {
         "JP-eCTD4-025", "JP-eCTD4-026", "JP-eCTD4-027",
-        "JP-eCTD4-028", "JP-eCTD4-029", "JP-eCTD4-030",
+        "JP-eCTD4-028", "JP-eCTD4-029", "JP-eCTD4-030", "JP-eCTD4-031",
     }
     assert checks["implementation_status"] == "implemented_pending_ci"
-    assert "JP-eCTD4-031" in checks["not_implemented"]
     assert checks["translation_status"] == "provisional_english_reference_japanese_original_prevails"
 
 
@@ -42,6 +41,7 @@ def test_pmda_profile_maps_checklist_rules_to_official_tool_rule_ids():
         "JP-eCTD4-028": (559, "NG"),
         "JP-eCTD4-029": (561, "Warning"),
         "JP-eCTD4-030": (635, "NG"),
+        "JP-eCTD4-031": (560, "NG"),
     }
     assert {
         key: (value["pmda_tool_rule_id"], value["pmda_tool_error_class"])
