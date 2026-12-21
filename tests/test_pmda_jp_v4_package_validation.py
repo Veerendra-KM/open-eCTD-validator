@@ -1,0 +1,103 @@
+from __future__ import annotations
+
+import hashlib
+from pathlib import Path
+
+from pypdf import PdfWriter
+from pypdf.generic import ArrayObject, DictionaryObject, NameObject, NumberObject
+
+from open_ectd_validator.v4.package_validation import validate_pmda_jp_v4_package
+
+
+def _write_pdf(path: Path, *, annotated: bool = False) -> None:
+    writer = PdfWriter()
+    page = writer.add_blank_page(width=300, height=300)
+    if annotated:
+        annotation = DictionaryObject()
+        annotation.update({
+            NameObject("/Type"): NameObject("/Annot"),
+            NameObject("/Subtype"): NameObject("/Text"),
+            NameObject("/Rect"): ArrayObject([
+                NumberObject(10), NumberObject(10),
+                NumberObject(30), NumberObject(30),
+            ]),
+        })
+        page[NameObject("/Annots")] = ArrayObject([writer._add_object(annotation)])
+    with path.open("wb") as stream:
+        writer.write(stream)
+
+
+def _package(tmp_path: Path, *, annotated: bool = False):
+    receipt = tmp_path / "receipt-123"
+    sequence = receipt / "1"
+    (sequence / "m2").mkdir(parents=True)
+    message = sequence / "submissionunit.xml"
+    message.write_text("<PORP_IN000001UV/>", encoding="utf-8")
+    document = sequence / "m2" / "overview.pdf"
+    _write_pdf(document, annotated=annotated)
+    checksum = hashlib.sha256(message.read_bytes()).hexdigest()
+    (sequence / "sha256.txt").write_text(checksum + "  submissionunit.xml\n", encoding="utf-8")
+    return receipt, message, sequence
+
+
+def test_pmda_jp_package_accepts_pdf_and_matching_message_checksum(tmp_path: Path):
+    receipt, message, _ = _package(tmp_path)
+
+    findings = validate_pmda_jp_v4_package(receipt, message)
+
+    assert findings == ()
+
+
+def test_pmda_jp_027_rejects_non_pdf_non_xlsx_dossier_file(tmp_path: Path):
+    receipt, message, sequence = _package(tmp_path)
+    invalid = sequence / "m3" / "report.docx"
+    invalid.parent.mkdir()
+    invalid.write_bytes(b"not a real office document")
+
+    findings = validate_pmda_jp_v4_package(receipt, message)
+
+    assert "JP-eCTD4-027" in {item.rule_id for item in findings}
+
+
+def test_pmda_jp_025_and_026_reject_short_extension_and_archive_in_module_2(tmp_path: Path):
+    receipt, message, sequence = _package(tmp_path)
+    archive = sequence / "m2" / "data.zip"
+    archive.write_bytes(b"zip-placeholder")
+    short_extension = sequence / "m3" / "x.ab"
+    short_extension.parent.mkdir()
+    short_extension.write_bytes(b"x")
+
+    findings = validate_pmda_jp_v4_package(receipt, message)
+    rule_ids = {item.rule_id for item in findings}
+
+    assert "JP-eCTD4-025" in rule_ids
+    assert "JP-eCTD4-026" in rule_ids
+    assert "JP-eCTD4-027" in rule_ids
+
+
+def test_pmda_jp_026_does_not_apply_to_module_1_archive(tmp_path: Path):
+    receipt, message, sequence = _package(tmp_path)
+    module_one_archive = sequence / "m1" / "jp" / "support.zip"
+    module_one_archive.parent.mkdir(parents=True)
+    module_one_archive.write_bytes(b"zip-placeholder")
+
+    findings = validate_pmda_jp_v4_package(receipt, message)
+
+    assert "JP-eCTD4-026" not in {item.rule_id for item in findings}
+
+
+def test_pmda_jp_029_rejects_annotated_pdf(tmp_path: Path):
+    receipt, message, _ = _package(tmp_path, annotated=True)
+
+    findings = validate_pmda_jp_v4_package(receipt, message)
+
+    assert "JP-eCTD4-029" in {item.rule_id for item in findings}
+
+
+def test_pmda_jp_030_rejects_mismatched_message_checksum(tmp_path: Path):
+    receipt, message, sequence = _package(tmp_path)
+    (sequence / "sha256.txt").write_text("0" * 64 + "\n", encoding="utf-8")
+
+    findings = validate_pmda_jp_v4_package(receipt, message)
+
+    assert "JP-eCTD4-030" in {item.rule_id for item in findings}
