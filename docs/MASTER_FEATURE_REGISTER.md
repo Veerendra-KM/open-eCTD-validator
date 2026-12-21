@@ -411,8 +411,10 @@ The strict verified capability baseline advances from **37/75 (49.3%) to 38/75 (
 
 ## FDA PDF font and security pre-checks (2026-12-21)
 
-PR #46, US-eCTD4-530, is merged as `af35012b1dee27c439fbebf7d49bd5e660cabe90`. Its post-merge main CI run [#50706024922](https://github.com/Veerendra-KM/open-eCTD-validator/actions/runs/50706024922) passed with **793 passed, 1 skipped, 0 failed**. The strict verified capability baseline advances from **38/75 (50.7%) to 39/75 (52.0%)**.
+PR #46, US-eCTD4-530, is merged as `af35012b1dee27c439fbebf7d49bd5e660cabe90`. Its post-merge main CI run [#50706024922](https://github.com/Veerendra-KM/open-eCTD-validator/actions/runs/50706024922) passed with **793 passed, 1 skipped, 0 failed**.
 
-PR #47, US-eCTD4-531, adds an independent Warning-level PDF permission-restriction pre-check. The branch is being rebased onto the current main commit so the 530 and 531 implementations, profile entries, tests and documentation are retained together. It is not counted in the verified capability total until its updated CI and post-merge main CI pass.
+PR #47, US-eCTD4-531, is merged as `77e237b9bef992f9ca1767bb32ad5dcc0c43ef63`. Its PR CI run [#50706378534](https://github.com/Veerendra-KM/open-eCTD-validator/actions/runs/50706378534) passed with **799 passed, 1 skipped, 0 failed**. The post-merge main CI run [#50706723751](https://github.com/Veerendra-KM/open-eCTD-validator/actions/runs/50706723751) is running.
 
-Both checks are criterion-specific PDF pre-checks. FDA regional validation remains Partial; neither establishes complete FDA PDF or regional validation.
+The merged implementation count is now **40/75 (53.3%)**. The strict verified baseline remains **39/75 (52.0%)** until PR #47's post-merge main CI passes.
+
+Both checks are criterion-specific PDF pre-checks. The font check warns about non-standard unembedded fonts; the security check warns about reviewer permission restrictions and narrowly recognizes FDA Forms using explicit filename or metadata identifiers. Neither is a complete PDF validation suite. FDA regional validation remains Partial.
