@@ -323,6 +323,37 @@ def test_package_validator_enforces_ich_filename_and_folder_limits(tmp_path: Pat
     assert "eCTD4-066" in triggered
 
 
+def _package_path_length_findings(tmp_path: Path, third_folder_length: int):
+    from open_ectd_validator.v4.package_validation import validate_v4_submission_package
+
+    package = tmp_path / "package"
+    sequence_folder = package / "1"
+    reference_path = "/".join(["a" * 64, "b" * 64, "c" * third_folder_length, "file.pdf"])
+    document = sequence_folder / reference_path
+    document.parent.mkdir(parents=True)
+    document.write_bytes(b"document bytes")
+    message = sequence_folder / "submissionunit.xml"
+    message.write_text(_valid_message(document_path=reference_path), encoding="utf-8")
+    (sequence_folder / "sha256.txt").write_text(
+        f"{hashlib.sha256(message.read_bytes()).hexdigest()}  submissionunit.xml\n",
+        encoding="utf-8",
+    )
+    return validate_v4_submission_package(package, message)
+
+
+def test_ectd4_067_accepts_180_character_reference_path_including_first_level_folder(tmp_path: Path):
+    # 64 + 1 + 64 + 1 + 41 + 1 + 8 = 180 characters.
+    findings = _package_path_length_findings(tmp_path, 41)
+
+    assert "eCTD4-067" not in {finding.rule_id for finding in findings}
+
+
+def test_ectd4_067_rejects_reference_path_over_180_characters(tmp_path: Path):
+    # Increasing the third folder by one makes the reference path 181 characters.
+    findings = _package_path_length_findings(tmp_path, 42)
+
+    assert "eCTD4-067" in {finding.rule_id for finding in findings}
+
 def test_v1_7_catalog_has_all_85_unique_appendix_rule_ids():
     _payload, rules = load_v4_rule_catalog()
     ids = [rule.rule_id for rule in rules]
