@@ -758,3 +758,99 @@ def test_pmda_rule_144_prohibits_study_data_keywords_on_non_study_document_for_t
     assert any(item.rule_id == "JP-eCTD4-144" for item in type_a)
     assert any(item.rule_id == "JP-eCTD4-144" for item in type_c)
     assert not any(item.rule_id == "JP-eCTD4-144" for item in type_b)
+
+def test_pmda_rule_147_is_not_evaluable_when_document_reference_is_unresolved(
+    pmda_package: Path,
+) -> None:
+    package = _package_with_study_data_keyword_sets(load_pmda_japan_cv_package(pmda_package))
+    analysis_oid = "2.16.840.1.113883.3.989.5.1.3.3.1.21.1"
+    root = _context_message(
+        "jp_m5.3.7.1",
+        _special_keyword("jp_cp", analysis_oid),
+        "",
+        "m5/datasets/tabulation/sdtm/file.xpt",
+    )
+    root.xpath(".//*[local-name()='documentReference']/*[local-name()='id']")[0].set("root", "missing-doc")
+
+    findings = validate_pmda_context_keyword_matrix(
+        root, package, _ich_keyword_package(), ectd_type="a"
+    )
+
+    not_evaluable = [
+        item for item in findings
+        if item.rule_id == "JP-eCTD4-147" and item.severity == "warning"
+    ]
+    assert len(not_evaluable) == 1
+    assert "not_evaluable" in not_evaluable[0].message
+
+
+def test_pmda_rule_147_treats_duplicate_document_ids_as_ambiguous(
+    pmda_package: Path,
+) -> None:
+    package = _package_with_study_data_keyword_sets(load_pmda_japan_cv_package(pmda_package))
+    analysis_oid = "2.16.840.1.113883.3.989.5.1.3.3.1.21.1"
+    root = _context_message(
+        "jp_m5.3.7.1",
+        _special_keyword("jp_cp", analysis_oid),
+        "",
+        "m5/datasets/tabulation/sdtm/file.xpt",
+    )
+    duplicate = etree.fromstring(
+        '<document><id root="doc-1"/><text><description value="Duplicate"/></text></document>'
+    )
+    root.append(duplicate)
+
+    findings = validate_pmda_context_keyword_matrix(
+        root, package, _ich_keyword_package(), ectd_type="a"
+    )
+
+    not_evaluable = [
+        item for item in findings
+        if item.rule_id == "JP-eCTD4-147" and item.severity == "warning"
+    ]
+    assert len(not_evaluable) == 1
+    assert "2 matching Documents" in not_evaluable[0].message
+
+
+def test_pmda_study_data_rules_are_excluded_for_type_c(
+    pmda_package: Path,
+) -> None:
+    package = _package_with_study_data_keyword_sets(load_pmda_japan_cv_package(pmda_package))
+    analysis_oid = "2.16.840.1.113883.3.989.5.1.3.3.1.21.1"
+    root = _context_message(
+        "jp_m5.3.7.1",
+        _special_keyword("jp_cp", analysis_oid),
+        "",
+        "m5/datasets/tabulation/sdtm/file.xpt",
+    )
+
+    findings = validate_pmda_context_keyword_matrix(
+        root, package, _ich_keyword_package(), ectd_type="c"
+    )
+
+    assert not any(
+        item.rule_id in {"JP-eCTD4-143", "JP-eCTD4-147", "JP-eCTD4-148"}
+        for item in findings
+    )
+
+
+def test_pmda_study_data_path_matching_rejects_near_miss_directories(
+    pmda_package: Path,
+) -> None:
+    package = _package_with_study_data_keyword_sets(load_pmda_japan_cv_package(pmda_package))
+    root = _context_message(
+        "jp_m5.3.7.1",
+        "",
+        "",
+        "m5/datasets-old/tabulation/sdtm_extra/file.xpt",
+    )
+
+    findings = validate_pmda_context_keyword_matrix(
+        root, package, _ich_keyword_package(), ectd_type="a"
+    )
+
+    assert not any(
+        item.rule_id in {"JP-eCTD4-143", "JP-eCTD4-147", "JP-eCTD4-148"}
+        for item in findings
+    )
+
