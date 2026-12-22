@@ -3791,6 +3791,7 @@ def validate_submission(
     jp_cv_package_path: str | Path | None = None,
     ich_cv_package_path: str | Path | None = None,
     jp_application_date: str | None = None,
+    jp_validation_mode: str = "all",
 ) -> list[Finding]:
     """Run implemented checks on a submission folder.
 
@@ -3847,6 +3848,12 @@ def validate_submission(
         findings.extend(validate_eu_module_1(inventory.root, eu_dtd_path))
 
     if selected_profile is not None:
+        def _pmda_sequence_scope(sequence_folders: list[Path], mode: str) -> list[Path]:
+            if mode not in {"all", "latest"}:
+                raise ValueError("jp_validation_mode must be 'all' or 'latest'.")
+            ordered = sorted(sequence_folders, key=lambda item: int(item.name))
+            return ordered[-1:] if mode == "latest" else ordered
+
         def _eu_presence(context):
             return [
                 item for item in validate_eu_module_1(context.submission_root)
@@ -3920,8 +3927,14 @@ def validate_submission(
                     "not_evaluable",
                     detail="No numeric Submission Unit folder was found under the selected PMDA package root.",
                 )
+            try:
+                sequence_folders = _pmda_sequence_scope(
+                    sequence_folders, context.options.get("jp_validation_mode", "all")
+                )
+            except ValueError as exc:
+                return RuleHandlerOutcome("not_evaluable", detail=str(exc))
             produced: list[Finding] = []
-            for sequence_folder in sorted(sequence_folders):
+            for sequence_folder in sequence_folders:
                 message_file = sequence_folder / "submissionunit.xml"
                 for item in validate_pmda_jp_v4_package(
                     context.submission_root, message_file
@@ -3990,10 +4003,16 @@ def validate_submission(
                     "not_evaluable",
                     detail="No numeric Submission Unit folder with submissionunit.xml was found for PMDA CV validation.",
                 )
+            try:
+                sequence_folders = _pmda_sequence_scope(
+                    sequence_folders, context.options.get("jp_validation_mode", "all")
+                )
+            except ValueError as exc:
+                return RuleHandlerOutcome("not_evaluable", detail=str(exc))
 
             produced: list[Finding] = []
             evaluated = 0
-            for sequence_folder in sorted(sequence_folders):
+            for sequence_folder in sequence_folders:
                 message_file = sequence_folder / "submissionunit.xml"
                 if not message_file.is_file() or message_file.is_symlink():
                     continue
@@ -4081,6 +4100,7 @@ def validate_submission(
                 "jp_cv_package_path": jp_cv_package_path,
                 "ich_cv_package_path": ich_cv_package_path,
                 "jp_application_date": jp_application_date,
+                "jp_validation_mode": jp_validation_mode,
             },
         )
         findings.extend(engine_result.findings)
