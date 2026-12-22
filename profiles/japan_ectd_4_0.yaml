@@ -239,8 +239,10 @@ rules:
     regulatory_criterion: true
     description: >
       The domestic checklist v1.6.0.0 contains 362 numbered criterion entries.
-      Twenty-two package-level checks are implemented as scoped independent
-      pre-checks and the PMDA CV/Context of Use checks are tracked separately.
+      Twenty-two package-level checks, nine CV criteria, five original Context
+      of Use matrix criteria, and three additional study-data criteria have
+      scoped independent pre-checks. The rest of the checklist and PMDA tool
+      manual remain incomplete.
       The remaining checklist criteria and PMDA validation-tool operation
       manual checks are not fully implemented. These sources must remain
       separate rule families.
