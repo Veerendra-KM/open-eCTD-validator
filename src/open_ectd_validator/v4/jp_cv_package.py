@@ -545,6 +545,10 @@ def validate_pmda_japan_cv_message(
     if application_date is not None:
         for item in package.code_sets:
             if item.oid:
+                expression = _xpath_for_attribute(item.xpath)
+                present_values = root.xpath(expression)
+                if not present_values:
+                    continue
                 selected_by_name[item.name] = select_pmda_oid_for_application(
                     package, item.name, application_date
                 )
