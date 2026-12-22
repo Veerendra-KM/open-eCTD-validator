@@ -2,8 +2,8 @@
 
 **Repository:** [open-ectd-validator](https://github.com/Veerendra-KM/open-ectd-validator)  
 **Branch reviewed:** `main`  
-**Review snapshot:** 2026-12-18  
-**Implementation base:** main after PR #33 merge (`b0a3e1ff96f3b9396b4d3d7a54f9e52d3acf2881`)
+**Review snapshot:** 2026-12-22  
+**Implementation base:** main including PR #90 merge (`f8d3e8febc2ba566679e2678978f330403e2ed29`)
 
 This register is the project-level index of capabilities, implementation boundaries and remaining work. It is an engineering inventory, not a regulatory compliance declaration. A module or UI screen existing in the repository does not by itself prove that its workflow is complete, that every rule is implemented, or that an authority would accept the result.
 
@@ -37,6 +37,35 @@ PR #27 is merged to main as `e73327d6a1e853b7feb434bec45dfcd7d222c699`. It imple
 
 PR #28 is merged to main as `ebf2148183545e41a6379e58ea040fdf615c3b0c`. It implements US-eCTD4-513 as an independent Warning-level pre-check for a missing or blank applicant sponsoring-organization company name. The post-merge main workflow [#50304104039](https://github.com/Veerendra-KM/open-eCTD-validator/actions/runs/50304104039) passed with **680 passed, 1 skipped, 0 failed**. Strict capability count at the PR #28 snapshot was **26/69 (37.7%)**. The wider FDA regional profile remains Partial.
 
+
+## Latest PMDA study-data implementation (2026-12-22)
+
+PR #90, **Implement PMDA electronic study-data checklist checks 143 144 147 and 148**, was squash-merged to main as
+`f8d3e8febc2ba566679e2678978f330403e2ed29`. Its pre-merge GitHub Actions
+run [#51016997029](https://github.com/Veerendra-KM/open-eCTD-validator/actions/runs/51016997029)
+passed **936 tests, 1 skipped, 0 failed**. A separate post-merge main-branch
+run was not present at the time of this review.
+
+The merged scope adds independent pre-checks for:
+- JP-eCTD4-143: required JP Study Data Category and JP Analysis Type keyword
+  types on electronic-study-data Contexts of Use for declared eCTD types a/b.
+- JP-eCTD4-144: prohibits the specified study-data keyword types on
+  non-electronic-study-data Contexts of Use for declared types a/c.
+- JP-eCTD4-147: requires Document/text/description@value for non-jp_non_cp
+  JP Analysis Type values for declared types a/b. Unresolved and duplicate
+  Document references are reported as not_evaluable.
+- JP-eCTD4-148: requires JP Terminology(Tabulation) for the specified SDTM
+  directory scopes for declared types a/b.
+
+Regression fixtures cover type-c exclusion for -143/-147/-148, unresolved
+and duplicate Document identifiers, and near-miss directory names. This is
+scoped pre-check coverage, not full PMDA checklist implementation, PMDA
+tool/server parity or authority qualification. The master strict capability
+percentage has not been incremented by counting individual criterion checks
+as separate project capabilities; the capability register requires a fresh
+row-by-row audit before a new percentage can be stated.
+
+
 ## Status vocabulary
 
 | Status | Meaning |
@@ -63,7 +92,7 @@ The status distribution below is the historical **69-row snapshot recorded after
 | Verified CI baseline entry | 1 | 1.4% |
 | **Total** | **69** | **100%** |
 
-**Current strict verified capability share on main after PR #44: 50.7% (38/75).** This conservative baseline counts only separately tracked capabilities with merged implementation and completed main-branch CI. FDA regional coverage remains Partial. Do not combine partial infrastructure, tests, or documentation-only work into the verified capability count. The feature register uses coarse capability-level labels; this is not a code-line or effort-weighted metric.
+**Historical strict verified capability share after PR #44: 50.7% (38/75).** This predates later merged work, including PR #90, and is not a current percentage. A fresh row-by-row audit is required before reporting a current denominator or share. This conservative baseline counts only separately tracked capabilities with merged implementation and completed main-branch CI. FDA regional coverage remains Partial. Do not combine partial infrastructure, tests, or documentation-only work into the verified capability count. The feature register uses coarse capability-level labels; this is not a code-line or effort-weighted metric.
 
 The ICH eCTD v4.0 Appendix 2 catalogue has a separate 85-rule measure: **44/85 implemented (51.8%)**, **12/85 partial (14.1%)**, and **29/85 conditional on history, regional data, schema package or submission root (34.1%)**. These conditional rules are not counted as fully implemented. Regional validation remains separately incomplete.
 
