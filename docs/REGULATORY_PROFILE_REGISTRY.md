@@ -2,7 +2,7 @@
 
 **Registry code:** `src/open_ectd_validator/profile_registry.py`  
 **Profile manifests:** `profiles/*_ectd_*.yaml`  
-**Review date:** 2026-12-17
+**Review date:** 2026-12-22
 
 ## Purpose and interpretation
 
@@ -31,7 +31,7 @@ not itself a regulatory validator.
 | `FDA-ECTD-4.0` | 4.0 | FDA Regional IG 1.9; CV 1.2; Technical Conformance Guide 1.5; validation criteria 1.7; ICH IG 1.7 | Partial. US-eCTD4-501, -502, -503, -504, -505 and -558 have scoped independent pre-checks; most FDA-specific criteria remain unimplemented. |
 | `EU-ECTD-4.0` | 4.0 | EU validation criteria 1.1 final; EU CV v4; EU IG v1.3 draft; Practical Guidance v1 | Provisional regional implementation baseline. Draft guide-derived requirements must not be treated as final. No complete EU v4 criterion set is implemented. |
 | `AU-ECTD-4.0` | 4.0 | TGA AU Module 1 v4.0 draft (last updated 2025-07-28); ICH IG 1.7 | Provisional pilot baseline. Draft warnings.xml inventory metadata is not a final regional package rule set. |
-| `JP-ECTD-4.0` | 4.0 | JP IG 1.6.0; domestic package 1.6.0.4; ICH IG 1.7 | Source index metadata recorded. Archive, workbook, Genericode, OID and checklist contents still require direct package inspection. No PMDA criterion is claimed implemented. |
+| `JP-ECTD-4.0` | 4.0 | JP IG 1.6.0; domestic package 1.6.0.5; ICH IG 1.7 | Official ZIP inspected and fingerprinted. 14 CV/Genericode sets (193 values) and 13 OID registrations cross-checked. Nine PMDA CV code-value criteria have scoped independent pre-checks; two are partial. Row-specific JP Context of Use matrix checks cover JP-eCTD4-138/-139/-140/-141/-142 under documented prerequisites. The 362-entry domestic checklist and PMDA tool manual are not fully implemented. |
 
 No Health Canada eCTD v4.0 profile is present. Do not infer one from the
 Health Canada v3.2.2 profile. ICH eCTD v4.0 Appendix 2 is a separate
@@ -91,3 +91,17 @@ not infer finality from a version label or URL. A fingerprint is recorded only
 when a source artifact has actually been inspected and hashed. These fields
 improve provenance but do not independently verify remote URLs, refresh status,
 criterion completeness or regulator acceptance.
+
+
+## PMDA v1.6.0.5 evidence update (2026-12-22)
+
+The Japanese PMDA package archive is now inspected and fingerprinted. Its CV
+loader reconciles the 2026-12 workbook, all 14 Genericode sets and 13 current
+OID-bearing vocabularies. The scoped field-level pre-check covers the PMDA
+code-value branches of nine domestic checklist criteria, with JP-eCTD4-097
+and JP-eCTD4-135 explicitly partial. The row-specific Context of Use matrix
+pre-check executes JP-eCTD4-138/-139/-140/-141/-142 when the ICH CV package
+and a resolvable document-reference path are supplied. This is not complete criterion coverage,
+a full PMDA submission-system implementation, or an assertion of regulator
+acceptance. See docs/PMDA_JP_ECTD4_PACKAGE_INVENTORY.md and
+docs/PMDA_JP_ECTD4_V1605_CV_MANIFEST.json for exact evidence and limits.
