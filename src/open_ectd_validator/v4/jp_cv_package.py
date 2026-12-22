@@ -886,6 +886,18 @@ def validate_pmda_context_keyword_matrix(
 
         # The checklist applies these three study-data rules only to eCTD
         # types a) and b). Never guess the submission type from XML content.
+        if ectd_type in {"a", "c"} and not is_electronic_data:
+            for keyword_type in sorted(_PMDA_SPECIAL_DATA_KEYWORD_TYPES):
+                pairs = observed.get(keyword_type, [])
+                if pairs:
+                    findings.append(JapanCVFinding(
+                        "JP-eCTD4-144",
+                        f"Keyword type {keyword_type} must not be assigned to a Context of Use that does not reference electronic study data.",
+                        "/contextOfUse/referencedBy/keyword/code",
+                        code=pairs[0][0], code_system_oid=pairs[0][1],
+                        vocabulary_id="PMDA electronic study-data keyword restriction",
+                    ))
+
         if ectd_type in {"a", "b"}:
             if is_electronic_data:
                 for required_type in ("jp-study-data-category", "jp-analysis-type"):
@@ -933,7 +945,10 @@ def validate_pmda_context_keyword_matrix(
                     code=context_code, code_system_oid=context_set.oid,
                     vocabulary_id="JP Terminology(Tabulation)",
                 ))
-        elif ectd_type is None and (is_electronic_data or is_sdtm_dataset):
+        elif ectd_type is None and (
+            is_electronic_data or is_sdtm_dataset
+            or any(keyword_type in observed for keyword_type in _PMDA_SPECIAL_DATA_KEYWORD_TYPES)
+        ):
             findings.append(JapanCVFinding(
                 "JP-ECTD4-TYPE-001",
                 "Study-data checklist rules JP-eCTD4-143, -147 and -148 were not evaluated because the Japan eCTD type (a, b or c) was not supplied.",
