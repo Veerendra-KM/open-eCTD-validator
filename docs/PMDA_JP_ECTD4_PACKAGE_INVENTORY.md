@@ -140,25 +140,34 @@ any as required), -139 (unpermitted types for CTD document references), -140
 electronic-data CV families allowed), -141 (duplicate keyword types in one
 Context of Use), and -142 (Study Group Order requires study id_study title).
 
-The study-data checks -143, -144, -147 and -148 are now implemented as scoped
-pre-checks. They run only when the operator explicitly declares eCTD type a or
-b: -143 requires JP Study Data Category and JP Analysis Type keyword types on
-electronic-study-data Contexts of Use; -144 prohibits those four keyword types
-on non-electronic-study-data Contexts of Use for types a/c; -147 requires a non-empty
-Document/text/description@value when a JP Analysis Type other than jp_non_cp
-is assigned; and -148 requires JP Terminology(Tabulation) for referenced files
-under tabulation/sdtm or tabulation/sdtm_j. Type c is outside these criteria.
-If a relevant study-data context exists but the operator has not selected the
-eCTD type, the validator emits a warning and does not guess applicability.
+The study-data checks -143, -144, -147 and -148 are implemented as scoped
+independent pre-checks:
+
+- -143 requires JP Study Data Category and JP Analysis Type keyword types on
+  electronic-study-data Contexts of Use for declared eCTD types a/b.
+- -144 prohibits the four specified study-data keyword types on
+  non-electronic-study-data Contexts of Use for declared types a/c; type b is
+  excluded.
+- -147 requires a non-empty Document/text/description@value when a JP Analysis
+  Type other than jp_non_cp is assigned for declared types a/b.
+- -148 requires JP Terminology(Tabulation) for referenced files under
+  tabulation/sdtm or tabulation/sdtm_j for declared types a/b.
+
+The operator must explicitly declare the Japan eCTD type. If it is omitted
+where relevant study-data contexts exist, the validator emits a warning and
+does not guess applicability. For -147, an unresolved documentReference or
+multiple matching Document identifiers is reported as not_evaluable rather
+than silently passing or checking an ambiguous set. Path matching uses
+directory boundaries, so similarly named directories such as
+m5/datasets-old and tabulation/sdtm_extra do not enter the intended scopes.
 These are scoped checks, not a complete application-level validation of all
 JP study-data metadata.
 
-For -139 and -140, the message must resolve the Context of Use's
-derivedFrom/documentReference to a Document text.reference path. If that path
-cannot be resolved, the type-permission check is not evaluated. The ICH CV
-package must also be supplied so that ICH and sender-defined keyword types can
-be resolved. This does not yet implement JP-eCTD4-144, the complete keyword matrix, or all
-application-level Keyword Definition history requirements.
+The Context of Use matrix implementation requires the ICH CV package to
+resolve ICH-controlled and sender-defined keyword types. It does not yet
+provide the complete application-level Keyword Definition history workflow,
+all codeSystem-presence/OID criteria, or complete validation of all 362
+domestic checklist entries.
 
 ## PMDA validation mode: all sequences or latest only
 
@@ -200,4 +209,4 @@ The PMDA domestic checklist and the PMDA validation-tool operation manual are se
 - Integration into the desktop submission-validation pipeline.
 - Official PMDA acceptance or qualification.
 
-Next implementation work is to implement JP-eCTD4-144, improve study-data path/document relationship validation, and transcribe the remaining checklist and PMDA manual criteria into separate source-linked rule packs with positive, negative, boundary and exception fixtures.
+Next implementation work is to expand study-data path/document relationship validation beyond these four scoped checks, implement the remaining checklist and PMDA manual criteria in separate source-linked rule packs, and add positive, negative, boundary and exception fixtures for each criterion.
