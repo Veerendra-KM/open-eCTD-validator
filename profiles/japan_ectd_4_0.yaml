@@ -250,6 +250,13 @@ rules:
       file under analysis/adam or analysis/adam_j must carry a JP
       Terminology(Analysis) keyword.
     source_ids: [pmda_checklist, pmda_cv]
+  - rule_id: JP-eCTD4-150
+    status: implemented_independent_precheck
+    source: PMDA JP eCTD v4.0 Check Item List v1.6.0.0, Section 4.9
+    scope: eCTD types a and b; Contexts of Use referencing electronic study data
+    requirement: study ID in the study_id_study_title Keyword must match the study ID folder immediately below m5/datasets, case-insensitively
+    limitations: folder identity is not_evaluable when no eligible study-ID folder can be resolved from the referenced Document path
+
   - rule_id: JP-ECTD4-PKG-PRECHECK
     title: PMDA Japan eCTD v4 package pre-checks
     status: implemented_generic
