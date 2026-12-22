@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import hashlib
+from datetime import date
 import io
 import re
 import zipfile
@@ -53,6 +54,34 @@ class JapanCodeSet:
 
 
 @dataclass(frozen=True, slots=True)
+class JapanOIDRegistration:
+    """One OID/version row from the PMDA workbook, including application-date scope."""
+
+    code_set_name: str
+    version: str
+    oid: str
+    availability_text: str
+    availability_kind: str
+    available_from: date | None = None
+    available_until: date | None = None
+
+
+@dataclass(frozen=True, slots=True)
+class JapanOIDSelection:
+    """Conservative OID selection result for a PMDA application date."""
+
+    code_set_name: str
+    application_date: date
+    status: str
+    registration: JapanOIDRegistration | None = None
+    candidates: tuple[JapanOIDRegistration, ...] = ()
+
+    @property
+    def oid(self) -> str | None:
+        return self.registration.oid if self.registration else None
+
+
+@dataclass(frozen=True, slots=True)
 class JapanCVPackage:
     package_version: str
     cv_version: str
@@ -64,6 +93,7 @@ class JapanCVPackage:
     registry: V4VocabularyRegistry
     oid_crosswalk_verified: bool
     context_keyword_matrix: Mapping[str, Mapping[str, bool]]
+    oid_registrations: tuple[JapanOIDRegistration, ...] = ()
     label_differences: tuple[tuple[str, str, str, str], ...] = ()
 
     def by_oid(self) -> Mapping[str, JapanCodeSet]:
@@ -81,6 +111,19 @@ class JapanCVPackage:
             "cv_workbook_sha256": self.cv_workbook_sha256,
             "oid_workbook_sha256": self.oid_workbook_sha256,
             "oid_crosswalk_verified": self.oid_crosswalk_verified,
+            "oid_registration_count": len(self.oid_registrations),
+            "oid_registrations": [
+                {
+                    "code_set_name": item.code_set_name,
+                    "version": item.version,
+                    "oid": item.oid,
+                    "availability_text": item.availability_text,
+                    "availability_kind": item.availability_kind,
+                    "available_from": item.available_from.isoformat() if item.available_from else None,
+                    "available_until": item.available_until.isoformat() if item.available_until else None,
+                }
+                for item in self.oid_registrations
+            ],
             "context_keyword_matrix_count": len(self.context_keyword_matrix),
             "label_differences": [
                 {"code_set": name, "code": code, "workbook_english": workbook,
@@ -211,6 +254,117 @@ def _latest_oid_rows(workbook) -> dict[str, tuple[str, str, str]]:
     return {name: max(items, key=version_key) for name, items in grouped.items()}
 
 
+def _parse_oid_availability(value: str) -> tuple[str, date | None, date | None]:
+    """Parse PMDA's Japanese application-date wording without guessing unknown rows."""
+    text = value.strip()
+    if text == "-":
+        return "unrestricted", None, None
+    if not text:
+        return "unknown", None, None
+    bounded = re.fullmatch(
+        r"申請日が(\d{4})年(\d{1,2})月(\d{1,2})日～(\d{4})年(\d{1,2})月(\d{1,2})日(?:の間)?",
+        text,
+    )
+    if bounded:
+        start = date(int(bounded.group(1)), int(bounded.group(2)), int(bounded.group(3)))
+        end = date(int(bounded.group(4)), int(bounded.group(5)), int(bounded.group(6)))
+        if end < start:
+            raise ValueError(f"PMDA OID availability range ends before it starts: {text}")
+        return "bounded", start, end
+    from_date = re.fullmatch(
+        r"申請日が(\d{4})年(\d{1,2})月(\d{1,2})日以降",
+        text,
+    )
+    if from_date:
+        start = date(int(from_date.group(1)), int(from_date.group(2)), int(from_date.group(3)))
+        return "from", start, None
+    return "unknown", None, None
+
+
+def _oid_registrations(workbook) -> tuple[JapanOIDRegistration, ...]:
+    if "JP OID Listing" not in workbook.sheetnames:
+        raise ValueError("PMDA OID workbook is missing 'JP OID Listing'.")
+    rows: list[JapanOIDRegistration] = []
+    current_name = ""
+    for row in workbook["JP OID Listing"].iter_rows(min_row=4, values_only=True):
+        name = _cell(row[0]) if len(row) > 0 else ""
+        version = _cell(row[1]) if len(row) > 1 else ""
+        oid = _cell(row[2]) if len(row) > 2 else ""
+        availability = _cell(row[3]) if len(row) > 3 else ""
+        if name:
+            current_name = name
+        if not current_name or not version or not oid:
+            continue
+        if not re.fullmatch(r"\d+(?:\.\d+)*", version):
+            continue
+        if not re.fullmatch(r"\d+(?:\.\d+)*", oid):
+            continue
+        kind, available_from, available_until = _parse_oid_availability(availability)
+        rows.append(JapanOIDRegistration(
+            code_set_name=current_name,
+            version=version,
+            oid=oid,
+            availability_text=availability,
+            availability_kind=kind,
+            available_from=available_from,
+            available_until=available_until,
+        ))
+    return tuple(rows)
+
+
+def select_pmda_oid_for_application(
+    package: JapanCVPackage,
+    code_set_name: str,
+    application_date: date | str,
+) -> JapanOIDSelection:
+    """Select the highest-version OID whose published date scope includes the application date.
+
+    Rows with blank or unrecognized availability wording are deliberately not
+    treated as unrestricted. A missing or ambiguous match remains unresolved.
+    """
+    if isinstance(application_date, str):
+        try:
+            selected_date = date.fromisoformat(application_date)
+        except ValueError as exc:
+            raise ValueError("application_date must be an ISO date (YYYY-MM-DD).") from exc
+    elif isinstance(application_date, date):
+        selected_date = application_date
+    else:
+        raise TypeError("application_date must be a datetime.date or ISO date string.")
+
+    registrations = tuple(
+        item for item in package.oid_registrations
+        if item.code_set_name == code_set_name
+    )
+    eligible = tuple(
+        item for item in registrations
+        if item.availability_kind == "unrestricted"
+        or (
+            item.availability_kind == "bounded"
+            and item.available_from is not None
+            and item.available_until is not None
+            and item.available_from <= selected_date <= item.available_until
+        )
+        or (
+            item.availability_kind == "from"
+            and item.available_from is not None
+            and selected_date >= item.available_from
+        )
+    )
+    if not eligible:
+        status = "undetermined" if registrations else "not_found"
+        return JapanOIDSelection(code_set_name, selected_date, status, candidates=registrations)
+
+    def version_key(item: JapanOIDRegistration) -> tuple[int, ...]:
+        return tuple(int(part) for part in item.version.split("."))
+
+    highest = max(version_key(item) for item in eligible)
+    winners = tuple(item for item in eligible if version_key(item) == highest)
+    if len({item.oid for item in winners}) != 1:
+        return JapanOIDSelection(code_set_name, selected_date, "ambiguous", candidates=winners)
+    return JapanOIDSelection(code_set_name, selected_date, "selected", winners[0], winners)
+
+
 def load_pmda_japan_cv_package(package_file: str | Path) -> JapanCVPackage:
     """Load and cross-check PMDA package v1.6.0.5 workbook, OIDs and Genericode."""
     path = Path(package_file).resolve()
@@ -247,6 +401,7 @@ def load_pmda_japan_cv_package(package_file: str | Path) -> JapanCVPackage:
         if "INDEX" not in cv_book.sheetnames:
             raise ValueError("PMDA CV workbook is missing INDEX worksheet.")
         oid_latest = _latest_oid_rows(oid_book)
+        oid_registrations = _oid_registrations(oid_book)
         code_sets: list[JapanCodeSet] = []
         label_differences: list[tuple[str, str, str, str]] = []
         context_keyword_matrix: dict[str, dict[str, bool]] = {}
@@ -342,6 +497,7 @@ def load_pmda_japan_cv_package(package_file: str | Path) -> JapanCVPackage:
             cv_workbook_sha256=_sha256(cv_bytes), oid_workbook_sha256=_sha256(oid_bytes),
             code_sets=tuple(code_sets), registry=registry,
             oid_crosswalk_verified=True, context_keyword_matrix=context_keyword_matrix,
+            oid_registrations=oid_registrations,
             label_differences=tuple(label_differences),
         )
     finally:

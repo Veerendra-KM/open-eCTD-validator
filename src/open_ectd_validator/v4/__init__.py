@@ -175,6 +175,11 @@ from .regional_history_scope import (
 )
 
 from .jp_cv_package import (
+    JapanOIDRegistration,
+    JapanOIDSelection,
+    select_pmda_oid_for_application,
+)
+from .jp_cv_package import (
     JapanCodeSet,
     JapanCVFinding,
     JapanCVPackage,
@@ -185,6 +190,9 @@ from .jp_cv_package import (
 
 __all__ = [
     "HISTORY_CONTRACT_VERSION",
+    "select_pmda_oid_for_application",
+    "JapanOIDSelection",
+    "JapanOIDRegistration",
     "load_archived_application_history",
     "V4ArchivedApplicationHistory",
     "validate_pmda_context_keyword_matrix",
