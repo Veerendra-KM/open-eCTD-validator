@@ -1,52 +1,73 @@
 # PMDA Japan eCTD v4.0 package inventory
 
-**Evidence status:** public-index metadata verified; package binaries not yet inspected.  
-**Latest domestic package:** v1.6.0.4, published 2026-11-12.  
-**Official index:** https://www.pmda.go.jp/int-activities/int-harmony/ich/0092.html
+**Evidence status:** official index metadata verified for v1.6.0.5; package binary and its members have not yet been inspected or hashed.  
+**Latest domestic package:** v1.6.0.5, published 2026-12-18.  
+**Official package index:** https://www.pmda.go.jp/int-activities/int-harmony/ich/0092.html  
+**Official ZIP:** https://www.pmda.go.jp/files/000283876.zip
 
-This inventory deliberately records only facts visible on PMDA's official package pages. It is not a substitute for extracting and hashing the package archive.
+This inventory distinguishes public-index metadata from direct artifact inspection. The v1.6.0.5 package is the current source baseline. The repository's bundled `docs/000283350.zip` remains the older v1.6.0.4 artifact and must not be represented as v1.6.0.5.
 
-## Components
+## Components in v1.6.0.5
 
-| Component | Official filename / folder | Version | Published / updated | Current repository status |
+| Component | Official filename / folder | Version | Published / updated | Repository evidence status |
 |---|---|---:|---|---|
-| Package history | `JP_eCTDv4_0_Implementation_Package_History_v1_6_0_4.pdf` | v1.6.0.4 | 2026-11-12 package | Pending archive inspection |
-| Japan Implementation Guide | `JP_eCTDv4_0_IG_v1_6_0.pdf` | v1.6.0 | 2025-03-10 | Profile source recorded; content review pending |
-| Japan Controlled Vocabularies | `JP_eCTDv4_CV_2026_11.xlsx` | 2026-11 | 2026-11-12 | Importer mapping pending workbook inspection |
-| Japan Genericode | `JP_Genericode/` | Package release | 2026-11-12 | Existing generic importer available; files pending |
-| Japan OID listing | `JP_OID_Listing_261112.xlsx` | 2026-11-12 | 2026-11-12 | OID schema and mappings pending workbook inspection |
-| Domestic checklist | `eCTDv4_0_国内チェック項目一覧_v1_6_0_0.pdf` | 1.6.0.0 | 2025-03-26 | Rule transcription pending PDF inspection |
+| Package history | `JP_eCTDv4_0_Implementation_Package_History_v1_6_0_5.pdf` | v1.6.0.5 | 2026-12-18 package | Filename confirmed by index; binary pending |
+| Japan Implementation Guide | `JP_eCTDv4_0_IG_v1_6_0.pdf` | 1.6.0 | 2025-03-10 | Same guide version as previous package; direct binary inspection pending |
+| Japan Controlled Vocabularies | `JP_eCTDv4_CV_2026_12.xlsx` | 2026-12 | 2026-12-18 | Workbook not yet inspected |
+| Japan Genericode | `JP_Genericode/` | Package release | 2026-12-18 | Member list and payloads not yet inspected |
+| Japan OID listing | `JP_OID_Listing_261218.xlsx` | 2026-12-18 | 2026-12-18 | Workbook not yet inspected |
+| Domestic checklist | `eCTDv4_0_国内チェック項目一覧_v1_6_0_0.pdf` | 1.6.0.0 | 2025-03-26 | Same checklist version listed; direct binary inspection pending |
 
-## CV change history visible on PMDA's CV page
+## CV and OID changes confirmed by official index pages
 
-The 2026-11 release records changes to:
-- JP Terminology (Tabulation)
-- JP Terminology (Analysis)
+The 2026-12 CV release records revisions to six code sets:
+- JP Category Event
+- JP Initial Submission Type
+- JP Context of Use
+- JP Substance Name Type
+- JP Application
+- JP Analysis Type
 
-The page lists 14 code sets. The two terminology sets are version 23 and version 14 respectively. The other listed code-set versions are: JP Submission Unit 3; JP Category Event 4; JP Initial Submission Type 3; JP Context of Use 4; JP Submission 3; JP Product Category 4; JP Substance Name Type 3; JP Application 4; JP Application Reference Reason 3; JP Study Data Category 3; JP Analysis Type 4; JP Japanese Character Code 4.
+The OID listing published 2026-12-18 records new versions:
+- JP Category Event v5
+- JP Initial Submission Type v4
+- JP Context of Use v5
+- JP Substance Name Type v4
+- JP Application v5
+- JP Analysis Type v5
 
-Official CV page: https://www.pmda.go.jp/int-activities/int-harmony/ich/0104.html
+These are index-level change records only. Exact code values, active/inactive status, OID strings, workbook columns, Genericode member names and cross-file consistency must be established from the actual artifacts before executable mappings are changed.
 
-## Important distinction
+Official CV page: https://www.pmda.go.jp/int-activities/int-harmony/ich/0104.html  
+Official OID page: https://www.pmda.go.jp/int-activities/int-harmony/ich/0114.html
 
-PMDA describes the domestic checklist as a list of operational rules specified in the implementation guide and related materials. The package page separately directs implementers to the eCTD v4 validation-tool operation manual for validation checks performed by PMDA's submission system. These must be modelled as separate sources and rule families, not conflated.
+## Separate regulatory source layers
 
-Checklist page: https://www.pmda.go.jp/int-activities/int-harmony/ich/0113.html
+1. **Domestic implementation guide (JP IG):** technical and operational implementation instructions.
+2. **Domestic checklist v1.6.0.0:** a consolidated list of operational rules specified in the guide and related materials.
+3. **PMDA validation-tool operation manual:** identifies checks performed by the validation tool and PMDA submission system. This must be modelled separately from the domestic checklist.
+4. **ICH eCTD v4.0 baseline:** harmonized message/schema requirements and ICH controlled vocabularies. These do not replace Japan's domestic Module 1 profile.
 
-## Work that can proceed before archive access
+PMDA explicitly directs implementers to the eCTD v4 validation-tool operation manual for checks performed by its system. The domestic checklist and PMDA tool checks must not be conflated.
 
-1. Build the package manifest and source provenance model.
-2. Implement reusable workbook inventory and OID-list parsing primitives only after workbook structure is confirmed from a representative source or documented layout.
-3. Harden the existing Genericode importer with namespace and status fixtures.
-4. Add profile-level tests that ensure JP rules remain unimplemented until evidence-backed fixtures pass.
-5. Prepare a rule-transcription template with source page, requirement text, applicability, severity, implementation status and fixture references.
+Official checklist: https://www.pmda.go.jp/int-activities/int-harmony/ich/0113.html  
+Official validation-tool page: https://www.pmda.go.jp/int-activities/int-harmony/ich/0109.html  
+Official operation manual: https://www.pmda.go.jp/files/000252245.pdf
 
-## Deferred until the ZIP is available
+## Work sequence
 
-- Archive member listing and path-safety checks against the real archive.
-- SHA-256 fingerprints of the archive and each extracted component.
-- Exact worksheet names, column mappings, OID/code-set crosswalks and Genericode file-to-code-set mapping.
-- Checklist rule IDs and precise requirement text.
-- Regression fixtures derived from actual PMDA examples.
+1. Obtain and inspect the official v1.6.0.5 ZIP; record archive SHA-256 and safe member inventory.
+2. Extract to a controlled temporary location and hash each source artifact.
+3. Compare v1.6.0.5 against bundled v1.6.0.4 at the member and content level.
+4. Parse the 2026-12 CV workbook and OID workbook; verify the six revised code sets and their OID/version relationships.
+5. Validate every Genericode file against its schema and reconcile it with the workbook and OID listing.
+6. Inspect the package history PDF and domestic checklist PDF; transcribe exact source page, criterion ID, text, applicability and exceptions.
+7. Obtain the current PMDA validation-tool manual/configuration package and map its checks independently.
+8. Implement only source-backed rules with positive, negative, boundary and exception fixtures, then test through the application pipeline.
 
-No PMDA validation criterion should be marked implemented from this index-only inventory.
+## Current blockers and boundaries
+
+- The official v1.6.0.5 ZIP is linked by PMDA at `https://www.pmda.go.jp/files/000283876.zip`, but the artifact could not be retrieved in the current execution environment. No claim is made that its contents have been inspected.
+- The checked-in `docs/000283350.zip` is v1.6.0.4 and cannot substitute for the new release.
+- No exact CV values, OID strings, Genericode filenames or PMDA checklist criteria are inferred from the index summaries.
+- No PMDA regulatory criterion is marked implemented from metadata-only evidence.
