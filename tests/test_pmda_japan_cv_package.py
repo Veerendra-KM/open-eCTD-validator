@@ -619,6 +619,7 @@ def test_validate_submission_runs_pmda_cv_wrapper_with_both_official_package_inp
         jp_cv_package_path=pmda_package,
         ich_cv_package_path=ich_package,
         jp_application_date="2026-12-22",
+        jp_ectd_type="a",
         execution_log=execution_log,
     )
 
