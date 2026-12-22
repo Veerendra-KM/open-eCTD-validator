@@ -1200,3 +1200,55 @@ def test_keyword_history_report_is_absent_without_supplied_message_history(tmp_p
     )
 
     assert result.keyword_history_report is None
+
+
+def _replace_document_identifier(xml: str, replacement_id: str) -> str:
+    document_start = xml.index("<component><document>")
+    identifier_start = xml.index('<id root="', document_start)
+    value_start = identifier_start + len('<id root="')
+    value_end = xml.index('"', value_start)
+    return xml[:value_start] + replacement_id + xml[value_end:]
+
+
+def test_ectd4_076_resolves_document_reference_against_supplied_prior_inventory(tmp_path: Path):
+    message = tmp_path / "document-reference-history.xml"
+    xml = _valid_message()
+    reference_id = re.search(r'<documentReference><id root="([^"]+)"', xml)
+    assert reference_id is not None
+    xml = _replace_document_identifier(xml, str(uuid.uuid4()))
+    message.write_text(xml, encoding="utf-8")
+
+    without_history = validate_v4_ich_rules(
+        message, target_implementation_guide_version="1.7",
+        prior_document_ids=(),
+    )
+    assert "eCTD4-076" in without_history.executed_rule_ids
+    assert any(item.rule_id == "eCTD4-076" for item in without_history.findings)
+
+    with_history = validate_v4_ich_rules(
+        message, target_implementation_guide_version="1.7",
+        prior_document_ids=(reference_id.group(1),),
+    )
+    assert "eCTD4-076" in with_history.executed_rule_ids
+    assert not any(item.rule_id == "eCTD4-076" for item in with_history.findings)
+
+
+def test_ectd4_076_preserves_identifier_extension_when_matching_history(tmp_path: Path):
+    message = tmp_path / "document-reference-extension.xml"
+    xml = _valid_message()
+    reference_id = re.search(r'<documentReference><id root="([^"]+)"', xml)
+    assert reference_id is not None
+    old_root = reference_id.group(1)
+    xml = xml.replace(
+        f'<documentReference><id root="{old_root}"/></documentReference>',
+        f'<documentReference><id root="{old_root}" extension="prior-doc"/></documentReference>',
+    )
+    xml = _replace_document_identifier(xml, str(uuid.uuid4()))
+    message.write_text(xml, encoding="utf-8")
+
+    result = validate_v4_ich_rules(
+        message, target_implementation_guide_version="1.7",
+        prior_document_ids=(f"{old_root}#prior-doc",),
+    )
+    assert "eCTD4-076" in result.executed_rule_ids
+    assert not any(item.rule_id == "eCTD4-076" for item in result.findings)
