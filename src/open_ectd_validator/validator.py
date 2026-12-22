@@ -19,6 +19,7 @@ from .scanner import scan_submission
 from .v3_validation import validate_v3_package
 from .v4.fda_cv_validation import validate_us_ectd4_502, validate_us_ectd4_508
 from .v4.fda_pdf_security import validate_fda_v4_criterion_531
+from .v4.package_validation import validate_pmda_jp_v4_package
 
 SEQUENCE_NAME = re.compile(r"^\d{4}$")
 MD5_TOKEN = re.compile(r"(?i)(?<![0-9a-f])[0-9a-f]{32}(?![0-9a-f])")
@@ -3890,6 +3891,55 @@ def validate_submission(
                 )]
             return []
 
+        def _pmda_package_precheck(context):
+            try:
+                numeric_children = [
+                    path for path in context.submission_root.iterdir()
+                    if path.is_dir() and not path.is_symlink() and path.name.isdigit()
+                ]
+            except OSError:
+                return RuleHandlerOutcome(
+                    "not_evaluable",
+                    detail="The selected PMDA package root could not be enumerated.",
+                )
+            if numeric_children:
+                sequence_folders = numeric_children
+            elif (
+                context.submission_root.name.isdigit()
+                and any((context.submission_root / name).exists()
+                        for name in ("submissionunit.xml", "sha256.txt", "m1", "m2", "m3", "m4", "m5"))
+            ):
+                sequence_folders = [context.submission_root]
+            else:
+                sequence_folders = []
+            if not sequence_folders:
+                return RuleHandlerOutcome(
+                    "not_evaluable",
+                    detail="No numeric Submission Unit folder was found under the selected PMDA package root.",
+                )
+            produced: list[Finding] = []
+            for sequence_folder in sorted(sequence_folders):
+                message_file = sequence_folder / "submissionunit.xml"
+                for item in validate_pmda_jp_v4_package(
+                    context.submission_root, message_file
+                ):
+                    try:
+                        finding_path = str(
+                            Path(item.path).resolve().relative_to(context.submission_root)
+                        ) if item.path else "."
+                    except ValueError:
+                        finding_path = item.path or "."
+                    produced.append(Finding(
+                        rule_id=item.rule_id,
+                        severity=item.severity.upper(),
+                        message=item.message,
+                        path=finding_path,
+                        recommendation="Review the PMDA Japan eCTD v4 package rule and correct the identified file or reference.",
+                        category=item.category,
+                        source="PMDA Japan eCTD v4 domestic checklist v1.6.0.0",
+                    ))
+            return produced
+
         engine_result = execute_profile(
             selected_profile,
             inventory.root,
@@ -3923,6 +3973,7 @@ def validate_submission(
                 "EU-M1-001": _eu_presence,
                 "DTD-001": _load_dtd,
                 "DTD-002": lambda context: _eu_dtd(context, "DTD-002"),
+                "JP-ECTD4-PKG-PRECHECK": _pmda_package_precheck,
             },
             generic_rule_ids=(
                 frozenset({"SEQ-001", "MD5-003"})
