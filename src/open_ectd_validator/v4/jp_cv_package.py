@@ -522,7 +522,9 @@ def _xpath_for_attribute(source_xpath: str) -> str:
 
 
 def validate_pmda_japan_cv_message(
-    xml_file: str | Path, package: JapanCVPackage
+    xml_file: str | Path,
+    package: JapanCVPackage,
+    application_date: date | str | None = None,
 ) -> tuple[JapanCVFinding, ...]:
     """Run the PMDA workbook-declared code/OID and Japanese-charset pre-checks.
 
@@ -538,39 +540,100 @@ def validate_pmda_japan_cv_message(
         raise ValueError(f"Could not parse PMDA eCTD v4.0 message: {exc}") from exc
 
     findings: list[JapanCVFinding] = []
-    known_oids = package.by_oid()
-    path_oids: dict[str, set[str]] = {}
-    for item in package.code_sets:
-        if item.oid:
-            path_oids.setdefault(item.xpath, set()).add(item.oid)
+    latest_by_oid = package.by_oid()
+    selected_by_name: dict[str, JapanOIDSelection] = {}
+    if application_date is not None:
+        for item in package.code_sets:
+            if item.oid:
+                selected_by_name[item.name] = select_pmda_oid_for_application(
+                    package, item.name, application_date
+                )
 
-    for xpath, allowed_oids in path_oids.items():
-        expression = _xpath_for_attribute(xpath)
+    expected_by_name: dict[str, str] = {}
+    for item in package.code_sets:
+        if not item.oid:
+            continue
+        selection = selected_by_name.get(item.name)
+        if selection is None:
+            expected_by_name[item.name] = item.oid
+        elif selection.status == "selected" and selection.oid:
+            expected_by_name[item.name] = selection.oid
+        else:
+            findings.append(JapanCVFinding(
+                "JP-ECTD4-OID-DATE-001",
+                f"PMDA OID for {item.name} could not be selected for application date "
+                f"{selection.application_date.isoformat()} (selection status: {selection.status}). "
+                "The date-effective OID check is not evaluable for this code set.",
+                item.xpath, severity="warning", vocabulary_id=item.vocabulary_id,
+                vocabulary_version=item.version,
+            ))
+
+    path_oids: dict[str, set[str]] = {}
+    registrations_by_name: dict[str, set[str]] = {}
+    for item in package.code_sets:
+        expected_oid = expected_by_name.get(item.name)
+        if expected_oid:
+            path_oids.setdefault(item.xpath, set()).add(expected_oid)
+        registrations_by_name[item.name] = {
+            registration.oid for registration in package.oid_registrations
+            if registration.code_set_name == item.name
+        } | ({item.oid} if item.oid else set())
+
+    for item in package.code_sets:
+        expression = _xpath_for_attribute(item.xpath)
         parents, attributes = root.xpath(expression.rsplit("/@", 1)[0]), root.xpath(expression)
         if len(parents) != len(attributes):
-            raise ValueError(f"PMDA XPath parent/attribute cardinality mismatch for {xpath}.")
+            raise ValueError(f"PMDA XPath parent/attribute cardinality mismatch for {item.xpath}.")
+        expected_oid = expected_by_name.get(item.name)
+        known_for_field = registrations_by_name.get(item.name, set())
         for attribute, parent in zip(attributes, parents):
             actual_oid = (parent.get("codeSystem") or "").strip()
-            if actual_oid in known_oids and actual_oid not in allowed_oids:
+            if actual_oid and known_for_field and actual_oid in known_for_field and actual_oid != expected_oid:
                 findings.append(JapanCVFinding(
                     "JP-ECTD4-CV-OID-001",
-                    f"PMDA code-system OID {actual_oid} is not assigned to this field by the v1.6.0.5 CV workbook.",
-                    xpath, code=str(attribute).strip(), code_system_oid=actual_oid,
-                    vocabulary_id=known_oids[actual_oid].vocabulary_id,
-                    vocabulary_version=known_oids[actual_oid].version,
+                    f"PMDA code-system OID {actual_oid} is not effective for {item.name} "
+                    f"on the supplied application date; expected {expected_oid or 'an unresolved OID'}.",
+                    item.xpath, code=str(attribute).strip(), code_system_oid=actual_oid,
+                    vocabulary_id=item.vocabulary_id, vocabulary_version=item.version,
+                ))
+            elif actual_oid in latest_by_oid and actual_oid not in path_oids.get(item.xpath, set()):
+                other = latest_by_oid[actual_oid]
+                findings.append(JapanCVFinding(
+                    "JP-ECTD4-CV-OID-001",
+                    f"PMDA code-system OID {actual_oid} is assigned to {other.name}, not {item.name}.",
+                    item.xpath, code=str(attribute).strip(), code_system_oid=actual_oid,
+                    vocabulary_id=other.vocabulary_id, vocabulary_version=other.version,
                 ))
 
+    historical_warned: set[str] = set()
     for item in package.code_sets:
         expression = _xpath_for_attribute(item.xpath)
         values, parents = root.xpath(expression), root.xpath(expression.rsplit("/@", 1)[0])
         if len(values) != len(parents):
             raise ValueError(f"PMDA XPath parent/attribute cardinality mismatch for {item.name}.")
+        expected_oid = expected_by_name.get(item.name)
+        historical_cv_unavailable = bool(
+            application_date is not None and expected_oid and item.oid
+            and expected_oid != item.oid
+        )
         for raw_code, parent in zip(values, parents):
             if not isinstance(raw_code, str) or not raw_code.strip():
                 continue
             code = raw_code.strip()
             actual_oid = (parent.get("codeSystem") or "").strip() if item.oid else None
-            if item.oid and actual_oid != item.oid:
+            if item.oid and actual_oid != expected_oid:
+                continue
+            if historical_cv_unavailable:
+                if item.name not in historical_warned:
+                    findings.append(JapanCVFinding(
+                        "JP-ECTD4-CV-HIST-001",
+                        f"The application date selects historical OID {expected_oid} for {item.name}, "
+                        f"but the supplied package contains CV {item.version} for current OID {item.oid}. "
+                        "Historical code membership is not evaluated without the matching historical CV artifact.",
+                        item.xpath, severity="warning", code_system_oid=actual_oid,
+                        vocabulary_id=item.vocabulary_id, vocabulary_version=item.version,
+                    ))
+                    historical_warned.add(item.name)
                 continue
             criterion_id = item.criterion_ids[0] if item.criterion_ids else "JP-ECTD4-CV-UNMAPPED"
             status = item.vocabulary.statuses.get(code, "").strip().casefold()
