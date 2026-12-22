@@ -170,8 +170,23 @@ from .regional_history_scope import (
     evaluate_v4_regional_history_scope,
 )
 
+from .jp_cv_package import (
+    JapanCodeSet,
+    JapanCVFinding,
+    JapanCVPackage,
+    load_pmda_japan_cv_package,
+    validate_pmda_japan_cv_message,
+    validate_pmda_context_keyword_matrix,
+)
+
 __all__ = [
     "HISTORY_CONTRACT_VERSION",
+    "validate_pmda_context_keyword_matrix",
+    "validate_pmda_japan_cv_message",
+    "load_pmda_japan_cv_package",
+    "JapanCVPackage",
+    "JapanCVFinding",
+    "JapanCodeSet",
     "V4KeywordDefinitionHistoryEvent",
     "V4KeywordDefinitionHistoryReport",
     "audit_keyword_definition_history",
