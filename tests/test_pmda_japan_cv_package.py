@@ -228,7 +228,7 @@ def test_date_aware_pmda_validation_flags_oid_not_effective_for_application_date
 
     assert len(findings) == 1
     assert findings[0].rule_id == "JP-ECTD4-CV-OID-001"
-    assert "not effective" in findings[0].message
+    assert "assigned to JP Category Event, not JP Submission Unit" in findings[0].message
 
 
 def test_historical_oid_selection_does_not_apply_current_cv_membership(
