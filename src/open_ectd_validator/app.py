@@ -66,6 +66,8 @@ class MainWindow(QMainWindow):
 
         self.selected_folder: Path | None = None
         self.selected_xsd: Path | None = None
+        self.selected_ich_v4_schema_file: Path | None = None
+        self.selected_ich_v4_schema_package_root: Path | None = None
         self.selected_eu_dtd: Path | None = None
         self.selected_v3_dtd: Path | None = None
         self.selected_stf_dtd: Path | None = None
@@ -109,6 +111,12 @@ class MainWindow(QMainWindow):
 
         schema_button = QPushButton("Choose local XSD")
         schema_button.clicked.connect(self.choose_schema)
+        ich_v4_package_button = QPushButton("Choose complete ICH eCTD v4.0 schema package folder")
+        ich_v4_package_button.clicked.connect(self.choose_ich_v4_schema_package)
+        ich_v4_schema_button = QPushButton("Choose ICH eCTD v4.0 submissionunit XSD")
+        ich_v4_schema_button.clicked.connect(self.choose_ich_v4_schema_file)
+        self.ich_v4_schema_package_label = QLabel("ICH v4.0 schema package: not selected")
+        self.ich_v4_schema_file_label = QLabel("ICH v4.0 message XSD: not selected")
 
         eu_dtd_button = QPushButton("Choose local EU regional DTD")
         eu_dtd_button.clicked.connect(self.choose_eu_dtd)
@@ -186,6 +194,10 @@ class MainWindow(QMainWindow):
         layout.addWidget(target_button)
         layout.addWidget(self.schema_label)
         layout.addWidget(schema_button)
+        layout.addWidget(self.ich_v4_schema_package_label)
+        layout.addWidget(ich_v4_package_button)
+        layout.addWidget(self.ich_v4_schema_file_label)
+        layout.addWidget(ich_v4_schema_button)
         layout.addWidget(self.fda_criterion_2)
         layout.addWidget(self.eu_dtd_label)
         layout.addWidget(eu_dtd_button)
@@ -268,6 +280,28 @@ class MainWindow(QMainWindow):
         if schema:
             self.selected_xsd = Path(schema)
             self.schema_label.setText(f"XSD: {self.selected_xsd}")
+
+    def choose_ich_v4_schema_package(self) -> None:
+        folder = QFileDialog.getExistingDirectory(
+            self, "Select the complete extracted ICH eCTD v4.0 schema package"
+        )
+        if folder:
+            self.selected_ich_v4_schema_package_root = Path(folder)
+            self.ich_v4_schema_package_label.setText(
+                f"ICH v4.0 schema package: {self.selected_ich_v4_schema_package_root}"
+            )
+
+    def choose_ich_v4_schema_file(self) -> None:
+        schema, _ = QFileDialog.getOpenFileName(
+            self, "Select the ICH eCTD v4.0 submissionunit message XSD",
+            str(self.selected_ich_v4_schema_package_root or Path.home()),
+            "XML Schema (*.xsd);;All files (*)",
+        )
+        if schema:
+            self.selected_ich_v4_schema_file = Path(schema)
+            self.ich_v4_schema_file_label.setText(
+                f"ICH v4.0 message XSD: {self.selected_ich_v4_schema_file}"
+            )
 
     def choose_eu_dtd(self) -> None:
         dtd_file, _ = QFileDialog.getOpenFileName(
@@ -382,6 +416,8 @@ class MainWindow(QMainWindow):
                 ich_cv_package_path=self.selected_ich_cv_package,
                 jp_application_date=application_date_text or None,
                 jp_validation_mode=self.jp_validation_mode_selector.currentData(),
+                ich_v4_schema_file=self.selected_ich_v4_schema_file,
+                ich_v4_schema_package_root=self.selected_ich_v4_schema_package_root,
             )
         except (OSError, ValueError) as exc:
             QMessageBox.critical(self, "Inspection failed", str(exc))
