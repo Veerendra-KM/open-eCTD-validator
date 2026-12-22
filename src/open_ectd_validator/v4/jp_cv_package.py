@@ -969,6 +969,53 @@ def validate_pmda_context_keyword_matrix(
 
         if ectd_type in {"a", "b"}:
             if is_electronic_data:
+                # JP-eCTD4-150 compares the study identifier encoded in the
+                # sender-defined study_id_study_title keyword with the
+                # directory immediately below m5/datasets.
+                study_keyword_pairs = observed.get("ich_keyword_type_8", [])
+                if study_keyword_pairs:
+                    study_folders: set[str] = set()
+                    for path_value in paths:
+                        match = re.search(
+                            r"(?:^|/)m5/datasets/([^/]+)/",
+                            path_value.replace("\\", "/"),
+                            flags=re.IGNORECASE,
+                        )
+                        if match and match.group(1).casefold() not in {
+                            "tabulation", "analysis", "iss", "ise"
+                        }:
+                            study_folders.add(match.group(1))
+                    for study_keyword_code, study_keyword_oid in study_keyword_pairs:
+                        study_id = study_keyword_code.split("_", 1)[0].strip()
+                        if not study_id:
+                            findings.append(JapanCVFinding(
+                                "JP-eCTD4-150",
+                                "not_evaluable: study_id_study_title Keyword does not contain a study ID before the first underscore.",
+                                "/contextOfUse/referencedBy/keyword/code",
+                                severity="warning",
+                                code=study_keyword_code, code_system_oid=study_keyword_oid,
+                                vocabulary_id="study id_study title",
+                            ))
+                        elif not study_folders:
+                            findings.append(JapanCVFinding(
+                                "JP-eCTD4-150",
+                                "not_evaluable: no unambiguous study ID folder was found immediately below m5/datasets for the referenced electronic study data.",
+                                "/document/text/reference/@value",
+                                severity="warning",
+                                code=study_keyword_code, code_system_oid=study_keyword_oid,
+                                vocabulary_id="study id_study title",
+                            ))
+                        else:
+                            for study_folder in sorted(study_folders):
+                                if study_id.casefold() != study_folder.casefold():
+                                    findings.append(JapanCVFinding(
+                                        "JP-eCTD4-150",
+                                        f"Study ID {study_id!r} in study_id_study_title Keyword does not match study ID folder {study_folder!r}.",
+                                        "/contextOfUse/referencedBy/keyword/code",
+                                        code=study_keyword_code, code_system_oid=study_keyword_oid,
+                                        vocabulary_id="study id_study title",
+                                    ))
+
                 for required_type in ("jp-study-data-category", "jp-analysis-type"):
                     if required_type not in observed:
                         findings.append(JapanCVFinding(
