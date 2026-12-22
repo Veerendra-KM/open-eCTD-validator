@@ -210,7 +210,7 @@ rules:
     status: implemented_independent_precheck
     regulatory_criterion: true
     description: >
-      For operator-declared eCTD type b, each JP Context of Use must carry
+      For operator-declared eCTD type b, each Context of Use must carry
       a JP Study Data Category keyword. The requirement is not inferred from
       the referenced Document path.
     source_ids: [pmda_checklist, pmda_cv]
