@@ -819,6 +819,44 @@ def test_pmda_rule_146_prohibits_study_data_category_for_type_c(
     assert not any(item.rule_id == "JP-eCTD4-146" for item in type_a)
     assert not any(item.rule_id == "JP-eCTD4-146" for item in type_b)
 
+
+def test_pmda_rule_145_applies_to_ich_context_of_use_codes_for_type_b(
+    pmda_package: Path,
+) -> None:
+    package = _package_with_study_data_keyword_sets(load_pmda_japan_cv_package(pmda_package))
+    root = _context_message("jp_m1.1", "", "", "m1/11/1.pdf")
+    context_code = root.xpath(".//*[local-name()='contextOfUse']/*[local-name()='code']")[0]
+    context_code.set("code", "ich_m5.3.7.1")
+    context_code.set("codeSystem", "2.16.840.1.113883.3.989.2.2.1.1.6")
+
+    findings = validate_pmda_context_keyword_matrix(
+        root, package, _ich_keyword_package(), ectd_type="b"
+    )
+
+    assert any(item.rule_id == "JP-eCTD4-145" for item in findings)
+
+
+def test_pmda_rule_146_applies_to_ich_context_of_use_codes_for_type_c(
+    pmda_package: Path,
+) -> None:
+    package = _package_with_study_data_keyword_sets(load_pmda_japan_cv_package(pmda_package))
+    category_oid = "2.16.840.1.113883.3.989.5.1.3.3.1.20.1"
+    root = _context_message(
+        "jp_m1.1",
+        _special_keyword("category-1", category_oid),
+        "",
+        "m1/11/1.pdf",
+    )
+    context_code = root.xpath(".//*[local-name()='contextOfUse']/*[local-name()='code']")[0]
+    context_code.set("code", "ich_m5.3.7.1")
+    context_code.set("codeSystem", "2.16.840.1.113883.3.989.2.2.1.1.6")
+
+    findings = validate_pmda_context_keyword_matrix(
+        root, package, _ich_keyword_package(), ectd_type="c"
+    )
+
+    assert any(item.rule_id == "JP-eCTD4-146" for item in findings)
+
 def test_pmda_rule_147_is_not_evaluable_when_document_reference_is_unresolved(
     pmda_package: Path,
 ) -> None:
