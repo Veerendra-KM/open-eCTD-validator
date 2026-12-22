@@ -76,6 +76,12 @@ The v1.6.0.5 history PDF records, among other items:
 
 The PMDA CV index page also identifies six code sets revised in the December 2026 CV release. The package-history PDF provides more granular per-file release notes; both sources are retained.
 
+## Submission-pipeline integration
+
+The normal `validate_submission` API now exposes optional `jp_cv_package_path` and `ich_cv_package_path` inputs for the PMDA CV pre-check wrapper. When both packages are supplied, the pipeline runs the workbook-declared PMDA code/OID checks and the Context of Use keyword matrix for each discovered `submissionunit.xml`. If either package is absent or cannot be loaded, the wrapper records a `not_evaluable` execution rather than implying that the checks passed.
+
+The standalone OID application-date selector remains separate: historical CV release selection is not yet wired into this message-validation path.
+
 ## Package-level checklist pre-checks
 
 The official Japanese checklist pages 7-11 define 22 package-level criteria that now have an independent pre-check entrypoint:

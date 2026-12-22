@@ -174,9 +174,12 @@ rules:
       Keyword-Definition code systems. The Context of Use matrix pre-check
       executes JP-eCTD4-138, -139, -140, -141 and -142 when the ICH CV package
       and a resolvable document-reference path are available. jp_other is
-      retained as valid but emits an advisory warning. OID effective-date
-      selection and other domestic checklist rules remain unimplemented. This
-      is a scoped independent pre-check, not full PMDA workflow coverage.
+      retained as valid but emits an advisory warning. The normal submission
+      pipeline exposes this pre-check through JP-ECTD4-CV-PRECHECK and requires
+      both the PMDA Japan CV package path and the ICH CV package path. OID
+      effective-date selection is available as a helper but is not yet used to
+      select historical CV releases during message validation. This remains a
+      scoped independent pre-check, not full PMDA workflow coverage.
     source_ids: [pmda_package, pmda_cv, pmda_oid, pmda_checklist]
   - rule_id: JP-ECTD4-PKG-PRECHECK
     title: PMDA Japan eCTD v4 package pre-checks
@@ -188,6 +191,16 @@ rules:
       discovered submissionunit.xml under the selected package root. This
       wrapper is an execution entrypoint, not an additional regulatory criterion.
     source_ids: [pmda_checklist]
+  - rule_id: JP-ECTD4-CV-PRECHECK
+    title: PMDA Japan CV and Context of Use matrix pre-check
+    status: implemented_generic
+    regulatory_criterion: false
+    description: >
+      Execute the scoped PMDA CV code-value and Context of Use keyword-matrix
+      checks for each discovered submissionunit.xml. Requires the official
+      PMDA Japan CV package and the matching ICH CV package. This wrapper is
+      an execution entrypoint, not an additional regulatory criterion.
+    source_ids: [pmda_package, pmda_cv, pmda_oid, ich_cv]
   - rule_id: JP-ECTD4-VAL-001
     title: PMDA domestic checklist and validation criteria
     status: not_implemented
