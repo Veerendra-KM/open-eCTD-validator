@@ -76,6 +76,17 @@ The v1.6.0.5 history PDF records, among other items:
 
 The PMDA CV index page also identifies six code sets revised in the December 2026 CV release. The package-history PDF provides more granular per-file release notes; both sources are retained.
 
+## Package-level checklist pre-checks
+
+The official Japanese checklist pages 7-11 define 22 package-level criteria that now have an independent pre-check entrypoint:
+
+- JP-eCTD4-002/-003/-004/-005: numeric sequence folder, sequence-folder contents, maximum folder depth and empty folders.
+- JP-eCTD4-007/-008: Japanese Module 1 folder and file placement.
+- JP-eCTD4-016 through -024: permitted filename characters, path/name length limits and extension rules.
+- JP-eCTD4-025 through -031: extension length, archive restrictions, file format, 500 MB file-size limit, PDF annotation restriction, SHA-256 message checksum and unreferenced-file detection.
+
+The implementation is registered under a non-regulatory wrapper rule, JP-ECTD4-PKG-PRECHECK. The 22 checklist IDs are tracked separately and are not counted as 22 ICH Appendix 2 criteria. The Japanese checklist is the controlling source; the English translation remains provisional. The checks are independent pre-submission checks, not PMDA tool/server parity or authority qualification.
+
 ## Domestic checklist and scoped implementation
 
 The checklist is 67 pages and contains 362 numbered criterion entries from JP-eCTD4-001 through JP-eCTD4-362. JP-eCTD4-299 is explicitly retired. Its v1.6.0.0 change history says the “valid code value” condition was added to these 12 entries: 075, 097, 135, 178, 221, 239, 255, 272, 295, 316, 345 and 356.
