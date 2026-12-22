@@ -148,10 +148,10 @@ independent pre-checks:
 - -144 prohibits the four specified study-data keyword types on
   non-electronic-study-data Contexts of Use for declared types a/c; type b is
   excluded.
-- -145 requires a JP Study Data Category Keyword on every JP Context of Use
+- -145 requires a JP Study Data Category Keyword on every Context of Use
   for declared eCTD type b. Applicability is based on the declared type, not
   an inferred Document path.
-- -146 prohibits a JP Study Data Category Keyword on every JP Context of Use
+- -146 prohibits a JP Study Data Category Keyword on every Context of Use
   for declared eCTD type c, including contexts whose path resembles a study
   data directory.
 - -147 requires a non-empty Document/text/description@value when a JP Analysis
