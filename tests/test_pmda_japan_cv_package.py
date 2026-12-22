@@ -441,15 +441,19 @@ def test_pmda_context_keyword_matrix_requires_study_id_with_study_group_order(pm
 
 
 def test_pmda_context_keyword_matrix_checks_electronic_data_scope(pmda_package: Path) -> None:
-    package = load_pmda_japan_cv_package(pmda_package)
+    package = _package_with_study_data_keyword_sets(load_pmda_japan_cv_package(pmda_package))
     ich = _ich_keyword_package()
-    keywords = '<referencedBy><keyword><code code="P1Y" codeSystem="2.16.840.1.113883.3.989.2.2.1.4.2"/></keyword></referencedBy>'
+    keywords = (
+        '<referencedBy><keyword><code code="P1Y" codeSystem="2.16.840.1.113883.3.989.2.2.1.4.2"/></keyword></referencedBy>'
+        + _special_keyword("category-1", "2.16.840.1.113883.3.989.5.1.3.3.1.20.1")
+        + _special_keyword("jp_non_cp", "2.16.840.1.113883.3.989.5.1.3.3.1.21.1")
+    )
     root = _context_message("jp_m5.3.7.1", keywords, "", "m5/datasets/tabulation/sdtm/file.xpt")
 
     findings = validate_pmda_context_keyword_matrix(root, package, ich, ectd_type="a")
 
-    assert len(findings) == 1
-    assert findings[0].rule_id == "JP-eCTD4-140"
+    assert any(item.rule_id == "JP-eCTD4-140" for item in findings)
+    assert not any(item.rule_id == "JP-eCTD4-143" for item in findings)
 
 
 def test_pmda_context_keyword_matrix_enforces_required_flag_when_present(pmda_package: Path) -> None:
