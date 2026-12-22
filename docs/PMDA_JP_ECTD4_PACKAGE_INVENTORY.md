@@ -1,63 +1,154 @@
 # PMDA Japan eCTD v4.0 package inventory
 
-**Evidence status:** v1.6.0.5 public-index metadata verified; package binary remains inaccessible to the current execution environment and has not been inspected.  
-**Latest domestic package:** v1.6.0.5, published 2026-12-18.  
-**Official index:** https://www.pmda.go.jp/int-activities/int-harmony/ich/0103.html  
+**Evidence status:** Official Japanese v1.6.0.5 ZIP retrieved, hashed and inspected on 2026-12-22.  
+**Package:** v1.6.0.5, published 2026-12-18.  
+**Archive SHA-256:** 11ebbdb8400ff003d241a3dbe7d2758a7b3218cd59a692aa730cdd49168af18c  
+**Official package index:** https://www.pmda.go.jp/int-activities/int-harmony/ich/0103.html  
 **Official Japanese ZIP:** https://www.pmda.go.jp/files/000283876.zip  
-**Official English ZIP:** https://www.pmda.go.jp/files/000283877.zip  
-**Repository-bundled prior package:** `docs/000283350.zip` (v1.6.0.4; do not treat as v1.6.0.5).
+**Repository-bundled prior package:** docs/000283350.zip (v1.6.0.4; not relabelled as v1.6.0.5).
 
-This inventory deliberately records only facts visible on PMDA's official package pages. It is not a substitute for extracting and hashing the package archive.
+## Inspected archive components
 
-## Components
+The archive contains 23 entries. Its principal components are:
 
-| Component | Official filename / folder | Version | Published / updated | Current repository status |
-|---|---|---:|---|---|
-| Package history | `JP_eCTDv4_0_Implementation_Package_History_v1_6_0_5.pdf` | v1.6.0.5 | 2026-12-18 package | Pending archive inspection |
-| Japan Implementation Guide | `JP_eCTDv4_0_IG_v1_6_0.pdf` | v1.6.0 | 2025-03-10 | Profile source recorded; content review pending |
-| Japan Controlled Vocabularies | `JP_eCTDv4_0_CV_2026_12.xlsx` | 2026-12 | 2026-12-18 | Importer mapping pending workbook inspection |
-| Japan Genericode | `JP_Genericode/` | Package release | 2026-12-18 | Existing generic importer available; files pending |
-| Japan OID listing | `JP_OID_Listing_261218.xlsx` | 2026-12-18 | 2026-12-18 | OID schema and mappings pending workbook inspection |
-| Domestic checklist | `eCTDv4_0_国内チェック項目一覧_v1_6_0_0.pdf` | 1.6.0.0 | 2025-03-10 | Rule transcription pending PDF inspection |
+| Component | Version / date | SHA-256 | Inspection result |
+|---|---|---|---|
+| Package history PDF | v1.6.0.5 | 6842e90bb4c779f3cd94bed3bf03d786a8c3f6aa520e61266cc0006088b50caf | Release notes inspected |
+| Japan Implementation Guide | v1.6.0 | 7feee44a912d25b1e8ab1b091ab77178f7d280193106ec1a39f5fd50aef5bebe | 83 pages; version history and contents inspected |
+| CV workbook | 2026-12 | 83921ce68a991a9aa246f4d902f095f24fcccfd1a0ed04d40dd675077d30ce69 | 15 worksheets including INDEX; all 14 code-set sheets inspected |
+| OID workbook | filename/footer 2026-12-18 | 740ea66d56f8d7b31f9a4d60d4e632d4176c69cc3b6c40928fbee8d1aa6f2ef6 | OID rows and latest version crosswalk inspected |
+| Domestic checklist | v1.6.0.0, 2025-03-26 | 60b7468537e8eb0901a44bea56cea3c4fa3568f18df089754dae1d1e16a8f028 | 67 pages; numbered criteria and release history inspected |
+| Genericode schema | v1.0 | 7fbb45ceb5138a363cf341e65b3380de5c6de909d9ad33022e62b7056a4e6a11 | Present |
+| Genericode stylesheet | v1.0 | 3ea8c9c659a2bf9075d807bbe6471160a46b41fc4f300be4394e264eafa2f427 | Present |
 
-## Controlled-vocabulary evidence boundary
+Per-file hashes for every archive member, plus code-set counts, versions, OIDs, source XPaths and individual Genericode fingerprints are recorded in docs/PMDA_JP_ECTD4_V1605_CV_MANIFEST.json.
 
-The v1.6.0.5 index confirms the current workbook and Genericode directory names, but does not expose their internal code-set rows or change history. The prior v1.6.0.4 code-set details are not carried forward as v1.6.0.5 assertions. Exact values, status dates and OID crosswalks remain pending inspection of the v1.6.0.5 files.
+## CV and OID reconciliation
 
-Official CV page: https://www.pmda.go.jp/int-activities/int-harmony/ich/0104.html
+The loader reads the official workbook's INDEX and worksheet metadata, parses each Genericode CodeList, and compares:
 
-## Important distinction
+1. Workbook code inventory against the corresponding Genericode code inventory.
+2. Workbook OID against the Genericode CanonicalVersionUri.
+3. The latest OID workbook registration against the CV code-set version and OID.
+4. Workbook and Genericode status values.
 
-PMDA describes the domestic checklist as a list of operational rules specified in the implementation guide and related materials. The package page separately directs implementers to the eCTD v4 validation-tool operation manual for validation checks performed by PMDA's submission system. These must be modelled as separate sources and rule families, not conflated.
+**Verified result:** 14 code sets, 193 code values, 13 current OID-bearing code sets, and a successful OID crosswalk. The Japanese Character Code vocabulary has no active OID in the CV workbook (shown as n/a).
 
-Checklist page: https://www.pmda.go.jp/int-activities/int-harmony/ich/0113.html
+| PMDA code set | Version | Codes | Current OID |
+|---|---:|---:|---|
+| JP Submission Unit | 3 | 2 | 2.16.840.1.113883.3.989.5.1.3.3.1.1.3 |
+| JP Category Event | 5 | 7 | 2.16.840.1.113883.3.989.5.1.3.3.1.2.5 |
+| JP Initial Submission Type | 4 | 4 | 2.16.840.1.113883.3.989.5.1.3.3.1.3.4 |
+| JP Context of Use | 5 | 27 | 2.16.840.1.113883.3.989.5.1.3.3.1.4.5 |
+| JP Submission | 3 | 3 | 2.16.840.1.113883.3.989.5.1.3.3.1.5.3 |
+| JP Product Category | 4 | 24 | 2.16.840.1.113883.3.989.5.1.3.3.1.6.4 |
+| JP Substance Name Type | 4 | 3 | 2.16.840.1.113883.3.989.5.1.3.3.1.7.4 |
+| JP Application | 5 | 3 | 2.16.840.1.113883.3.989.5.1.3.3.1.8.5 |
+| JP Application Reference Reason | 3 | 2 | 2.16.840.1.113883.3.989.5.1.3.3.1.9.3 |
+| JP Study Data Category | 3 | 4 | 2.16.840.1.113883.3.989.5.1.3.3.1.10.3 |
+| JP Analysis Type | 5 | 6 | 2.16.840.1.113883.3.989.5.1.3.3.1.11.5 |
+| JP Japanese Character Code | 4 | 5 | n/a |
+| JP Terminology (Tabulation) | 23 | 73 | 2.16.840.1.113883.3.989.5.1.3.3.1.14.23 |
+| JP Terminology (Analysis) | 14 | 30 | 2.16.840.1.113883.3.989.5.1.3.3.1.15.14 |
 
-## v1.6.0.5 source-index confirmation
+One English-label difference is retained in the manifest: JP Analysis Type / jp_other_cp has a footnote marker after “Technical Conformance Guide” in the workbook label but not in the Genericode label. The code, OID and status agree. The loader preserves the workbook label and records the difference rather than silently rewriting either source.
 
-The official PMDA package index identifies the v1.6.0.5 components as follows:
-- History PDF: `JP_eCTDv4_0_Implementation_Package_History_v1_6_0_5.pdf`.
-- JP IG: `JP_eCTDv4_0_IG_v1_6_0.pdf` (guide remains v1.6.0).
-- CV workbook: `JP_eCTDv4_0_CV_2026_12.xlsx`.
-- Genericode directory: `JP_Genericode/`.
-- OID workbook: `JP_OID_Listing_261218.xlsx`.
-- Domestic checklist: `eCTDv4_0_国内チェック項目一覧_v1_6_0_0.pdf` (listed as v1.6.0.0, 2025-03-10).
+### OID date discrepancy
 
-The index explicitly separates operational checklist rules from PMDA submission-system validation checks, which are documented in the separate eCTD v4 validation-tool manual. Keep those rule families separate.
+The package-history PDF labels the OID list version 2026-11-05. The actual workbook supplied in the archive is named JP_OID_Listing_261218.xlsx and its final worksheet row says it was updated 20261218. The workbook rows reconcile with the CV workbook's current OIDs and versions. The version-label discrepancy is explicitly retained in the profile and generated manifest; it is not silently resolved.
 
-## Work that can proceed before archive access
+## Package-history changes
 
-1. Build the package manifest and source provenance model.
-2. Implement reusable workbook inventory and OID-list parsing primitives only after workbook structure is confirmed from a representative source or documented layout.
-3. Harden the existing Genericode importer with namespace and status fixtures.
-4. Add profile-level tests that ensure JP rules remain unimplemented until evidence-backed fixtures pass.
-5. Prepare a rule-transcription template with source page, requirement text, applicability, severity, implementation status and fixture references.
+The v1.6.0.5 history PDF records, among other items:
 
-## Deferred until the ZIP is available
+- CV workbook 2026-12, including English-package preparation corrections.
+- Genericode changes to status columns across multiple code sets.
+- Description updates for jp_after_department_review, jp_initial_a, jp_m1.13.4.1, jp_ns, jp_rmpa and jp_other_cp.
+- A Context of Use remarks update for jp_m1.13.4.1.2.
+- New terminology values jp_sdtm_20260925 and jp_adam_20260925.
+- Domestic checklist remains v1.6.0.0.
 
-- Archive member listing and path-safety checks against the real archive.
-- SHA-256 fingerprints of the archive and each extracted component.
-- Exact worksheet names, column mappings, OID/code-set crosswalks and Genericode file-to-code-set mapping.
-- Checklist rule IDs and precise requirement text.
-- Regression fixtures derived from actual PMDA examples.
+The PMDA CV index page also identifies six code sets revised in the December 2026 CV release. The package-history PDF provides more granular per-file release notes; both sources are retained.
 
-No PMDA validation criterion should be marked implemented from this index-only inventory. The current environment could not download either official ZIP, so archive member paths, hashes, workbook worksheets, OID mappings and v1.6.0.5 change details remain unverified.
+## Domestic checklist and scoped implementation
+
+The checklist is 67 pages and contains 362 numbered criterion entries from JP-eCTD4-001 through JP-eCTD4-362. JP-eCTD4-299 is explicitly retired. Its v1.6.0.0 change history says the “valid code value” condition was added to these 12 entries: 075, 097, 135, 178, 221, 239, 255, 272, 295, 316, 345 and 356.
+
+The new PMDA package loader and field-level pre-check execute PMDA code-value membership/status checks for these nine criteria:
+
+- JP-eCTD4-075 Submission Unit code
+- JP-eCTD4-178 Submission code
+- JP-eCTD4-221 Substance Name Type
+- JP-eCTD4-239 Product Category
+- JP-eCTD4-255 Application
+- JP-eCTD4-272 Application Reference Reason
+- JP-eCTD4-295 Japanese Character Code
+- JP-eCTD4-345 Category Event
+- JP-eCTD4-356 Initial Submission Type
+
+Two criteria are explicitly partial:
+
+- JP-eCTD4-097 admits ICH or JP Context of Use vocabularies; this PMDA module executes the JP branch only.
+- JP-eCTD4-135 includes PMDA keyword vocabularies and Keyword-Definition-defined code lists; this module executes the PMDA CV branch only.
+
+The ICH Keyword Definition Type check JP-eCTD4-316 is not counted as a PMDA CV implementation. The pre-check emits a warning for the active jp_other value because PMDA says it should generally be avoided and used only in unavoidable circumstances after consulting the authority.
+
+This is a scoped independent pre-check, not full implementation of the nine full criterion workflows. Separate checks for codeSystem presence, every OID condition, context keyword applicability, lifecycle dependencies and other surrounding checklist requirements remain necessary.
+
+
+### Context of Use keyword matrix pre-check
+
+The 2026-12 CV workbook has 27 JP Context of Use rows. Their keyword-type
+assignments are now preserved by Context of Use code rather than flattened
+into one global list. All 27 rows currently mark their listed keyword types
+optional; the parser retains required/optional semantics for future source
+releases.
+
+The additional function validate_pmda_context_keyword_matrix(root, package,
+ich_package) resolves:
+- ICH controlled keyword types from the ICH CV package's code-system OIDs.
+- Sender-defined keyword types from the matching application Keyword
+  Definition code/codeSystem pair.
+- The PMDA workbook's allowed types for the specific JP Context of Use code.
+
+Scoped rule checks now include JP-eCTD4-138 (required types if the matrix marks
+any as required), -139 (unpermitted types for CTD document references), -140
+(unpermitted types for electronic-data references, with the four specified JP
+electronic-data CV families allowed), -141 (duplicate keyword types in one
+Context of Use), and -142 (Study Group Order requires study id_study title).
+
+For -139 and -140, the message must resolve the Context of Use's
+derivedFrom/documentReference to a Document text.reference path. If that path
+cannot be resolved, the type-permission check is not evaluated. The ICH CV
+package must also be supplied so that ICH and sender-defined keyword types can
+be resolved. This does not yet implement JP-eCTD4-143/-144/-147/-148, the
+complete keyword matrix, or all application-level Keyword Definition history
+requirements.
+
+## API
+
+    from open_ectd_validator.v4 import (
+        load_pmda_japan_cv_package,
+        validate_pmda_japan_cv_message,
+        validate_pmda_context_keyword_matrix,
+    )
+
+    package = load_pmda_japan_cv_package("000283876.zip")
+    findings = validate_pmda_japan_cv_message("submissionunit.xml", package)
+    # Supply the loaded ICHCVPackage to validate_pmda_context_keyword_matrix
+    # when evaluating JP Context of Use keyword permissions.
+
+The loader rejects unsafe archive paths, missing artifacts, duplicate codes, workbook/Genericode inventory mismatches, OID mismatches and status mismatches. It records the package, workbook and per-Genericode SHA-256 fingerprints.
+
+## Evidence boundaries and next work
+
+The PMDA domestic checklist and the PMDA validation-tool operation manual are separate rule sources. The package guide, checklist and manual must not be conflated. The current code does **not** claim:
+
+- Full coverage of the 362 domestic checklist entries.
+- PMDA validation-tool or PMDA server parity.
+- Full ICH/JP or Keyword Definition keyword matrix validation.
+- Full codeSystem presence and OID rule coverage.
+- Integration into the desktop submission-validation pipeline.
+- Official PMDA acceptance or qualification.
+
+Next implementation work is to complete JP electronic-data rules (JP-eCTD4-143/-144/-147/-148), add OID effective-date selection from the OID workbook's application-date conditions, and transcribe the remaining checklist and PMDA manual criteria into separate source-linked rule packs with positive, negative, boundary and exception fixtures.
