@@ -18,6 +18,7 @@ from open_ectd_validator.v4.jp_cv_package import (
     validate_pmda_context_keyword_matrix,
     select_pmda_oid_for_application,
     JapanOIDRegistration,
+    JapanCodeSet,
 )
 from open_ectd_validator.validator import validate_submission
 
@@ -387,7 +388,7 @@ def test_pmda_context_keyword_matrix_allows_declared_sender_keyword_type(pmda_pa
     </keywordDefinition>'''
     root = _context_message("jp_m1.1", keywords, definitions, "m1/11/1.pdf")
 
-    findings = validate_pmda_context_keyword_matrix(root, package, ich)
+    findings = validate_pmda_context_keyword_matrix(root, package, ich, ectd_type="a")
 
     assert findings == ()
 
@@ -398,7 +399,7 @@ def test_pmda_context_keyword_matrix_rejects_unpermitted_keyword_type(pmda_packa
     keywords = '<referencedBy><keyword><code code="DT-1" codeSystem="2.16.840.1.113883.3.989.2.2.1.3.4"/></keyword></referencedBy>'
     root = _context_message("jp_m1.1", keywords, "", "m1/11/1.pdf")
 
-    findings = validate_pmda_context_keyword_matrix(root, package, ich)
+    findings = validate_pmda_context_keyword_matrix(root, package, ich, ectd_type="a")
 
     assert len(findings) == 1
     assert findings[0].rule_id == "JP-eCTD4-139"
@@ -421,7 +422,7 @@ def test_pmda_context_keyword_matrix_detects_duplicate_types(pmda_package: Path)
     </keywordDefinition>'''
     root = _context_message("jp_m1.1", keywords, definitions, "m1/11/1.pdf")
 
-    findings = validate_pmda_context_keyword_matrix(root, package, ich)
+    findings = validate_pmda_context_keyword_matrix(root, package, ich, ectd_type="a")
 
     assert len(findings) == 1
     assert findings[0].rule_id == "JP-eCTD4-141"
@@ -433,22 +434,26 @@ def test_pmda_context_keyword_matrix_requires_study_id_with_study_group_order(pm
     keywords = '<referencedBy><keyword><code code="1" codeSystem="2.16.840.1.113883.3.989.2.2.1.12.2"/></keyword></referencedBy>'
     root = _context_message("jp_m5.3.7.1", keywords, "", "m5/3/7/1/report.pdf")
 
-    findings = validate_pmda_context_keyword_matrix(root, package, ich)
+    findings = validate_pmda_context_keyword_matrix(root, package, ich, ectd_type="a")
 
     assert len(findings) == 1
     assert findings[0].rule_id == "JP-eCTD4-142"
 
 
 def test_pmda_context_keyword_matrix_checks_electronic_data_scope(pmda_package: Path) -> None:
-    package = load_pmda_japan_cv_package(pmda_package)
+    package = _package_with_study_data_keyword_sets(load_pmda_japan_cv_package(pmda_package))
     ich = _ich_keyword_package()
-    keywords = '<referencedBy><keyword><code code="P1Y" codeSystem="2.16.840.1.113883.3.989.2.2.1.4.2"/></keyword></referencedBy>'
+    keywords = (
+        '<referencedBy><keyword><code code="P1Y" codeSystem="2.16.840.1.113883.3.989.2.2.1.4.2"/></keyword></referencedBy>'
+        + _special_keyword("category-1", "2.16.840.1.113883.3.989.5.1.3.3.1.20.1")
+        + _special_keyword("jp_non_cp", "2.16.840.1.113883.3.989.5.1.3.3.1.21.1")
+    )
     root = _context_message("jp_m5.3.7.1", keywords, "", "m5/datasets/tabulation/sdtm/file.xpt")
 
-    findings = validate_pmda_context_keyword_matrix(root, package, ich)
+    findings = validate_pmda_context_keyword_matrix(root, package, ich, ectd_type="a")
 
-    assert len(findings) == 1
-    assert findings[0].rule_id == "JP-eCTD4-140"
+    assert any(item.rule_id == "JP-eCTD4-140" for item in findings)
+    assert not any(item.rule_id == "JP-eCTD4-143" for item in findings)
 
 
 def test_pmda_context_keyword_matrix_enforces_required_flag_when_present(pmda_package: Path) -> None:
@@ -618,6 +623,7 @@ def test_validate_submission_runs_pmda_cv_wrapper_with_both_official_package_inp
         jp_cv_package_path=pmda_package,
         ich_cv_package_path=ich_package,
         jp_application_date="2026-12-22",
+        jp_ectd_type="a",
         execution_log=execution_log,
     )
 
@@ -627,3 +633,224 @@ def test_validate_submission_runs_pmda_cv_wrapper_with_both_official_package_inp
     )
     assert execution["status"] == "executed"
     assert execution["finding_count"] == 0
+
+
+def _package_with_study_data_keyword_sets(package: JapanCVPackage):
+    special = (
+        ("JP Study Data Category", "jp-study-data-category", "2.16.840.1.113883.3.989.5.1.3.3.1.20.1"),
+        ("JP Analysis Type", "jp-analysis-type", "2.16.840.1.113883.3.989.5.1.3.3.1.21.1"),
+        ("JP Terminology(Tabulation)", "jp-terminology(tabulation)", "2.16.840.1.113883.3.989.5.1.3.3.1.22.1"),
+    )
+    additions = tuple(
+        JapanCodeSet(
+            name=name, vocabulary_id=vocabulary_id, version="1", oid=oid,
+            xpath="/message/keyword/@code", genericode_file=f"{vocabulary_id}.xml",
+            vocabulary=Vocabulary(
+                vocabulary_id=vocabulary_id, version="1",
+                codes=frozenset({"jp_non_cp", "jp_cp"}),
+                code_system_oid=oid,
+            ),
+        )
+        for name, vocabulary_id, oid in special
+    )
+    return replace(package, code_sets=(*package.code_sets, *additions))
+
+
+def _special_keyword(code: str, oid: str) -> str:
+    return (
+        f'<referencedBy><keyword><code code="{code}" codeSystem="{oid}"/>'
+        '</keyword></referencedBy>'
+    )
+
+
+def test_pmda_rule_143_requires_study_category_and_analysis_type_for_type_a(
+    pmda_package: Path,
+) -> None:
+    package = _package_with_study_data_keyword_sets(load_pmda_japan_cv_package(pmda_package))
+    root = _context_message("jp_m5.3.7.1", "", "", "m5/datasets/tabulation/sdtm/file.xpt")
+
+    findings = validate_pmda_context_keyword_matrix(root, package, _ich_keyword_package(), ectd_type="a")
+
+    assert {item.rule_id for item in findings} >= {"JP-eCTD4-143"}
+
+
+def test_pmda_rule_147_requires_document_description_for_non_jp_non_cp_analysis_type(
+    pmda_package: Path,
+) -> None:
+    package = _package_with_study_data_keyword_sets(load_pmda_japan_cv_package(pmda_package))
+    analysis_oid = "2.16.840.1.113883.3.989.5.1.3.3.1.21.1"
+    root = _context_message(
+        "jp_m5.3.7.1",
+        _special_keyword("jp_cp", analysis_oid),
+        "",
+        "m5/datasets/tabulation/sdtm/file.xpt",
+    )
+
+    findings = validate_pmda_context_keyword_matrix(root, package, _ich_keyword_package(), ectd_type="a")
+
+    assert any(item.rule_id == "JP-eCTD4-147" for item in findings)
+
+
+def test_pmda_rule_147_accepts_description_and_exempts_jp_non_cp(
+    pmda_package: Path,
+) -> None:
+    package = _package_with_study_data_keyword_sets(load_pmda_japan_cv_package(pmda_package))
+    analysis_oid = "2.16.840.1.113883.3.989.5.1.3.3.1.21.1"
+    root = _context_message(
+        "jp_m5.3.7.1",
+        _special_keyword("jp_non_cp", analysis_oid),
+        "",
+        "m5/datasets/tabulation/sdtm/file.xpt",
+    )
+    text_node = root.xpath(".//*[local-name()='document']/*[local-name()='text']")[0]
+    etree.SubElement(text_node, "description", value="Clinical pharmacology dataset")
+
+    findings = validate_pmda_context_keyword_matrix(root, package, _ich_keyword_package(), ectd_type="a")
+
+    assert not any(item.rule_id == "JP-eCTD4-147" for item in findings)
+
+
+def test_pmda_rule_148_requires_tabulation_terminology_for_sdtm_path(
+    pmda_package: Path,
+) -> None:
+    package = _package_with_study_data_keyword_sets(load_pmda_japan_cv_package(pmda_package))
+    root = _context_message("jp_m5.3.7.1", "", "", "m5/datasets/tabulation/sdtm/file.xpt")
+
+    findings = validate_pmda_context_keyword_matrix(root, package, _ich_keyword_package(), ectd_type="b")
+
+    assert any(item.rule_id == "JP-eCTD4-148" for item in findings)
+
+
+def test_pmda_study_data_rules_are_not_guessed_without_submission_type(
+    pmda_package: Path,
+) -> None:
+    package = _package_with_study_data_keyword_sets(load_pmda_japan_cv_package(pmda_package))
+    root = _context_message("jp_m5.3.7.1", "", "", "m5/datasets/tabulation/sdtm_j/file.xpt")
+
+    findings = validate_pmda_context_keyword_matrix(root, package, _ich_keyword_package())
+
+    assert any(item.rule_id == "JP-ECTD4-TYPE-001" and item.severity == "warning" for item in findings)
+    assert not any(item.rule_id in {"JP-eCTD4-143", "JP-eCTD4-147", "JP-eCTD4-148"} for item in findings)
+
+
+def test_pmda_rule_144_prohibits_study_data_keywords_on_non_study_document_for_types_a_and_c(
+    pmda_package: Path,
+) -> None:
+    package = _package_with_study_data_keyword_sets(load_pmda_japan_cv_package(pmda_package))
+    study_category_oid = "2.16.840.1.113883.3.989.5.1.3.3.1.20.1"
+    root = _context_message(
+        "jp_m1.1",
+        _special_keyword("category-1", study_category_oid),
+        "",
+        "m1/11/1.pdf",
+    )
+
+    type_a = validate_pmda_context_keyword_matrix(
+        root, package, _ich_keyword_package(), ectd_type="a"
+    )
+    type_c = validate_pmda_context_keyword_matrix(
+        root, package, _ich_keyword_package(), ectd_type="c"
+    )
+    type_b = validate_pmda_context_keyword_matrix(
+        root, package, _ich_keyword_package(), ectd_type="b"
+    )
+
+    assert any(item.rule_id == "JP-eCTD4-144" for item in type_a)
+    assert any(item.rule_id == "JP-eCTD4-144" for item in type_c)
+    assert not any(item.rule_id == "JP-eCTD4-144" for item in type_b)
+
+def test_pmda_rule_147_is_not_evaluable_when_document_reference_is_unresolved(
+    pmda_package: Path,
+) -> None:
+    package = _package_with_study_data_keyword_sets(load_pmda_japan_cv_package(pmda_package))
+    analysis_oid = "2.16.840.1.113883.3.989.5.1.3.3.1.21.1"
+    root = _context_message(
+        "jp_m5.3.7.1",
+        _special_keyword("jp_cp", analysis_oid),
+        "",
+        "m5/datasets/tabulation/sdtm/file.xpt",
+    )
+    root.xpath(".//*[local-name()='documentReference']/*[local-name()='id']")[0].set("root", "missing-doc")
+
+    findings = validate_pmda_context_keyword_matrix(
+        root, package, _ich_keyword_package(), ectd_type="a"
+    )
+
+    not_evaluable = [
+        item for item in findings
+        if item.rule_id == "JP-eCTD4-147" and item.severity == "warning"
+    ]
+    assert len(not_evaluable) == 1
+    assert "not_evaluable" in not_evaluable[0].message
+
+
+def test_pmda_rule_147_treats_duplicate_document_ids_as_ambiguous(
+    pmda_package: Path,
+) -> None:
+    package = _package_with_study_data_keyword_sets(load_pmda_japan_cv_package(pmda_package))
+    analysis_oid = "2.16.840.1.113883.3.989.5.1.3.3.1.21.1"
+    root = _context_message(
+        "jp_m5.3.7.1",
+        _special_keyword("jp_cp", analysis_oid),
+        "",
+        "m5/datasets/tabulation/sdtm/file.xpt",
+    )
+    duplicate = etree.fromstring(
+        '<document><id root="doc-1"/><text><description value="Duplicate"/></text></document>'
+    )
+    root.append(duplicate)
+
+    findings = validate_pmda_context_keyword_matrix(
+        root, package, _ich_keyword_package(), ectd_type="a"
+    )
+
+    not_evaluable = [
+        item for item in findings
+        if item.rule_id == "JP-eCTD4-147" and item.severity == "warning"
+    ]
+    assert len(not_evaluable) == 1
+    assert "2 matching Documents" in not_evaluable[0].message
+
+
+def test_pmda_study_data_rules_are_excluded_for_type_c(
+    pmda_package: Path,
+) -> None:
+    package = _package_with_study_data_keyword_sets(load_pmda_japan_cv_package(pmda_package))
+    analysis_oid = "2.16.840.1.113883.3.989.5.1.3.3.1.21.1"
+    root = _context_message(
+        "jp_m5.3.7.1",
+        _special_keyword("jp_cp", analysis_oid),
+        "",
+        "m5/datasets/tabulation/sdtm/file.xpt",
+    )
+
+    findings = validate_pmda_context_keyword_matrix(
+        root, package, _ich_keyword_package(), ectd_type="c"
+    )
+
+    assert not any(
+        item.rule_id in {"JP-eCTD4-143", "JP-eCTD4-147", "JP-eCTD4-148"}
+        for item in findings
+    )
+
+
+def test_pmda_study_data_path_matching_rejects_near_miss_directories(
+    pmda_package: Path,
+) -> None:
+    package = _package_with_study_data_keyword_sets(load_pmda_japan_cv_package(pmda_package))
+    root = _context_message(
+        "jp_m5.3.7.1",
+        "",
+        "",
+        "m5/datasets-old/tabulation/sdtm_extra/file.xpt",
+    )
+
+    findings = validate_pmda_context_keyword_matrix(
+        root, package, _ich_keyword_package(), ectd_type="a"
+    )
+
+    assert not any(
+        item.rule_id in {"JP-eCTD4-143", "JP-eCTD4-147", "JP-eCTD4-148"}
+        for item in findings
+    )
+

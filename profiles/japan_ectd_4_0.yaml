@@ -171,7 +171,11 @@ rules:
       -135 are partial because their full criteria also admit ICH or
       Keyword-Definition code systems. The Context of Use matrix pre-check
       executes JP-eCTD4-138, -139, -140, -141 and -142 when the ICH CV package
-      and a resolvable document-reference path are available. jp_other is
+      and a resolvable document-reference path are available. The study-data
+      checks JP-eCTD4-143, -147 and -148 are also executed for eCTD types a/b
+      when the operator explicitly selects the submission type; when type is
+      omitted, affected study-data contexts receive a not-evaluable warning.
+      jp_other is
       retained as valid but emits an advisory warning. The normal submission
       pipeline exposes this pre-check through JP-ECTD4-CV-PRECHECK and requires
       both the PMDA Japan CV package path and the ICH CV package path. The
@@ -181,6 +185,44 @@ rules:
       historical CV artifact. This remains a scoped independent pre-check,
       not full PMDA workflow coverage.
     source_ids: [pmda_package, pmda_cv, pmda_oid, pmda_checklist]
+  - rule_id: JP-eCTD4-143
+    title: Electronic study data requires JP Study Data Category and JP Analysis Type keywords
+    status: implemented_independent_precheck
+    regulatory_criterion: true
+    description: >
+      For operator-declared eCTD types a/b, a Context of Use referencing
+      m5/datasets must carry both JP Study Data Category and JP Analysis Type
+      keyword types. Type c is not applicable; an undeclared type is not
+      guessed and produces a not-evaluable warning.
+    source_ids: [pmda_checklist, pmda_cv]
+  - rule_id: JP-eCTD4-144
+    title: Prohibit study-data keyword types on non-electronic-study-data Contexts of Use
+    status: implemented_independent_precheck
+    regulatory_criterion: true
+    description: >
+      For operator-declared eCTD types a/c, JP Study Data Category,
+      JP Terminology(Tabulation), JP Terminology(Analysis) and JP Analysis
+      Type keywords must not be assigned to a Context of Use that does not
+      reference electronic study data.
+    source_ids: [pmda_checklist, pmda_cv]
+  - rule_id: JP-eCTD4-147
+    title: Non-jp_non_cp Analysis Type requires Document text.description@value
+    status: implemented_independent_precheck
+    regulatory_criterion: true
+    description: >
+      For operator-declared eCTD types a/b, when a JP Analysis Type keyword
+      other than jp_non_cp is assigned, the referenced Document must provide
+      a non-empty text.description@value attribute.
+    source_ids: [pmda_checklist, pmda_cv]
+  - rule_id: JP-eCTD4-148
+    title: SDTM dataset references require JP Terminology(Tabulation)
+    status: implemented_independent_precheck
+    regulatory_criterion: true
+    description: >
+      For operator-declared eCTD types a/b, a Context of Use referencing a
+      file under tabulation/sdtm or tabulation/sdtm_j must carry a JP
+      Terminology(Tabulation) keyword.
+    source_ids: [pmda_checklist, pmda_cv]
   - rule_id: JP-ECTD4-PKG-PRECHECK
     title: PMDA Japan eCTD v4 package pre-checks
     status: implemented_generic
@@ -207,8 +249,10 @@ rules:
     regulatory_criterion: true
     description: >
       The domestic checklist v1.6.0.0 contains 362 numbered criterion entries.
-      Twenty-two package-level checks are implemented as scoped independent
-      pre-checks and the PMDA CV/Context of Use checks are tracked separately.
+      Twenty-two package-level checks, nine CV criteria, five original Context
+      of Use matrix criteria, and four additional study-data criteria have
+      scoped independent pre-checks. The rest of the checklist and PMDA tool
+      manual remain incomplete.
       The remaining checklist criteria and PMDA validation-tool operation
       manual checks are not fully implemented. These sources must remain
       separate rule families.
