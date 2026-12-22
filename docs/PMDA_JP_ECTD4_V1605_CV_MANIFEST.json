@@ -1,0 +1,256 @@
+{
+  "authority": "PMDA",
+  "region": "JP",
+  "package_version": "1.6.0.5",
+  "cv_version": "2026-12",
+  "archive_name": "000283876.zip",
+  "archive_size_bytes": 2607110,
+  "package_sha256": "11ebbdb8400ff003d241a3dbe7d2758a7b3218cd59a692aa730cdd49168af18c",
+  "cv_workbook_sha256": "83921ce68a991a9aa246f4d902f095f24fcccfd1a0ed04d40dd675077d30ce69",
+  "oid_workbook_sha256": "740ea66d56f8d7b31f9a4d60d4e632d4176c69cc3b6c40928fbee8d1aa6f2ef6",
+  "oid_crosswalk_verified": true,
+  "oid_version_discrepancy": "Workbook filename/footer indicate 2026-12-18; package-history PDF labels OID list version 2026-11-05.",
+  "label_differences": [
+    {
+      "code_set": "JP Analysis Type",
+      "code": "jp_other_cp",
+      "difference": "Workbook English description includes a footnote marker after Technical Conformance Guide; Genericode description does not. Code, OID and status agree."
+    }
+  ],
+  "code_sets": [
+    {
+      "name": "JP Submission Unit",
+      "vocabulary_id": "jp-submission-unit",
+      "version": "3",
+      "oid": "2.16.840.1.113883.3.989.5.1.3.3.1.1.3",
+      "xpath": "/PORP_IN000001UV/controlActProcess/subject/submissionUnit/code/@code",
+      "genericode_file": "JP_CL1-submission-unit.gc_v3.xml",
+      "code_count": 2,
+      "source_sha256": "16928aa11b58e29b2af59db1cb69a0660a500b819d31d42ab09465d1689b4036",
+      "criterion_ids": [
+        "JP-eCTD4-075"
+      ]
+    },
+    {
+      "name": "JP Category Event",
+      "vocabulary_id": "jp-category-event",
+      "version": "5",
+      "oid": "2.16.840.1.113883.3.989.5.1.3.3.1.2.5",
+      "xpath": "/PORP_IN000001UV/controlActProcess/subject/submissionUnit/componentOf2/categoryEvent/code/@code",
+      "genericode_file": "JP_CL2-category-event.gc_v5.xml",
+      "code_count": 7,
+      "source_sha256": "28f331f6ee3be23fbc82b386c38ef2212d213a4a93af392007ec6e76f6ef5362",
+      "criterion_ids": [
+        "JP-eCTD4-345"
+      ]
+    },
+    {
+      "name": "JP Initial Submission Type",
+      "vocabulary_id": "jp-initial-submission-type",
+      "version": "4",
+      "oid": "2.16.840.1.113883.3.989.5.1.3.3.1.3.4",
+      "xpath": "/PORP_IN000001UV/controlActProcess/subject/submissionUnit/componentOf2/categoryEvent/component/categoryEvent/code/@code",
+      "genericode_file": "JP_CL3-initial-submission-type.gc_v4.xml",
+      "code_count": 4,
+      "source_sha256": "eee69328372aa8e0e2de57d90dc6a38f3e9ef597c028049d3b9e4127b4753da0",
+      "criterion_ids": [
+        "JP-eCTD4-356"
+      ]
+    },
+    {
+      "name": "JP Context of Use",
+      "vocabulary_id": "jp-context-of-use",
+      "version": "5",
+      "oid": "2.16.840.1.113883.3.989.5.1.3.3.1.4.5",
+      "xpath": "/PORP_IN000001UV/controlActProcess/subject/submissionUnit/component/contextOfUse/code/@code",
+      "genericode_file": "JP_CL4-context-of-use.gc_v5.xml",
+      "code_count": 27,
+      "source_sha256": "10251b1c058d79f87d64dd453be76ea53589b0f504ba97714581a904130092f5",
+      "criterion_ids": [
+        "JP-eCTD4-097"
+      ]
+    },
+    {
+      "name": "JP Submission",
+      "vocabulary_id": "jp-submission",
+      "version": "3",
+      "oid": "2.16.840.1.113883.3.989.5.1.3.3.1.5.3",
+      "xpath": "/PORP_IN000001UV/controlActProcess/subject/submissionUnit/componentOf1/submission/code/@code",
+      "genericode_file": "JP_CL5-submission.gc_v3.xml",
+      "code_count": 3,
+      "source_sha256": "d8d7b158722dde6171960c366e02d574c1f6ac0d62f252b93fb9caf353c858f6",
+      "criterion_ids": [
+        "JP-eCTD4-178"
+      ]
+    },
+    {
+      "name": "JP Product Category",
+      "vocabulary_id": "jp-product-category",
+      "version": "4",
+      "oid": "2.16.840.1.113883.3.989.5.1.3.3.1.6.4",
+      "xpath": "/PORP_IN000001UV/controlActProcess/subject/submissionUnit/componentOf1/submission/subject2/review/subject2/productCategory/code/@code",
+      "genericode_file": "JP_CL6-product-category.gc_v4.xml",
+      "code_count": 24,
+      "source_sha256": "74d66147ec8d3486a64e9b4b064e5e25eb52e94d5ecd89daaec2560bfd07e051",
+      "criterion_ids": [
+        "JP-eCTD4-239"
+      ]
+    },
+    {
+      "name": "JP Substance Name Type",
+      "vocabulary_id": "jp-substance-name-type",
+      "version": "4",
+      "oid": "2.16.840.1.113883.3.989.5.1.3.3.1.7.4",
+      "xpath": "/PORP_IN000001UV/controlActProcess/subject/submissionUnit/componentOf1/submission/subject2/review/subject1/manufacturedProduct/manufacturedProduct/ingredient/ingredientSubstance/name/part@code",
+      "genericode_file": "JP_CL7-substance-name-type.gc_v4.xml",
+      "code_count": 3,
+      "source_sha256": "abe3cf8e321d4e8afc353a813aee94d34eeb4588ca992f7fc9f0d84afc3993b0",
+      "criterion_ids": [
+        "JP-eCTD4-221"
+      ]
+    },
+    {
+      "name": "JP Application",
+      "vocabulary_id": "jp-application",
+      "version": "5",
+      "oid": "2.16.840.1.113883.3.989.5.1.3.3.1.8.5",
+      "xpath": "/PORP_IN000001UV/controlActProcess/subject/submissionUnit/componentOf1/submission/componentOf/application/code/@code",
+      "genericode_file": "JP_CL8-application.gc_v5.xml",
+      "code_count": 3,
+      "source_sha256": "f903384beff2d41c6f9b89ec2a227b1c71335e125461a4172c298cd1446a65fe",
+      "criterion_ids": [
+        "JP-eCTD4-255"
+      ]
+    },
+    {
+      "name": "JP Application Reference Reason",
+      "vocabulary_id": "jp-application-reference-reason",
+      "version": "3",
+      "oid": "2.16.840.1.113883.3.989.5.1.3.3.1.9.3",
+      "xpath": "/PORP_IN000001UV/controlActProcess/subject/submissionUnit/componentOf1/submission/componentOf/application/reference/applicationReference/reasonCode/item/@code",
+      "genericode_file": "JP_CL9-application-reference-reason.gc_v3.xml",
+      "code_count": 2,
+      "source_sha256": "f994aa04e76e429b8d66e0525780d3694c993719f9e63f0d3ebd65e65d016ae9",
+      "criterion_ids": [
+        "JP-eCTD4-272"
+      ]
+    },
+    {
+      "name": "JP Study Data Category",
+      "vocabulary_id": "jp-study-data-category",
+      "version": "3",
+      "oid": "2.16.840.1.113883.3.989.5.1.3.3.1.10.3",
+      "xpath": "/PORP_IN000001UV/controlActProcess/subject/submissionUnit/component/contextOfUse/referencedBy/keyword/code/@code",
+      "genericode_file": "JP_CL10-study-data-category.gc_v3.xml",
+      "code_count": 4,
+      "source_sha256": "14ee9f20efc3dab6529d61cd1b80cd33c1d8ff693e58cfaa1f051035b7c2cece",
+      "criterion_ids": [
+        "JP-eCTD4-135"
+      ]
+    },
+    {
+      "name": "JP Analysis Type",
+      "vocabulary_id": "jp-analysis-type",
+      "version": "5",
+      "oid": "2.16.840.1.113883.3.989.5.1.3.3.1.11.5",
+      "xpath": "/PORP_IN000001UV/controlActProcess/subject/submissionUnit/component/contextOfUse/referencedBy/keyword/code/@code",
+      "genericode_file": "JP_CL11-analysis-type.gc_v5.xml",
+      "code_count": 6,
+      "source_sha256": "57191b270b13115c78700fef75138cd373a52d517c33e93b98508cc005483fe8",
+      "criterion_ids": [
+        "JP-eCTD4-135"
+      ]
+    },
+    {
+      "name": "JP Japanese Character Code",
+      "vocabulary_id": "jp-japanese-character-code",
+      "version": "4",
+      "oid": null,
+      "xpath": "/PORP_IN000001UV/controlActProcess/subject/submissionUnit/componentOf1/submission/componentOf/application/component/document/text@charset",
+      "genericode_file": "jp-japanese-character-code.gc_v4.xml",
+      "code_count": 5,
+      "source_sha256": "06b5bb2f425649fdbb9495ade5040746299bfbaf87bb9e198ebb103c3a3a3daf",
+      "criterion_ids": [
+        "JP-eCTD4-295"
+      ]
+    },
+    {
+      "name": "JP Terminology (Tabulation)",
+      "vocabulary_id": "jp-terminology(tabulation)",
+      "version": "23",
+      "oid": "2.16.840.1.113883.3.989.5.1.3.3.1.14.23",
+      "xpath": "/PORP_IN000001UV/controlActProcess/subject/submissionUnit/component/contextOfUse/referencedBy/keyword/code/@code",
+      "genericode_file": "JP_CL14-terminology(tabulation).gc_v23.xml",
+      "code_count": 73,
+      "source_sha256": "3f3812d025a8a2c1002005fbd53143ab16452f7b03154e69022ee2b6a2dfb756",
+      "criterion_ids": [
+        "JP-eCTD4-135"
+      ]
+    },
+    {
+      "name": "JP Terminology (Analysis)",
+      "vocabulary_id": "jp-terminology(analysis)",
+      "version": "14",
+      "oid": "2.16.840.1.113883.3.989.5.1.3.3.1.15.14",
+      "xpath": "/PORP_IN000001UV/controlActProcess/subject/submissionUnit/component/contextOfUse/referencedBy/keyword/code/@code",
+      "genericode_file": "JP_CL15-terminology(analysis).gc_v14.xml",
+      "code_count": 30,
+      "source_sha256": "7bcd83bc8a8316606f9c7e7d42dde07da15cb8bb70252b2f910fb822ee3b156b",
+      "criterion_ids": [
+        "JP-eCTD4-135"
+      ]
+    }
+  ],
+  "archive_member_sha256": {
+    "eCTDv4_0_国内チェック項目一覧_v1_6_0_0.pdf": "60b7468537e8eb0901a44bea56cea3c4fa3568f18df089754dae1d1e16a8f028",
+    "JP_eCTDv4_0_CV_2026_12.xlsx": "83921ce68a991a9aa246f4d902f095f24fcccfd1a0ed04d40dd675077d30ce69",
+    "JP_eCTDv4_0_IG_v1_6_0.pdf": "7feee44a912d25b1e8ab1b091ab77178f7d280193106ec1a39f5fd50aef5bebe",
+    "JP_eCTDv4_0_Implementation_Package_History_v1_6_0_5.pdf": "6842e90bb4c779f3cd94bed3bf03d786a8c3f6aa520e61266cc0006088b50caf",
+    "genericode.xsd": "7fbb45ceb5138a363cf341e65b3380de5c6de909d9ad33022e62b7056a4e6a11",
+    "jp-japanese-character-code.gc_v4.xml": "06b5bb2f425649fdbb9495ade5040746299bfbaf87bb9e198ebb103c3a3a3daf",
+    "JP_CL1-submission-unit.gc_v3.xml": "16928aa11b58e29b2af59db1cb69a0660a500b819d31d42ab09465d1689b4036",
+    "JP_CL10-study-data-category.gc_v3.xml": "14ee9f20efc3dab6529d61cd1b80cd33c1d8ff693e58cfaa1f051035b7c2cece",
+    "JP_CL11-analysis-type.gc_v5.xml": "57191b270b13115c78700fef75138cd373a52d517c33e93b98508cc005483fe8",
+    "JP_CL14-terminology(tabulation).gc_v23.xml": "3f3812d025a8a2c1002005fbd53143ab16452f7b03154e69022ee2b6a2dfb756",
+    "JP_CL15-terminology(analysis).gc_v14.xml": "7bcd83bc8a8316606f9c7e7d42dde07da15cb8bb70252b2f910fb822ee3b156b",
+    "JP_CL2-category-event.gc_v5.xml": "28f331f6ee3be23fbc82b386c38ef2212d213a4a93af392007ec6e76f6ef5362",
+    "JP_CL3-initial-submission-type.gc_v4.xml": "eee69328372aa8e0e2de57d90dc6a38f3e9ef597c028049d3b9e4127b4753da0",
+    "JP_CL4-context-of-use.gc_v5.xml": "10251b1c058d79f87d64dd453be76ea53589b0f504ba97714581a904130092f5",
+    "JP_CL5-submission.gc_v3.xml": "d8d7b158722dde6171960c366e02d574c1f6ac0d62f252b93fb9caf353c858f6",
+    "JP_CL6-product-category.gc_v4.xml": "74d66147ec8d3486a64e9b4b064e5e25eb52e94d5ecd89daaec2560bfd07e051",
+    "JP_CL7-substance-name-type.gc_v4.xml": "abe3cf8e321d4e8afc353a813aee94d34eeb4588ca992f7fc9f0d84afc3993b0",
+    "JP_CL8-application.gc_v5.xml": "f903384beff2d41c6f9b89ec2a227b1c71335e125461a4172c298cd1446a65fe",
+    "JP_CL9-application-reference-reason.gc_v3.xml": "f994aa04e76e429b8d66e0525780d3694c993719f9e63f0d3ebd65e65d016ae9",
+    "JP_eCTD_Codelist.xsl": "3ea8c9c659a2bf9075d807bbe6471160a46b41fc4f300be4394e264eafa2f427",
+    "JP_OID_Listing_261218.xlsx": "740ea66d56f8d7b31f9a4d60d4e632d4176c69cc3b6c40928fbee8d1aa6f2ef6"
+  },
+  "pmda_checklist": {
+    "version": "1.6.0.0",
+    "pages": 67,
+    "criterion_ids": 362,
+    "retired_ids": [
+      "JP-eCTD4-299"
+    ]
+  },
+  "implemented_cv_value_check_ids": [
+    "JP-eCTD4-075",
+    "JP-eCTD4-178",
+    "JP-eCTD4-221",
+    "JP-eCTD4-239",
+    "JP-eCTD4-255",
+    "JP-eCTD4-272",
+    "JP-eCTD4-295",
+    "JP-eCTD4-345",
+    "JP-eCTD4-356"
+  ],
+  "partially_covered_cv_value_check_ids": [
+    "JP-eCTD4-097",
+    "JP-eCTD4-135"
+  ],
+  "not_claimed": [
+    "PMDA validation-tool operation-manual parity",
+    "all 362 domestic checklist criteria",
+    "complete ICH/JP keyword-matrix validation",
+    "end-to-end desktop workflow integration"
+  ]
+}
