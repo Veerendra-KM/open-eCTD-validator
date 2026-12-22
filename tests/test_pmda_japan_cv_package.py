@@ -759,6 +759,66 @@ def test_pmda_rule_144_prohibits_study_data_keywords_on_non_study_document_for_t
     assert any(item.rule_id == "JP-eCTD4-144" for item in type_c)
     assert not any(item.rule_id == "JP-eCTD4-144" for item in type_b)
 
+
+def test_pmda_rule_145_requires_study_data_category_for_every_type_b_context(
+    pmda_package: Path,
+) -> None:
+    package = _package_with_study_data_keyword_sets(load_pmda_japan_cv_package(pmda_package))
+    root = _context_message("jp_m1.1", "", "", "m1/11/1.pdf")
+
+    findings = validate_pmda_context_keyword_matrix(
+        root, package, _ich_keyword_package(), ectd_type="b"
+    )
+
+    assert any(item.rule_id == "JP-eCTD4-145" for item in findings)
+    assert not any(item.rule_id == "JP-eCTD4-146" for item in findings)
+
+
+def test_pmda_rule_145_accepts_study_data_category_for_type_b_context(
+    pmda_package: Path,
+) -> None:
+    package = _package_with_study_data_keyword_sets(load_pmda_japan_cv_package(pmda_package))
+    category_oid = "2.16.840.1.113883.3.989.5.1.3.3.1.20.1"
+    root = _context_message(
+        "jp_m1.1",
+        _special_keyword("category-1", category_oid),
+        "",
+        "m1/11/1.pdf",
+    )
+
+    findings = validate_pmda_context_keyword_matrix(
+        root, package, _ich_keyword_package(), ectd_type="b"
+    )
+
+    assert not any(item.rule_id == "JP-eCTD4-145" for item in findings)
+
+
+def test_pmda_rule_146_prohibits_study_data_category_for_type_c(
+    pmda_package: Path,
+) -> None:
+    package = _package_with_study_data_keyword_sets(load_pmda_japan_cv_package(pmda_package))
+    category_oid = "2.16.840.1.113883.3.989.5.1.3.3.1.20.1"
+    root = _context_message(
+        "jp_m5.3.7.1",
+        _special_keyword("category-1", category_oid),
+        "",
+        "m5/datasets/study-1/data.xpt",
+    )
+
+    type_c = validate_pmda_context_keyword_matrix(
+        root, package, _ich_keyword_package(), ectd_type="c"
+    )
+    type_a = validate_pmda_context_keyword_matrix(
+        root, package, _ich_keyword_package(), ectd_type="a"
+    )
+    type_b = validate_pmda_context_keyword_matrix(
+        root, package, _ich_keyword_package(), ectd_type="b"
+    )
+
+    assert any(item.rule_id == "JP-eCTD4-146" for item in type_c)
+    assert not any(item.rule_id == "JP-eCTD4-146" for item in type_a)
+    assert not any(item.rule_id == "JP-eCTD4-146" for item in type_b)
+
 def test_pmda_rule_147_is_not_evaluable_when_document_reference_is_unresolved(
     pmda_package: Path,
 ) -> None:
