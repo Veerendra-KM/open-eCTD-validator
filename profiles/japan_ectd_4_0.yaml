@@ -2,30 +2,33 @@ profile_id: JP-ECTD-4.0
 name: Japan PMDA eCTD v4.0 with Domestic Implementation Package
 authority: Japan Ministry of Health, Labour and Welfare and Pharmaceuticals and Medical Devices Agency
 ectd_version: "4.0"
-module_1_version: "JP IG v1.6.0; domestic package v1.6.0.4 (2026-11-12)"
+module_1_version: "JP IG v1.6.0; domestic package v1.6.0.5 (2026-12-18)"
 description: >
   Reference catalogue for Japan's eCTD v4.0 implementation. PMDA's official
-  package index identifies the November 2026 domestic CV, Genericode and OID
-  resources. Package-level metadata is recorded, but workbook layouts,
-  individual OID mappings and checklist criteria remain pending direct
-  inspection of the package files. This profile is not a PMDA validator.
+  package index identifies domestic package v1.6.0.5, published 2026-12-18.
+  The official ZIP could not be retrieved in the current execution environment.
+  Workbook layouts, OID mappings and checklist criteria remain pending direct
+  inspection. The repository-bundled v1.6.0.4 archive is not evidence for
+  v1.6.0.5. This profile is not a PMDA validator.
 
 sources:
   pmda_package:
     title: PMDA Japan eCTD v4.0 domestic implementation package
-    version: "v1.6.0.4 (2026-11-12)"
-    url: https://www.pmda.go.jp/int-activities/int-harmony/ich/0092.html
+    version: "v1.6.0.5 (2026-12-18)"
+    url: https://www.pmda.go.jp/int-activities/int-harmony/ich/0103.html
+    package_zip: https://www.pmda.go.jp/files/000283876.zip
+    english_package_zip: https://www.pmda.go.jp/files/000283877.zip
   pmda_cv:
     title: PMDA Japan eCTD v4.0 controlled vocabularies and Genericode
-    version: "2026-11"
+    version: "2026-12"
     url: https://www.pmda.go.jp/int-activities/int-harmony/ich/0104.html
   pmda_oid:
     title: PMDA Japan eCTD v4.0 OID listing
-    version: "2026-11-12"
-    url: https://www.pmda.go.jp/int-activities/int-harmony/ich/0092.html
+    version: "2026-12-18"
+    url: https://www.pmda.go.jp/int-activities/int-harmony/ich/0103.html
   pmda_checklist:
     title: PMDA Japan eCTD v4.0 domestic checklist
-    version: "1.6.0.0 (2025-03-26)"
+    version: "1.6.0.0 (2025-03-10)"
     url: https://www.pmda.go.jp/int-activities/int-harmony/ich/0113.html
   ich_implementation:
     title: ICH eCTD v4.0 Implementation Guide Package
@@ -60,7 +63,7 @@ rules:
       Official package component inventory and version provenance have been
       recorded. Executable JP CV ingestion, code-system OID mappings, active
       code enforcement and domestic metadata checks remain unimplemented
-      until the November 2026 workbook and Genericode files are inspected.
+      until the December 2026 workbook and Genericode files are inspected.
     source_ids: [pmda_package, pmda_cv, pmda_oid]
   - rule_id: JP-ECTD4-VAL-001
     title: PMDA v4.0 domestic checklist and validation criteria
