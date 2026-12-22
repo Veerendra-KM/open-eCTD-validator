@@ -250,6 +250,17 @@ rules:
       file under analysis/adam or analysis/adam_j must carry a JP
       Terminology(Analysis) keyword.
     source_ids: [pmda_checklist, pmda_cv]
+  - rule_id: JP-eCTD4-150
+    title: Electronic study data study ID must match its dataset folder
+    status: implemented_independent_precheck
+    regulatory_criterion: true
+    description: >
+      For declared eCTD types a and b, the study ID in the
+      study_id_study_title Keyword must match the study ID folder immediately
+      below m5/datasets, case-insensitively. If no eligible folder can be
+      resolved from the referenced Document path, the result is not_evaluable.
+    source_ids: [pmda_checklist, ich_cv]
+
   - rule_id: JP-ECTD4-PKG-PRECHECK
     title: PMDA Japan eCTD v4 package pre-checks
     status: implemented_generic
@@ -277,7 +288,7 @@ rules:
     description: >
       The domestic checklist v1.6.0.0 contains 362 numbered criterion entries.
       Twenty-two package-level checks, nine CV criteria, five original Context
-      of Use matrix criteria, and four additional study-data criteria have
+      of Use matrix criteria, and five additional study-data criteria have
       scoped independent pre-checks. The rest of the checklist and PMDA tool
       manual remain incomplete.
       The remaining checklist criteria and PMDA validation-tool operation
