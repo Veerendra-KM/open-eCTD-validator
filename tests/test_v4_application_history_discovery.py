@@ -9,7 +9,20 @@ from open_ectd_validator.v4.application_history_discovery import (
 )
 
 
-def _message(sequence: int, application_id: str = "application-1") -> str:
+def _message(
+    sequence: int,
+    application_id: str = "application-1",
+    keyword_type: str | None = None,
+) -> str:
+    keyword_definition = ""
+    if keyword_type is not None:
+        keyword_definition = f"""
+        <keywordDefinition>
+          <code code="{keyword_type}" codeSystem="1.2.3.type"/>
+          <value><item code="IND-1" codeSystem="1.2.3.value">
+            <displayName value="Indication"/>
+          </item></value>
+        </keywordDefinition>"""
     return f"""<?xml version="1.0" encoding="UTF-8"?>
 <PORP_IN000001UV xmlns="urn:hl7-org:v3" root="message-{sequence}">
   <id root="message-{sequence}"/>
@@ -19,18 +32,28 @@ def _message(sequence: int, application_id: str = "application-1") -> str:
     <statusCode code="active"/>
     <componentOf1><sequenceNumber value="{sequence}"/>
       <submission><id><item root="submission-{sequence}"/></id>
-        <componentOf><application><id><item root="{application_id}"/></id></application></componentOf>
+        <componentOf><application>
+          <id><item root="{application_id}"/></id>
+          {keyword_definition}
+        </application></componentOf>
       </submission>
     </componentOf1>
   </submissionUnit></subject></controlActProcess>
 </PORP_IN000001UV>"""
 
 
-def _write(root: Path, sequence: int, application_id: str = "application-1") -> Path:
+def _write(
+    root: Path,
+    sequence: int,
+    application_id: str = "application-1",
+    keyword_type: str | None = None,
+) -> Path:
     folder = root / str(sequence)
     folder.mkdir(parents=True, exist_ok=True)
     path = folder / "submissionunit.xml"
-    path.write_text(_message(sequence, application_id), encoding="utf-8")
+    path.write_text(
+        _message(sequence, application_id, keyword_type), encoding="utf-8"
+    )
     return path
 
 
@@ -106,6 +129,25 @@ def test_rule_engine_can_discover_local_history_without_manual_prior_file_list(t
         finding.rule_id for finding in result.findings
         if finding.rule_id in {"eCTD4-014", "eCTD4-015"}
     }
+
+
+def test_rule_engine_discovery_feeds_keyword_definition_history_audit(tmp_path: Path):
+    from open_ectd_validator.v4.rule_engine import validate_v4_ich_rules
+
+    _write(tmp_path, 1, keyword_type="type-indication")
+    current = _write(tmp_path, 2, keyword_type="type-study")
+
+    result = validate_v4_ich_rules(
+        current,
+        target_implementation_guide_version="1.7",
+        submission_root=tmp_path,
+        discover_local_application_history=True,
+    )
+
+    assert result.keyword_history_error is None
+    assert result.keyword_history_report is not None
+    assert result.keyword_history_report.conflict_count == 1
+    assert result.keyword_history_report.events[0].kind == "conflicting_sender_definition"
 
 
 def test_rule_engine_rejects_ambiguous_local_history_discovery_inputs(tmp_path: Path):
