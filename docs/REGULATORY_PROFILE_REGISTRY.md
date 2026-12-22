@@ -102,7 +102,7 @@ code-value branches of nine domestic checklist criteria, with JP-eCTD4-097
 and JP-eCTD4-135 explicitly partial. The row-specific Context of Use matrix
 pre-check executes JP-eCTD4-138/-139/-140/-141/-142/-143/-144/-145/-146/-147/-148
 under explicit eCTD-type, ICH CV and document-reference prerequisites.
-For type b, -145 requires JP Study Data Category on each JP Context of Use;
+For type b, -145 requires JP Study Data Category on each Context of Use;
 for type c, -146 prohibits it. For -147, unresolved or ambiguous Document
 references are not_evaluable; directory-boundary fixtures guard the
 study-data path scopes. These are
