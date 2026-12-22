@@ -527,6 +527,76 @@ def _build_ich_cv_package(path: Path) -> Path:
     return path
 
 
+def test_pmda_validation_mode_all_vs_latest_only_scopes_sequence_cv_checks(
+    pmda_package: Path, tmp_path: Path
+) -> None:
+    ich_package = _build_ich_cv_package(tmp_path / "ich-cv-mode.zip")
+    root = tmp_path / "receipt-123"
+    first = root / "1"
+    latest = root / "2"
+    first.mkdir(parents=True)
+    latest.mkdir(parents=True)
+    (first / "submissionunit.xml").write_text(
+        """<PORP_IN000001UV><controlActProcess><subject><submissionUnit>
+        <code code="not-in-pmda" codeSystem="2.16.840.1.113883.3.989.5.1.3.3.1.1.3"/>
+        </submissionUnit></subject></controlActProcess></PORP_IN000001UV>""",
+        encoding="utf-8",
+    )
+    (latest / "submissionunit.xml").write_text(
+        """<PORP_IN000001UV><controlActProcess><subject><submissionUnit>
+        <code code="jp_ctd" codeSystem="2.16.840.1.113883.3.989.5.1.3.3.1.1.3"/>
+        </submissionUnit></subject></controlActProcess></PORP_IN000001UV>""",
+        encoding="utf-8",
+    )
+    profile = Path(__file__).resolve().parents[1] / "profiles" / "japan_ectd_4_0.yaml"
+    all_log: list[dict] = []
+    latest_log: list[dict] = []
+
+    validate_submission(
+        root, profile_path=profile, jp_cv_package_path=pmda_package,
+        ich_cv_package_path=ich_package, jp_application_date="2026-12-22",
+        jp_validation_mode="all", execution_log=all_log,
+    )
+    validate_submission(
+        root, profile_path=profile, jp_cv_package_path=pmda_package,
+        ich_cv_package_path=ich_package, jp_application_date="2026-12-22",
+        jp_validation_mode="latest", execution_log=latest_log,
+    )
+
+    all_execution = next(x for x in all_log if x["rule_id"] == "JP-ECTD4-CV-PRECHECK")
+    latest_execution = next(x for x in latest_log if x["rule_id"] == "JP-ECTD4-CV-PRECHECK")
+    assert all_execution["status"] == "executed"
+    assert all_execution["finding_count"] == 1
+    assert latest_execution["status"] == "executed"
+    assert latest_execution["finding_count"] == 0
+
+
+def test_pmda_validation_mode_rejects_unknown_mode_as_not_evaluable(
+    pmda_package: Path, tmp_path: Path
+) -> None:
+    ich_package = _build_ich_cv_package(tmp_path / "ich-cv-invalid-mode.zip")
+    sequence = tmp_path / "receipt-123" / "1"
+    sequence.mkdir(parents=True)
+    (sequence / "submissionunit.xml").write_text(
+        """<PORP_IN000001UV><controlActProcess><subject><submissionUnit>
+        <code code="jp_ctd" codeSystem="2.16.840.1.113883.3.989.5.1.3.3.1.1.3"/>
+        </submissionUnit></subject></controlActProcess></PORP_IN000001UV>""",
+        encoding="utf-8",
+    )
+    profile = Path(__file__).resolve().parents[1] / "profiles" / "japan_ectd_4_0.yaml"
+    execution_log: list[dict] = []
+
+    validate_submission(
+        sequence.parent, profile_path=profile, jp_cv_package_path=pmda_package,
+        ich_cv_package_path=ich_package, jp_validation_mode="newest",
+        execution_log=execution_log,
+    )
+
+    execution = next(x for x in execution_log if x["rule_id"] == "JP-ECTD4-CV-PRECHECK")
+    assert execution["status"] == "not_evaluable"
+    assert "jp_validation_mode must be 'all' or 'latest'" in execution["detail"]
+
+
 def test_validate_submission_runs_pmda_cv_wrapper_with_both_official_package_inputs(
     pmda_package: Path, tmp_path: Path
 ) -> None:
