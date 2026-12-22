@@ -176,10 +176,12 @@ rules:
       and a resolvable document-reference path are available. jp_other is
       retained as valid but emits an advisory warning. The normal submission
       pipeline exposes this pre-check through JP-ECTD4-CV-PRECHECK and requires
-      both the PMDA Japan CV package path and the ICH CV package path. OID
-      effective-date selection is available as a helper but is not yet used to
-      select historical CV releases during message validation. This remains a
-      scoped independent pre-check, not full PMDA workflow coverage.
+      both the PMDA Japan CV package path and the ICH CV package path. The
+      optional jp_application_date input now drives OID effective-date
+      selection from the PMDA OID workbook. When a historical OID is selected,
+      current CV membership is deliberately not applied without its matching
+      historical CV artifact. This remains a scoped independent pre-check,
+      not full PMDA workflow coverage.
     source_ids: [pmda_package, pmda_cv, pmda_oid, pmda_checklist]
   - rule_id: JP-ECTD4-PKG-PRECHECK
     title: PMDA Japan eCTD v4 package pre-checks
