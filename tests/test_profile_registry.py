@@ -58,13 +58,14 @@ def test_coverage_summary_separates_regulatory_rules_from_generic_checks():
     assert "implemented_generic" not in summary.regulatory_rule_status_counts
 
 
-def test_pmda_profile_inventory_does_not_imply_regulatory_coverage():
+def test_pmda_profile_exposes_scoped_cv_precheck_without_claiming_full_coverage():
     registry = ValidationProfileRegistry.from_directory(PROFILE_DIR)
 
     summary = registry.coverage_summary("JP-ECTD-4.0")
 
     assert summary.regulatory_rule_status_counts["not_implemented"] >= 2
-    assert summary.regulatory_rule_status_counts.get("implemented_independent_precheck", 0) == 0
+    assert summary.regulatory_rule_status_counts.get("implemented_independent_precheck", 0) == 1
+    assert summary.regulatory_rule_status_counts["partial_infrastructure"] == 1
 
 
 def test_registry_rejects_duplicate_profile_ids():
