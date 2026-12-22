@@ -140,7 +140,7 @@ any as required), -139 (unpermitted types for CTD document references), -140
 electronic-data CV families allowed), -141 (duplicate keyword types in one
 Context of Use), and -142 (Study Group Order requires study id_study title).
 
-The study-data checks -143, -144, -147 and -148 are implemented as scoped
+The study-data checks -143, -144, -145, -146, -147 and -148 are implemented as scoped
 independent pre-checks:
 
 - -143 requires JP Study Data Category and JP Analysis Type keyword types on
@@ -148,6 +148,12 @@ independent pre-checks:
 - -144 prohibits the four specified study-data keyword types on
   non-electronic-study-data Contexts of Use for declared types a/c; type b is
   excluded.
+- -145 requires a JP Study Data Category Keyword on every JP Context of Use
+  for declared eCTD type b. Applicability is based on the declared type, not
+  an inferred Document path.
+- -146 prohibits a JP Study Data Category Keyword on every JP Context of Use
+  for declared eCTD type c, including contexts whose path resembles a study
+  data directory.
 - -147 requires a non-empty Document/text/description@value when a JP Analysis
   Type other than jp_non_cp is assigned for declared types a/b.
 - -148 requires JP Terminology(Tabulation) for referenced files under
