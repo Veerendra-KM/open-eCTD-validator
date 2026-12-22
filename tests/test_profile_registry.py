@@ -64,7 +64,7 @@ def test_pmda_profile_exposes_scoped_cv_precheck_without_claiming_full_coverage(
     summary = registry.coverage_summary("JP-ECTD-4.0")
 
     assert summary.regulatory_rule_status_counts["not_implemented"] >= 1
-    assert summary.regulatory_rule_status_counts.get("implemented_independent_precheck", 0) == 5
+    assert summary.regulatory_rule_status_counts.get("implemented_independent_precheck", 0) == 6
     assert summary.regulatory_rule_status_counts["partial_infrastructure"] == 1
 
 
