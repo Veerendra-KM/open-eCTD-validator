@@ -284,7 +284,7 @@ rules:
     description: >
       The domestic checklist v1.6.0.0 contains 362 numbered criterion entries.
       Twenty-two package-level checks, nine CV criteria, five original Context
-      of Use matrix criteria, and four additional study-data criteria have
+      of Use matrix criteria, and five additional study-data criteria have
       scoped independent pre-checks. The rest of the checklist and PMDA tool
       manual remain incomplete.
       The remaining checklist criteria and PMDA validation-tool operation
