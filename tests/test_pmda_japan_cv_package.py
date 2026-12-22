@@ -1002,3 +1002,82 @@ def test_pmda_study_data_path_matching_rejects_near_miss_directories(
         for item in findings
     )
 
+
+def _study_id_keyword(code: str) -> tuple[str, str]:
+    oid = "2.16.840.1.113883.3.989.2.2.1.5.4"
+    keyword = (
+        '<referencedBy><keyword><code '
+        f'code="{code}" codeSystem="study-id-list"/>'
+        '</keyword></referencedBy>'
+    )
+    definition = (
+        '<keywordDefinition>'
+        f'<code code="ich_keyword_type_8" codeSystem="{oid}"/>'
+        '<value><item code="' + code + '" codeSystem="study-id-list"/>'
+        '</value></keywordDefinition>'
+    )
+    return keyword, definition
+
+
+def test_pmda_rule_150_matches_study_id_folder_case_insensitively(pmda_package: Path) -> None:
+    package = _package_with_study_data_keyword_sets(load_pmda_japan_cv_package(pmda_package))
+    keyword, definition = _study_id_keyword("abc-123_Study title")
+    root = _context_message(
+        "jp_m5.3.7.1", keyword, definition,
+        "m5/datasets/ABC-123/tabulation/sdtm/data.xpt",
+    )
+
+    findings = validate_pmda_context_keyword_matrix(
+        root, package, _ich_keyword_package(), ectd_type="a"
+    )
+
+    assert not any(item.rule_id == "JP-eCTD4-150" for item in findings)
+
+
+def test_pmda_rule_150_reports_study_id_folder_mismatch(pmda_package: Path) -> None:
+    package = _package_with_study_data_keyword_sets(load_pmda_japan_cv_package(pmda_package))
+    keyword, definition = _study_id_keyword("study-001_Study title")
+    root = _context_message(
+        "jp_m5.3.7.1", keyword, definition,
+        "m5/datasets/study-002/analysis/adam/data.xpt",
+    )
+
+    findings = validate_pmda_context_keyword_matrix(
+        root, package, _ich_keyword_package(), ectd_type="b"
+    )
+
+    assert any(item.rule_id == "JP-eCTD4-150" and "study-002" in item.message for item in findings)
+
+
+def test_pmda_rule_150_is_not_evaluable_without_study_id_folder(pmda_package: Path) -> None:
+    package = _package_with_study_data_keyword_sets(load_pmda_japan_cv_package(pmda_package))
+    keyword, definition = _study_id_keyword("study-001_Study title")
+    root = _context_message(
+        "jp_m5.3.7.1", keyword, definition,
+        "m5/datasets/tabulation/sdtm/data.xpt",
+    )
+
+    findings = validate_pmda_context_keyword_matrix(
+        root, package, _ich_keyword_package(), ectd_type="a"
+    )
+
+    assert any(
+        item.rule_id == "JP-eCTD4-150" and item.severity == "warning"
+        and "not_evaluable" in item.message
+        for item in findings
+    )
+
+
+def test_pmda_rule_150_is_excluded_for_type_c(pmda_package: Path) -> None:
+    package = _package_with_study_data_keyword_sets(load_pmda_japan_cv_package(pmda_package))
+    keyword, definition = _study_id_keyword("study-001_Study title")
+    root = _context_message(
+        "jp_m5.3.7.1", keyword, definition,
+        "m5/datasets/study-002/tabulation/sdtm/data.xpt",
+    )
+
+    findings = validate_pmda_context_keyword_matrix(
+        root, package, _ich_keyword_package(), ectd_type="c"
+    )
+
+    assert not any(item.rule_id == "JP-eCTD4-150" for item in findings)
