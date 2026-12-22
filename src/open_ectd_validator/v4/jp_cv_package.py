@@ -588,7 +588,7 @@ def validate_pmda_japan_cv_message(
         known_for_field = registrations_by_name.get(item.name, set())
         for attribute, parent in zip(attributes, parents):
             actual_oid = (parent.get("codeSystem") or "").strip()
-            if actual_oid and known_for_field and actual_oid in known_for_field and actual_oid != expected_oid:
+            if expected_oid is not None and actual_oid and known_for_field and actual_oid in known_for_field and actual_oid != expected_oid:
                 findings.append(JapanCVFinding(
                     "JP-ECTD4-CV-OID-001",
                     f"PMDA code-system OID {actual_oid} is not effective for {item.name} "
@@ -596,7 +596,7 @@ def validate_pmda_japan_cv_message(
                     item.xpath, code=str(attribute).strip(), code_system_oid=actual_oid,
                     vocabulary_id=item.vocabulary_id, vocabulary_version=item.version,
                 ))
-            elif actual_oid in latest_by_oid and actual_oid not in path_oids.get(item.xpath, set()):
+            elif expected_oid is not None and actual_oid in latest_by_oid and actual_oid not in path_oids.get(item.xpath, set()):
                 other = latest_by_oid[actual_oid]
                 findings.append(JapanCVFinding(
                     "JP-ECTD4-CV-OID-001",
