@@ -388,7 +388,7 @@ def test_pmda_context_keyword_matrix_allows_declared_sender_keyword_type(pmda_pa
     </keywordDefinition>'''
     root = _context_message("jp_m1.1", keywords, definitions, "m1/11/1.pdf")
 
-    findings = validate_pmda_context_keyword_matrix(root, package, ich)
+    findings = validate_pmda_context_keyword_matrix(root, package, ich, ectd_type="a")
 
     assert findings == ()
 
@@ -399,7 +399,7 @@ def test_pmda_context_keyword_matrix_rejects_unpermitted_keyword_type(pmda_packa
     keywords = '<referencedBy><keyword><code code="DT-1" codeSystem="2.16.840.1.113883.3.989.2.2.1.3.4"/></keyword></referencedBy>'
     root = _context_message("jp_m1.1", keywords, "", "m1/11/1.pdf")
 
-    findings = validate_pmda_context_keyword_matrix(root, package, ich)
+    findings = validate_pmda_context_keyword_matrix(root, package, ich, ectd_type="a")
 
     assert len(findings) == 1
     assert findings[0].rule_id == "JP-eCTD4-139"
@@ -422,7 +422,7 @@ def test_pmda_context_keyword_matrix_detects_duplicate_types(pmda_package: Path)
     </keywordDefinition>'''
     root = _context_message("jp_m1.1", keywords, definitions, "m1/11/1.pdf")
 
-    findings = validate_pmda_context_keyword_matrix(root, package, ich)
+    findings = validate_pmda_context_keyword_matrix(root, package, ich, ectd_type="a")
 
     assert len(findings) == 1
     assert findings[0].rule_id == "JP-eCTD4-141"
@@ -434,7 +434,7 @@ def test_pmda_context_keyword_matrix_requires_study_id_with_study_group_order(pm
     keywords = '<referencedBy><keyword><code code="1" codeSystem="2.16.840.1.113883.3.989.2.2.1.12.2"/></keyword></referencedBy>'
     root = _context_message("jp_m5.3.7.1", keywords, "", "m5/3/7/1/report.pdf")
 
-    findings = validate_pmda_context_keyword_matrix(root, package, ich)
+    findings = validate_pmda_context_keyword_matrix(root, package, ich, ectd_type="a")
 
     assert len(findings) == 1
     assert findings[0].rule_id == "JP-eCTD4-142"
@@ -446,7 +446,7 @@ def test_pmda_context_keyword_matrix_checks_electronic_data_scope(pmda_package: 
     keywords = '<referencedBy><keyword><code code="P1Y" codeSystem="2.16.840.1.113883.3.989.2.2.1.4.2"/></keyword></referencedBy>'
     root = _context_message("jp_m5.3.7.1", keywords, "", "m5/datasets/tabulation/sdtm/file.xpt")
 
-    findings = validate_pmda_context_keyword_matrix(root, package, ich)
+    findings = validate_pmda_context_keyword_matrix(root, package, ich, ectd_type="a")
 
     assert len(findings) == 1
     assert findings[0].rule_id == "JP-eCTD4-140"
