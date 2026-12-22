@@ -218,3 +218,8 @@ The PMDA domestic checklist and the PMDA validation-tool operation manual are se
 - Official PMDA acceptance or qualification.
 
 Next implementation work is to expand study-data path/document relationship validation beyond these four scoped checks, implement the remaining checklist and PMDA manual criteria in separate source-linked rule packs, and add positive, negative, boundary and exception fixtures for each criterion.
+
+
+### JP-eCTD4-150: Study ID folder consistency
+
+Implemented as a scoped independent pre-check for eCTD types a and b. The study ID portion of the sender-defined `study_id_study_title` Keyword is compared case-insensitively with the study-ID directory immediately below `m5/datasets` in the referenced Document path. If the path does not expose an eligible study-ID directory, the result is `not_evaluable` rather than a guessed pass or failure. Type c is excluded. Source: PMDA JP eCTD v4.0 Check Item List v1.6.0.0, Section 4.9, criterion 150.
