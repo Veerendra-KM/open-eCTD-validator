@@ -1252,3 +1252,51 @@ def test_ectd4_076_preserves_identifier_extension_when_matching_history(tmp_path
     )
     assert "eCTD4-076" in result.executed_rule_ids
     assert not any(item.rule_id == "eCTD4-076" for item in result.findings)
+
+
+def test_ectd4_076_automatically_uses_prior_message_document_inventory(tmp_path: Path):
+    prior_xml = _valid_message()
+    prior_document = re.search(
+        r'<component><document>\s*<id root="([^"]+)"', prior_xml
+    )
+    prior_application = re.search(
+        r'<application>\s*<id><item root="([^"]+)"', prior_xml
+    )
+    assert prior_document is not None and prior_application is not None
+
+    current_xml = _valid_message()
+    current_application = re.search(
+        r'<application>\s*<id><item root="([^"]+)"', current_xml
+    )
+    current_reference = re.search(
+        r'<documentReference><id root="([^"]+)"', current_xml
+    )
+    assert current_application is not None and current_reference is not None
+    current_xml = current_xml.replace(
+        f'<item root="{current_application.group(1)}"/>',
+        f'<item root="{prior_application.group(1)}"/>',
+        1,
+    )
+    current_xml = current_xml.replace(
+        f'<documentReference><id root="{current_reference.group(1)}"/>',
+        f'<documentReference><id root="{prior_document.group(1)}"/>',
+        1,
+    )
+    current_xml = _replace_document_identifier(current_xml, str(uuid.uuid4()))
+    current_xml = current_xml.replace(
+        '<sequenceNumber value="1"/>', '<sequenceNumber value="2"/>', 1
+    )
+
+    prior = tmp_path / "prior-message.xml"
+    current = tmp_path / "current-message.xml"
+    prior.write_text(prior_xml, encoding="utf-8")
+    current.write_text(current_xml, encoding="utf-8")
+
+    result = validate_v4_ich_rules(
+        current,
+        target_implementation_guide_version="1.7",
+        prior_message_files=(prior,),
+    )
+
+    assert "eCTD4-076" in result.executed_rule_ids
+    assert not any(item.rule_id == "eCTD4-076" for item in result.findings)
