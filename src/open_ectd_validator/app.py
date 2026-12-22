@@ -131,6 +131,11 @@ class MainWindow(QMainWindow):
         self.jp_validation_mode_selector = QComboBox()
         self.jp_validation_mode_selector.addItem("All sequences (initial through latest)", "all")
         self.jp_validation_mode_selector.addItem("Latest sequence only", "latest")
+        self.jp_ectd_type_selector = QComboBox()
+        self.jp_ectd_type_selector.addItem("Japan eCTD type: not specified", None)
+        self.jp_ectd_type_selector.addItem("Japan eCTD type a", "a")
+        self.jp_ectd_type_selector.addItem("Japan eCTD type b", "b")
+        self.jp_ectd_type_selector.addItem("Japan eCTD type c", "c")
 
         validate_button = QPushButton("Run available checks")
         validate_button.clicked.connect(self.run_validation)
@@ -202,6 +207,8 @@ class MainWindow(QMainWindow):
         layout.addWidget(self.jp_application_date_input)
         layout.addWidget(QLabel("PMDA validation mode"))
         layout.addWidget(self.jp_validation_mode_selector)
+        layout.addWidget(QLabel("PMDA eCTD type (required for study-data-specific checklist checks)"))
+        layout.addWidget(self.jp_ectd_type_selector)
         layout.addWidget(self.eu_m1_precheck)
         layout.addWidget(validate_button)
         layout.addWidget(export_html_button)
@@ -382,6 +389,7 @@ class MainWindow(QMainWindow):
                 ich_cv_package_path=self.selected_ich_cv_package,
                 jp_application_date=application_date_text or None,
                 jp_validation_mode=self.jp_validation_mode_selector.currentData(),
+                jp_ectd_type=self.jp_ectd_type_selector.currentData(),
             )
         except (OSError, ValueError) as exc:
             QMessageBox.critical(self, "Inspection failed", str(exc))
