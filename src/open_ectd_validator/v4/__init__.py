@@ -268,6 +268,7 @@ __all__ = [
     "JapanCVPackage",
     "load_pmda_japan_cv_package",
     "validate_pmda_japan_cv_message",
+    "validate_pmda_context_keyword_matrix",
 ]
 
 from .jp_cv_package import (
@@ -276,4 +277,5 @@ from .jp_cv_package import (
     JapanCVPackage,
     load_pmda_japan_cv_package,
     validate_pmda_japan_cv_message,
+    validate_pmda_context_keyword_matrix,
 )
