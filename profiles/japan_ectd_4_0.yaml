@@ -2,7 +2,7 @@ profile_id: JP-ECTD-4.0
 name: Japan PMDA eCTD v4.0 with Domestic Implementation Package
 authority: Japan Ministry of Health, Labour and Welfare and Pharmaceuticals and Medical Devices Agency
 ectd_version: "4.0"
-module_1_version: "JP IG v1.6.0; domestic package v1.6.0.4 (2026-11-12)"
+module_1_version: "JP IG v1.6.0; domestic package v1.6.0.5 (2026-12-18)"
 description: >
   Reference catalogue for Japan's eCTD v4.0 implementation. PMDA's official
   package index identifies the November 2026 domestic CV, Genericode and OID
@@ -13,15 +13,15 @@ description: >
 sources:
   pmda_package:
     title: PMDA Japan eCTD v4.0 domestic implementation package
-    version: "v1.6.0.4 (2026-11-12)"
+    version: "v1.6.0.5 (2026-12-18)"
     url: https://www.pmda.go.jp/int-activities/int-harmony/ich/0092.html
   pmda_cv:
     title: PMDA Japan eCTD v4.0 controlled vocabularies and Genericode
-    version: "2026-11"
+    version: "2026-12"
     url: https://www.pmda.go.jp/int-activities/int-harmony/ich/0104.html
   pmda_oid:
     title: PMDA Japan eCTD v4.0 OID listing
-    version: "2026-11-12"
+    version: "2026-12-18"
     url: https://www.pmda.go.jp/int-activities/int-harmony/ich/0092.html
   pmda_checklist:
     title: PMDA Japan eCTD v4.0 domestic checklist
