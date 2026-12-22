@@ -140,7 +140,7 @@ any as required), -139 (unpermitted types for CTD document references), -140
 electronic-data CV families allowed), -141 (duplicate keyword types in one
 Context of Use), and -142 (Study Group Order requires study id_study title).
 
-The study-data checks -143, -144, -145, -146, -147, -148 and -149 are implemented as scoped
+The study-data checks -143, -144, -145, -146, -147, -148, -149 and -150 are implemented as scoped
 independent pre-checks:
 
 - -143 requires JP Study Data Category and JP Analysis Type keyword types on
@@ -160,6 +160,11 @@ independent pre-checks:
   tabulation/sdtm or tabulation/sdtm_j for declared types a/b.
 - -149 requires JP Terminology(Analysis) for referenced files under
   analysis/adam or analysis/adam_j for declared types a/b.
+- -150 compares the study ID portion of the sender-defined
+  study_id_study_title Keyword with the study-ID folder immediately below
+  m5/datasets, case-insensitively, for declared types a/b. If no eligible
+  folder can be resolved from the referenced Document path, the check is
+  not_evaluable rather than guessed.
 
 The operator must explicitly declare the Japan eCTD type. If it is omitted
 where relevant study-data contexts exist, the validator emits a warning and
@@ -217,7 +222,7 @@ The PMDA domestic checklist and the PMDA validation-tool operation manual are se
 - Integration into the desktop submission-validation pipeline.
 - Official PMDA acceptance or qualification.
 
-Next implementation work is to expand study-data path/document relationship validation beyond these four scoped checks, implement the remaining checklist and PMDA manual criteria in separate source-linked rule packs, and add positive, negative, boundary and exception fixtures for each criterion.
+Next implementation work is to implement the electronic-study-data/clinical-study-report relationship check JP-eCTD4-151 and expand study-data path/document relationship validation beyond these scoped checks, implement the remaining checklist and PMDA manual criteria in separate source-linked rule packs, and add positive, negative, boundary and exception fixtures for each criterion.
 
 
 ### JP-eCTD4-150: Study ID folder consistency
