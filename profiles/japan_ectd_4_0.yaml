@@ -241,6 +241,15 @@ rules:
       file under tabulation/sdtm or tabulation/sdtm_j must carry a JP
       Terminology(Tabulation) keyword.
     source_ids: [pmda_checklist, pmda_cv]
+  - rule_id: JP-eCTD4-149
+    title: ADaM dataset references require JP Terminology(Analysis)
+    status: implemented_independent_precheck
+    regulatory_criterion: true
+    description: >
+      For operator-declared eCTD types a/b, a Context of Use referencing a
+      file under analysis/adam or analysis/adam_j must carry a JP
+      Terminology(Analysis) keyword.
+    source_ids: [pmda_checklist, pmda_cv]
   - rule_id: JP-ECTD4-PKG-PRECHECK
     title: PMDA Japan eCTD v4 package pre-checks
     status: implemented_generic

@@ -948,6 +948,10 @@ def validate_pmda_context_keyword_matrix(
             re.search(r"(?:^|/)tabulation/sdtm(?:_j)?(?:/|$)", value, flags=re.IGNORECASE)
             for value in paths
         )
+        is_adam_dataset = any(
+            re.search(r"(?:^|/)analysis/adam(?:_j)?(?:/|$)", value, flags=re.IGNORECASE)
+            for value in paths
+        )
 
         # The checklist applies these three study-data rules only to eCTD
         # types a) and b). Never guess the submission type from XML content.
@@ -1021,13 +1025,22 @@ def validate_pmda_context_keyword_matrix(
                     code=context_code, code_system_oid=context_set.oid,
                     vocabulary_id="JP Terminology(Tabulation)",
                 ))
+
+            if is_adam_dataset and "jp-terminology(analysis)" not in observed:
+                findings.append(JapanCVFinding(
+                    "JP-eCTD4-149",
+                    "A Context of Use referencing a file under analysis/adam or analysis/adam_j requires a JP Terminology(Analysis) Keyword.",
+                    "/contextOfUse/referencedBy/keyword/code",
+                    code=context_code, code_system_oid=context_set.oid,
+                    vocabulary_id="JP Terminology(Analysis)",
+                ))
         elif ectd_type is None and (
-            is_electronic_data or is_sdtm_dataset or bool(paths and observed)
+            is_electronic_data or is_sdtm_dataset or is_adam_dataset or bool(paths and observed)
             or any(keyword_type in observed for keyword_type in _PMDA_SPECIAL_DATA_KEYWORD_TYPES)
         ):
             findings.append(JapanCVFinding(
                 "JP-ECTD4-TYPE-001",
-                "Study-data checklist rules JP-eCTD4-143, -147 and -148 were not evaluated because the Japan eCTD type (a, b or c) was not supplied.",
+                "Study-data checklist rules JP-eCTD4-143, -147, -148 and -149 were not evaluated because the Japan eCTD type (a, b or c) was not supplied.",
                 "/controlActProcess/subject/submissionUnit",
                 severity="warning",
                 code=context_code, code_system_oid=context_set.oid,

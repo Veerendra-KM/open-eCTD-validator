@@ -640,6 +640,7 @@ def _package_with_study_data_keyword_sets(package: JapanCVPackage):
         ("JP Study Data Category", "jp-study-data-category", "2.16.840.1.113883.3.989.5.1.3.3.1.20.1"),
         ("JP Analysis Type", "jp-analysis-type", "2.16.840.1.113883.3.989.5.1.3.3.1.21.1"),
         ("JP Terminology(Tabulation)", "jp-terminology(tabulation)", "2.16.840.1.113883.3.989.5.1.3.3.1.22.1"),
+        ("JP Terminology(Analysis)", "jp-terminology(analysis)", "2.16.840.1.113883.3.989.5.1.3.3.1.15.14"),
     )
     additions = tuple(
         JapanCodeSet(
@@ -721,6 +722,55 @@ def test_pmda_rule_148_requires_tabulation_terminology_for_sdtm_path(
     assert any(item.rule_id == "JP-eCTD4-148" for item in findings)
 
 
+def test_pmda_rule_149_requires_analysis_terminology_for_adam_paths(
+    pmda_package: Path,
+) -> None:
+    package = _package_with_study_data_keyword_sets(load_pmda_japan_cv_package(pmda_package))
+    root = _context_message("jp_m5.3.7.1", "", "", "m5/datasets/analysis/adam/file.xpt")
+
+    findings = validate_pmda_context_keyword_matrix(
+        root, package, _ich_keyword_package(), ectd_type="b"
+    )
+
+    assert any(item.rule_id == "JP-eCTD4-149" for item in findings)
+
+
+def test_pmda_rule_149_accepts_analysis_terminology_for_adam_j_path(
+    pmda_package: Path,
+) -> None:
+    package = _package_with_study_data_keyword_sets(load_pmda_japan_cv_package(pmda_package))
+    analysis_oid = "2.16.840.1.113883.3.989.5.1.3.3.1.15.14"
+    root = _context_message(
+        "jp_m5.3.7.1",
+        _special_keyword("jp_adam_20260925", analysis_oid),
+        "",
+        "m5/datasets/analysis/adam_j/file.xpt",
+    )
+
+    findings = validate_pmda_context_keyword_matrix(
+        root, package, _ich_keyword_package(), ectd_type="a"
+    )
+
+    assert not any(item.rule_id == "JP-eCTD4-149" for item in findings)
+
+
+def test_pmda_rule_149_uses_directory_boundaries_and_type_scope(
+    pmda_package: Path,
+) -> None:
+    package = _package_with_study_data_keyword_sets(load_pmda_japan_cv_package(pmda_package))
+    root = _context_message("jp_m5.3.7.1", "", "", "m5/datasets/analysis/adam_extra/file.xpt")
+
+    type_a = validate_pmda_context_keyword_matrix(
+        root, package, _ich_keyword_package(), ectd_type="a"
+    )
+    type_c = validate_pmda_context_keyword_matrix(
+        root, package, _ich_keyword_package(), ectd_type="c"
+    )
+
+    assert not any(item.rule_id == "JP-eCTD4-149" for item in type_a)
+    assert not any(item.rule_id == "JP-eCTD4-149" for item in type_c)
+
+
 def test_pmda_study_data_rules_are_not_guessed_without_submission_type(
     pmda_package: Path,
 ) -> None:
@@ -730,7 +780,7 @@ def test_pmda_study_data_rules_are_not_guessed_without_submission_type(
     findings = validate_pmda_context_keyword_matrix(root, package, _ich_keyword_package())
 
     assert any(item.rule_id == "JP-ECTD4-TYPE-001" and item.severity == "warning" for item in findings)
-    assert not any(item.rule_id in {"JP-eCTD4-143", "JP-eCTD4-147", "JP-eCTD4-148"} for item in findings)
+    assert not any(item.rule_id in {"JP-eCTD4-143", "JP-eCTD4-147", "JP-eCTD4-148", "JP-eCTD4-149"} for item in findings)
 
 
 def test_pmda_rule_144_prohibits_study_data_keywords_on_non_study_document_for_types_a_and_c(
