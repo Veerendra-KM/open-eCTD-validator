@@ -148,6 +148,12 @@ be resolved. This does not yet implement JP-eCTD4-143/-144/-147/-148, the
 complete keyword matrix, or all application-level Keyword Definition history
 requirements.
 
+## PMDA validation mode: all sequences or latest only
+
+The PMDA operation manual exposes two modes: validate from the initial sequence through the latest sequence, or validate only the latest sequence. The public `validate_submission` API now accepts `jp_validation_mode="all"` (default) or `jp_validation_mode="latest"`. Both the PMDA package pre-check and PMDA CV/Context of Use pre-check use the selected numeric sequence scope. Invalid mode values are reported as `not_evaluable`; sequence directories are ordered numerically rather than lexically.
+
+This selection currently scopes the two PMDA pre-check wrappers. It does not suppress the validator's generic package scan or prove that the dossier contains every sequence ever transmitted to PMDA. The operator must still provide the complete application dossier when choosing latest-only, consistent with the PMDA manual's instruction to retain all sequences in the input folder.
+
 ## Application-date-effective OID validation
 
 The date-effective OID selector is now wired into `validate_submission` through the optional `jp_application_date` argument (ISO date, `YYYY-MM-DD`). The PMDA CV message validator uses the OID workbook's published availability windows to select the expected OID for each applicable code set and reports a field-level finding when a registered PMDA OID is not effective on that date.
