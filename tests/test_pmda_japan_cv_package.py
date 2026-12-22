@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import io
+from dataclasses import replace
 import zipfile
 from pathlib import Path
 
@@ -249,6 +250,7 @@ def _ich_keyword_package():
         keyword_type_by_oid={
             document_oid: "ich-document",
             study_order_oid: "ich-study-group-order",
+            "2.16.840.1.113883.3.989.2.2.1.4.2": "ich-duration",
         },
         keyword_type_by_code={
             "ich_keyword_type_8": "ich_keyword_type_8",
@@ -334,3 +336,29 @@ def test_pmda_context_keyword_matrix_requires_study_id_with_study_group_order(pm
 
     assert len(findings) == 1
     assert findings[0].rule_id == "JP-eCTD4-142"
+
+
+def test_pmda_context_keyword_matrix_checks_electronic_data_scope(pmda_package: Path) -> None:
+    package = load_pmda_japan_cv_package(pmda_package)
+    ich = _ich_keyword_package()
+    keywords = '<referencedBy><keyword><code code="P1Y" codeSystem="2.16.840.1.113883.3.989.2.2.1.4.2"/></keyword></referencedBy>'
+    root = _context_message("jp_m5.3.7.1", keywords, "", "m5/datasets/tabulation/sdtm/file.xpt")
+
+    findings = validate_pmda_context_keyword_matrix(root, package, ich)
+
+    assert len(findings) == 1
+    assert findings[0].rule_id == "JP-eCTD4-140"
+
+
+def test_pmda_context_keyword_matrix_enforces_required_flag_when_present(pmda_package: Path) -> None:
+    package = load_pmda_japan_cv_package(pmda_package)
+    ich = _ich_keyword_package()
+    matrix = dict(package.context_keyword_matrix)
+    matrix["jp_m1.1"] = {"ich_keyword_type_11": True}
+    package = replace(package, context_keyword_matrix=matrix)
+    root = _context_message("jp_m1.1", "", "", "m1/11/1.pdf")
+
+    findings = validate_pmda_context_keyword_matrix(root, package, ich)
+
+    assert len(findings) == 1
+    assert findings[0].rule_id == "JP-eCTD4-138"
