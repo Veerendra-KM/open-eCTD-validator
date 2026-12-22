@@ -46,7 +46,7 @@ package_inventory:
 rules:
   - rule_id: EU-ECTD4-MSG-001
     title: ICH v4.0 message and schema validation
-    status: partial_infrastructure
+    status: implemented_independent_precheck
     regulatory_criterion: true
     description: >
       The desktop pipeline validates every discovered submissionunit.xml against an explicitly selected local ICH RPS XSD from the complete v1.7 schema package. Package structure and local imports/includes are checked before schema compilation. Full message semantics and EU regional requirements remain unimplemented.
