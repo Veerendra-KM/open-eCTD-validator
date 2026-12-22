@@ -1,10 +1,12 @@
 from datetime import date
 
 import pytest
+from openpyxl import Workbook
 
 from open_ectd_validator.v4.jp_cv_package import (
     JapanCVPackage,
     JapanOIDRegistration,
+    _oid_registrations,
     _parse_oid_availability,
     select_pmda_oid_for_application,
 )
@@ -88,3 +90,24 @@ def test_invalid_application_date_is_rejected():
     package = _package([])
     with pytest.raises(ValueError, match="ISO date"):
         select_pmda_oid_for_application(package, "ICH Context of Use", "01/02/2025")
+
+
+def test_oid_workbook_rows_preserve_date_scope_and_version_identity():
+    workbook = Workbook()
+    sheet = workbook.active
+    sheet.title = "JP OID Listing"
+    sheet.append(["header"])
+    sheet.append(["section"])
+    sheet.append(["section"])
+    sheet.append(["ICH Context of Use", 1, "2.16.840.1.113883.3.989.2.2.1.1.1", "-", "", ""])
+    sheet.append([None, 2, "2.16.840.1.113883.3.989.2.2.1.1.2", "-", "", ""])
+    sheet.append([None, 3, "2.16.840.1.113883.3.989.2.2.1.1.3", "申請日が2022年4月1日～2023年1月27日の間", "", ""])
+    sheet.append([None, 4, "2.16.840.1.113883.3.989.2.2.1.1.4", "申請日が2022年4月1日～2026年3月31日の間", "", ""])
+    sheet.append([None, 5, "2.16.840.1.113883.3.989.2.2.1.1.5", "申請日が2022年4月1日以降", "", ""])
+
+    registrations = _oid_registrations(workbook)
+    assert [item.version for item in registrations] == ["1", "2", "3", "4", "5"]
+    assert registrations[2].available_from == date(2022, 4, 1)
+    assert registrations[2].available_until == date(2023, 1, 27)
+    assert registrations[4].availability_kind == "from"
+    assert registrations[4].available_until is None
