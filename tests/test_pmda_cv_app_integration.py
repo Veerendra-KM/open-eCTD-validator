@@ -56,6 +56,11 @@ def test_main_window_passes_pmda_packages_date_and_mode_to_validation(monkeypatc
         window.selected_folder = submission
         window.jp_application_date_input.setText("2026-12-22")
         window.jp_validation_mode_selector.setCurrentIndex(1)
+        profile_index = next(
+            index for index in range(window.profile_selector.count())
+            if window.profile_selector.itemData(index) == "JP-ECTD-4.0"
+        )
+        window.profile_selector.setCurrentIndex(profile_index)
         captured = {}
 
         def fake_validate_submission(*args, **kwargs):
