@@ -1119,6 +1119,8 @@ def test_xml_application_history_detects_duplicate_sequence_and_rejects_mixed_ap
         target_implementation_guide_version="1.7",
         prior_message_files=(first, duplicate),
     )
+    assert result.keyword_history_report is None
+    assert result.keyword_history_error == "Duplicate sequence numbers are not allowed."
     assert any(item.rule_id == "eCTD4-015" for item in result.findings)
 
     mixed_application = tmp_path / "mixed.xml"
@@ -1148,3 +1150,53 @@ def test_xml_application_history_requires_explicit_inventory_and_rejects_conflic
             prior_sequence_numbers=(),
             prior_message_files=(),
         )
+
+
+def test_xml_application_history_exposes_keyword_definition_audit_in_rule_result(tmp_path: Path):
+    def with_keyword_definition(xml: str, keyword_type: str, display_name: str) -> str:
+        definition = (
+            '<component><keywordDefinition>'
+            f'<code code="{keyword_type}" codeSystem="1.2.3.4"/>'
+            '<value><item code="IND-1" codeSystem="1.2.3.5">'
+            f'<displayName value="{display_name}"/>'
+            '</item></value></keywordDefinition></component>'
+        )
+        return xml.replace("</application>", definition + "</application>", 1)
+
+    prior_xml = with_keyword_definition(
+        _message_for_application_history(1), "indication-type", "Indication"
+    )
+    application_id = re.search(
+        r'<application>\s*<id><item root="([^"]+)"', prior_xml
+    )
+    assert application_id is not None
+    current_xml = with_keyword_definition(
+        _message_for_application_history(2, application_id.group(1)),
+        "study-type", "Indication",
+    )
+    prior = tmp_path / "prior-keyword.xml"
+    current = tmp_path / "current-keyword.xml"
+    prior.write_text(prior_xml, encoding="utf-8")
+    current.write_text(current_xml, encoding="utf-8")
+
+    result = validate_v4_ich_rules(
+        current,
+        target_implementation_guide_version="1.7",
+        prior_message_files=(prior,),
+    )
+
+    assert result.keyword_history_report is not None
+    assert result.keyword_history_report.history_complete is True
+    assert result.keyword_history_report.conflict_count == 1
+    assert result.keyword_history_report.events[0].kind == "conflicting_sender_definition"
+
+
+def test_keyword_history_report_is_absent_without_supplied_message_history(tmp_path: Path):
+    message = tmp_path / "single-message.xml"
+    message.write_text(_message_for_application_history(1), encoding="utf-8")
+
+    result = validate_v4_ich_rules(
+        message, target_implementation_guide_version="1.7"
+    )
+
+    assert result.keyword_history_report is None

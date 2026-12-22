@@ -19,6 +19,11 @@ from .application_history import (
     validate_snapshot_integrity,
 )
 from .sequence_identity import validate_v4_sequence_identity_history
+from .keyword_definition_history import (
+    V4KeywordDefinitionHistoryEvent,
+    V4KeywordDefinitionHistoryReport,
+    audit_keyword_definition_history,
+)
 from .history_admission import (
     V4HistoryAdmission,
     V4SnapshotVerification,
@@ -167,6 +172,9 @@ from .regional_history_scope import (
 
 __all__ = [
     "HISTORY_CONTRACT_VERSION",
+    "V4KeywordDefinitionHistoryEvent",
+    "V4KeywordDefinitionHistoryReport",
+    "audit_keyword_definition_history",
     "V4HistoryPopulation",
     "V4RegionalHistoryScope",
     "V4RegionalHistoryScopeDecision",
