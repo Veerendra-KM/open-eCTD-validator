@@ -63,6 +63,7 @@ class JapanCVPackage:
     code_sets: tuple[JapanCodeSet, ...]
     registry: V4VocabularyRegistry
     oid_crosswalk_verified: bool
+    context_keyword_matrix: Mapping[str, Mapping[str, bool]]
     label_differences: tuple[tuple[str, str, str, str], ...] = ()
 
     def by_oid(self) -> Mapping[str, JapanCodeSet]:
@@ -80,6 +81,7 @@ class JapanCVPackage:
             "cv_workbook_sha256": self.cv_workbook_sha256,
             "oid_workbook_sha256": self.oid_workbook_sha256,
             "oid_crosswalk_verified": self.oid_crosswalk_verified,
+            "context_keyword_matrix_count": len(self.context_keyword_matrix),
             "label_differences": [
                 {"code_set": name, "code": code, "workbook_english": workbook,
                  "genericode_english": genericode}
@@ -247,6 +249,7 @@ def load_pmda_japan_cv_package(package_file: str | Path) -> JapanCVPackage:
         oid_latest = _latest_oid_rows(oid_book)
         code_sets: list[JapanCodeSet] = []
         label_differences: list[tuple[str, str, str, str]] = []
+        context_keyword_matrix: dict[str, dict[str, bool]] = {}
         seen_ids: set[str] = set()
 
         for row in cv_book["INDEX"].iter_rows(min_row=2, values_only=True):
@@ -295,7 +298,9 @@ def load_pmda_japan_cv_package(package_file: str | Path) -> JapanCVPackage:
                 if status:
                     statuses[code] = status
                 if name == "JP Context of Use":
-                    keyword_types.append(_cell(values[3] if len(values) > 3 else None))
+                    matrix_cell = _cell(values[3] if len(values) > 3 else None)
+                    keyword_types.append(matrix_cell)
+                    context_keyword_matrix[code] = _parse_pmda_keyword_matrix_cell(matrix_cell)
 
             if codes != gc_codes:
                 raise ValueError(f"PMDA workbook and Genericode code inventories differ for {name}.")
@@ -336,7 +341,8 @@ def load_pmda_japan_cv_package(package_file: str | Path) -> JapanCVPackage:
             oid_release=OID_RELEASE, package_sha256=_sha256(package_bytes),
             cv_workbook_sha256=_sha256(cv_bytes), oid_workbook_sha256=_sha256(oid_bytes),
             code_sets=tuple(code_sets), registry=registry,
-            oid_crosswalk_verified=True, label_differences=tuple(label_differences),
+            oid_crosswalk_verified=True, context_keyword_matrix=context_keyword_matrix,
+            label_differences=tuple(label_differences),
         )
     finally:
         cv_book.close()
@@ -458,24 +464,19 @@ def _normalise_keyword_type_label(value: str) -> str:
     return " ".join(value.strip().lower().replace("_", " ").split())
 
 
-def _pmda_allowed_keyword_types(item: JapanCodeSet) -> tuple[set[str], set[str]]:
+def _parse_pmda_keyword_matrix_cell(cell: str) -> dict[str, bool]:
     import re
 
-    allowed: set[str] = set()
-    required: set[str] = set()
-    for cell in item.keyword_types:
-        for label, requirement in re.findall(r"([^,]+?)\s*\(([RO])\)", cell, flags=re.IGNORECASE):
-            normalised = _normalise_keyword_type_label(label)
-            keyword_type = _PMDA_KEYWORD_TYPE_LABELS.get(normalised)
-            if keyword_type is None:
-                raise ValueError(
-                    f"Unmapped PMDA Context of Use keyword type {label.strip()!r}."
-                )
-            allowed.add(keyword_type)
-            if requirement.upper() == "R":
-                required.add(keyword_type)
-    return allowed, required
-
+    matrix: dict[str, bool] = {}
+    for label, requirement in re.findall(r"([^,]+?)\s*\(([RO])\)", cell, flags=re.IGNORECASE):
+        normalised = _normalise_keyword_type_label(label)
+        keyword_type = _PMDA_KEYWORD_TYPE_LABELS.get(normalised)
+        if keyword_type is None:
+            raise ValueError(f"Unmapped PMDA Context of Use keyword type {label.strip()!r}.")
+        matrix[keyword_type] = requirement.upper() == "R"
+    if cell and not matrix:
+        raise ValueError(f"Could not parse PMDA Context of Use keyword matrix cell {cell!r}.")
+    return matrix
 
 def _sender_defined_keyword_type_pairs(root: etree._Element, ich_package) -> dict[tuple[str, str], str]:
     type_vocab = next(
@@ -610,14 +611,11 @@ def validate_pmda_context_keyword_matrix(
         )
         if matrix_item is None or context_code not in matrix_item.vocabulary.codes:
             continue
-        allowed, required = _pmda_allowed_keyword_types(matrix_item)
-        # The workbook stores the per-code matrix in the worksheet rows. The
-        # loader keeps those rows in order, so resolve the selected row by code.
-        # Rebuild the exact row-specific allowed set from the stored keyword
-        # metadata carried by the package manifest when available.
-        row_allowed = getattr(package, "context_keyword_matrix", {}).get(context_code)
-        if row_allowed is not None:
-            allowed, required = row_allowed
+        row_matrix = package.context_keyword_matrix.get(context_code)
+        if row_matrix is None:
+            continue
+        allowed = set(row_matrix)
+        required = {keyword_type for keyword_type, is_required in row_matrix.items() if is_required}
 
         observed: dict[str, list[tuple[str, str]]] = {}
         for referenced_by in context:
