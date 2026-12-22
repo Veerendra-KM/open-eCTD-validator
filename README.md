@@ -6,7 +6,9 @@ An independent, offline-first desktop application for inspecting eCTD submission
 
 ## Implementation and verification status
 
-**Repository verification snapshot: 2026-12-18**
+- **Latest PMDA study-data implementation:** PR #90 was squash-merged to main as `f8d3e8febc2ba566679e2678978f330403e2ed29`. Its PR CI run [#51016997029](https://github.com/Veerendra-KM/open-eCTD-validator/actions/runs/51016997029) passed **936 tests, 1 skipped, 0 failed**. The scoped Japan checks cover JP-eCTD4-143/-144/-147/-148 with explicit eCTD-type applicability, Document-reference ambiguity handling for -147, and path-boundary regression tests. This is pre-merge CI evidence; a separate post-merge main-branch run has not yet been observed. These are independent pre-checks, not complete PMDA criterion coverage or authority parity.
+
+**Repository verification snapshot: 2026-12-22**
 
 - Latest verified main-branch CI after PRs #21 and #22: [run #50297411841](https://github.com/Veerendra-KM/open-eCTD-validator/actions/runs/50297411841), merge commit `3ddd81b6bf3b63f12fd10de96f5fe419d06249ea`: **645 passed, 1 skipped, 0 failed**. The parallel PR #22 merge also passed main-branch CI in [run #50297347941](https://github.com/Veerendra-KM/open-eCTD-validator/actions/runs/50297347941) with **643 passed, 1 skipped, 0 failed**. Both runs executed the official FDA CV v1.2 and ICH CV v1.0.3 package integration tests. The single skip is not a pass.
 - PR #26 branch CI [#50300965522](https://github.com/Veerendra-KM/open-eCTD-validator/actions/runs/50300965522) passed **650 tests, 1 skipped, 0 failed**. The new end-to-end test uses the checked-in official FDA CV v1.2 ZIP through the desktop application, confirms a US-eCTD4-502 finding, and verifies per-rule execution evidence in desktop output and JSON/HTML/CSV exports. PR #26 is open, so this is not yet main-branch functionality.
