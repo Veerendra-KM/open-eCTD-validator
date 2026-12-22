@@ -3788,6 +3788,8 @@ def validate_submission(
     profile_path: str | Path | None = None,
     execution_log: list[dict[str, str | int]] | None = None,
     fda_cv_package_path: str | Path | None = None,
+    jp_cv_package_path: str | Path | None = None,
+    ich_cv_package_path: str | Path | None = None,
 ) -> list[Finding]:
     """Run implemented checks on a submission folder.
 
@@ -3940,6 +3942,95 @@ def validate_submission(
                     ))
             return produced
 
+        def _pmda_cv_precheck(context):
+            jp_path = context.options.get("jp_cv_package_path")
+            ich_path = context.options.get("ich_cv_package_path")
+            if jp_path is None or ich_path is None:
+                return RuleHandlerOutcome(
+                    "not_evaluable",
+                    detail="PMDA CV validation requires both the official Japan CV package and the ICH CV package paths.",
+                )
+            try:
+                from .v4.jp_cv_package import (
+                    load_pmda_japan_cv_package,
+                    validate_pmda_japan_cv_message,
+                    validate_pmda_context_keyword_matrix,
+                )
+                from .v4.ich_cv_package import load_ich_cv_package
+                jp_package = load_pmda_japan_cv_package(jp_path)
+                ich_package = load_ich_cv_package(ich_path)
+            except Exception as exc:
+                return RuleHandlerOutcome(
+                    "not_evaluable",
+                    detail=f"PMDA/ICH CV package could not be loaded: {type(exc).__name__}: {exc}",
+                )
+
+            try:
+                numeric_children = [
+                    child for child in context.submission_root.iterdir()
+                    if child.is_dir() and not child.is_symlink() and child.name.isdigit()
+                ]
+            except OSError:
+                return RuleHandlerOutcome(
+                    "not_evaluable",
+                    detail="The selected PMDA package root could not be enumerated for CV validation.",
+                )
+            if numeric_children:
+                sequence_folders = numeric_children
+            elif (
+                context.submission_root.name.isdigit()
+                and (context.submission_root / "submissionunit.xml").is_file()
+            ):
+                sequence_folders = [context.submission_root]
+            else:
+                sequence_folders = []
+            if not sequence_folders:
+                return RuleHandlerOutcome(
+                    "not_evaluable",
+                    detail="No numeric Submission Unit folder with submissionunit.xml was found for PMDA CV validation.",
+                )
+
+            produced: list[Finding] = []
+            evaluated = 0
+            for sequence_folder in sorted(sequence_folders):
+                message_file = sequence_folder / "submissionunit.xml"
+                if not message_file.is_file() or message_file.is_symlink():
+                    continue
+                try:
+                    cv_findings = validate_pmda_japan_cv_message(message_file, jp_package)
+                    xml_root = etree.parse(str(message_file), _safe_xml_parser()).getroot()
+                    matrix_findings = validate_pmda_context_keyword_matrix(
+                        xml_root, jp_package, ich_package
+                    )
+                except (OSError, ValueError, etree.XMLSyntaxError) as exc:
+                    produced.append(Finding(
+                        rule_id="JP-CV-PRECHECK-001",
+                        severity="ERROR",
+                        message=f"PMDA CV pre-check could not evaluate submissionunit.xml: {type(exc).__name__}: {exc}",
+                        path=str(message_file),
+                        recommendation="Correct the message/package input and rerun the Japan CV pre-check.",
+                        category="PMDA CV pre-check setup",
+                        source="PMDA Japan eCTD v4 domestic package v1.6.0.5",
+                    ))
+                    continue
+                evaluated += 1
+                for item in (*cv_findings, *matrix_findings):
+                    produced.append(Finding(
+                        rule_id=item.rule_id,
+                        severity=item.severity.upper(),
+                        message=item.message,
+                        path=item.path,
+                        recommendation="Review the PMDA controlled-vocabulary or Context of Use keyword requirement and correct the message.",
+                        category="PMDA CV / Context of Use",
+                        source="PMDA Japan eCTD v4 domestic package v1.6.0.5",
+                    ))
+            if evaluated == 0:
+                return RuleHandlerOutcome(
+                    "not_evaluable",
+                    detail="No regular submissionunit.xml message was available for PMDA CV validation.",
+                )
+            return produced
+
         engine_result = execute_profile(
             selected_profile,
             inventory.root,
@@ -3974,6 +4065,7 @@ def validate_submission(
                 "DTD-001": _load_dtd,
                 "DTD-002": lambda context: _eu_dtd(context, "DTD-002"),
                 "JP-ECTD4-PKG-PRECHECK": _pmda_package_precheck,
+                "JP-ECTD4-CV-PRECHECK": _pmda_cv_precheck,
             },
             generic_rule_ids=(
                 frozenset({"SEQ-001", "MD5-003"})
@@ -3983,6 +4075,8 @@ def validate_submission(
             options={
                 "eu_dtd_path": eu_dtd_path,
                 "fda_cv_package_path": fda_cv_package_path,
+                "jp_cv_package_path": jp_cv_package_path,
+                "ich_cv_package_path": ich_cv_package_path,
             },
         )
         findings.extend(engine_result.findings)
