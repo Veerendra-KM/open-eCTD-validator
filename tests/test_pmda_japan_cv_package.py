@@ -640,6 +640,7 @@ def _package_with_study_data_keyword_sets(package: JapanCVPackage):
         ("JP Study Data Category", "jp-study-data-category", "2.16.840.1.113883.3.989.5.1.3.3.1.20.1"),
         ("JP Analysis Type", "jp-analysis-type", "2.16.840.1.113883.3.989.5.1.3.3.1.21.1"),
         ("JP Terminology(Tabulation)", "jp-terminology(tabulation)", "2.16.840.1.113883.3.989.5.1.3.3.1.22.1"),
+        ("JP Terminology(Analysis)", "jp-terminology(analysis)", "2.16.840.1.113883.3.989.5.1.3.3.1.23.1"),
     )
     additions = tuple(
         JapanCodeSet(
