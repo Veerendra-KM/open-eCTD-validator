@@ -913,29 +913,40 @@ def validate_pmda_context_keyword_matrix(
             for analysis_code, analysis_oid in observed.get("jp-analysis-type", []):
                 if analysis_code == "jp_non_cp":
                     continue
-                for document in document_nodes:
-                    text_node = next(
-                        (node for node in document if isinstance(node.tag, str)
-                         and etree.QName(node).localname == "text"),
-                        None,
-                    )
-                    description = next(
-                        (node for node in text_node if isinstance(node.tag, str)
-                         and etree.QName(node).localname == "description"),
-                        None,
-                    ) if text_node is not None else None
-                    description_value = (
-                        (description.get("value") or "").strip()
-                        if description is not None else ""
-                    )
-                    if not description_value:
-                        findings.append(JapanCVFinding(
-                            "JP-eCTD4-147",
-                            "A non-jp_non_cp JP Analysis Type Keyword requires the referenced Document text.description@value.",
-                            "/document/text/description/@value",
-                            code=analysis_code, code_system_oid=analysis_oid,
-                            vocabulary_id="JP Analysis Type",
-                        ))
+                if len(document_nodes) != 1:
+                    findings.append(JapanCVFinding(
+                        "JP-eCTD4-147",
+                        "not_evaluable: JP-eCTD4-147 requires exactly one Document resolved from the Context of Use documentReference; "
+                        f"found {len(document_nodes)} matching Documents.",
+                        "/contextOfUse/derivedFrom/documentReference/id",
+                        severity="warning",
+                        code=analysis_code, code_system_oid=analysis_oid,
+                        vocabulary_id="JP Analysis Type",
+                    ))
+                    continue
+                document = document_nodes[0]
+                text_node = next(
+                    (node for node in document if isinstance(node.tag, str)
+                     and etree.QName(node).localname == "text"),
+                    None,
+                )
+                description = next(
+                    (node for node in text_node if isinstance(node.tag, str)
+                     and etree.QName(node).localname == "description"),
+                    None,
+                ) if text_node is not None else None
+                description_value = (
+                    (description.get("value") or "").strip()
+                    if description is not None else ""
+                )
+                if not description_value:
+                    findings.append(JapanCVFinding(
+                        "JP-eCTD4-147",
+                        "A non-jp_non_cp JP Analysis Type Keyword requires the referenced Document text.description@value.",
+                        "/document/text/description/@value",
+                        code=analysis_code, code_system_oid=analysis_oid,
+                        vocabulary_id="JP Analysis Type",
+                    ))
 
             if is_sdtm_dataset and "jp-terminology(tabulation)" not in observed:
                 findings.append(JapanCVFinding(
