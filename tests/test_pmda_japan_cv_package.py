@@ -779,7 +779,7 @@ def test_pmda_study_data_rules_are_not_guessed_without_submission_type(
     findings = validate_pmda_context_keyword_matrix(root, package, _ich_keyword_package())
 
     assert any(item.rule_id == "JP-ECTD4-TYPE-001" and item.severity == "warning" for item in findings)
-    assert not any(item.rule_id in {"JP-eCTD4-143", "JP-eCTD4-147", "JP-eCTD4-148"} for item in findings)
+    assert not any(item.rule_id in {"JP-eCTD4-143", "JP-eCTD4-147", "JP-eCTD4-148", "JP-eCTD4-149"} for item in findings)
 
 
 def test_pmda_rule_144_prohibits_study_data_keywords_on_non_study_document_for_types_a_and_c(
