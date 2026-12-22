@@ -18,7 +18,7 @@ This inventory deliberately records only facts visible on PMDA's official packag
 | Japan Controlled Vocabularies | `JP_eCTDv4_0_CV_2026_12.xlsx` | 2026-12 | 2026-12-18 | Importer mapping pending workbook inspection |
 | Japan Genericode | `JP_Genericode/` | Package release | 2026-12-18 | Existing generic importer available; files pending |
 | Japan OID listing | `JP_OID_Listing_261218.xlsx` | 2026-12-18 | 2026-12-18 | OID schema and mappings pending workbook inspection |
-| Domestic checklist | `eCTDv4_0_国内チェック項目一覧_v1_6_0_0.pdf` | 1.6.0.0 | 2025-03-26 | Rule transcription pending PDF inspection |
+| Domestic checklist | `eCTDv4_0_国内チェック項目一覧_v1_6_0_0.pdf` | 1.6.0.0 | 2025-03-10 | Rule transcription pending PDF inspection |
 
 ## Controlled-vocabulary evidence boundary
 
