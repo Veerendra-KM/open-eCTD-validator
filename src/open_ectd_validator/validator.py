@@ -3793,6 +3793,8 @@ def validate_submission(
     jp_application_date: str | None = None,
     jp_validation_mode: str = "all",
     jp_ectd_type: str | None = None,
+    ich_v4_schema_file: str | Path | None = None,
+    ich_v4_schema_package_root: str | Path | None = None,
 ) -> list[Finding]:
     """Run implemented checks on a submission folder.
 
@@ -3901,6 +3903,60 @@ def validate_submission(
                     technical_detail=str(exc),
                 )]
             return []
+
+        def _ich_v4_schema_precheck(context):
+            schema_file = context.options.get("ich_v4_schema_file")
+            package_root = context.options.get("ich_v4_schema_package_root")
+            if schema_file is None or package_root is None:
+                return RuleHandlerOutcome(
+                    "not_evaluable",
+                    detail="The ICH eCTD v4.0 schema check requires both the complete local schema-package root and an explicitly selected message XSD.",
+                )
+            try:
+                from .v4.schema import inspect_schema_package, load_v4_schema, validate_v4_message
+                package = inspect_schema_package(package_root)
+                selected_schema = load_v4_schema(schema_file, package_root=package.root)
+            except (OSError, ValueError) as exc:
+                return RuleHandlerOutcome(
+                    "not_evaluable",
+                    detail=f"The selected ICH v4.0 schema package could not be loaded safely: {type(exc).__name__}: {exc}",
+                )
+            try:
+                sequence_folders = sorted(
+                    (child for child in context.submission_root.iterdir()
+                     if child.is_dir() and not child.is_symlink() and child.name.isdigit()),
+                    key=lambda child: int(child.name),
+                )
+            except OSError as exc:
+                return RuleHandlerOutcome("not_evaluable", detail=f"Submission root could not be enumerated: {exc}")
+            if not sequence_folders and context.submission_root.name.isdigit():
+                sequence_folders = [context.submission_root]
+            message_files = [
+                folder / "submissionunit.xml" for folder in sequence_folders
+                if (folder / "submissionunit.xml").is_file() and not (folder / "submissionunit.xml").is_symlink()
+            ]
+            if not message_files:
+                return RuleHandlerOutcome(
+                    "not_evaluable",
+                    detail="No regular submissionunit.xml messages were found in numeric sequence folders.",
+                )
+            produced = []
+            for message_file in message_files:
+                for detail in validate_v4_message(message_file, selected_schema):
+                    try:
+                        relative = str(message_file.resolve().relative_to(context.submission_root))
+                    except ValueError:
+                        relative = str(message_file)
+                    produced.append(Finding(
+                        rule_id="eCTD4-002",
+                        severity="ERROR",
+                        message=f"Message is not valid against the selected ICH RPS schema: {detail}",
+                        path=relative,
+                        recommendation="Correct the eCTD v4.0 message against the exact ICH schema release selected for this regional profile.",
+                        category="ICH eCTD v4.0 message schema",
+                        source="ICH eCTD v4.0 Implementation Guide package; operator-selected local schema package",
+                    ))
+            return produced
 
         def _pmda_package_precheck(context):
             try:
@@ -4088,6 +4144,8 @@ def validate_submission(
                 "EU-M1-001": _eu_presence,
                 "DTD-001": _load_dtd,
                 "DTD-002": lambda context: _eu_dtd(context, "DTD-002"),
+                "ICH-ECTD4-MSG-001": _ich_v4_schema_precheck,
+                "JP-ECTD4-MSG-001": _ich_v4_schema_precheck,
                 "JP-ECTD4-PKG-PRECHECK": _pmda_package_precheck,
                 "JP-ECTD4-CV-PRECHECK": _pmda_cv_precheck,
             },
@@ -4104,6 +4162,8 @@ def validate_submission(
                 "jp_application_date": jp_application_date,
                 "jp_validation_mode": jp_validation_mode,
                 "jp_ectd_type": jp_ectd_type,
+                "ich_v4_schema_file": ich_v4_schema_file,
+                "ich_v4_schema_package_root": ich_v4_schema_package_root,
             },
         )
         findings.extend(engine_result.findings)
