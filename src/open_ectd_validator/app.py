@@ -2,6 +2,7 @@
 
 import json
 import sys
+from datetime import date
 from pathlib import Path
 
 from PySide6.QtWidgets import (
@@ -69,6 +70,8 @@ class MainWindow(QMainWindow):
         self.selected_v3_dtd: Path | None = None
         self.selected_stf_dtd: Path | None = None
         self.selected_fda_cv_package: Path | None = None
+        self.selected_jp_cv_package: Path | None = None
+        self.selected_ich_cv_package: Path | None = None
         self.selected_xml_target: Path | None = None
         self.last_report: dict | None = None
         self.profile_selector = QComboBox()
@@ -116,6 +119,18 @@ class MainWindow(QMainWindow):
         fda_cv_button = QPushButton("Choose FDA eCTD v4.0 CV package v1.2 (ZIP)")
         fda_cv_button.clicked.connect(self.choose_fda_cv_package)
         self.fda_cv_label = QLabel("FDA eCTD v4.0 CV package: not selected")
+        jp_cv_button = QPushButton("Choose PMDA Japan eCTD v4.0 CV package v1.6.0.5 (ZIP)")
+        jp_cv_button.clicked.connect(self.choose_jp_cv_package)
+        ich_cv_button = QPushButton("Choose ICH eCTD v4.0 CV package v1.0.3 (ZIP)")
+        ich_cv_button.clicked.connect(self.choose_ich_cv_package)
+        self.jp_cv_label = QLabel("PMDA Japan eCTD v4.0 CV package: not selected")
+        self.ich_cv_label = QLabel("ICH eCTD v4.0 CV package: not selected")
+        self.jp_application_date_input = QLineEdit()
+        self.jp_application_date_input.setPlaceholderText("PMDA application date (YYYY-MM-DD, optional)")
+        self.jp_application_date_input.setMaxLength(10)
+        self.jp_validation_mode_selector = QComboBox()
+        self.jp_validation_mode_selector.addItem("All sequences (initial through latest)", "all")
+        self.jp_validation_mode_selector.addItem("Latest sequence only", "latest")
 
         validate_button = QPushButton("Run available checks")
         validate_button.clicked.connect(self.run_validation)
@@ -180,6 +195,13 @@ class MainWindow(QMainWindow):
         layout.addWidget(stf_dtd_button)
         layout.addWidget(self.fda_cv_label)
         layout.addWidget(fda_cv_button)
+        layout.addWidget(self.jp_cv_label)
+        layout.addWidget(jp_cv_button)
+        layout.addWidget(self.ich_cv_label)
+        layout.addWidget(ich_cv_button)
+        layout.addWidget(self.jp_application_date_input)
+        layout.addWidget(QLabel("PMDA validation mode"))
+        layout.addWidget(self.jp_validation_mode_selector)
         layout.addWidget(self.eu_m1_precheck)
         layout.addWidget(validate_button)
         layout.addWidget(export_html_button)
@@ -291,12 +313,44 @@ class MainWindow(QMainWindow):
             self.selected_fda_cv_package = Path(package)
             self.fda_cv_label.setText(f"FDA eCTD v4.0 CV package: {self.selected_fda_cv_package}")
 
+    def choose_jp_cv_package(self) -> None:
+        package, _ = QFileDialog.getOpenFileName(
+            self,
+            "Select PMDA Japan eCTD v4.0 CV package v1.6.0.5",
+            "",
+            "ZIP packages (*.zip);;All files (*)",
+        )
+        if package:
+            self.selected_jp_cv_package = Path(package)
+            self.jp_cv_label.setText(f"PMDA Japan CV package: {self.selected_jp_cv_package}")
+
+    def choose_ich_cv_package(self) -> None:
+        package, _ = QFileDialog.getOpenFileName(
+            self,
+            "Select ICH eCTD v4.0 Controlled Vocabulary package v1.0.3",
+            "",
+            "ZIP packages (*.zip);;All files (*)",
+        )
+        if package:
+            self.selected_ich_cv_package = Path(package)
+            self.ich_cv_label.setText(f"ICH eCTD v4.0 CV package: {self.selected_ich_cv_package}")
+
     def run_validation(self) -> None:
         if self.selected_folder is None:
             QMessageBox.information(self, "Select a folder", "Choose a submission folder first.")
             return
 
         execution_log: list[dict[str, str | int]] = []
+        application_date_text = self.jp_application_date_input.text().strip()
+        if application_date_text:
+            try:
+                date.fromisoformat(application_date_text)
+            except ValueError:
+                QMessageBox.warning(
+                    self, "Invalid PMDA application date",
+                    "Enter the PMDA application date in YYYY-MM-DD format.",
+                )
+                return
         selected_profile_id = self.profile_selector.currentData()
         selected_profile_path = None
         try:
@@ -324,6 +378,10 @@ class MainWindow(QMainWindow):
                 profile_path=selected_profile_path,
                 execution_log=execution_log,
                 fda_cv_package_path=self.selected_fda_cv_package,
+                jp_cv_package_path=self.selected_jp_cv_package,
+                ich_cv_package_path=self.selected_ich_cv_package,
+                jp_application_date=application_date_text or None,
+                jp_validation_mode=self.jp_validation_mode_selector.currentData(),
             )
         except (OSError, ValueError) as exc:
             QMessageBox.critical(self, "Inspection failed", str(exc))
