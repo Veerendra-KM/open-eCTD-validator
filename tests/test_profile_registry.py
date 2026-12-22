@@ -125,6 +125,7 @@ def test_desktop_profile_selector_uses_exact_registry_ids():
         "HC-ECTD-3.2.2",
         "JP-ECTD-4.0",
     }
+    assert [window.jp_ectd_type_selector.itemData(index) for index in range(window.jp_ectd_type_selector.count())] == [None, "a", "b", "c"]
     assert window.profile_selector.itemText(1).startswith("AU-ECTD-3.2.2 |") or (
         window.profile_selector.itemText(1).startswith("AU-ECTD-4.0 |")
     )
