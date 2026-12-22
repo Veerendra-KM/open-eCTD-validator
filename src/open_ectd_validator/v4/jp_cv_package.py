@@ -946,7 +946,7 @@ def validate_pmda_context_keyword_matrix(
                     vocabulary_id="JP Terminology(Tabulation)",
                 ))
         elif ectd_type is None and (
-            is_electronic_data or is_sdtm_dataset
+            is_electronic_data or is_sdtm_dataset or bool(paths and observed)
             or any(keyword_type in observed for keyword_type in _PMDA_SPECIAL_DATA_KEYWORD_TYPES)
         ):
             findings.append(JapanCVFinding(
@@ -962,16 +962,21 @@ def validate_pmda_context_keyword_matrix(
             permitted = set(allowed)
             if is_electronic_data:
                 permitted.update(_PMDA_SPECIAL_DATA_KEYWORD_TYPES)
-            for keyword_type, pairs in observed.items():
-                if keyword_type not in permitted:
-                    rule_id = "JP-eCTD4-140" if is_electronic_data else "JP-eCTD4-139"
-                    findings.append(JapanCVFinding(
-                        rule_id,
-                        f"Keyword type {keyword_type} is not permitted for JP Context of Use {context_code} in this document scope.",
-                        "/contextOfUse/referencedBy/keyword/code",
-                        code=pairs[0][0], code_system_oid=pairs[0][1],
-                        vocabulary_id="JP Context of Use", vocabulary_version=context_set.version,
-                    ))
+            permission_rule_applies = (
+                (is_electronic_data and ectd_type in {"a", "b"})
+                or (not is_electronic_data and ectd_type in {"a", "c"})
+            )
+            if permission_rule_applies:
+                for keyword_type, pairs in observed.items():
+                    if keyword_type not in permitted:
+                        rule_id = "JP-eCTD4-140" if is_electronic_data else "JP-eCTD4-139"
+                        findings.append(JapanCVFinding(
+                            rule_id,
+                            f"Keyword type {keyword_type} is not permitted for JP Context of Use {context_code} in this document scope.",
+                            "/contextOfUse/referencedBy/keyword/code",
+                            code=pairs[0][0], code_system_oid=pairs[0][1],
+                            vocabulary_id="JP Context of Use", vocabulary_version=context_set.version,
+                        ))
 
         for keyword_type, pairs in observed.items():
             if len(pairs) > 1:
