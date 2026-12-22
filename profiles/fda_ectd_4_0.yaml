@@ -71,7 +71,7 @@ rules:
 
   - rule_id: ICH-ECTD4-MSG-001
     title: ICH v4.0 message and schema validation
-    status: implemented_independent_precheck
+    status: partial_infrastructure
     regulatory_criterion: true
     description: >
       The desktop pipeline validates every discovered submissionunit.xml against an explicitly selected local ICH RPS XSD from the complete v1.7 schema package. Package structure and local imports/includes are checked before schema compilation. Schema version remains operator-declared. Full message semantics, document relationships, and FDA Regional Module 1 are not validated.
