@@ -487,3 +487,24 @@ def test_fda_v4_criterion_558_is_not_evaluable_without_message_file(tmp_path: Pa
     assert not [item for item in findings if item.rule_id == "US-eCTD4-558"]
     execution = next(item for item in execution_log if item["rule_id"] == "US-eCTD4-558")
     assert execution["status"] == "skipped_missing_configuration"
+
+
+def test_pmda_cv_pipeline_reports_missing_package_inputs_as_not_evaluable(tmp_path: Path) -> None:
+    profile = Path(__file__).resolve().parents[1] / "profiles" / "japan_ectd_4_0.yaml"
+    sequence = tmp_path / "receipt-123" / "1"
+    sequence.mkdir(parents=True)
+    (sequence / "submissionunit.xml").write_text("<root/>", encoding="utf-8")
+    execution_log = []
+
+    validate_submission(
+        sequence.parent,
+        profile_path=profile,
+        execution_log=execution_log,
+    )
+
+    execution = next(
+        item for item in execution_log
+        if item["rule_id"] == "JP-ECTD4-CV-PRECHECK"
+    )
+    assert execution["status"] == "not_evaluable"
+    assert "both the official Japan CV package" in execution["detail"]
