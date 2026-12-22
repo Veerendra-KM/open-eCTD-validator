@@ -17,6 +17,7 @@ from open_ectd_validator.v4.jp_cv_package import (
     validate_pmda_japan_cv_message,
     validate_pmda_context_keyword_matrix,
 )
+from open_ectd_validator.validator import validate_submission
 
 
 def _genericode(short_name: str, version: str, oid: str, rows: list[tuple[str, str]]) -> str:
@@ -362,3 +363,96 @@ def test_pmda_context_keyword_matrix_enforces_required_flag_when_present(pmda_pa
 
     assert len(findings) == 1
     assert findings[0].rule_id == "JP-eCTD4-138"
+
+
+_ICH_OIDS = {
+    "ich-context-of-use": "2.16.840.1.113883.3.989.2.2.1.1.6",
+    "ich-context-of-use-status": "na",
+    "ich-document": "2.16.840.1.113883.3.989.2.2.1.3.4",
+    "ich-duration": "2.16.840.1.113883.3.989.2.2.1.4.2",
+    "ich-keyword-definition-type": "2.16.840.1.113883.3.989.2.2.1.5.4",
+    "ich-route-of-administration-for-non-clinical-study": "2.16.840.1.113883.3.989.2.2.1.6.2",
+    "ich-species-for-non-clinical-study": "2.16.840.1.113883.3.989.2.2.1.7.2",
+    "ich-type-of-control": "2.16.840.1.113883.3.989.2.2.1.10.2",
+    "ich-study-group-order": "2.16.840.1.113883.3.989.2.2.1.12.2",
+    "ich-xml-types": "na",
+}
+
+
+def _build_ich_cv_package(path: Path) -> Path:
+    workbook = Workbook()
+    sheet = workbook.active
+    sheet.title = "ICH Context of Use"
+    sheet.append(["Code", "Description", "Keyword Type", "Remarks", "Status"])
+    for _ in range(7):
+        sheet.append([None, None, None, None, None])
+    sheet.append([
+        "ich_5.3.5.1", "Clinical study reports",
+        "study id_study title (R), document type (R), indication (R), "
+        "type of control (R), site-id (O), study group order (O), group title (O)",
+        None, "Active",
+    ])
+    sheet.append(["known", "Synthetic heading", "indication (R)", None, "Active"])
+    for index in range(140):
+        sheet.append([f"synthetic_{index}", "Synthetic heading", None, None, "Active"])
+    workbook_bytes = io.BytesIO()
+    workbook.save(workbook_bytes)
+
+    def genericode(name: str, oid: str) -> bytes:
+        codes = (
+            ["ich_keyword_type_1", "ich_keyword_type_8", "ich_keyword_type_11"]
+            if name == "ich-keyword-definition-type" else ["known"]
+        )
+        rows = "".join(
+            f"<Row><Value ColumnRef='code'><SimpleValue>{code}</SimpleValue></Value>"
+            "<Value ColumnRef='status'><SimpleValue>Active</SimpleValue></Value></Row>"
+            for code in codes
+        )
+        return (
+            "<CodeList xmlns='http://docs.oasis-open.org/codelist/ns/genericode/1.0/'>"
+            f"<Identification><ShortName>{name}</ShortName><Version>7</Version>"
+            f"<CanonicalVersionUri>{oid}</CanonicalVersionUri></Identification>"
+            "<ColumnSet><Column Id='code'/><Column Id='status'/></ColumnSet>"
+            f"<SimpleCodeList>{rows}</SimpleCodeList></CodeList>"
+        ).encode()
+
+    nested = io.BytesIO()
+    with zipfile.ZipFile(nested, "w", zipfile.ZIP_DEFLATED) as archive:
+        for index, (name, oid) in enumerate(_ICH_OIDS.items()):
+            archive.writestr(f"Genericode/{index:02d}-{name}.xml", genericode(name, oid))
+    with zipfile.ZipFile(path, "w", zipfile.ZIP_DEFLATED) as archive:
+        archive.writestr("package/ICH_eCTDv4_0_CV_v7.xlsx", workbook_bytes.getvalue())
+        archive.writestr("package/Genericode.zip", nested.getvalue())
+        archive.writestr("package/ReadMe_eCTD v4_0_CV_Package_v1.0.3.pdf", b"readme-placeholder")
+    return path
+
+
+def test_validate_submission_runs_pmda_cv_wrapper_with_both_official_package_inputs(
+    pmda_package: Path, tmp_path: Path
+) -> None:
+    ich_package = _build_ich_cv_package(tmp_path / "ich-cv.zip")
+    sequence = tmp_path / "receipt-123" / "1"
+    sequence.mkdir(parents=True)
+    (sequence / "submissionunit.xml").write_text(
+        """<PORP_IN000001UV><controlActProcess><subject><submissionUnit>
+        <code code="jp_ctd" codeSystem="2.16.840.1.113883.3.989.5.1.3.3.1.1.3"/>
+        </submissionUnit></subject></controlActProcess></PORP_IN000001UV>""",
+        encoding="utf-8",
+    )
+    profile = Path(__file__).resolve().parents[1] / "profiles" / "japan_ectd_4_0.yaml"
+    execution_log = []
+
+    validate_submission(
+        sequence.parent,
+        profile_path=profile,
+        jp_cv_package_path=pmda_package,
+        ich_cv_package_path=ich_package,
+        execution_log=execution_log,
+    )
+
+    execution = next(
+        item for item in execution_log
+        if item["rule_id"] == "JP-ECTD4-CV-PRECHECK"
+    )
+    assert execution["status"] == "executed"
+    assert execution["finding_count"] == 0
