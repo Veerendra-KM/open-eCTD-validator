@@ -99,7 +99,9 @@ The Japanese PMDA package archive is now inspected and fingerprinted. Its CV
 loader reconciles the 2026-12 workbook, all 14 Genericode sets and 13 current
 OID-bearing vocabularies. The scoped field-level pre-check covers the PMDA
 code-value branches of nine domestic checklist criteria, with JP-eCTD4-097
-and JP-eCTD4-135 explicitly partial. This is not complete criterion coverage,
+and JP-eCTD4-135 explicitly partial. The row-specific Context of Use matrix
+pre-check executes JP-eCTD4-138/-139/-140/-141/-142 when the ICH CV package
+and a resolvable document-reference path are supplied. This is not complete criterion coverage,
 a full PMDA submission-system implementation, or an assertion of regulator
 acceptance. See docs/PMDA_JP_ECTD4_PACKAGE_INVENTORY.md and
 docs/PMDA_JP_ECTD4_V1605_CV_MANIFEST.json for exact evidence and limits.
