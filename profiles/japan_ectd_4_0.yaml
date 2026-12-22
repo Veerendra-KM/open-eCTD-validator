@@ -10,8 +10,11 @@ description: >
   been reconciled. Scoped PMDA CV code-value and row-specific Context of Use
   keyword-matrix pre-checks are implemented; matrix evaluation also requires
   the ICH CV package.
-  The 67-page domestic checklist and separate PMDA validation-tool manual
-  are not fully implemented; this profile is not a PMDA-equivalent validator.
+  Twenty-two scoped package-level checklist pre-checks are separately
+  implemented for criteria JP-eCTD4-002/-003/-004/-005/-007/-008 and
+  -016 through -031. The CV/Context of Use checks remain a separate family.
+  The rest of the 362-entry checklist and the PMDA validation-tool manual are
+  not fully implemented; this profile is not a PMDA-equivalent validator.
 
 sources:
   pmda_package:
@@ -62,6 +65,83 @@ package_inventory:
   allowed_files: []
   source_ids: [pmda_package]
 
+package_checks:
+  source_version: "JP Check Items List v1.6.0.0"
+  source_url: https://www.pmda.go.jp/files/000275744.pdf
+  translation_status: provisional_english_reference_japanese_original_prevails
+  implementation_module: open_ectd_validator.v4.package_validation.validate_pmda_jp_v4_package
+  implementation_status: implemented_independent_precheck
+  checks:
+    - rule_id: JP-eCTD4-003
+      source_page: 7
+      status: implemented_independent_precheck
+    - rule_id: JP-eCTD4-004
+      source_page: 7
+      status: implemented_independent_precheck
+    - rule_id: JP-eCTD4-005
+      source_page: 7
+      status: implemented_independent_precheck
+    - rule_id: JP-eCTD4-007
+      source_page: 8
+      status: implemented_independent_precheck
+    - rule_id: JP-eCTD4-008
+      source_page: 8
+      status: implemented_independent_precheck
+    - rule_id: JP-eCTD4-002
+      source_page: 7
+      status: implemented_independent_precheck
+    - rule_id: JP-eCTD4-016
+      source_page: 9
+      status: implemented_independent_precheck
+    - rule_id: JP-eCTD4-017
+      source_page: 10
+      status: implemented_independent_precheck
+    - rule_id: JP-eCTD4-018
+      source_page: 10
+      status: implemented_independent_precheck
+    - rule_id: JP-eCTD4-019
+      source_page: 10
+      status: implemented_independent_precheck
+    - rule_id: JP-eCTD4-020
+      source_page: 10
+      status: implemented_independent_precheck
+    - rule_id: JP-eCTD4-021
+      source_page: 10
+      status: implemented_independent_precheck
+    - rule_id: JP-eCTD4-022
+      source_page: 10
+      status: implemented_independent_precheck
+    - rule_id: JP-eCTD4-023
+      source_page: 10
+      status: implemented_independent_precheck
+    - rule_id: JP-eCTD4-024
+      source_page: 10
+      status: implemented_independent_precheck
+    - rule_id: JP-eCTD4-025
+      source_page: 11
+      status: implemented_independent_precheck
+    - rule_id: JP-eCTD4-026
+      source_page: 11
+      status: implemented_independent_precheck
+    - rule_id: JP-eCTD4-027
+      source_page: 11
+      status: implemented_independent_precheck
+    - rule_id: JP-eCTD4-028
+      source_page: 11
+      status: implemented_independent_precheck
+    - rule_id: JP-eCTD4-029
+      source_page: 11
+      status: implemented_independent_precheck
+    - rule_id: JP-eCTD4-030
+      source_page: 11
+      status: implemented_independent_precheck
+    - rule_id: JP-eCTD4-031
+      source_page: 11
+      status: implemented_independent_precheck
+  not_implemented_tool_rules:
+    - all other PMDA tool rules pending rule-by-rule transcription and fixtures
+
+
 rules:
   - rule_id: JP-ECTD4-MSG-001
     title: ICH v4.0 message and schema validation
@@ -98,15 +178,25 @@ rules:
       selection and other domestic checklist rules remain unimplemented. This
       is a scoped independent pre-check, not full PMDA workflow coverage.
     source_ids: [pmda_package, pmda_cv, pmda_oid, pmda_checklist]
+  - rule_id: JP-ECTD4-PKG-PRECHECK
+    title: PMDA Japan eCTD v4 package pre-checks
+    status: implemented_generic
+    regulatory_criterion: false
+    description: >
+      Execute the separately tracked PMDA package checks JP-eCTD4-002,
+      -003, -004, -005, -007, -008, and -016 through -031 for every
+      discovered submissionunit.xml under the selected package root. This
+      wrapper is an execution entrypoint, not an additional regulatory criterion.
+    source_ids: [pmda_checklist]
   - rule_id: JP-ECTD4-VAL-001
     title: PMDA domestic checklist and validation criteria
     status: not_implemented
     regulatory_criterion: true
     description: >
-      The domestic checklist v1.6.0.0 contains 362 numbered criterion entries
-      and is an operational-rules inventory. PMDA separately directs users to
-      the eCTD v4 validation-tool operation manual for checks performed by its
-      submission system. These sources must be transcribed and implemented as
-      distinct rule families. Only the scoped CV and Context of Use keyword
-      pre-checks above are available.
+      The domestic checklist v1.6.0.0 contains 362 numbered criterion entries.
+      Twenty-two package-level checks are implemented as scoped independent
+      pre-checks and the PMDA CV/Context of Use checks are tracked separately.
+      The remaining checklist criteria and PMDA validation-tool operation
+      manual checks are not fully implemented. These sources must remain
+      separate rule families.
     source_ids: [pmda_checklist, pmda_package]
