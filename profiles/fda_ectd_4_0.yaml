@@ -71,16 +71,10 @@ rules:
 
   - rule_id: ICH-ECTD4-MSG-001
     title: ICH v4.0 message and schema validation
-    status: partial_infrastructure
+    status: implemented_independent_precheck
     regulatory_criterion: true
     description: >
-      The workbench can inspect a complete local ICH package, inventory XSD
-      files, and validate a selected message against an explicitly selected
-      local schema with local dependency preflight. Schema selection and
-      package version remain operator-declared. Full message semantics,
-      document relationships, and FDA Regional Module 1 are not validated.
-      The current v3.2.2 index.xml, leaf, sequence-folder and us-regional.xml
-      assumptions are not used in this v4.0 path.
+      The desktop pipeline validates every discovered submissionunit.xml against an explicitly selected local ICH RPS XSD from the complete v1.7 schema package. Package structure and local imports/includes are checked before schema compilation. Schema version remains operator-declared. Full message semantics, document relationships, and FDA Regional Module 1 are not validated.
     source_ids: [ich_implementation_guide, fda_standards]
 
   - rule_id: ICH-ECTD4-CV-001
