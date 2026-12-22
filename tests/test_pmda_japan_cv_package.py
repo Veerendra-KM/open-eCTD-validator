@@ -16,6 +16,8 @@ from open_ectd_validator.v4.jp_cv_package import (
     load_pmda_japan_cv_package,
     validate_pmda_japan_cv_message,
     validate_pmda_context_keyword_matrix,
+    select_pmda_oid_for_application,
+    JapanOIDRegistration,
 )
 from open_ectd_validator.validator import validate_submission
 
@@ -169,6 +171,104 @@ def test_validates_pmda_code_and_oid_pair(pmda_package: Path, tmp_path: Path) ->
         encoding="utf-8",
     )
     assert validate_pmda_japan_cv_message(message, package) == ()
+
+
+def test_pmda_oid_selection_uses_application_date_boundaries(pmda_package: Path) -> None:
+    package = load_pmda_japan_cv_package(pmda_package)
+
+    before_effective_date = select_pmda_oid_for_application(
+        package, "JP Submission Unit", "2022-03-31"
+    )
+    on_effective_date = select_pmda_oid_for_application(
+        package, "JP Submission Unit", "2022-04-01"
+    )
+
+    assert before_effective_date.status == "undetermined"
+    assert on_effective_date.status == "selected"
+    assert on_effective_date.oid == "2.16.840.1.113883.3.989.5.1.3.3.1.1.3"
+
+
+def test_unresolved_pmda_oid_date_is_not_misreported_as_an_oid_mismatch(
+    pmda_package: Path, tmp_path: Path
+) -> None:
+    package = load_pmda_japan_cv_package(pmda_package)
+    message = tmp_path / "before-effective-date.xml"
+    message.write_text(
+        """<PORP_IN000001UV><controlActProcess><subject><submissionUnit>
+        <code code="jp_ctd" codeSystem="2.16.840.1.113883.3.989.5.1.3.3.1.1.3"/>
+        </submissionUnit></subject></controlActProcess></PORP_IN000001UV>""",
+        encoding="utf-8",
+    )
+
+    findings = validate_pmda_japan_cv_message(
+        message, package, application_date="2022-03-31"
+    )
+
+    assert len(findings) == 1
+    assert findings[0].rule_id == "JP-ECTD4-OID-DATE-001"
+    assert findings[0].severity == "warning"
+    assert "not evaluable" in findings[0].message
+
+
+def test_date_aware_pmda_validation_flags_oid_not_effective_for_application_date(
+    pmda_package: Path, tmp_path: Path
+) -> None:
+    package = load_pmda_japan_cv_package(pmda_package)
+    message = tmp_path / "message.xml"
+    message.write_text(
+        """<PORP_IN000001UV><controlActProcess><subject><submissionUnit>
+        <code code="jp_ctd" codeSystem="2.16.840.1.113883.3.989.5.1.3.3.1.2.5"/>
+        </submissionUnit></subject></controlActProcess></PORP_IN000001UV>""",
+        encoding="utf-8",
+    )
+
+    findings = validate_pmda_japan_cv_message(
+        message, package, application_date="2026-12-22"
+    )
+
+    assert len(findings) == 1
+    assert findings[0].rule_id == "JP-ECTD4-CV-OID-001"
+    assert "assigned to JP Category Event, not JP Submission Unit" in findings[0].message
+
+
+def test_historical_oid_selection_does_not_apply_current_cv_membership(
+    pmda_package: Path, tmp_path: Path
+) -> None:
+    package = load_pmda_japan_cv_package(pmda_package)
+    current = next(
+        item for item in package.oid_registrations
+        if item.code_set_name == "JP Submission Unit"
+    )
+    historical_oid = "2.16.840.1.113883.3.989.5.1.3.3.1.1.99"
+    package = replace(
+        package,
+        oid_registrations=(
+            *package.oid_registrations,
+            JapanOIDRegistration(
+                code_set_name="JP Submission Unit",
+                version="2",
+                oid=historical_oid,
+                availability_text="申請日が2020年4月1日以降",
+                availability_kind="from",
+                available_from=__import__("datetime").date(2020, 4, 1),
+            ),
+        ),
+    )
+    message = tmp_path / "historical.xml"
+    message.write_text(
+        f"""<PORP_IN000001UV><controlActProcess><subject><submissionUnit>
+        <code code="not-in-current-cv" codeSystem="{historical_oid}"/>
+        </submissionUnit></subject></controlActProcess></PORP_IN000001UV>""",
+        encoding="utf-8",
+    )
+
+    findings = validate_pmda_japan_cv_message(
+        message, package, application_date="2021-06-01"
+    )
+
+    assert len(findings) == 1
+    assert findings[0].rule_id == "JP-ECTD4-CV-HIST-001"
+    assert "Historical code membership is not evaluated" in findings[0].message
 
 
 def test_reports_unknown_code_for_matching_pmda_oid(pmda_package: Path, tmp_path: Path) -> None:
@@ -447,6 +547,7 @@ def test_validate_submission_runs_pmda_cv_wrapper_with_both_official_package_inp
         profile_path=profile,
         jp_cv_package_path=pmda_package,
         ich_cv_package_path=ich_package,
+        jp_application_date="2026-12-22",
         execution_log=execution_log,
     )
 

@@ -3790,6 +3790,7 @@ def validate_submission(
     fda_cv_package_path: str | Path | None = None,
     jp_cv_package_path: str | Path | None = None,
     ich_cv_package_path: str | Path | None = None,
+    jp_application_date: str | None = None,
 ) -> list[Finding]:
     """Run implemented checks on a submission folder.
 
@@ -3997,7 +3998,9 @@ def validate_submission(
                 if not message_file.is_file() or message_file.is_symlink():
                     continue
                 try:
-                    cv_findings = validate_pmda_japan_cv_message(message_file, jp_package)
+                    cv_findings = validate_pmda_japan_cv_message(
+                        message_file, jp_package, application_date=jp_application_date
+                    )
                     xml_root = etree.parse(str(message_file), _safe_xml_parser()).getroot()
                     matrix_findings = validate_pmda_context_keyword_matrix(
                         xml_root, jp_package, ich_package
@@ -4077,6 +4080,7 @@ def validate_submission(
                 "fda_cv_package_path": fda_cv_package_path,
                 "jp_cv_package_path": jp_cv_package_path,
                 "ich_cv_package_path": ich_cv_package_path,
+                "jp_application_date": jp_application_date,
             },
         )
         findings.extend(engine_result.findings)
