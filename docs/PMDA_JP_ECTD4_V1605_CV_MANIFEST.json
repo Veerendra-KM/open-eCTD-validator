@@ -268,5 +268,17 @@
   "context_keyword_matrix_document_reference_required_for": [
     "JP-eCTD4-139",
     "JP-eCTD4-140"
-  ]
+  ],
+  "oid_application_date_selection": {
+    "source_column": "利用可能な申請",
+    "parsed_scope_types": [
+      "unrestricted",
+      "bounded",
+      "from",
+      "unknown"
+    ],
+    "selection_policy": "Select highest version among registrations whose application-date scope includes the supplied application date.",
+    "blank_or_unrecognized_availability": "undetermined; never assumed unrestricted",
+    "integration_status": "Selection API implemented; message-field validation and desktop pipeline integration pending"
+  }
 }
