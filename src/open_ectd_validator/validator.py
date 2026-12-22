@@ -3792,6 +3792,7 @@ def validate_submission(
     ich_cv_package_path: str | Path | None = None,
     jp_application_date: str | None = None,
     jp_validation_mode: str = "all",
+    jp_ectd_type: str | None = None,
 ) -> list[Finding]:
     """Run implemented checks on a submission folder.
 
@@ -4022,7 +4023,8 @@ def validate_submission(
                     )
                     xml_root = etree.parse(str(message_file), _safe_xml_parser()).getroot()
                     matrix_findings = validate_pmda_context_keyword_matrix(
-                        xml_root, jp_package, ich_package
+                        xml_root, jp_package, ich_package,
+                        ectd_type=context.options.get("jp_ectd_type"),
                     )
                 except (OSError, ValueError, etree.XMLSyntaxError) as exc:
                     produced.append(Finding(
@@ -4101,6 +4103,7 @@ def validate_submission(
                 "ich_cv_package_path": ich_cv_package_path,
                 "jp_application_date": jp_application_date,
                 "jp_validation_mode": jp_validation_mode,
+                "jp_ectd_type": jp_ectd_type,
             },
         )
         findings.extend(engine_result.findings)
