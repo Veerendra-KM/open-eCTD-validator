@@ -19,6 +19,10 @@ from .application_history import (
     validate_snapshot_integrity,
 )
 from .sequence_identity import validate_v4_sequence_identity_history
+from .history_replay import (
+    V4ArchivedApplicationHistory,
+    load_archived_application_history,
+)
 from .keyword_definition_history import (
     V4KeywordDefinitionHistoryEvent,
     V4KeywordDefinitionHistoryReport,
@@ -181,6 +185,8 @@ from .jp_cv_package import (
 
 __all__ = [
     "HISTORY_CONTRACT_VERSION",
+    "load_archived_application_history",
+    "V4ArchivedApplicationHistory",
     "validate_pmda_context_keyword_matrix",
     "validate_pmda_japan_cv_message",
     "load_pmda_japan_cv_package",
