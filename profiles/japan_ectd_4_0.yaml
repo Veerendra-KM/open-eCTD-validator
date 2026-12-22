@@ -195,6 +195,16 @@ rules:
       keyword types. Type c is not applicable; an undeclared type is not
       guessed and produces a not-evaluable warning.
     source_ids: [pmda_checklist, pmda_cv]
+  - rule_id: JP-eCTD4-144
+    title: Prohibit study-data keyword types on non-electronic-study-data Contexts of Use
+    status: implemented_independent_precheck
+    regulatory_criterion: true
+    description: >
+      For operator-declared eCTD types a/c, JP Study Data Category,
+      JP Terminology(Tabulation), JP Terminology(Analysis) and JP Analysis
+      Type keywords must not be assigned to a Context of Use that does not
+      reference electronic study data.
+    source_ids: [pmda_checklist, pmda_cv]
   - rule_id: JP-eCTD4-147
     title: Non-jp_non_cp Analysis Type requires Document text.description@value
     status: implemented_independent_precheck
@@ -240,7 +250,7 @@ rules:
     description: >
       The domestic checklist v1.6.0.0 contains 362 numbered criterion entries.
       Twenty-two package-level checks, nine CV criteria, five original Context
-      of Use matrix criteria, and three additional study-data criteria have
+      of Use matrix criteria, and four additional study-data criteria have
       scoped independent pre-checks. The rest of the checklist and PMDA tool
       manual remain incomplete.
       The remaining checklist criteria and PMDA validation-tool operation
