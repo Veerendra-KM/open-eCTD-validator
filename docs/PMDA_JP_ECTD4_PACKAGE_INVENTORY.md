@@ -53,6 +53,12 @@ The loader reads the official workbook's INDEX and worksheet metadata, parses ea
 
 One English-label difference is retained in the manifest: JP Analysis Type / jp_other_cp has a footnote marker after “Technical Conformance Guide” in the workbook label but not in the Genericode label. The code, OID and status agree. The loader preserves the workbook label and records the difference rather than silently rewriting either source.
 
+### OID application-date selection
+
+The v1.6.0.5 OID workbook's fourth column, 利用可能な申請, contains application-date applicability conditions. The package parser now preserves each numeric OID/version row and parses three explicit states: unrestricted ("-"), inclusive bounded date ranges, and start-date-inclusive "以降" ranges. Blank or unrecognized wording remains undetermined and is never silently treated as unrestricted.
+
+The helper select_pmda_oid_for_application(package, code_set_name, application_date) selects the highest version among registrations whose date scope includes the supplied application date. This is a source-backed OID selection utility with synthetic boundary fixtures; it is not yet wired into message-field validation or the desktop submission pipeline.
+
 ### OID date discrepancy
 
 The package-history PDF labels the OID list version 2026-11-05. The actual workbook supplied in the archive is named JP_OID_Listing_261218.xlsx and its final worksheet row says it was updated 20261218. The workbook rows reconcile with the CV workbook's current OIDs and versions. The version-label discrepancy is explicitly retained in the profile and generated manifest; it is not silently resolved.
