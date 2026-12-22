@@ -435,3 +435,261 @@ def validate_pmda_japan_cv_message(
                     vocabulary_id=item.vocabulary_id, vocabulary_version=item.version,
                 ))
     return tuple(findings)
+
+
+_PMDA_KEYWORD_TYPE_LABELS = {
+    "group title": "ich_keyword_type_11",
+    "study id study title": "ich_keyword_type_8",
+    "study group order": "ich-study-group-order",
+    "site-id": "ich_keyword_type_10",
+    "site id": "ich_keyword_type_10",
+    "document type": "ich-document",
+    "excipient": "ich_keyword_type_6",
+}
+_PMDA_SPECIAL_DATA_KEYWORD_TYPES = {
+    "jp-study-data-category",
+    "jp-analysis-type",
+    "jp-terminology(tabulation)",
+    "jp-terminology(analysis)",
+}
+
+
+def _normalise_keyword_type_label(value: str) -> str:
+    return " ".join(value.strip().lower().replace("_", " ").split())
+
+
+def _pmda_allowed_keyword_types(item: JapanCodeSet) -> tuple[set[str], set[str]]:
+    import re
+
+    allowed: set[str] = set()
+    required: set[str] = set()
+    for cell in item.keyword_types:
+        for label, requirement in re.findall(r"([^,]+?)\s*\(([RO])\)", cell, flags=re.IGNORECASE):
+            normalised = _normalise_keyword_type_label(label)
+            keyword_type = _PMDA_KEYWORD_TYPE_LABELS.get(normalised)
+            if keyword_type is None:
+                raise ValueError(
+                    f"Unmapped PMDA Context of Use keyword type {label.strip()!r}."
+                )
+            allowed.add(keyword_type)
+            if requirement.upper() == "R":
+                required.add(keyword_type)
+    return allowed, required
+
+
+def _sender_defined_keyword_type_pairs(root: etree._Element, ich_package) -> dict[tuple[str, str], str]:
+    type_vocab = next(
+        (item for item in ich_package.vocabularies
+         if item.vocabulary_id == "ich-keyword-definition-type"),
+        None,
+    )
+    type_oid = type_vocab.code_system_oid if type_vocab else None
+    candidates: dict[tuple[str, str], set[str]] = {}
+    if not type_oid:
+        return {}
+    for definition in root.iter():
+        if not isinstance(definition.tag, str) or etree.QName(definition).localname != "keywordDefinition":
+            continue
+        type_node = next(
+            (node for node in definition if isinstance(node.tag, str)
+             and etree.QName(node).localname == "code"),
+            None,
+        )
+        if type_node is None or (type_node.get("codeSystem") or "").strip() != type_oid:
+            continue
+        type_code = (type_node.get("code") or "").strip()
+        if type_code not in ich_package.keyword_type_by_code:
+            continue
+        value_node = next(
+            (node for node in definition if isinstance(node.tag, str)
+             and etree.QName(node).localname == "value"),
+            None,
+        )
+        if value_node is None:
+            continue
+        for item in value_node:
+            if not isinstance(item.tag, str) or etree.QName(item).localname != "item":
+                continue
+            pair = ((item.get("code") or "").strip(), (item.get("codeSystem") or "").strip())
+            if all(pair):
+                candidates.setdefault(pair, set()).add(type_code)
+    return {
+        pair: next(iter(types))
+        for pair, types in candidates.items()
+        if len(types) == 1
+    }
+
+
+def _context_document_paths(root: etree._Element, context: etree._Element) -> tuple[str, ...]:
+    derived = next(
+        (node for node in context if isinstance(node.tag, str)
+         and etree.QName(node).localname == "derivedFrom"),
+        None,
+    )
+    if derived is None:
+        return ()
+    document_reference = next(
+        (node for node in derived if isinstance(node.tag, str)
+         and etree.QName(node).localname == "documentReference"),
+        None,
+    )
+    if document_reference is None:
+        return ()
+    identifier = next(
+        (node for node in document_reference if isinstance(node.tag, str)
+         and etree.QName(node).localname == "id"),
+        None,
+    )
+    document_id = (identifier.get("root") or "").strip() if identifier is not None else ""
+    if not document_id:
+        return ()
+
+    paths: list[str] = []
+    for document in root.iter():
+        if not isinstance(document.tag, str) or etree.QName(document).localname != "document":
+            continue
+        document_identifier = next(
+            (node for node in document if isinstance(node.tag, str)
+             and etree.QName(node).localname == "id"),
+            None,
+        )
+        if document_identifier is None or (document_identifier.get("root") or "").strip() != document_id:
+            continue
+        for text_node in document:
+            if not isinstance(text_node.tag, str) or etree.QName(text_node).localname != "text":
+                continue
+            for reference in text_node:
+                if isinstance(reference.tag, str) and etree.QName(reference).localname == "reference":
+                    value = (reference.get("value") or "").strip()
+                    if value:
+                        paths.append(value.replace("\\", "/"))
+    return tuple(paths)
+
+
+def validate_pmda_context_keyword_matrix(
+    root: etree._Element,
+    package: JapanCVPackage,
+    ich_package,
+) -> tuple[JapanCVFinding, ...]:
+    """Execute scoped PMDA CoU keyword matrix checks from JP CV v1.6.0.5.
+
+    The workbook matrix defines permitted keyword types for each JP Context of
+    Use code. ICH-controlled keyword types are resolved by the ICH CV package;
+    sender-defined keyword lists are resolved through their Keyword Definition.
+    Unknown/non-PMDA regional OIDs remain the responsibility of other profiles.
+    """
+    context_set = next(
+        (item for item in package.code_sets if item.name == "JP Context of Use"),
+        None,
+    )
+    if context_set is None or not context_set.oid:
+        return ()
+    sender_types = _sender_defined_keyword_type_pairs(root, ich_package)
+    findings: list[JapanCVFinding] = []
+    special_oids = {
+        item.oid: item.vocabulary_id
+        for item in package.code_sets
+        if item.oid and item.vocabulary_id in _PMDA_SPECIAL_DATA_KEYWORD_TYPES
+    }
+
+    for context in root.iter():
+        if not isinstance(context.tag, str) or etree.QName(context).localname != "contextOfUse":
+            continue
+        code_node = next(
+            (node for node in context if isinstance(node.tag, str)
+             and etree.QName(node).localname == "code"),
+            None,
+        )
+        if code_node is None or (code_node.get("codeSystem") or "").strip() != context_set.oid:
+            continue
+        context_code = (code_node.get("code") or "").strip()
+        matrix_item = next(
+            (item for item in package.code_sets
+             if item.name == "JP Context of Use"),
+            None,
+        )
+        if matrix_item is None or context_code not in matrix_item.vocabulary.codes:
+            continue
+        allowed, required = _pmda_allowed_keyword_types(matrix_item)
+        # The workbook stores the per-code matrix in the worksheet rows. The
+        # loader keeps those rows in order, so resolve the selected row by code.
+        # Rebuild the exact row-specific allowed set from the stored keyword
+        # metadata carried by the package manifest when available.
+        row_allowed = getattr(package, "context_keyword_matrix", {}).get(context_code)
+        if row_allowed is not None:
+            allowed, required = row_allowed
+
+        observed: dict[str, list[tuple[str, str]]] = {}
+        for referenced_by in context:
+            if not isinstance(referenced_by.tag, str) or etree.QName(referenced_by).localname != "referencedBy":
+                continue
+            for keyword in referenced_by:
+                if not isinstance(keyword.tag, str) or etree.QName(keyword).localname != "keyword":
+                    continue
+                keyword_code = next(
+                    (node for node in keyword if isinstance(node.tag, str)
+                     and etree.QName(node).localname == "code"),
+                    None,
+                )
+                if keyword_code is None:
+                    continue
+                pair = (
+                    (keyword_code.get("code") or "").strip(),
+                    (keyword_code.get("codeSystem") or "").strip(),
+                )
+                if not all(pair):
+                    continue
+                resolved = ich_package.keyword_type_by_oid.get(pair[1]) or sender_types.get(pair)
+                if resolved is None:
+                    resolved = special_oids.get(pair[1])
+                if resolved is not None:
+                    observed.setdefault(resolved, []).append(pair)
+
+        paths = _context_document_paths(root, context)
+        if paths:
+            is_electronic_data = any(
+                re.search(r"(?:^|/)m5/datasets(?:/|$)", value, flags=re.IGNORECASE)
+                for value in paths
+            )
+            permitted = set(allowed)
+            if is_electronic_data:
+                permitted.update(_PMDA_SPECIAL_DATA_KEYWORD_TYPES)
+            for keyword_type, pairs in observed.items():
+                if keyword_type not in permitted:
+                    rule_id = "JP-eCTD4-140" if is_electronic_data else "JP-eCTD4-139"
+                    findings.append(JapanCVFinding(
+                        rule_id,
+                        f"Keyword type {keyword_type} is not permitted for JP Context of Use {context_code} in this document scope.",
+                        "/contextOfUse/referencedBy/keyword/code",
+                        code=pairs[0][0], code_system_oid=pairs[0][1],
+                        vocabulary_id="JP Context of Use", vocabulary_version=context_set.version,
+                    ))
+
+        for keyword_type, pairs in observed.items():
+            if len(pairs) > 1:
+                findings.append(JapanCVFinding(
+                    "JP-eCTD4-141",
+                    f"Keyword type {keyword_type} is used more than once in the same Context of Use.",
+                    "/contextOfUse/referencedBy/keyword/code",
+                    code=pairs[-1][0], code_system_oid=pairs[-1][1],
+                    vocabulary_id="JP Context of Use", vocabulary_version=context_set.version,
+                ))
+
+        for keyword_type in sorted(required - set(observed)):
+            findings.append(JapanCVFinding(
+                "JP-eCTD4-138",
+                f"Required keyword type {keyword_type} is missing for JP Context of Use {context_code}.",
+                "/contextOfUse",
+                code=context_code, code_system_oid=context_set.oid,
+                vocabulary_id="JP Context of Use", vocabulary_version=context_set.version,
+            ))
+
+        if "ich-study-group-order" in observed and "ich_keyword_type_8" not in observed:
+            findings.append(JapanCVFinding(
+                "JP-eCTD4-142",
+                "ICH Study Group Order Keyword requires a study id_study title Keyword.",
+                "/contextOfUse/referencedBy/keyword/code",
+                code=context_code, code_system_oid=context_set.oid,
+                vocabulary_id="JP Context of Use", vocabulary_version=context_set.version,
+            ))
+    return tuple(findings)
