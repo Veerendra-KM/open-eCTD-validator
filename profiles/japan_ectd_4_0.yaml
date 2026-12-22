@@ -7,7 +7,9 @@ description: >
   Reference profile for Japan's eCTD v4.0 implementation. The official
   v1.6.0.5 Japanese package archive has been inspected and fingerprinted.
   The CV workbook, 14 Genericode code sets and OID workbook crosswalk have
-  been reconciled. A scoped PMDA CV code-value pre-check is implemented.
+  been reconciled. Scoped PMDA CV code-value and row-specific Context of Use
+  keyword-matrix pre-checks are implemented; matrix evaluation also requires
+  the ICH CV package.
   The 67-page domestic checklist and separate PMDA validation-tool manual
   are not fully implemented; this profile is not a PMDA-equivalent validator.
 
@@ -77,8 +79,9 @@ rules:
     description: >
       The v1.6.0.5 loader reconciles 14 CV/Genericode sets (193 code values)
       and 13 current code-system OIDs against the OID workbook. Context of Use
-      keyword applicability and the wider domestic metadata requirements still
-      need dedicated executable checks and application-pipeline integration.
+      keyword applicability has a scoped matrix pre-check. The wider domestic
+      metadata requirements and application-pipeline integration still need
+      dedicated executable checks.
     source_ids: [pmda_package, pmda_cv, pmda_oid]
   - rule_id: JP-ECTD4-CV-001
     title: PMDA CV code-value membership and status pre-check
@@ -88,9 +91,12 @@ rules:
       Executes workbook-declared PMDA code-value checks for JP-eCTD4-075,
       -178, -221, -239, -255, -272, -295, -345 and -356. JP-eCTD4-097 and
       -135 are partial because their full criteria also admit ICH or
-      Keyword-Definition code systems. jp_other is retained as valid but emits
-      an advisory warning. This is a scoped independent pre-check, not full
-      PMDA criterion or application-workflow coverage.
+      Keyword-Definition code systems. The Context of Use matrix pre-check
+      executes JP-eCTD4-138, -139, -140, -141 and -142 when the ICH CV package
+      and a resolvable document-reference path are available. jp_other is
+      retained as valid but emits an advisory warning. OID effective-date
+      selection and other domestic checklist rules remain unimplemented. This
+      is a scoped independent pre-check, not full PMDA workflow coverage.
     source_ids: [pmda_package, pmda_cv, pmda_oid, pmda_checklist]
   - rule_id: JP-ECTD4-VAL-001
     title: PMDA domestic checklist and validation criteria
@@ -101,5 +107,6 @@ rules:
       and is an operational-rules inventory. PMDA separately directs users to
       the eCTD v4 validation-tool operation manual for checks performed by its
       submission system. These sources must be transcribed and implemented as
-      distinct rule families. Only the scoped CV pre-check above is available.
+      distinct rule families. Only the scoped CV and Context of Use keyword
+      pre-checks above are available.
     source_ids: [pmda_checklist, pmda_package]
