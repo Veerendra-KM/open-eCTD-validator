@@ -95,15 +95,48 @@ The ICH Keyword Definition Type check JP-eCTD4-316 is not counted as a PMDA CV i
 
 This is a scoped independent pre-check, not full implementation of the nine full criterion workflows. Separate checks for codeSystem presence, every OID condition, context keyword applicability, lifecycle dependencies and other surrounding checklist requirements remain necessary.
 
+
+### Context of Use keyword matrix pre-check
+
+The 2026-12 CV workbook has 27 JP Context of Use rows. Their keyword-type
+assignments are now preserved by Context of Use code rather than flattened
+into one global list. All 27 rows currently mark their listed keyword types
+optional; the parser retains required/optional semantics for future source
+releases.
+
+The additional function validate_pmda_context_keyword_matrix(root, package,
+ich_package) resolves:
+- ICH controlled keyword types from the ICH CV package's code-system OIDs.
+- Sender-defined keyword types from the matching application Keyword
+  Definition code/codeSystem pair.
+- The PMDA workbook's allowed types for the specific JP Context of Use code.
+
+Scoped rule checks now include JP-eCTD4-138 (required types if the matrix marks
+any as required), -139 (unpermitted types for CTD document references), -140
+(unpermitted types for electronic-data references, with the four specified JP
+electronic-data CV families allowed), -141 (duplicate keyword types in one
+Context of Use), and -142 (Study Group Order requires study id_study title).
+
+For -139 and -140, the message must resolve the Context of Use's
+derivedFrom/documentReference to a Document text.reference path. If that path
+cannot be resolved, the type-permission check is not evaluated. The ICH CV
+package must also be supplied so that ICH and sender-defined keyword types can
+be resolved. This does not yet implement JP-eCTD4-143/-144/-147/-148, the
+complete keyword matrix, or all application-level Keyword Definition history
+requirements.
+
 ## API
 
     from open_ectd_validator.v4 import (
         load_pmda_japan_cv_package,
         validate_pmda_japan_cv_message,
+        validate_pmda_context_keyword_matrix,
     )
 
     package = load_pmda_japan_cv_package("000283876.zip")
     findings = validate_pmda_japan_cv_message("submissionunit.xml", package)
+    # Supply the loaded ICHCVPackage to validate_pmda_context_keyword_matrix
+    # when evaluating JP Context of Use keyword permissions.
 
 The loader rejects unsafe archive paths, missing artifacts, duplicate codes, workbook/Genericode inventory mismatches, OID mismatches and status mismatches. It records the package, workbook and per-Genericode SHA-256 fingerprints.
 
@@ -118,4 +151,4 @@ The PMDA domestic checklist and the PMDA validation-tool operation manual are se
 - Integration into the desktop submission-validation pipeline.
 - Official PMDA acceptance or qualification.
 
-Next implementation work is to build the Context of Use keyword matrix evaluator from the workbook's per-CoU keyword-type column, then transcribe the remaining checklist and manual criteria into separate source-linked rule packs with positive, negative, boundary and exception fixtures.
+Next implementation work is to complete JP electronic-data rules (JP-eCTD4-143/-144/-147/-148), add OID effective-date selection from the OID workbook's application-date conditions, and transcribe the remaining checklist and PMDA manual criteria into separate source-linked rule packs with positive, negative, boundary and exception fixtures.
