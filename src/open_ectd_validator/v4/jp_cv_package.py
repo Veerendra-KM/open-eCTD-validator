@@ -1035,12 +1035,12 @@ def validate_pmda_context_keyword_matrix(
                     vocabulary_id="JP Terminology(Analysis)",
                 ))
         elif ectd_type is None and (
-            is_electronic_data or is_sdtm_dataset or bool(paths and observed)
+            is_electronic_data or is_sdtm_dataset or is_adam_dataset or bool(paths and observed)
             or any(keyword_type in observed for keyword_type in _PMDA_SPECIAL_DATA_KEYWORD_TYPES)
         ):
             findings.append(JapanCVFinding(
                 "JP-ECTD4-TYPE-001",
-                "Study-data checklist rules JP-eCTD4-143, -147 and -148 were not evaluated because the Japan eCTD type (a, b or c) was not supplied.",
+                "Study-data checklist rules JP-eCTD4-143, -147, -148 and -149 were not evaluated because the Japan eCTD type (a, b or c) was not supplied.",
                 "/controlActProcess/subject/submissionUnit",
                 severity="warning",
                 code=context_code, code_system_oid=context_set.oid,
