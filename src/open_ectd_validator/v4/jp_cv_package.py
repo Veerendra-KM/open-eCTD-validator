@@ -744,49 +744,52 @@ def _sender_defined_keyword_type_pairs(root: etree._Element, ich_package) -> dic
     }
 
 
-def _context_document_paths(root: etree._Element, context: etree._Element) -> tuple[str, ...]:
+def _context_document_nodes(root: etree._Element, context: etree._Element) -> tuple[etree._Element, ...]:
     derived = next(
         (node for node in context if isinstance(node.tag, str)
          and etree.QName(node).localname == "derivedFrom"),
         None,
     )
-    if derived is None:
-        return ()
     document_reference = next(
         (node for node in derived if isinstance(node.tag, str)
          and etree.QName(node).localname == "documentReference"),
         None,
-    )
-    if document_reference is None:
-        return ()
+    ) if derived is not None else None
     identifier = next(
         (node for node in document_reference if isinstance(node.tag, str)
          and etree.QName(node).localname == "id"),
         None,
-    )
+    ) if document_reference is not None else None
     document_id = (identifier.get("root") or "").strip() if identifier is not None else ""
     if not document_id:
         return ()
+    return tuple(
+        document for document in root.iter()
+        if isinstance(document.tag, str)
+        and etree.QName(document).localname == "document"
+        and any(
+            isinstance(node.tag, str) and etree.QName(node).localname == "id"
+            and (node.get("root") or "").strip() == document_id
+            for node in document
+        )
+    )
 
+
+def _context_document_paths(root: etree._Element, context: etree._Element) -> tuple[str, ...]:
     paths: list[str] = []
-    for document in root.iter():
-        if not isinstance(document.tag, str) or etree.QName(document).localname != "document":
-            continue
-        document_identifier = next(
+    for document in _context_document_nodes(root, context):
+        text_node = next(
             (node for node in document if isinstance(node.tag, str)
-             and etree.QName(node).localname == "id"),
+             and etree.QName(node).localname == "text"),
             None,
         )
-        if document_identifier is None or (document_identifier.get("root") or "").strip() != document_id:
+        if text_node is None:
             continue
-        for text_node in document:
-            if not isinstance(text_node.tag, str) or etree.QName(text_node).localname != "text":
-                continue
-            for reference in text_node:
-                if isinstance(reference.tag, str) and etree.QName(reference).localname == "reference":
-                    value = (reference.get("value") or "").strip()
-                    if value:
-                        paths.append(value.replace("\\", "/"))
+        for reference in text_node:
+            if isinstance(reference.tag, str) and etree.QName(reference).localname == "reference":
+                value = (reference.get("value") or "").strip()
+                if value:
+                    paths.append(value.replace("\\", "/"))
     return tuple(paths)
 
 
@@ -794,6 +797,8 @@ def validate_pmda_context_keyword_matrix(
     root: etree._Element,
     package: JapanCVPackage,
     ich_package,
+    *,
+    ectd_type: str | None = None,
 ) -> tuple[JapanCVFinding, ...]:
     """Execute scoped PMDA CoU keyword matrix checks from JP CV v1.6.0.5.
 
@@ -802,6 +807,8 @@ def validate_pmda_context_keyword_matrix(
     sender-defined keyword lists are resolved through their Keyword Definition.
     Unknown/non-PMDA regional OIDs remain the responsibility of other profiles.
     """
+    if ectd_type not in {None, "a", "b", "c"}:
+        raise ValueError("jp_ectd_type must be one of 'a', 'b', 'c', or None.")
     context_set = next(
         (item for item in package.code_sets if item.name == "JP Context of Use"),
         None,
@@ -867,11 +874,76 @@ def validate_pmda_context_keyword_matrix(
                     observed.setdefault(resolved, []).append(pair)
 
         paths = _context_document_paths(root, context)
+        document_nodes = _context_document_nodes(root, context)
+        is_electronic_data = any(
+            re.search(r"(?:^|/)m5/datasets(?:/|$)", value, flags=re.IGNORECASE)
+            for value in paths
+        )
+        is_sdtm_dataset = any(
+            re.search(r"(?:^|/)tabulation/sdtm(?:_j)?(?:/|$)", value, flags=re.IGNORECASE)
+            for value in paths
+        )
+
+        # The checklist applies these three study-data rules only to eCTD
+        # types a) and b). Never guess the submission type from XML content.
+        if ectd_type in {"a", "b"}:
+            if is_electronic_data:
+                for required_type in ("jp-study-data-category", "jp-analysis-type"):
+                    if required_type not in observed:
+                        findings.append(JapanCVFinding(
+                            "JP-eCTD4-143",
+                            f"Electronic study data Context of Use {context_code} is missing required keyword type {required_type}.",
+                            "/contextOfUse/referencedBy/keyword/code",
+                            code=context_code, code_system_oid=context_set.oid,
+                            vocabulary_id="JP Context of Use", vocabulary_version=context_set.version,
+                        ))
+
+            for analysis_code, analysis_oid in observed.get("jp-analysis-type", []):
+                if analysis_code == "jp_non_cp":
+                    continue
+                for document in document_nodes:
+                    text_node = next(
+                        (node for node in document if isinstance(node.tag, str)
+                         and etree.QName(node).localname == "text"),
+                        None,
+                    )
+                    description = next(
+                        (node for node in text_node if isinstance(node.tag, str)
+                         and etree.QName(node).localname == "description"),
+                        None,
+                    ) if text_node is not None else None
+                    description_value = (
+                        (description.get("value") or "").strip()
+                        if description is not None else ""
+                    )
+                    if not description_value:
+                        findings.append(JapanCVFinding(
+                            "JP-eCTD4-147",
+                            "A non-jp_non_cp JP Analysis Type Keyword requires the referenced Document text.description@value.",
+                            "/document/text/description/@value",
+                            code=analysis_code, code_system_oid=analysis_oid,
+                            vocabulary_id="JP Analysis Type",
+                        ))
+
+            if is_sdtm_dataset and "jp-terminology(tabulation)" not in observed:
+                findings.append(JapanCVFinding(
+                    "JP-eCTD4-148",
+                    "A Context of Use referencing a file under tabulation/sdtm or tabulation/sdtm_j requires a JP Terminology(Tabulation) Keyword.",
+                    "/contextOfUse/referencedBy/keyword/code",
+                    code=context_code, code_system_oid=context_set.oid,
+                    vocabulary_id="JP Terminology(Tabulation)",
+                ))
+        elif ectd_type is None and (is_electronic_data or is_sdtm_dataset):
+            findings.append(JapanCVFinding(
+                "JP-ECTD4-TYPE-001",
+                "Study-data checklist rules JP-eCTD4-143, -147 and -148 were not evaluated because the Japan eCTD type (a, b or c) was not supplied.",
+                "/controlActProcess/subject/submissionUnit",
+                severity="warning",
+                code=context_code, code_system_oid=context_set.oid,
+                vocabulary_id="JP Context of Use", vocabulary_version=context_set.version,
+            ))
+
         if paths:
-            is_electronic_data = any(
-                re.search(r"(?:^|/)m5/datasets(?:/|$)", value, flags=re.IGNORECASE)
-                for value in paths
-            )
             permitted = set(allowed)
             if is_electronic_data:
                 permitted.update(_PMDA_SPECIAL_DATA_KEYWORD_TYPES)
