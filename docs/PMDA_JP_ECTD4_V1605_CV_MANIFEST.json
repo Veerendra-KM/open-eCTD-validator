@@ -251,6 +251,22 @@
     "PMDA validation-tool operation-manual parity",
     "all 362 domestic checklist criteria",
     "complete ICH/JP keyword-matrix validation",
-    "end-to-end desktop workflow integration"
+    "end-to-end desktop workflow integration",
+    "JP-eCTD4-143/-144/-147/-148 electronic-data rules",
+    "OID effective-date selection from OID workbook application-date conditions"
+  ],
+  "context_keyword_matrix_count": 27,
+  "context_keyword_matrix_requirements": "All 27 current JP Context of Use rows mark listed keyword types optional (O); parser retains R/O semantics.",
+  "context_keyword_matrix_rules": [
+    "JP-eCTD4-138",
+    "JP-eCTD4-139",
+    "JP-eCTD4-140",
+    "JP-eCTD4-141",
+    "JP-eCTD4-142"
+  ],
+  "context_keyword_matrix_requires_ich_cv_package": true,
+  "context_keyword_matrix_document_reference_required_for": [
+    "JP-eCTD4-139",
+    "JP-eCTD4-140"
   ]
 }
