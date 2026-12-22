@@ -823,6 +823,71 @@ def validate_pmda_context_keyword_matrix(
         if item.oid and item.vocabulary_id in _PMDA_SPECIAL_DATA_KEYWORD_TYPES
     }
 
+    # JP Study Data Category applicability is defined by submission type
+    # for Contexts of Use generally, including those using ICH Context of Use
+    # codes. Evaluate -145/-146 before the JP-specific matrix filter below.
+    if ectd_type in {"b", "c"}:
+        for context in root.iter():
+            if not isinstance(context.tag, str) or etree.QName(context).localname != "contextOfUse":
+                continue
+            context_code_node = next(
+                (node for node in context if isinstance(node.tag, str)
+                 and etree.QName(node).localname == "code"),
+                None,
+            )
+            context_code = (
+                (context_code_node.get("code") or "").strip()
+                if context_code_node is not None else ""
+            )
+            context_oid = (
+                (context_code_node.get("codeSystem") or "").strip()
+                if context_code_node is not None else ""
+            )
+            category_pairs: list[tuple[str, str]] = []
+            for referenced_by in context:
+                if not isinstance(referenced_by.tag, str) or etree.QName(referenced_by).localname != "referencedBy":
+                    continue
+                for keyword in referenced_by:
+                    if not isinstance(keyword.tag, str) or etree.QName(keyword).localname != "keyword":
+                        continue
+                    keyword_code = next(
+                        (node for node in keyword if isinstance(node.tag, str)
+                         and etree.QName(node).localname == "code"),
+                        None,
+                    )
+                    if keyword_code is None:
+                        continue
+                    pair = (
+                        (keyword_code.get("code") or "").strip(),
+                        (keyword_code.get("codeSystem") or "").strip(),
+                    )
+                    if not all(pair):
+                        continue
+                    resolved = (
+                        ich_package.keyword_type_by_oid.get(pair[1])
+                        or sender_types.get(pair)
+                        or special_oids.get(pair[1])
+                    )
+                    if resolved == "jp-study-data-category":
+                        category_pairs.append(pair)
+
+            if ectd_type == "b" and not category_pairs:
+                findings.append(JapanCVFinding(
+                    "JP-eCTD4-145",
+                    "eCTD type b Context of Use requires a JP Study Data Category Keyword.",
+                    "/contextOfUse/referencedBy/keyword/code",
+                    code=context_code or None, code_system_oid=context_oid or None,
+                    vocabulary_id="JP Study Data Category",
+                ))
+            elif ectd_type == "c" and category_pairs:
+                findings.append(JapanCVFinding(
+                    "JP-eCTD4-146",
+                    "A JP Study Data Category Keyword must not be assigned to a Context of Use in eCTD type c.",
+                    "/contextOfUse/referencedBy/keyword/code",
+                    code=category_pairs[0][0], code_system_oid=category_pairs[0][1],
+                    vocabulary_id="JP Study Data Category",
+                ))
+
     for context in root.iter():
         if not isinstance(context.tag, str) or etree.QName(context).localname != "contextOfUse":
             continue
