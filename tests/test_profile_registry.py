@@ -64,8 +64,8 @@ def test_pmda_profile_exposes_scoped_cv_precheck_without_claiming_full_coverage(
     summary = registry.coverage_summary("JP-ECTD-4.0")
 
     assert summary.regulatory_rule_status_counts["not_implemented"] >= 1
-    assert summary.regulatory_rule_status_counts.get("implemented_independent_precheck", 0) == 1
-    assert summary.regulatory_rule_status_counts["partial_infrastructure"] == 2
+    assert summary.regulatory_rule_status_counts.get("implemented_independent_precheck", 0) == 2
+    assert summary.regulatory_rule_status_counts["partial_infrastructure"] == 1
 
 
 def test_registry_rejects_duplicate_profile_ids():
