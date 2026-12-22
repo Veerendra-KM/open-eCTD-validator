@@ -145,11 +145,10 @@ package_checks:
 rules:
   - rule_id: JP-ECTD4-MSG-001
     title: ICH v4.0 message and schema validation
-    status: implemented_independent_precheck
+    status: partial_infrastructure
     regulatory_criterion: true
     description: >
-      Validates every discovered submissionunit.xml against an explicitly selected local ICH RPS XSD from the complete v1.7 schema package.
-      The package root is inspected for coreschemas and schema directories, and local imports/includes are constrained to that root. This is schema validation only, not full message semantics or PMDA qualification.
+      A scoped schema pre-check validates every discovered submissionunit.xml against an explicitly selected local ICH RPS XSD from the complete v1.7 schema package. The package root is inspected for coreschemas and schema directories, and local imports/includes are constrained to that root. Full message semantics and PMDA qualification remain outside this check.
     source_ids: [ich_implementation, pmda_package]
   - rule_id: JP-ECTD4-REG-001
     title: Japan domestic v4.0 metadata and controlled-vocabulary infrastructure
