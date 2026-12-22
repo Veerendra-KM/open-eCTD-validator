@@ -148,6 +148,14 @@ be resolved. This does not yet implement JP-eCTD4-143/-144/-147/-148, the
 complete keyword matrix, or all application-level Keyword Definition history
 requirements.
 
+## Application-date-effective OID validation
+
+The date-effective OID selector is now wired into `validate_submission` through the optional `jp_application_date` argument (ISO date, `YYYY-MM-DD`). The PMDA CV message validator uses the OID workbook's published availability windows to select the expected OID for each applicable code set and reports a field-level finding when a registered PMDA OID is not effective on that date.
+
+Unknown or ambiguous availability wording is not treated as unrestricted. When a historical OID is selected but the supplied package contains only the current CV workbook, the validator checks the OID date but deliberately skips historical code-membership assertions and emits a warning explaining that the corresponding historical CV artifact is required. This avoids applying December 2026 code values retroactively to earlier applications.
+
+Without `jp_application_date`, existing current-package CV validation behavior is retained. The date is supplied explicitly by the operator; automatic extraction from message metadata is not claimed.
+
 ## API
 
     from open_ectd_validator.v4 import (
