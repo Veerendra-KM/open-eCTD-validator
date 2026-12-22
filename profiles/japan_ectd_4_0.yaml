@@ -4,12 +4,12 @@ authority: Japan Ministry of Health, Labour and Welfare and Pharmaceuticals and 
 ectd_version: "4.0"
 module_1_version: "JP IG v1.6.0; domestic package v1.6.0.5 (2026-12-18)"
 description: >
-  Reference catalogue for Japan's eCTD v4.0 implementation. PMDA's official
-  package index identifies domestic package v1.6.0.5, published 2026-12-18.
-  The official ZIP could not be retrieved in the current execution environment.
-  Workbook layouts, OID mappings and checklist criteria remain pending direct
-  inspection. The repository-bundled v1.6.0.4 archive is not evidence for
-  v1.6.0.5. This profile is not a PMDA validator.
+  Reference profile for Japan's eCTD v4.0 implementation. The official
+  v1.6.0.5 Japanese package archive has been inspected and fingerprinted.
+  The CV workbook, 14 Genericode code sets and OID workbook crosswalk have
+  been reconciled. A scoped PMDA CV code-value pre-check is implemented.
+  The 67-page domestic checklist and separate PMDA validation-tool manual
+  are not fully implemented; this profile is not a PMDA-equivalent validator.
 
 sources:
   pmda_package:
@@ -17,19 +17,35 @@ sources:
     version: "v1.6.0.5 (2026-12-18)"
     url: https://www.pmda.go.jp/int-activities/int-harmony/ich/0103.html
     package_zip: https://www.pmda.go.jp/files/000283876.zip
-    english_package_zip: https://www.pmda.go.jp/files/000283877.zip
+    artifact_name: 000283876.zip
+    artifact_sha256: 11ebbdb8400ff003d241a3dbe7d2758a7b3218cd59a692aa730cdd49168af18c
+    release_status: final
+    published_date: "2026-12-18"
+    retrieved_date: "2026-12-22"
   pmda_cv:
     title: PMDA Japan eCTD v4.0 controlled vocabularies and Genericode
     version: "2026-12"
     url: https://www.pmda.go.jp/int-activities/int-harmony/ich/0104.html
+    artifact_name: JP_eCTDv4_0_CV_2026_12.xlsx
+    artifact_sha256: 83921ce68a991a9aa246f4d902f095f24fcccfd1a0ed04d40dd675077d30ce69
+    release_status: final
+    retrieved_date: "2026-12-22"
   pmda_oid:
     title: PMDA Japan eCTD v4.0 OID listing
-    version: "2026-12-18"
-    url: https://www.pmda.go.jp/int-activities/int-harmony/ich/0103.html
+    version: "Workbook filename/footer 2026-12-18; package-history PDF says 2026-11-05"
+    url: https://www.pmda.go.jp/int-activities/int-harmony/ich/0114.html
+    artifact_name: JP_OID_Listing_261218.xlsx
+    artifact_sha256: 740ea66d56f8d7b31f9a4d60d4e632d4176c69cc3b6c40928fbee8d1aa6f2ef6
+    release_status: final
+    retrieved_date: "2026-12-22"
   pmda_checklist:
     title: PMDA Japan eCTD v4.0 domestic checklist
-    version: "1.6.0.0 (2025-03-10)"
+    version: "1.6.0.0 (2025-03-26)"
     url: https://www.pmda.go.jp/int-activities/int-harmony/ich/0113.html
+    artifact_name: eCTDv4_0_国内チェック項目一覧_v1_6_0_0.pdf
+    artifact_sha256: 60b7468537e8eb0901a44bea56cea3c4fa3568f18df089754dae1d1e16a8f028
+    release_status: final
+    retrieved_date: "2026-12-22"
   ich_implementation:
     title: ICH eCTD v4.0 Implementation Guide Package
     version: "1.7 (endorsed June 2026)"
@@ -39,7 +55,6 @@ sources:
     version: "ReadMe 1.0.3; Code List 7.0"
     url: https://ich.org/guidelines-products/estri/ich-electronic-common-technical-document-ectd-v4-0/
 
-# No package-root exception is inferred from the public package index.
 package_inventory:
   status: not_configured
   allowed_files: []
@@ -56,23 +71,35 @@ rules:
       The current v3.2.2 parser is not a v4.0 message validator.
     source_ids: [ich_implementation, pmda_package]
   - rule_id: JP-ECTD4-REG-001
-    title: Japan domestic v4.0 metadata and controlled vocabularies
+    title: Japan domestic v4.0 metadata and controlled-vocabulary infrastructure
     status: partial_infrastructure
     regulatory_criterion: true
     description: >
-      Official package component inventory and version provenance have been
-      recorded. Executable JP CV ingestion, code-system OID mappings, active
-      code enforcement and domestic metadata checks remain unimplemented
-      until the December 2026 workbook and Genericode files are inspected.
+      The v1.6.0.5 loader reconciles 14 CV/Genericode sets (193 code values)
+      and 13 current code-system OIDs against the OID workbook. Context of Use
+      keyword applicability and the wider domestic metadata requirements still
+      need dedicated executable checks and application-pipeline integration.
     source_ids: [pmda_package, pmda_cv, pmda_oid]
+  - rule_id: JP-ECTD4-CV-001
+    title: PMDA CV code-value membership and status pre-check
+    status: implemented_independent_precheck
+    regulatory_criterion: true
+    description: >
+      Executes workbook-declared PMDA code-value checks for JP-eCTD4-075,
+      -178, -221, -239, -255, -272, -295, -345 and -356. JP-eCTD4-097 and
+      -135 are partial because their full criteria also admit ICH or
+      Keyword-Definition code systems. jp_other is retained as valid but emits
+      an advisory warning. This is a scoped independent pre-check, not full
+      PMDA criterion or application-workflow coverage.
+    source_ids: [pmda_package, pmda_cv, pmda_oid, pmda_checklist]
   - rule_id: JP-ECTD4-VAL-001
-    title: PMDA v4.0 domestic checklist and validation criteria
+    title: PMDA domestic checklist and validation criteria
     status: not_implemented
     regulatory_criterion: true
     description: >
-      The domestic checklist v1.6.0.0 is an operational-rules inventory.
-      PMDA separately directs users to the eCTD v4 validation-tool manual
-      for checks performed by its submission system. Transcribe checklist
-      requirements and tool checks as distinct rule sources, with fixtures,
-      before marking any criterion implemented.
+      The domestic checklist v1.6.0.0 contains 362 numbered criterion entries
+      and is an operational-rules inventory. PMDA separately directs users to
+      the eCTD v4 validation-tool operation manual for checks performed by its
+      submission system. These sources must be transcribed and implemented as
+      distinct rule families. Only the scoped CV pre-check above is available.
     source_ids: [pmda_checklist, pmda_package]
