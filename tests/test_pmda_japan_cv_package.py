@@ -727,3 +727,30 @@ def test_pmda_study_data_rules_are_not_guessed_without_submission_type(
 
     assert any(item.rule_id == "JP-ECTD4-TYPE-001" and item.severity == "warning" for item in findings)
     assert not any(item.rule_id in {"JP-eCTD4-143", "JP-eCTD4-147", "JP-eCTD4-148"} for item in findings)
+
+
+def test_pmda_rule_144_prohibits_study_data_keywords_on_non_study_document_for_types_a_and_c(
+    pmda_package: Path,
+) -> None:
+    package = _package_with_study_data_keyword_sets(load_pmda_japan_cv_package(pmda_package))
+    study_category_oid = "2.16.840.1.113883.3.989.5.1.3.3.1.20.1"
+    root = _context_message(
+        "jp_m1.1",
+        _special_keyword("category-1", study_category_oid),
+        "",
+        "m1/11/1.pdf",
+    )
+
+    type_a = validate_pmda_context_keyword_matrix(
+        root, package, _ich_keyword_package(), ectd_type="a"
+    )
+    type_c = validate_pmda_context_keyword_matrix(
+        root, package, _ich_keyword_package(), ectd_type="c"
+    )
+    type_b = validate_pmda_context_keyword_matrix(
+        root, package, _ich_keyword_package(), ectd_type="b"
+    )
+
+    assert any(item.rule_id == "JP-eCTD4-144" for item in type_a)
+    assert any(item.rule_id == "JP-eCTD4-144" for item in type_c)
+    assert not any(item.rule_id == "JP-eCTD4-144" for item in type_b)
