@@ -188,6 +188,28 @@ def test_pmda_oid_selection_uses_application_date_boundaries(pmda_package: Path)
     assert on_effective_date.oid == "2.16.840.1.113883.3.989.5.1.3.3.1.1.3"
 
 
+def test_unresolved_pmda_oid_date_is_not_misreported_as_an_oid_mismatch(
+    pmda_package: Path, tmp_path: Path
+) -> None:
+    package = load_pmda_japan_cv_package(pmda_package)
+    message = tmp_path / "before-effective-date.xml"
+    message.write_text(
+        """<PORP_IN000001UV><controlActProcess><subject><submissionUnit>
+        <code code="jp_ctd" codeSystem="2.16.840.1.113883.3.989.5.1.3.3.1.1.3"/>
+        </submissionUnit></subject></controlActProcess></PORP_IN000001UV>""",
+        encoding="utf-8",
+    )
+
+    findings = validate_pmda_japan_cv_message(
+        message, package, application_date="2022-03-31"
+    )
+
+    assert len(findings) == 1
+    assert findings[0].rule_id == "JP-ECTD4-OID-DATE-001"
+    assert findings[0].severity == "warning"
+    assert "not evaluable" in findings[0].message
+
+
 def test_date_aware_pmda_validation_flags_oid_not_effective_for_application_date(
     pmda_package: Path, tmp_path: Path
 ) -> None:
