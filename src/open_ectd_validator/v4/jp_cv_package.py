@@ -898,6 +898,29 @@ def validate_pmda_context_keyword_matrix(
                         vocabulary_id="PMDA electronic study-data keyword restriction",
                     ))
 
+        # The domestic checklist applies these category-keyword rules to
+        # every JP Context of Use in the declared submission type, not only
+        # contexts whose Document path happens to be under m5/datasets.
+        if ectd_type == "b" and "jp-study-data-category" not in observed:
+            findings.append(JapanCVFinding(
+                "JP-eCTD4-145",
+                f"eCTD type b Context of Use {context_code} requires a JP Study Data Category Keyword.",
+                "/contextOfUse/referencedBy/keyword/code",
+                code=context_code, code_system_oid=context_set.oid,
+                vocabulary_id="JP Study Data Category",
+            ))
+
+        if ectd_type == "c":
+            category_pairs = observed.get("jp-study-data-category", [])
+            if category_pairs:
+                findings.append(JapanCVFinding(
+                    "JP-eCTD4-146",
+                    "A JP Study Data Category Keyword must not be assigned to a Context of Use in eCTD type c.",
+                    "/contextOfUse/referencedBy/keyword/code",
+                    code=category_pairs[0][0], code_system_oid=category_pairs[0][1],
+                    vocabulary_id="JP Study Data Category",
+                ))
+
         if ectd_type in {"a", "b"}:
             if is_electronic_data:
                 for required_type in ("jp-study-data-category", "jp-analysis-type"):
