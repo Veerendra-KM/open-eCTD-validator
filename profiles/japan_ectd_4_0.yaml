@@ -4,17 +4,20 @@ authority: Japan Ministry of Health, Labour and Welfare and Pharmaceuticals and 
 ectd_version: "4.0"
 module_1_version: "JP IG v1.6.0; domestic package v1.6.0.5 (2026-12-18)"
 description: >
-  Reference catalogue for Japan's eCTD v4.0 implementation. PMDA's official package index identifies domestic package v1.6.0.5,
-  published 2026-12-18. The official ZIP could not be retrieved in the current
-  execution environment. Workbook layouts, OID mappings and checklist criteria
-  remain pending direct inspection. The repository-bundled v1.6.0.4 archive is
-  not evidence for v1.6.0.5. This profile is not a PMDA validator.
+  Reference catalogue for Japan's eCTD v4.0 implementation. PMDA's official
+  package index identifies domestic package v1.6.0.5, published 2026-12-18.
+  The official ZIP could not be retrieved in the current execution environment.
+  Workbook layouts, OID mappings and checklist criteria remain pending direct
+  inspection. The repository-bundled v1.6.0.4 archive is not evidence for
+  v1.6.0.5. This profile is not a PMDA validator.
 
 sources:
   pmda_package:
     title: PMDA Japan eCTD v4.0 domestic implementation package
     version: "v1.6.0.5 (2026-12-18)"
-    url: https://www.pmda.go.jp/int-activities/int-harmony/ich/0103.html\n    package_zip: https://www.pmda.go.jp/files/000283876.zip\n    english_package_zip: https://www.pmda.go.jp/files/000283877.zip
+    url: https://www.pmda.go.jp/int-activities/int-harmony/ich/0103.html
+    package_zip: https://www.pmda.go.jp/files/000283876.zip
+    english_package_zip: https://www.pmda.go.jp/files/000283877.zip
   pmda_cv:
     title: PMDA Japan eCTD v4.0 controlled vocabularies and Genericode
     version: "2026-12"
