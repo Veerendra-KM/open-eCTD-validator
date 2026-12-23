@@ -1,6 +1,6 @@
 {
   "schema_version": "open-ectd-validation-error-database/1.0",
-  "database_version": "2026.12.23",
+  "database_version": "2026.12.23.1",
   "description": "Starter, evidence-scoped diagnostic knowledge base. Diagnostic entries document known application diagnostics; regulatory_rules are reference records and do not imply executable coverage.",
   "diagnostics": [
     {
@@ -262,6 +262,231 @@
       "implementation_refs": [
         "src/open_ectd_validator/v4/fda_sample_archive.py",
         "src/open_ectd_validator/v4/message_parser.py"
+      ]
+    },
+    {
+      "code": "SEQUENCE_INDEX_MISSING",
+      "title": "Sequence index is missing",
+      "description": "A four-digit sequence directory has no readable index.xml file, so its lifecycle history cannot be reconstructed.",
+      "category": "sequence_structure",
+      "severity": "high",
+      "status": "active",
+      "authorities": [
+        "GENERIC"
+      ],
+      "ectd_versions": [
+        "3.2.2"
+      ],
+      "detection_stage": "sequence_intake",
+      "remediation": [
+        "Provide the correct sequence index.xml from the source submission.",
+        "Do not infer document history for a sequence whose index is missing."
+      ],
+      "source_references": [
+        "Internal sequence-history engine diagnostic; not a regulatory criterion."
+      ],
+      "implementation_refs": [
+        "src/open_ectd_validator/sequence_history.py"
+      ]
+    },
+    {
+      "code": "SEQUENCE_INDEX_UNREADABLE",
+      "title": "Sequence index is unreadable",
+      "description": "The sequence index.xml could not be parsed safely as XML.",
+      "category": "xml_structure",
+      "severity": "high",
+      "status": "active",
+      "authorities": [
+        "GENERIC"
+      ],
+      "ectd_versions": [
+        "3.2.2"
+      ],
+      "detection_stage": "sequence_intake",
+      "remediation": [
+        "Check the original index.xml for well-formed XML and encoding issues.",
+        "Preserve the original file and rerun the inspection after correction."
+      ],
+      "source_references": [
+        "Internal sequence-history engine diagnostic; not a regulatory criterion."
+      ],
+      "implementation_refs": [
+        "src/open_ectd_validator/sequence_history.py"
+      ]
+    },
+    {
+      "code": "UNSUPPORTED_LIFECYCLE_OPERATION",
+      "title": "Unsupported lifecycle operation",
+      "description": "A leaf contains a lifecycle operation outside the supported New, Replace, Append and Delete set.",
+      "category": "lifecycle_metadata",
+      "severity": "high",
+      "status": "active",
+      "authorities": [
+        "GENERIC"
+      ],
+      "ectd_versions": [
+        "3.2.2"
+      ],
+      "detection_stage": "lifecycle_reconstruction",
+      "remediation": [
+        "Confirm the operation spelling and value against the applicable eCTD v3.2.2 specification.",
+        "Do not guess an alternative lifecycle operation."
+      ],
+      "source_references": [
+        "Internal sequence-history engine diagnostic; not a regulatory criterion."
+      ],
+      "implementation_refs": [
+        "src/open_ectd_validator/sequence_history.py"
+      ]
+    },
+    {
+      "code": "INVALID_OR_MISSING_HREF",
+      "title": "Invalid or missing document href",
+      "description": "A document-creating lifecycle operation has a missing, absolute or traversal-based href.",
+      "category": "file_reference",
+      "severity": "high",
+      "status": "active",
+      "authorities": [
+        "GENERIC"
+      ],
+      "ectd_versions": [
+        "3.2.2"
+      ],
+      "detection_stage": "lifecycle_reconstruction",
+      "remediation": [
+        "Provide a safe package-relative href for the document.",
+        "Check for absolute paths and parent-directory traversal components."
+      ],
+      "source_references": [
+        "Internal sequence-history engine diagnostic; not a regulatory criterion."
+      ],
+      "implementation_refs": [
+        "src/open_ectd_validator/sequence_history.py"
+      ]
+    },
+    {
+      "code": "DUPLICATE_ACTIVE_DOCUMENT_REFERENCE",
+      "title": "Duplicate active document reference",
+      "description": "A document-creating operation reuses a package path that is already active in the same sequence.",
+      "category": "lifecycle_metadata",
+      "severity": "medium",
+      "status": "active",
+      "authorities": [
+        "GENERIC"
+      ],
+      "ectd_versions": [
+        "3.2.2"
+      ],
+      "detection_stage": "lifecycle_reconstruction",
+      "remediation": [
+        "Review the duplicate leaf references and intended document paths.",
+        "Resolve the collision without silently replacing active history."
+      ],
+      "source_references": [
+        "Internal sequence-history engine diagnostic; not a regulatory criterion."
+      ],
+      "implementation_refs": [
+        "src/open_ectd_validator/sequence_history.py"
+      ]
+    },
+    {
+      "code": "MODIFIED_FILE_UNRESOLVED",
+      "title": "Modified-file reference unresolved",
+      "description": "A modified-file reference could not be resolved to one active document in an earlier sequence.",
+      "category": "lifecycle_metadata",
+      "severity": "medium",
+      "status": "active",
+      "authorities": [
+        "GENERIC"
+      ],
+      "ectd_versions": [
+        "3.2.2"
+      ],
+      "detection_stage": "lifecycle_reconstruction",
+      "remediation": [
+        "Check the modified-file reference against prior sequence indexes and active document paths.",
+        "Provide an unambiguous reference; the engine does not guess by basename."
+      ],
+      "source_references": [
+        "Internal sequence-history engine diagnostic; not a regulatory criterion."
+      ],
+      "implementation_refs": [
+        "src/open_ectd_validator/sequence_history.py"
+      ]
+    },
+    {
+      "code": "MODIFIED_FILE_AMBIGUOUS",
+      "title": "Modified-file reference ambiguous",
+      "description": "A modified-file reference matches multiple active documents and cannot safely identify one target.",
+      "category": "lifecycle_metadata",
+      "severity": "high",
+      "status": "active",
+      "authorities": [
+        "GENERIC"
+      ],
+      "ectd_versions": [
+        "3.2.2"
+      ],
+      "detection_stage": "lifecycle_reconstruction",
+      "remediation": [
+        "Use a reference that uniquely identifies the intended prior document.",
+        "Do not resolve ambiguity by selecting the first matching document."
+      ],
+      "source_references": [
+        "Internal sequence-history engine diagnostic; not a regulatory criterion."
+      ],
+      "implementation_refs": [
+        "src/open_ectd_validator/sequence_history.py"
+      ]
+    },
+    {
+      "code": "MODIFIED_FILE_MISSING_OR_UNSAFE",
+      "title": "Modified-file reference missing or unsafe",
+      "description": "A Replace, Append or Delete operation has no safe package-relative modified-file reference.",
+      "category": "lifecycle_metadata",
+      "severity": "high",
+      "status": "active",
+      "authorities": [
+        "GENERIC"
+      ],
+      "ectd_versions": [
+        "3.2.2"
+      ],
+      "detection_stage": "lifecycle_reconstruction",
+      "remediation": [
+        "Provide the correct modified-file reference to a prior document.",
+        "Remove absolute paths and traversal components."
+      ],
+      "source_references": [
+        "Internal sequence-history engine diagnostic; not a regulatory criterion."
+      ],
+      "implementation_refs": [
+        "src/open_ectd_validator/sequence_history.py"
+      ]
+    },
+    {
+      "code": "DOCUMENT_FILE_MISSING",
+      "title": "Referenced document file missing or unsafe",
+      "description": "A leaf href does not resolve to a regular file within its sequence folder.",
+      "category": "file_reference",
+      "severity": "medium",
+      "status": "active",
+      "authorities": [
+        "GENERIC"
+      ],
+      "ectd_versions": [
+        "3.2.2"
+      ],
+      "detection_stage": "document_reference_check",
+      "remediation": [
+        "Confirm the referenced file exists in the expected sequence folder.",
+        "Check path spelling and ensure no symlink or path escape is involved."
+      ],
+      "source_references": [
+        "Internal sequence-history engine diagnostic; not a regulatory criterion."
+      ],
+      "implementation_refs": [
+        "src/open_ectd_validator/sequence_history.py"
       ]
     }
   ],
