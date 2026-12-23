@@ -61,3 +61,18 @@ added only when their source and implementation mapping are traceable.
 ## Desktop application explorer
 
 Open **Validation error knowledge base** from the main desktop window. The diagnostic tab supports free-text search and catalogue-driven filters for authority, eCTD version, category and severity. Selecting a row displays its description, detection stage, remediation, source references and implementation references. The regulatory-reference tab is deliberately separate and displays implementation status and interpretation boundaries. It is an offline reference workspace, not an additional rule executor.
+
+
+## Diagnostic enrichment in FDA sample inventories
+
+FDA sample archive inventory schema **1.1** adds an `issue_diagnostics`
+collection. Each archive issue is linked to the knowledge base by exact,
+case-sensitive diagnostic code. A matched entry carries the catalogue title,
+description, severity, scope, remediation, source references and
+implementation references. Unknown codes are retained with
+`match_status: "unmapped"` and a null diagnostic. No fuzzy matching or
+severity inference is performed.
+
+The original `issues` array is unchanged. Diagnostic severity remains
+catalogue metadata and is not converted into a regulatory criterion severity.
+The enrichment is descriptive only and does not execute additional rules.
