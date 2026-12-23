@@ -70,6 +70,19 @@ class V4KeywordDefinition:
 
 
 @dataclass(frozen=True, slots=True)
+class V4Submission:
+    """A regulatory activity reference carried by a v4.0 Submission element.
+
+    Preserve every id/item in source order. FDA forward-compatibility messages
+    can carry both a new v4 UUID and a legacy v3.2.2 OID/sequence reference.
+    """
+
+    identifiers: tuple[V4Identifier, ...] = ()
+    code: str | None = None
+    code_system: str | None = None
+
+
+@dataclass(frozen=True, slots=True)
 class V4SubmissionUnit:
     """Normalized submission-unit data extracted from a v4.0 XML message."""
 
@@ -79,6 +92,7 @@ class V4SubmissionUnit:
     context_of_use: tuple[V4ContextOfUse, ...] = ()
     document_references: tuple[V4DocumentReference, ...] = ()
     submission_unit_type_code_system: str | None = None
+    submissions: tuple[V4Submission, ...] = ()
 
 
 @dataclass(frozen=True, slots=True)

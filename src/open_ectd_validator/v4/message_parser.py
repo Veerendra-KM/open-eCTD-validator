@@ -17,6 +17,7 @@ from .models import (
     V4KeywordDefinition,
     V4KeywordValue,
     V4Message,
+    V4Submission,
     V4SubmissionUnit,
 )
 from .schema import load_v4_schema, validate_v4_message
@@ -93,6 +94,37 @@ def _number_value(element: etree._Element | None) -> int | None:
         return int(raw)
     except (TypeError, ValueError):
         return None
+
+
+def _submission_records(component_of1: etree._Element | None) -> tuple[V4Submission, ...]:
+    """Parse every Submission in source order, preserving all id/item values.
+
+    Multiple Submission elements are possible in grouped submissions. The
+    first v4 message for an open v3.2.2 regulatory activity may also carry
+    both the new UUID and the legacy OID/sequence identifier.
+    """
+    if component_of1 is None:
+        return ()
+    records: list[V4Submission] = []
+    for submission in _children(component_of1, "submission"):
+        id_node = _first_child(submission, "id")
+        item_nodes = _children(id_node, "item") if id_node is not None else []
+        if item_nodes:
+            identifiers = tuple(
+                identifier
+                for item in item_nodes
+                if (identifier := _identifier(item)) is not None
+            )
+        else:
+            identifier = _identifier(id_node)
+            identifiers = (identifier,) if identifier is not None else ()
+        code, code_system = _code(_first_child(submission, "code"))
+        records.append(V4Submission(
+            identifiers=identifiers,
+            code=code,
+            code_system=code_system,
+        ))
+    return tuple(records)
 
 
 def _document_records(application: etree._Element | None, unit_id: str) -> tuple[V4DocumentReference, ...]:
@@ -286,6 +318,7 @@ def parse_v4_message(
             context_of_use=_context_records(unit),
             document_references=_document_records(application, unit_id),
             submission_unit_type_code_system=_unit_code_system,
+            submissions=_submission_records(component_of1),
         ),
         source_xml=path,
         metadata=metadata,
