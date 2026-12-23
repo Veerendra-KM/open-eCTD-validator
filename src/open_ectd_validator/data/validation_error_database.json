@@ -1,6 +1,6 @@
 {
   "schema_version": "open-ectd-validation-error-database/1.0",
-  "database_version": "2026.12.23.1",
+  "database_version": "2026.12.23.2",
   "description": "Starter, evidence-scoped diagnostic knowledge base. Diagnostic entries document known application diagnostics; regulatory_rules are reference records and do not imply executable coverage.",
   "diagnostics": [
     {
