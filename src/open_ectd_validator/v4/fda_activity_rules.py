@@ -14,6 +14,7 @@ from .submission_activity import V4SubmissionActivityProjection
 
 _SUBMISSION_TYPE_OID = "2.16.840.1.113883.3.989.5.1.2.2.1.12.5"
 _UNIT_TYPE_OID = "2.16.840.1.113883.3.989.5.1.2.2.1.13.2"
+_FDA_LEGACY_CENTER_OIDS = {"2.16.840.1.113883.3.989.5.1.2.2.1.15.1", "2.16.840.1.113883.3.989.5.1.2.2.1.16.1"}
 _ONE_TIME_TYPES = {
     "us_submission_unit_type_1": "Original",
     "us_submission_unit_type_3": "Application",
@@ -149,6 +150,64 @@ def evaluate_fda_v4_criterion_561(
             findings=tuple(findings),
             detail="US-eCTD4-561 was not fully evaluable for: " + " | ".join(unevaluable),
         )
+    return findings
+
+
+def evaluate_fda_forward_compatibility_legacy_alias(root, projection):
+    """Warn if a legacy v3.2.2 alias is repeated after the first v4 message.
+
+    FDA Regional IG v1.9 sections 8.2.8.2 and 8.2.8.6 specify the FDA
+    Center OID/sequence item only in the first v4.0 message continuing an
+    open v3.2.2 activity. This supporting precheck is not full criterion 563.
+    """
+    blocked = _require_evaluable(projection, "563 forward-compatibility")
+    if blocked:
+        return blocked
+    package_root = Path(root).expanduser().resolve()
+    findings = []
+    unevaluable = []
+    for activity in projection.activities:
+        activity_id = _activity_uuid(activity)
+        if activity_id is None:
+            unevaluable.append(f"application {activity.application_id!r}: activity has no unique UUID.")
+            continue
+        declarations = sorted(activity.declarations, key=lambda item: (item.sequence_number if item.sequence_number is not None else -1, item.declaration_index, item.message_id))
+        aliases_by_declaration = []
+        for declaration in declarations:
+            aliases = tuple(item for item in declaration.submission_identifiers if item.root in _FDA_LEGACY_CENTER_OIDS and item.extension is not None)
+            if aliases:
+                aliases_by_declaration.append((declaration, aliases))
+        if not aliases_by_declaration:
+            continue
+        first = declarations[0] if declarations else None
+        if first is None:
+            unevaluable.append(f"activity {activity_id!r}: no declaration available.")
+            continue
+        first_aliases = tuple(item for item in first.submission_identifiers if item.root in _FDA_LEGACY_CENTER_OIDS and item.extension is not None)
+        first_uuids = set()
+        for identifier in first.submission_identifiers:
+            try:
+                first_uuids.add(str(UUID(identifier.root)))
+            except (ValueError, AttributeError, TypeError):
+                pass
+        if len(first_aliases) != 1 or len(first_uuids) != 1:
+            unevaluable.append(_relative_source(first.source_xml, package_root) + ": first v4 declaration for a legacy-linked activity must carry one UUID and one FDA Center OID/sequence alias.")
+            continue
+        for declaration, aliases in aliases_by_declaration:
+            if declaration is first:
+                continue
+            relative = _relative_source(declaration.source_xml, package_root)
+            findings.append(Finding(
+                rule_id="FDA-FC-ALIAS-001", severity="WARNING",
+                message=f"FDA forward-compatibility guidance: legacy v3.2.2 alias repeated after the first v4.0 message for activity {activity_id!r}.",
+                path=relative,
+                recommendation="Include the UUID and FDA Center OID/sequence alias in the first v4.0 message continuing an open v3.2.2 activity. Subsequent v4.0 messages should reference the established UUID without repeating the legacy alias.",
+                category="FDA eCTD v4.0 forward-compatibility precheck",
+                source="FDA Regional eCTD v4.0 Module 1 Implementation Guide v1.9, sections 8.2.8.2 and 8.2.8.6",
+                technical_detail=f"application_id={activity.application_id}; activity_uuid={activity_id}; sequence={declaration.sequence_number}; aliases={[(item.root, item.extension) for item in aliases]}",
+            ))
+    if unevaluable:
+        return RuleHandlerOutcome("not_evaluable", findings=tuple(findings), detail="FDA forward-compatibility alias review was not fully evaluable: " + " | ".join(unevaluable))
     return findings
 
 

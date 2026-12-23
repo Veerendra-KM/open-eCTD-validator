@@ -22,6 +22,7 @@ from .v4.fda_activity_history import load_admitted_fda_activity_projection
 from .v4.fda_activity_rules import (
     evaluate_fda_v4_criterion_560,
     evaluate_fda_v4_criterion_561,
+    evaluate_fda_forward_compatibility_legacy_alias,
 )
 from .v4.fda_pdf_security import validate_fda_v4_criterion_531
 from .v4.package_validation import validate_pmda_jp_v4_package
@@ -4174,6 +4175,7 @@ def validate_submission(
                 "US-eCTD4-509": lambda context: validate_fda_v4_criterion_509(context.submission_root),
                 "US-eCTD4-560": lambda context: _fda_history_gated(context, evaluate_fda_v4_criterion_560),
                 "US-eCTD4-561": lambda context: _fda_history_gated(context, evaluate_fda_v4_criterion_561),
+                "FDA-FC-ALIAS-001": lambda context: _fda_history_gated(context, evaluate_fda_forward_compatibility_legacy_alias),
                 "US-eCTD4-505": lambda context: validate_fda_v4_criterion_505(context.submission_root),
                 "FDA-CRIT-0002": lambda context: validate_fda_criterion_2(context.submission_root),
                 "FDA-CRIT-0004": lambda context: validate_fda_criterion_4(context.submission_root),

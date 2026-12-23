@@ -103,6 +103,15 @@ A passing local folder scan is not proof of complete FDA-transmitted history.
 
 - The parser preserves ordered Submission elements and all identifier items.
 - The activity projection connects explicit UUID/legacy aliases and fails closed on identifier reuse ambiguity within a grouped message.
-- PR #118 adds per-declaration identifier and source-order retention; it is open pending verification.
+- PR #120 merged per-declaration identifier and source-order retention after superseding PR #118.
 - US-eCTD4-562 and US-eCTD4-563 are **not implemented** by this specification.
 - No FDA compliance, certification, or release-qualified claim is made.
+
+
+## 8. Implemented supporting precheck (not criterion completion)
+
+The internal rule `FDA-FC-ALIAS-001` is a scoped warning precheck based on FDA Regional IG v1.9 sections 8.2.8.2 and 8.2.8.6. It checks that a v3.2.2-forward-compatible activity carries exactly one UUID plus one FDA Center OID/sequence alias in its first v4.0 declaration, and warns if that legacy alias is repeated in a later v4.0 declaration. The rule is wired to the same admitted-history manifest gate as 560/561.
+
+This supporting rule is not assigned an FDA regulatory criterion number and does not claim full US-eCTD4-563 coverage. It does not establish the full relationship between all possible activity declarations or resolve the 562 activity-start classification. The profile retains 562 and 563 as unimplemented until their complete source-derived semantics and regression coverage are delivered.
+
+Repository state note: PR #120 was merged; PR #118 was closed as superseded.

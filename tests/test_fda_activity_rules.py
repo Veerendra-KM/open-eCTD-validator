@@ -4,6 +4,7 @@ from open_ectd_validator.rule_engine import RuleHandlerOutcome
 from open_ectd_validator.v4.fda_activity_rules import (
     evaluate_fda_v4_criterion_560,
     evaluate_fda_v4_criterion_561,
+    evaluate_fda_forward_compatibility_legacy_alias,
 )
 from open_ectd_validator.v4.models import V4Identifier
 from open_ectd_validator.v4.submission_activity import (
@@ -39,7 +40,7 @@ def _projection(declarations, *, evaluable=True):
 
 
 def _declaration(sequence, *, message=None, submission_type="type-a",
-                 unit_type="us_submission_unit_type_1"):
+                 unit_type="us_submission_unit_type_1", identifiers=()):
     return V4ActivityDeclaration(
         sequence_number=sequence,
         message_id=message or f"message-{sequence}",
@@ -48,6 +49,7 @@ def _declaration(sequence, *, message=None, submission_type="type-a",
         submission_type_code_system=SUBMISSION_OID,
         submission_unit_type_code=unit_type,
         submission_unit_type_code_system=UNIT_OID,
+        submission_identifiers=tuple(identifiers),
     )
 
 
@@ -99,3 +101,21 @@ def test_fda_561_projection_requires_admitted_contiguous_history(tmp_path):
     result = evaluate_fda_v4_criterion_561(tmp_path, projection)
     assert isinstance(result, RuleHandlerOutcome)
     assert result.status == "not_evaluable"
+
+
+LEGACY_CBER_OID = "2.16.840.1.113883.3.989.5.1.2.2.1.15.1"
+
+def test_fda_forward_compatibility_alias_is_allowed_only_in_first_v4_declaration(tmp_path):
+    declarations = [_declaration(1, identifiers=(V4Identifier(ACTIVITY), V4Identifier(LEGACY_CBER_OID, "0010"))), _declaration(2, identifiers=(V4Identifier(ACTIVITY),))]
+    assert evaluate_fda_forward_compatibility_legacy_alias(tmp_path, _projection(declarations)) == []
+
+def test_fda_forward_compatibility_alias_repeated_in_later_message_warns(tmp_path):
+    alias = V4Identifier(LEGACY_CBER_OID, "0010")
+    declarations = [_declaration(1, identifiers=(V4Identifier(ACTIVITY), alias)), _declaration(2, identifiers=(V4Identifier(ACTIVITY), alias))]
+    result = evaluate_fda_forward_compatibility_legacy_alias(tmp_path, _projection(declarations))
+    assert len(result) == 1 and result[0].rule_id == "FDA-FC-ALIAS-001" and result[0].severity == "WARNING"
+
+def test_fda_forward_compatibility_alias_first_appears_after_first_v4_message_is_not_evaluable(tmp_path):
+    declarations = [_declaration(1, identifiers=(V4Identifier(ACTIVITY),)), _declaration(2, identifiers=(V4Identifier(ACTIVITY), V4Identifier(LEGACY_CBER_OID, "0010")))]
+    result = evaluate_fda_forward_compatibility_legacy_alias(tmp_path, _projection(declarations))
+    assert isinstance(result, RuleHandlerOutcome) and result.status == "not_evaluable"
