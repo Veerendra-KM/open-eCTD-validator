@@ -96,7 +96,7 @@ A passing local folder scan is not proof of complete FDA-transmitted history.
 3. Add an application-level declaration ledger that does not prematurely merge repeated UUIDs before criterion 562 can detect duplicate activity starts.
 4. Implement explicit forward-compatibility state for legacy OID/sequence aliases.
 5. Add source-derived positive, negative, grouped, duplicate, legacy-continuation and incomplete-history fixtures.
-6. Wire the scoped 563 declaration UUID check through the public FDA profile and verify effective-date behavior at 2027-01-15 / 2027-01-16; keep 562 unimplemented until the exact activity-start mapping is sourced.
+6. Wire the scoped 563 declaration UUID check through the public FDA profile and verify effective-date behavior at 2027-01-15 / 2027-01-16; keep 562 unimplemented until the exact activity-start mapping is sourced. (The date-gate regression is maintained in `tests/test_rule_engine_effective_dates.py`.)
 7. Require full CI on the exact merged commit and independent review of every expected finding.
 
 ## 7. Current status
@@ -116,6 +116,6 @@ The internal rule `FDA-FC-ALIAS-001` is a scoped warning precheck based on FDA R
 
 The numbered rule `US-eCTD4-563` additionally checks every retained Submission declaration for exactly one UUID matching its normalized activity UUID. Missing declaration UUIDs produce a High Error finding; multiple UUIDs in one declaration remain not evaluable. This closes a specific declaration-level gap, but does not claim complete criterion coverage across all FDA history and grouped-submission edge cases.
 
-This supporting rule is not assigned an FDA regulatory criterion number and does not claim full US-eCTD4-563 coverage. It does not establish the full relationship between all possible activity declarations or resolve the 562 activity-start classification. The profile retains 562 and 563 as unimplemented until their complete source-derived semantics and regression coverage are delivered.
+This supporting rule is not assigned an FDA regulatory criterion number and does not claim full US-eCTD4-563 coverage. It does not establish the full relationship between all possible activity declarations or resolve the 562 activity-start classification. The profile records 563 as an `implemented_independent_precheck` with a 2027-01-16 effective date; 562 remains `not_implemented` pending complete source-derived semantics and regression coverage.
 
 Repository state note: PR #120 was merged; PR #118 was closed as superseded.
