@@ -18,7 +18,6 @@ from .rule_engine import RuleHandlerOutcome, execute_profile
 from .scanner import scan_submission
 from .v3_validation import validate_v3_package
 from .v4.fda_cv_validation import validate_us_ectd4_502, validate_us_ectd4_508
-from .v4.fda_history_admission import admit_fda_v4_history
 from .v4.fda_activity_history import load_admitted_fda_activity_projection
 from .v4.fda_activity_rules import (
     evaluate_fda_v4_criterion_560,
