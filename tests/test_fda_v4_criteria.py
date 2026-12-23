@@ -216,7 +216,7 @@ def test_fda_503_is_wired_through_the_selected_fda_profile(tmp_path):
     execution = next(
         item for item in execution_log if item["rule_id"] == "US-eCTD4-503"
     )
-    assert execution["status"] == "executed"
+    assert execution["status"] == "executed", execution
     assert execution["finding_count"] == 1
     assert any(item.rule_id == "US-eCTD4-503" for item in findings)
 
@@ -331,7 +331,7 @@ def test_fda_504_is_wired_through_the_selected_fda_profile(tmp_path):
     execution = next(
         item for item in execution_log if item["rule_id"] == "US-eCTD4-504"
     )
-    assert execution["status"] == "executed"
+    assert execution["status"] == "executed", execution
     assert execution["finding_count"] == 1
     assert any(item.rule_id == "US-eCTD4-504" for item in findings)
 
