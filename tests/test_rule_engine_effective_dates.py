@@ -46,7 +46,7 @@ def test_fda_activity_rule_becomes_eligible_on_and_after_effective_date(
 ):
     calls, executions = _execute(as_of_date)
 
-    assert rule_id in calls
+    assert rule_id.split("-")[-1] in calls
     assert executions[rule_id].status == "executed"
 
 
