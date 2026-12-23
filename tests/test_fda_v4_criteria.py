@@ -72,7 +72,7 @@ def _write_fda_history_manifest(root: Path) -> Path:
     manifest = root / "fda-history-manifest.json"
     manifest.write_text(json.dumps({
         "schema_version": 1,
-        "application_id": "FDA-APP-TEST",
+        "application_id": "app-root#123456",
         "history_complete": True,
         "attested_by": "test-quality-reviewer",
         "attested_at": "2026-12-23T10:00:00+05:30",
