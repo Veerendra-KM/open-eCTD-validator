@@ -48,6 +48,20 @@ The integration test checks the package version and workbook version, expects se
 
 [Blueprint Overlay](docs/BLUEPRINT_OVERLAY.md) defines the layered architecture, rule lifecycle, regional profile strategy and ordered delivery backlog. [Master Feature Register](docs/MASTER_FEATURE_REGISTER.md) is the project-wide capability and backlog index. The [Regulatory Profile Registry and Support Matrix](docs/REGULATORY_PROFILE_REGISTRY.md) lists exact authority/version profiles and their evidence boundaries. Both distinguish code presence from verified behavior and do not imply complete regulatory coverage.
 
+## Engineering blueprint and execution hub
+
+The **[Blueprint Overlay](docs/BLUEPRINT_OVERLAY.md)** is the governing engineering plan for architecture, source-to-rule traceability, profile execution, evidence handling, promotion gates and delivery order. It is an engineering control document, not a regulatory specification or certification claim.
+
+Start here:
+- **[Blueprint hub](docs/blueprint/README.md):** architecture map, workstreams, profile roadmap, governance and links to the controlled project records.
+- **[Blueprint Overlay](docs/BLUEPRINT_OVERLAY.md):** canonical architecture and execution strategy.
+- **[Regulatory Profile Registry](docs/REGULATORY_PROFILE_REGISTRY.md):** authority/version scope, source status and evidence boundaries.
+- **[Master Feature Register](docs/MASTER_FEATURE_REGISTER.md):** capability inventory and implementation status.
+- **[PMDA criterion 151 lifecycle/source audit](docs/PMDA151_LIFECYCLE_SOURCE_AUDIT.md):** source limitations and outstanding multi-file mapping questions.
+
+The blueprint is maintained as a dedicated documentation area under `docs/blueprint/`. The same canonical blueprint content is intended to be mirrored to the GitHub Wiki page **Blueprint Overlay**; repository documentation remains the source of truth so the plan stays version-controlled with the code.
+
+
 ## Current capabilities
 
 ### Validation workflow
