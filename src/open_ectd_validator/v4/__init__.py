@@ -131,7 +131,7 @@ from .message_parser import (
     validate_and_parse_v4_message,
 )
 
-from .fda_sample_archive import (
+from .fda_sample_inventory import (\n    FDA_SAMPLE_INVENTORY_SCHEMA,\n    export_fda_sample_inventory_json,\n)\nfrom .fda_sample_archive import (
     FDAArchiveInspection,
     FDAArchiveIssue,
     FDAArchiveMember,
@@ -208,7 +208,7 @@ from .jp_cv_package import (
 )
 
 __all__ = [
-    "FDAArchiveInspection",
+    "FDA_SAMPLE_INVENTORY_SCHEMA",\n    "export_fda_sample_inventory_json",\n    "FDAArchiveInspection",
     "FDAArchiveIssue",
     "FDAArchiveMember",
     "FDASampleDeclaration",
