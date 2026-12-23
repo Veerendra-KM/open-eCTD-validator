@@ -129,3 +129,16 @@ The ledger deliberately does not classify any Submission Unit Type as an activit
 Six focused regression tests cover grouped declaration ordering, repeated UUID preservation, UUID plus legacy alias retention, the unclassified state, missing history attestation, and missing Submission elements. These tests validate the data-model foundation only. They do not implement or validate criterion 562.
 
 The original PR #126 branch was based on the pre-PR-125 main commit. This rebased branch carries the same two implementation files on top of the updated main commit, while retaining the corrected criterion status and effective-date documentation already merged through PR #125.
+
+## 10. Source review: FDA Regional CV v1.2 and TCG v1.5
+
+The repository's CI workflow supplies `docs/usfda_cv_package_v1_2.zip` through `FDA_CV_PACKAGE_V1_2`, so the official-package integration test is enabled during the full test run rather than skipped for a missing environment variable. The test asserts CV package version 1.2, workbook version 1.7, seven active Submission Unit Types, and eleven Submission Type applicability rows, then exercises allowed and prohibited pairs through the public validation path.
+
+That integration test establishes Submission Unit Type / Submission Type applicability. It does not establish which unit types start a new regulatory activity. The current loader reads the CL13 code list and the workbook's Submission Type applicability matrix; it does not extract or validate a source-defined activity-start classification.
+
+FDA TCG v1.5 Appendix A, Table 2 describes allowed Submission Type / Submission Unit Type combinations. Table 3 describes the uses of Presubmission, Application, Amendment, and related unit types. Those descriptions provide context, but the tables do not state an exhaustive, normative mapping of every Submission Unit Type to the criterion 562 states `new activity` or `continuation`. The 560 rule's one-time types are a separate uniqueness check and must not be repurposed as a 562 classification map.
+
+Accordingly, no mapping has been inferred from labels, descriptive prose, or 560. Criterion 562 remains not implemented until an explicit authoritative mapping or an unambiguous normative rule is located and versioned. Sources reviewed:
+- FDA TCG v1.5, Appendix A, Tables 2 and 3 (PDF pages 34-35): https://www.fda.gov/media/179700/download?attachment=
+- FDA Validation Criteria v1.7, US-eCTD4-560 description (PDF page 21): https://www.fda.gov/media/194434/download?attachment=
+- FDA Regional CV / eCTD v4.0 standards version history (CV package v1.2 support begins 2026-09-28): https://www.fda.gov/drugs/electronic-regulatory-submission-and-review/ectd-submission-standards-ectd-v40-and-regional-m1
