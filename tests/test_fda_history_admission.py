@@ -85,3 +85,67 @@ def test_manifest_cannot_escape_submission_root(tmp_path: Path) -> None:
     result = admit_fda_v4_history(tmp_path, outside)
     assert not result.admitted
     assert "MANIFEST_OUTSIDE_ROOT" in {issue.code for issue in result.issues}
+
+def test_duplicate_manifest_path_is_rejected(tmp_path: Path) -> None:
+    _, manifest = _write_history(tmp_path)
+    payload = json.loads(manifest.read_text(encoding="utf-8"))
+    payload["messages"].append(dict(payload["messages"][0]))
+    manifest.write_text(json.dumps(payload), encoding="utf-8")
+    result = admit_fda_v4_history(tmp_path, manifest)
+    assert not result.admitted
+    assert "MESSAGE_PATH_DUPLICATE" in {issue.code for issue in result.issues}
+
+def test_invalid_json_is_rejected(tmp_path: Path) -> None:
+    manifest = tmp_path / "fda-history-manifest.json"
+    manifest.write_text("{not-json", encoding="utf-8")
+    result = admit_fda_v4_history(tmp_path, manifest)
+    assert not result.admitted
+    assert "MANIFEST_UNREADABLE" in {issue.code for issue in result.issues}
+
+def test_non_object_manifest_is_rejected(tmp_path: Path) -> None:
+    manifest = tmp_path / "fda-history-manifest.json"
+    manifest.write_text("[]", encoding="utf-8")
+    result = admit_fda_v4_history(tmp_path, manifest)
+    assert not result.admitted
+    assert "MANIFEST_SHAPE_INVALID" in {issue.code for issue in result.issues}
+
+def test_path_traversal_is_rejected(tmp_path: Path) -> None:
+    _, manifest = _write_history(tmp_path)
+    payload = json.loads(manifest.read_text(encoding="utf-8"))
+    payload["messages"][0]["path"] = "../outside/submissionunit.xml"
+    manifest.write_text(json.dumps(payload), encoding="utf-8")
+    result = admit_fda_v4_history(tmp_path, manifest)
+    assert not result.admitted
+    assert "MESSAGE_PATH_ESCAPE" in {issue.code for issue in result.issues}
+
+def test_invalid_sha256_is_rejected(tmp_path: Path) -> None:
+    _, manifest = _write_history(tmp_path)
+    payload = json.loads(manifest.read_text(encoding="utf-8"))
+    payload["messages"][0]["sha256"] = "not-a-sha256"
+    manifest.write_text(json.dumps(payload), encoding="utf-8")
+    result = admit_fda_v4_history(tmp_path, manifest)
+    assert not result.admitted
+    assert "MESSAGE_HASH_INVALID" in {issue.code for issue in result.issues}
+
+def test_missing_attestation_fields_are_rejected(tmp_path: Path) -> None:
+    _, manifest = _write_history(tmp_path)
+    payload = json.loads(manifest.read_text(encoding="utf-8"))
+    payload["attested_by"] = " "
+    payload["evidence_reference"] = None
+    manifest.write_text(json.dumps(payload), encoding="utf-8")
+    result = admit_fda_v4_history(tmp_path, manifest)
+    assert not result.admitted
+    assert "MANIFEST_FIELD_MISSING" in {issue.code for issue in result.issues}
+
+def test_message_symlink_is_rejected_when_supported(tmp_path: Path) -> None:
+    _, manifest = _write_history(tmp_path)
+    message = tmp_path / "0001" / "submissionunit.xml"
+    target = tmp_path / "0001" / "actual.xml"
+    message.rename(target)
+    try:
+        message.symlink_to(target.name)
+    except (OSError, NotImplementedError):
+        return
+    result = admit_fda_v4_history(tmp_path, manifest)
+    assert not result.admitted
+    assert "MESSAGE_FILE_UNAVAILABLE" in {issue.code for issue in result.issues}
