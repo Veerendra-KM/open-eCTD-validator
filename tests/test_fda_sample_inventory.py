@@ -5,7 +5,7 @@ import json
 from zipfile import ZIP_DEFLATED, ZipFile
 
 from open_ectd_validator.v4.fda_sample_archive import inspect_fda_sample_archive
-from open_ectd_validator.v4.fda_sample_inventory import (
+from open_ectd_validator.v4 import (
     FDA_SAMPLE_INVENTORY_SCHEMA,
     export_fda_sample_inventory_json,
 )
