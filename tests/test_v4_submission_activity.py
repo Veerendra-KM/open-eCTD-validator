@@ -68,6 +68,11 @@ def test_activity_projection_keeps_distinct_grouped_submission_activities_separa
     assert projection.evaluable
     assert len(projection.activities) == 2
     assert {item.identifiers[0].root for item in projection.activities} == {UUID_A, UUID_B}
+    declarations = [activity.declarations[0] for activity in projection.activities]
+    assert {item.declaration_index for item in declarations} == {0, 1}
+    assert {
+        item.submission_identifiers[0].root for item in declarations
+    } == {UUID_A, UUID_B}
 
 
 def test_activity_projection_does_not_merge_different_legacy_extensions():
