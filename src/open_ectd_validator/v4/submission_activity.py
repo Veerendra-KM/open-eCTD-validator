@@ -7,11 +7,13 @@ sequence folders, sequence numbers, or submission type labels.
 """
 from __future__ import annotations
 
-from dataclasses import dataclass
+from dataclasses import asdict, dataclass
 import json
 from typing import Iterable
 from uuid import UUID
 
+from ..diagnostic_enrichment import enrich_finding_record_with_knowledge
+from ..validation_error_database import load_validation_error_database
 from .application_history import build_application_history
 from .models import V4Identifier, V4Message
 
@@ -60,6 +62,15 @@ class V4SubmissionActivityProjection:
     issues: tuple[V4ActivityIssue, ...]
     history_contiguous: bool
     admitted_history_complete: bool
+
+    @property
+    def issue_records(self) -> tuple[dict, ...]:
+        """Return issue dictionaries with additive exact-code diagnostic knowledge."""
+        database = load_validation_error_database()
+        return tuple(
+            enrich_finding_record_with_knowledge(asdict(issue), database=database)
+            for issue in self.issues
+        )
 
     @property
     def evaluable(self) -> bool:
