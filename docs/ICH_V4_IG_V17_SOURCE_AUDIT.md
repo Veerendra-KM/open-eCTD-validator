@@ -13,45 +13,42 @@ The ICH eCTD v4.0 implementation page identifies the current harmonized Implemen
 - [ICH eCTD v4.0 Implementation Guide package ZIP](https://admin.ich.org/sites/default/files/inline-files/eCTD_v4.0_Implementation_Guide_v1.7_0.zip)
 - [ICH CV package v1.0.3](https://admin.ich.org/sites/default/files/inline-files/eCTD_v4.0_CV_Package_v1.0.3_0.zip)
 
-The implementation guide package contains the guide PDF and harmonized message schema files. ICH instructs implementers to preserve the extracted `coreschemas` and `schema` directories and use the harmonized package with applicable regional/Module 1 documents.
+## 2. Repository-held package evidence
 
-## 2. Evidence inspected
+The official ICH-linked v1.7 ZIP is already present in the repository at `docs/eCTD_v4.0_Implementation_Guide_v1.7_0.zip`. It was inspected on 2026-12-12 and is fingerprinted in `profiles/ectd_v4_0_package_manifest.yaml`:
 
-The official ICH web page and package metadata were inspected on 2026-12-23. The official page confirms:
-- Implementation Guide version 1.7.
-- Controlled Vocabulary Package version 1.0.3.
-- ICH Code List version 7.0.
-- The implementation guide package includes schema files.
-- Regional/Module 1 documents must be used alongside the harmonized ICH package.
+- Archive SHA-256: `37c35e3bcd72f2cc69b603794bb2add48cf53d65e71ca4c87bf400848999e13f`.
+- Guide PDF: `ICH_eCTDv4_0_ImplementationGuide_v1_7.pdf`.
+- Guide PDF SHA-256: `b9f45a539084224c5be9a14bdfac4d251e0a7a5af999542380927221dbcb2d18`.
+- Schema inventory: 21 XSD files; 41 dependency references followed; 20 unique schema files reached.
+- Schema compilation and local dependency preflight passed.
+- Valid and invalid schema fixtures were checked; the invalid fixture was rejected for the fixed ITSVersion value.
 
-The v1.7 ZIP endpoint was exposed by the official page, but the archive could not be retrieved or unpacked through the available review channel. Therefore, this audit does **not** claim a direct v1.7 PDF section-by-section review, schema validation, archive SHA-256, or comparison against v1.6.
+The rule catalogue `src/open_ectd_validator/data/v4_ich_appendix2_rules.yaml` records `verified_against_ich_v1_7_uploaded_official_package`. The Appendix 2 coverage inventory records 85 catalogue entries and their implementation/evidence states.
+
+The archive fingerprint is a local repository fingerprint, not an ICH-published checksum. The ICH web page describes the schema directory as `schema/`, while the inspected v1.7 archive contains `multicacheschemas/`; the repository manifest preserves that observed package layout.
 
 ## 3. Lifecycle implementation boundary
 
-The repository's standalone `v4/context_lifecycle.py` projection was developed from the official ICH Support Documentation v1.6.0. That supplemental document describes active/suspended Context of Use states, same-ID suspension, replacement through `relatedContextOfUse`, and one-to-many/many-to-one replacement relationships.
+The repository's standalone `v4/context_lifecycle.py` projection was developed from the official ICH Support Documentation v1.6.0 and is separate from the Appendix 2 package/schema verification. The support document describes active/suspended Context of Use states, same-ID suspension, replacement through `relatedContextOfUse`, and one-to-many/many-to-one replacement relationships.
 
-The support document is explanatory material and is not a substitute for the current v1.7 Implementation Guide. Until v1.7 is directly inspected:
-- Keep the lifecycle projection standalone.
-- Do not wire it into PMDA criterion 151 or another regional evaluator.
-- Do not promote lifecycle behavior to verified ICH v1.7 coverage.
+The v1.7 archive and schema package have been inspected, but the specific v1.7 lifecycle clauses and their mapping to the normalized parser fields still need a focused clause-to-code review before the projection is wired into PMDA criterion 151. Therefore:
+- Keep the lifecycle projection standalone until that focused review and source-derived lifecycle fixture set are complete.
+- Do not promote PMDA criterion 151 lifecycle selection or multi-file CSR grouping to verified.
 - Keep unresolved or incomplete history not-evaluable.
 
-## 4. Required v1.7 package verification
+## 4. Required focused lifecycle verification
 
-When the official ZIP is available to the build/review environment:
-
-1. Record the archive SHA-256 and exact member list.
-2. Extract the v1.7 guide and schema package without changing relative paths.
-3. Identify the exact v1.7 sections governing Context of Use status, suspension, replacement, `relatedContextOfUse`, context groups and document references.
-4. Compare those clauses with the v1.6.0 support documentation and the existing parser/model fields.
-5. Validate representative XML messages against the v1.7 schema package, including active, suspended, replacement, one-to-many and many-to-one cases.
-6. Add source-derived fixtures and retain the source artifact fingerprints.
-7. Only then decide whether the standalone lifecycle projection requires code changes or can be connected to a regional evaluator.
+1. Re-open the v1.7 PDF from the repository-held archive and record exact section/page references for Context of Use status, suspension, replacement, `relatedContextOfUse`, context groups and Document Reference.
+2. Compare those clauses with v1.6 support documentation and the existing parser/model fields.
+3. Validate representative XML messages against the inspected v1.7 schema package, including active, suspended, replacement, one-to-many and many-to-one cases.
+4. Add source-derived fixtures and retain source artifact fingerprints.
+5. Review the standalone projection for alignment with the v1.7 clauses before regional integration.
 
 ## 5. Regional implementation remains separate
 
-ICH harmonized rules do not replace regional Module 1 requirements. The ICH page lists separate implementation materials and timelines for FDA, Europe, Japan, Health Canada, Australia and other regions. The exact authority/version profile must remain selected explicitly; no regional rule may be inferred from the ICH package alone.
+ICH harmonized rules do not replace regional Module 1 requirements. The exact authority/version profile must remain selected explicitly; no regional rule may be inferred from the ICH package alone.
 
 ## 6. Decision
 
-**Current status: source identity confirmed; direct v1.7 package inspection pending.** The repository can accurately record ICH IG v1.7 as the current official baseline, but it cannot claim v1.7 lifecycle/schema verification until the package itself has been inspected and tested.
+**Current status: official v1.7 package and schema inventory verified; focused lifecycle clause-to-code review remains open.** The repository can accurately claim that the ICH v1.7 package is held and fingerprinted and that its Appendix 2 catalogue/schema work has been verified within documented scope. It must not claim that the standalone lifecycle projection is already a fully verified v1.7 or PMDA 151 evaluator.
