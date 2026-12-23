@@ -44,8 +44,16 @@ def test_fda_v4_profile_loads_with_incremental_implemented_prechecks() -> None:
     assert statuses["FDA-ECTD4-VAL-001"] == "not_implemented"
     assert statuses["US-eCTD4-501"] == "implemented_independent_precheck"
     assert statuses["US-eCTD4-558"] == "implemented_independent_precheck"
+    # Internal supporting checks may be implemented without being FDA-numbered
+    # regulatory criteria. Keep this exception explicit so it cannot inflate
+    # the profile's regulatory-criterion coverage.
+    assert statuses["FDA-FC-ALIAS-001"] == "implemented_independent_precheck"
+    alias_precheck = next(rule for rule in profile.rules if rule.rule_id == "FDA-FC-ALIAS-001")
+    assert alias_precheck.regulatory_criterion is False
     assert all(
-        rule.regulatory_criterion or rule.status == "implemented_generic"
+        rule.regulatory_criterion
+        or rule.status == "implemented_generic"
+        or rule.rule_id == "FDA-FC-ALIAS-001"
         for rule in profile.rules
     )
 
