@@ -7,7 +7,7 @@ from open_ectd_validator.validation_error_explorer import ValidationErrorExplore
 def test_validation_error_explorer_loads_offline_catalogue_and_rule_boundaries():
     app = QApplication.instance() or QApplication([])
     dialog = ValidationErrorExplorerDialog()
-    assert dialog.diagnostic_table.rowCount() == 19
+    assert dialog.diagnostic_table.rowCount() == 38
     assert dialog.rule_table.rowCount() == 2
 
     # The initial selection follows catalogue order. Verify that its detail
@@ -29,9 +29,9 @@ def test_validation_error_explorer_loads_offline_catalogue_and_rule_boundaries()
 def test_validation_error_explorer_filters_diagnostics():
     app = QApplication.instance() or QApplication([])
     dialog = ValidationErrorExplorerDialog()
-    dialog.search_input.setText("submission unit")
+    dialog.search_input.setText("contains no Submission element")
     dialog.refresh_diagnostics()
     assert dialog.diagnostic_table.rowCount() == 1
-    assert dialog.diagnostic_table.item(0, 0).text() == "MESSAGE_PARSE_FAILED"
+    assert dialog.diagnostic_table.item(0, 0).text() == "SUBMISSION_ELEMENT_MISSING"
     dialog.close()
     assert app is not None
