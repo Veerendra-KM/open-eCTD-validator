@@ -17,6 +17,7 @@ from .models import (
     V4KeywordDefinition,
     V4KeywordValue,
     V4Message,
+    V4Submission,
     V4SubmissionUnit,
 )
 from .schema import load_v4_schema, validate_v4_message
@@ -317,6 +318,7 @@ def parse_v4_message(
             context_of_use=_context_records(unit),
             document_references=_document_records(application, unit_id),
             submission_unit_type_code_system=_unit_code_system,
+            submissions=_submission_records(component_of1),
         ),
         source_xml=path,
         metadata=metadata,
