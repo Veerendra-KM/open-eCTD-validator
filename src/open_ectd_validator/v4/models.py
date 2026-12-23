@@ -41,13 +41,13 @@ class V4ContextOfUse:
     code: str | None = None
     code_system: str | None = None
     keywords: Mapping[str, str] = field(default_factory=dict)
-    # Ordered coded values preserve repeated Context of Use keywords; the legacy
-    # mapping above remains available to existing consumers.
-    keyword_pairs: tuple[tuple[str, str], ...] = ()
     status_code: str = "active"
     priority_number: str | None = None
     related_context_of_use_ids: tuple[str, ...] = ()
     identifier: V4Identifier | None = None
+    # Ordered coded values preserve repeated Context of Use keywords; the legacy
+    # mapping above remains available to existing consumers.
+    keyword_pairs: tuple[tuple[str, str], ...] = ()
 
 
 @dataclass(frozen=True, slots=True)
