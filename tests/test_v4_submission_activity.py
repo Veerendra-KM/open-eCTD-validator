@@ -168,3 +168,28 @@ def test_activity_projection_fails_closed_when_legacy_alias_links_multiple_uuids
     assert "LEGACY_ALIAS_LINKS_MULTIPLE_UUIDS" in {
         item.code for item in projection.issues
     }
+
+
+def test_activity_projection_exposes_exact_code_enriched_issue_records():
+    message = _message(1, [_submission(V4Identifier(UUID_A))])
+
+    projection = project_submission_activities((message,))
+
+    records = projection.issue_records
+    record = next(
+        item for item in records
+        if item["code"] == "ADMITTED_HISTORY_NOT_ATTESTED"
+    )
+
+    original = next(
+        item for item in projection.issues
+        if item.code == "ADMITTED_HISTORY_NOT_ATTESTED"
+    )
+    assert record["message"] == original.message
+    assert record["sequence_number"] == original.sequence_number
+    assert record["message_id"] == original.message_id
+    assert record["diagnostic_knowledge"]["status"] == "matched"
+    assert record["diagnostic_knowledge"]["code"] == record["code"]
+    assert record["diagnostic_knowledge"]["remediation"]
+    assert "does not replace" in record["diagnostic_knowledge"]["severity_boundary"]
+    assert projection.evaluable is False
