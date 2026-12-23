@@ -298,6 +298,16 @@ code {{ overflow-wrap: anywhere; }}
 <thead><tr><th>Rule ID</th><th>Rule</th><th>Execution status</th><th>Mode</th><th>Findings</th><th>Execution detail</th></tr></thead>
 <tbody>{profile_rules}</tbody>
 </table>
+<h2>Diagnostic knowledge coverage</h2>
+<p>Exact-code knowledge-base matches only. Unmapped findings are retained and are not inferred from similar rule IDs or message text.</p>
+<ul>
+<li>Total findings: {int((report.get('diagnostic_coverage') or {}).get('total_findings', 0))}</li>
+<li>Matched: {int((report.get('diagnostic_coverage') or {}).get('matched_findings', 0))}</li>
+<li>Unmapped: {int((report.get('diagnostic_coverage') or {}).get('unmapped_findings', 0))}</li>
+<li>Exact-match rate: {_cell((report.get('diagnostic_coverage') or {}).get('match_rate_percent'))}%</li>
+</ul>
+<h3>By diagnostic code</h3>
+<ul>{''.join(f"<li><code>{_cell(item.get('code'))}</code>: {int(item.get('count', 0))}</li>" for item in (report.get('diagnostic_coverage') or {}).get('by_code', [])) or '<li>No diagnostic codes.</li>'}</ul>
 <h2>Quality analytics</h2>
 <h3>By CTD module</h3>
 <ul>{module_summary}</ul>
