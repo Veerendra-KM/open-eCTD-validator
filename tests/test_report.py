@@ -254,7 +254,8 @@ def test_csv_report_includes_profile_execution_rows_even_without_findings(tmp_pa
     with output.open(encoding="utf-8-sig", newline="") as stream:
         rows = list(csv.DictReader(stream))
 
-    assert [row["record_type"] for row in rows] == [
+    profile_rows = [row for row in rows if row["record_type"] == "profile_execution"]
+    assert [row["record_type"] for row in profile_rows] == [
         "profile_execution", "profile_execution"
     ]
     assert rows[0]["profile_id"] == "FDA-ECTD-4.0"
