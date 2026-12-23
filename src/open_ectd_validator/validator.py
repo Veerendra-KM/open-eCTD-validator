@@ -3795,6 +3795,7 @@ def validate_submission(
     jp_ectd_type: str | None = None,
     ich_v4_schema_file: str | Path | None = None,
     ich_v4_schema_package_root: str | Path | None = None,
+    as_of_date: str | None = None,
 ) -> list[Finding]:
     """Run implemented checks on a submission folder.
 
@@ -4164,6 +4165,7 @@ def validate_submission(
                 "jp_ectd_type": jp_ectd_type,
                 "ich_v4_schema_file": ich_v4_schema_file,
                 "ich_v4_schema_package_root": ich_v4_schema_package_root,
+                "as_of_date": as_of_date,
             },
         )
         findings.extend(engine_result.findings)
