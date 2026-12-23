@@ -26,6 +26,7 @@ from .v4.fda_activity_rules import (
     evaluate_fda_forward_compatibility_legacy_alias,
 )
 from .v4.fda_pdf_security import validate_fda_v4_criterion_531
+
 from .v4.package_validation import validate_pmda_jp_v4_package
 
 SEQUENCE_NAME = re.compile(r"^\d{4}$")
@@ -3620,6 +3621,103 @@ def validate_fda_v4_criterion_529(submission_root: str | Path):
 
 
 
+
+def validate_fda_v4_criterion_532(submission_root: str | Path):
+    """Warn when a package PDF uses a version outside FDA PDF Specifications v4.1."""
+    root = Path(submission_root).resolve()
+    if not root.is_dir():
+        return RuleHandlerOutcome(
+            "not_evaluable",
+            detail="The selected package root is not a directory; US-eCTD4-532 was not evaluated.",
+        )
+    try:
+        from pypdf import PdfReader
+    except ImportError as exc:
+        return RuleHandlerOutcome(
+            "not_evaluable",
+            detail=f"PDF version inspection dependency pypdf is unavailable: {exc}",
+        )
+
+    try:
+        pdf_files = sorted(
+            (
+                path for path in root.rglob("*")
+                if not path.is_symlink() and path.is_file()
+                and path.suffix.casefold() == ".pdf"
+            ),
+            key=lambda path: path.as_posix().casefold(),
+        )
+    except OSError as exc:
+        raise ValueError(f"Could not inspect US-eCTD4-532 PDF files: {exc}") from exc
+
+    if not pdf_files:
+        return RuleHandlerOutcome(
+            "not_applicable",
+            detail="No PDF files were found in the selected package.",
+        )
+
+    allowed_versions = {"1.4", "1.5", "1.6", "1.7"}
+    findings: list[Finding] = []
+    unevaluable: list[str] = []
+    for path in pdf_files:
+        relative = _relative_path(path, root)
+        try:
+            with path.open("rb") as stream:
+                reader = PdfReader(stream, strict=False)
+                if reader.is_encrypted:
+                    # Password-protected files belong to US-eCTD4-535.
+                    unevaluable.append(relative)
+                    continue
+                header = str(reader.pdf_header or "")
+                header_match = re.fullmatch(r"%PDF-(\d+\.\d+)", header.strip())
+                catalog = reader.trailer.get("/Root")
+                catalog_version = None
+                if catalog is not None:
+                    raw_version = catalog.get("/Version")
+                    if raw_version is not None:
+                        catalog_version = str(raw_version).lstrip("/")
+                effective_version = catalog_version or (
+                    header_match.group(1) if header_match else None
+                )
+                if effective_version is None or not re.fullmatch(r"\d+\.\d+", effective_version):
+                    unevaluable.append(relative)
+                    continue
+                if effective_version not in allowed_versions:
+                    findings.append(Finding(
+                        rule_id="US-eCTD4-532",
+                        severity="WARNING",
+                        message=(
+                            "FDA validation criterion US-eCTD4-532 (Warning): "
+                            f"PDF '{relative}' uses version {effective_version}, "
+                            "outside the accepted PDF 1.4 through 1.7 range."
+                        ),
+                        path=relative,
+                        recommendation=(
+                            "Create the document using PDF 1.4 through 1.7, or "
+                            "PDF/A-1 or PDF/A-2 as specified by FDA PDF Specifications v4.1."
+                        ),
+                        category="FDA eCTD v4.0 validation criterion",
+                        source="FDA Portable Document Format (PDF) Specifications v4.1, VERSION section",
+                        technical_detail=(
+                            f"Effective PDF version: {effective_version}; "
+                            "accepted base PDF versions: 1.4, 1.5, 1.6 and 1.7."
+                        ),
+                    ))
+        except Exception as exc:
+            unevaluable.append(f"{relative} ({type(exc).__name__})")
+
+    if unevaluable:
+        return RuleHandlerOutcome(
+            "not_evaluable",
+            findings=tuple(findings),
+            detail=(
+                "PDF version could not be determined for: " + ", ".join(unevaluable)
+                + ". Password-protected PDFs require the separate US-eCTD4-535 check."
+            ),
+        )
+    return findings
+
+
 def validate_fda_v4_criterion_530(submission_root: str | Path):
     """Warn when a used non-standard PDF font has no embedded font program."""
     root = Path(submission_root).resolve()
@@ -4159,6 +4257,7 @@ def validate_submission(
                 "US-eCTD4-530": lambda context: validate_fda_v4_criterion_530(context.submission_root),
                 "US-eCTD4-529": lambda context: validate_fda_v4_criterion_529(context.submission_root),
                 "US-eCTD4-531": lambda context: validate_fda_v4_criterion_531(context.submission_root),
+                "US-eCTD4-532": lambda context: validate_fda_v4_criterion_532(context.submission_root),
                 "US-eCTD4-527": lambda context: validate_fda_v4_criterion_527(context.submission_root),
                 "US-eCTD4-528": lambda context: validate_fda_v4_criterion_528(context.submission_root),
                 "US-eCTD4-558": lambda context: validate_fda_v4_criterion_558(context.submission_root),
