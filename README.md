@@ -50,6 +50,54 @@ The integration test checks the package version and workbook version, expects se
 
 ## Current capabilities
 
+## Validation workflow
+
+The diagram below shows the application's high-level validation and review path. Profile-specific checks run only when their required inputs and scope gates are satisfied. Missing, ambiguous or unverified evidence is reported as blocked or **not evaluable**, rather than silently treated as a pass.
+
+```mermaid
+flowchart TD
+    A[Select submission folder] --> B[Inventory package and locate sequence content]
+    B --> C[Parse XML and build message or lifecycle model]
+    C --> D[Select authority and version profile]
+    D --> E{Profile scope and prerequisites satisfied?}
+    E -->|No| X[Record blocked or not-evaluable status]
+    E -->|Yes| F{Does the check require history?}
+    F -->|No| H[Run selected structural and profile rules]
+    F -->|Yes| G[Verify source, schema, reviewer decision and admitted history]
+    G --> I{History and population gates satisfied?}
+    I -->|No| X
+    I -->|Yes| H
+    H --> J[Collect findings, evidence and execution status]
+    X --> J
+    J --> K[Reviewer triage and comments]
+    K --> L[JSON, CSV and HTML reports]
+    K --> M[Dashboards and portfolio analytics]
+```
+
+### PMDA eCTD v4.0 criterion 151 workflow status
+
+The following is the currently implemented single-file CSR path under development in PR #102. It is not a representation of complete criterion 151 coverage. Multi-file CSR classification and full lifecycle-aware context selection remain outstanding.
+
+```mermaid
+flowchart TD
+    A[Admitted application history] --> B{eCTD submission type}
+    B -->|Type b| C[Defer CSR comparison]
+    B -->|Type a or c| D[Identify electronic study-data CoUs]
+    D --> E[Resolve keyword types using loaded ICH CV and verified sender definitions]
+    E --> F[Classify single-file CSR CoUs using ich-document vocabulary]
+    F --> G{CSR classification unambiguous and active?}
+    G -->|No or unsupported| N[Not evaluable]
+    G -->|Yes| H[Match study ID and study title]
+    H --> I[Compare Context of Use, Study Group Order and indication]
+    I --> J{Required code and codeSystem pairs match?}
+    J -->|Yes for every data CoU| P[Pass for implemented single-file scope]
+    J -->|Known mismatch or missing corresponding CSR| Q[Fail]
+    J -->|Ambiguous or incomplete evidence| N
+    F -.->|Multi-file CSR mapping not implemented| N
+```
+
+**Interpretation:** a pass in the PMDA diagram is limited to the implemented single-file CSR scope and the supplied, admitted history. It is not proof that all PMDA criterion 151 scenarios, all CSR representations, or the complete dossier have been validated. The evaluator must not infer missing vocabulary mappings or multi-file CSR relationships.
+
 - Select a reviewed regional history profile in the v4.0 Message Intelligence workbench and inspect its exact procedure scope, source version/review date and scope-gate result. The separate admitted-history workflow requires both the integrity-checked admission ledger and reviewer decision log, exact snapshot-to-decision matches, fresh source/schema revalidation, a regional population attestation and a separate history-completeness attestation before executing history-dependent checks. Findings include reviewer decision IDs and source/schema fingerprints. The evaluator uses messages currently loaded and validated in the workbench plus stored-only snapshots explicitly selected as original XML, reviewer-approved with `retain_stored`, revalidated and admitted during the session. Stored-only snapshots are never silently imported, and the operator attestation is not independent proof of dossier completeness.
 - Select an exact authority/version profile ID from the registry-backed desktop selector, or choose generic checks only. Profile execution status is recorded separately from findings.
 - Evaluate selected v4.0 application history with the evidence-gated v3.2.2 legacy Leaf Reference bridge after the normal admission and completeness gates. Suspended legacy Leaf references are checked against the historical-existence portion of eCTD4-080, related legacy Leaf references against eCTD4-026, and Context of Use equivalence against eCTD4-025 only with a reviewer-approved, digest-verified crosswalk. Missing or uncertain evidence remains fail-closed; this is not complete coverage of those criteria.
