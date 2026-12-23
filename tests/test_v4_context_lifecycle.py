@@ -2,10 +2,12 @@ from open_ectd_validator.v4.context_lifecycle import project_current_contexts
 from open_ectd_validator.v4.models import V4ContextOfUse, V4Message, V4SubmissionUnit
 
 
-def _context(context_id, *, status="active", related=(), document_id=None):
+def _context(context_id, *, status="active", related=(), document_id="__default__"):
+    if document_id == "__default__":
+        document_id = f"doc-{context_id}" if status == "active" else None
     return V4ContextOfUse(
         context_of_use_id=context_id,
-        document_reference_id=document_id or f"doc-{context_id}" if status == "active" else document_id,
+        document_reference_id=document_id,
         status_code=status,
         related_context_of_use_ids=tuple(related),
     )
@@ -103,7 +105,8 @@ def test_projection_is_not_evaluable_for_active_context_without_document():
         _message(1, _context("cou-1", document_id=None)),
     ])
 
-    assert result.status == "resolved"
+    assert result.status == "not_evaluable"
+    assert any("no Document Reference" in error for error in result.errors)
 
 
 def test_projection_is_not_evaluable_for_duplicate_sequence_numbers():
