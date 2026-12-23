@@ -130,6 +130,15 @@ from .message_parser import (
     parse_v4_message,
     validate_and_parse_v4_message,
 )
+
+from .fda_sample_archive import (
+    FDAArchiveInspection,
+    FDAArchiveIssue,
+    FDAArchiveMember,
+    FDASampleDeclaration,
+    FDASampleMessage,
+    inspect_fda_sample_archive,
+)
 from .rule_engine import (
     V4RuleDefinition,
     V4RuleEngineResult,
@@ -199,6 +208,12 @@ from .jp_cv_package import (
 )
 
 __all__ = [
+    "FDAArchiveInspection",
+    "FDAArchiveIssue",
+    "FDAArchiveMember",
+    "FDASampleDeclaration",
+    "FDASampleMessage",
+    "inspect_fda_sample_archive",
     "HISTORY_CONTRACT_VERSION",
     "V4ContextEvent",
     "V4ContextLifecycleProjection",
