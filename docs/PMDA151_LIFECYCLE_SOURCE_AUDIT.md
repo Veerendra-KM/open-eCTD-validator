@@ -67,7 +67,7 @@ Therefore:
 - The current single-file pass is therefore a bounded implementation result, not complete PMDA criterion 151 coverage.
 - No lifecycle filtering or multi-file grouping should be added until the ICH v1.7 guide and PMDA criterion mapping have been checked against source package artifacts and source-derived fixtures.
 
-## 6. Next source-gated implementation tasks
+## 6. Current official package-page reconciliation (2026-12-23)\n\nThe official ICH implementation page now explicitly identifies IG v1.7 and CV package v1.0.3 as endorsed in June 2026. The direct archive endpoint is recorded in [ICH v1.7 Source Audit](ICH_V4_IG_V17_SOURCE_AUDIT.md), but the ZIP could not be retrieved through the review channel, so section-level v1.7 verification remains open. The official PMDA page independently confirms domestic package v1.6.0.5, updated 2026-12-18, with JP CV 2026-12 and OID workbook dated 2026-12-18. The repository's previously inspected archive and fingerprints remain the evidence source for its 14 Genericode sets and 13 OID-bearing vocabularies. PMDA's official CV index lists six code sets revised in the December 2026 release: Category Event, Initial Submission Type, Context of Use, Substance Name Type, Application and Analysis Type. The package inventory records the corresponding versions and hashes.\n\n## 7. Next source-gated implementation tasks
 
 1. Obtain and inspect the official ICH v1.7 Implementation Guide package and its schema files. Compare the relevant CoU status, replacement and context-group sections with v1.6 support documentation.
 2. Extract the actual ICH `ich-context-of-use-status` and `ich-document` vocabulary codes/statuses from the official CV v1.0.3 package and record package fingerprints.

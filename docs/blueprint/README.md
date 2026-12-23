@@ -7,7 +7,7 @@ This directory is the navigation and governance hub for the Open eCTD Validator 
 - [Blueprint Overlay](../BLUEPRINT_OVERLAY.md): layered architecture, rule lifecycle, profile strategy, status model, promotion gates and delivery sequence.
 - [Regulatory Profile Registry](../REGULATORY_PROFILE_REGISTRY.md): authority/version profiles, source provenance and evidence boundaries.
 - [Master Feature Register](../MASTER_FEATURE_REGISTER.md): capability inventory, status definitions and remaining work.
-- [PMDA 151 lifecycle/source audit](../PMDA151_LIFECYCLE_SOURCE_AUDIT.md): current evidence, limitations and source-verification backlog.
+- [PMDA 151 lifecycle/source audit](../PMDA151_LIFECYCLE_SOURCE_AUDIT.md): current evidence, limitations and source-verification backlog.\n- [ICH v1.7 source audit](../ICH_V4_IG_V17_SOURCE_AUDIT.md): current official package identity and remaining direct-inspection gates.
 
 ## Execution architecture
 
@@ -34,7 +34,7 @@ This directory is the navigation and governance hub for the Open eCTD Validator 
 ## Active execution queue
 
 - [x] PR #105 lifecycle projection merged as `a07d5bf7e42357c95fe1408a252f0491c44ba52d`; PR CI passed 972 tests, 1 skipped, 0 failed. Post-merge main CI is being tracked separately.
-- [ ] Obtain and inspect the current ICH eCTD v4.0 IG v1.7 package directly; the supplemental v1.6 support document is not a substitute.
+- [ ] Complete the focused ICH v1.7 lifecycle clause-to-code review; the official package and Appendix 2 schema inventory are already held and fingerprinted.
 - [ ] Verify the PMDA v1.6.0.5 document-type and multi-file CSR relationship mapping from official package artifacts.
 - [ ] Add source-derived fixtures for lifecycle replacement, suspension, multi-file CSR and incomplete history.
 - [ ] Wire lifecycle projection into a regional evaluator only after the source, parser representation and history completeness gates are verified.
