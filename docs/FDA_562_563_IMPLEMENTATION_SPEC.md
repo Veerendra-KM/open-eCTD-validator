@@ -105,8 +105,8 @@ A passing local folder scan is not proof of complete FDA-transmitted history.
 - The activity projection connects explicit UUID/legacy aliases and fails closed on identifier reuse ambiguity within a grouped message.
 - PR #120 merged per-declaration identifier and source-order retention after superseding PR #118.
 - US-eCTD4-562 remains **not implemented** because the exact source-derived activity-start classification is not yet established.
-- US-eCTD4-563 now has a scoped declaration-level UUID consistency precheck: each declaration must carry exactly one UUID matching the normalized activity UUID. Missing UUIDs produce a High Error finding; multiple UUIDs or ambiguous activity identity remain not evaluable. The check is effective-date gated to 2027-01-16 and requires admitted application history.
-- This scoped 563 implementation does not yet complete all legacy-alias state and application-history edge cases or establish the completeness of FDA-transmitted history.
+- US-eCTD4-563 has a scoped declaration-level UUID consistency precheck merged in PR #123. Each retained declaration must carry exactly one UUID matching its normalized activity UUID. Missing UUIDs produce a High Error finding; multiple UUIDs or ambiguous activity identity remain not evaluable. The check is effective-date gated to 2027-01-16 and requires admitted application history.
+- The scoped 563 implementation does not yet complete all legacy-alias state, grouped-submission, and application-history edge cases or establish the completeness of FDA-transmitted history.
 - No FDA compliance, certification, or release-qualified claim is made.
 
 
@@ -116,6 +116,12 @@ The internal rule `FDA-FC-ALIAS-001` is a scoped warning precheck based on FDA R
 
 The numbered rule `US-eCTD4-563` additionally checks every retained Submission declaration for exactly one UUID matching its normalized activity UUID. Missing declaration UUIDs produce a High Error finding; multiple UUIDs in one declaration remain not evaluable. This closes a specific declaration-level gap, but does not claim complete criterion coverage across all FDA history and grouped-submission edge cases.
 
-This supporting rule is not assigned an FDA regulatory criterion number and does not claim full US-eCTD4-563 coverage. It does not establish the full relationship between all possible activity declarations or resolve the 562 activity-start classification. The profile retains 562 and 563 as unimplemented until their complete source-derived semantics and regression coverage are delivered.
+## 9. Criterion 562 source review and declaration ledger
 
-Repository state note: PR #120 was merged; PR #118 was closed as superseded.
+FDA Regional IG v1.9 section 8.2.8.5.1 illustrates a new regulatory activity with a UUID-only Submission identifier and Submission Type code `us_submission_type_1`. Section 8.2.8.6 illustrates the first v4.0 message for an open v3.2.2 activity with a UUID plus FDA Center OID/sequence alias and Submission Type code `us_submission_type_3`; later messages reference the established UUID. These examples establish the illustrated identity patterns, but do not provide an exhaustive mapping from every Submission Unit Type to an activity-start or continuation classification. The criterion's problem description refers to a Submission Unit Type, so the Submission Type examples must not be substituted for that missing mapping.
+
+FDA Validation Criteria v1.7 criterion 562 requires the identifier starting a new regulatory activity to be unique. TCG Table 3 describes Submission Unit Type usage, while criterion 560 identifies four one-time types. Neither source, as reviewed, explicitly establishes that the criterion 560 one-time-type set is identical to the complete 562 activity-start classification. Therefore, 562 must not infer activity-start status from that set.
+
+The new `fda_activity_ledger.py` module builds a lossless, source-ordered ledger from the admitted normalized projection. It retains application, sequence, message, declaration index, Submission Type, Submission Unit Type, all identifier items, parsed UUIDs, and recognized FDA legacy aliases. Repeated UUID occurrences are exposed as diagnostic evidence only; they are not automatically treated as duplicate activity starts. `activity_start_classification` remains `not_determined` until an exhaustive source-derived mapping is established. This ledger is infrastructure, not an executable FDA criterion.
+
+Repository state note: PR #120 merged per-declaration identifier retention; PR #123 merged the scoped 563 declaration UUID consistency precheck; PR #118 was closed as superseded.
