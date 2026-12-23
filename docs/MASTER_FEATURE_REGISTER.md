@@ -477,3 +477,8 @@ executable diagnostics so an indexed criterion cannot be mistaken for an
 implemented rule. The initial database is deliberately limited to diagnostics
 already emitted by the FDA sample archive inspector and FDA 562/563 traceability
 records. This is a foundation, not an exhaustive regulatory error catalogue.
+
+
+### Validation error explorer UI (2026-12-23)
+
+The desktop application now exposes the versioned validation error database through a dedicated offline explorer. The diagnostic catalogue is searchable by text and filterable by authority, eCTD version, category and severity. Selecting a diagnostic displays its description, operator remediation, source references and implementation references. A separate regulatory-reference tab displays criterion status and interpretation boundaries; it does not execute or promote indexed rules. UI tests cover catalogue loading, the initial FDA 562/563 not-evaluable state and filtering.
