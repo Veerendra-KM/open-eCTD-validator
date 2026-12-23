@@ -2,7 +2,7 @@
 
 **Repository:** [open-ectd-validator](https://github.com/Veerendra-KM/open-ectd-validator)  
 **Branch reviewed:** `main`  
-**Review snapshot:** 2026-12-23  
+**Review snapshot:** 2026-12-24  
 **Implementation base:** main including PR #94 merge (`9854292f180e6b7fd92e87848eecf9026006c82b`)
 
 This register is the project-level index of capabilities, implementation boundaries and remaining work. It is an engineering inventory, not a regulatory compliance declaration. A module or UI screen existing in the repository does not by itself prove that its workflow is complete, that every rule is implemented, or that an authority would accept the result.
@@ -80,20 +80,20 @@ row-by-row audit before a new percentage can be stated.
 
 ### Current feature-inventory audit (2026-12-23)
 
-A direct recount of the **10 primary capability tables** in this register finds **73 tracked product capabilities**. The historical 75-row denominator and 43/75 (57.3%) code-present figure previously shown in the README do not match the current primary inventory and are superseded by this audit.
+A direct recount of the **10 primary capability tables** in this register finds **74 tracked product capabilities** after adding the diagnostic coverage analytics and JSON export capability, verified by PR #148 and post-merge main CI run #51423848246. The historical 75-row denominator and 43/75 (57.3%) code-present figure previously shown in the README do not match the current primary inventory and are superseded by this audit.
 
 | Status group | Capabilities | Share |
 |---|---:|---:|
-| Implemented (code present) | 41 | 56.2% |
-| Partial or partial-foundation labels | 28 | 38.4% |
+| Implemented (code present) | 42 | 56.8% |
+| Partial or partial-foundation labels | 28 | 37.8% |
 | Pending labels | 2 | 2.7% |
 | Verified (CI baseline) | 1 | 1.4% |
 | Verification required | 1 | 1.4% |
-| **Total** | **73** | **100%** |
+| **Total** | **74** | **100%** |
 
-**Current code-present share: 41/73 (56.2%).** This is a register-label measure, not a strict verified-completion percentage. The label "Implemented (code present)" means that a corresponding module, UI or profile exists; it does not prove every workflow, criterion, authority package or end-to-end path is complete. The separate historical evidence sections later in this document are supporting workstream records and are not added again to the 73-capability denominator.
+**Current code-present share: 42/74 (56.8%).** This is a register-label measure, not a strict verified-completion percentage. The label "Implemented (code present)" means that a corresponding module, UI or profile exists; it does not prove every workflow, criterion, authority package or end-to-end path is complete. The separate historical evidence sections later in this document are supporting workstream records and are not added again to the 74-capability denominator.
 
-**Strict verified completion: not yet assigned.** A CI run with 948 passed and 1 skipped establishes repository regression status for that revision, but does not independently verify each of the 73 capability rows. A defensible strict percentage requires a row-by-row evidence mapping to implementation, targeted tests, merged main commit and applicable main-branch CI. Until that audit is complete, do not reuse the historical 39/75 (52.0%) figure or present 56.2% as verified completion.
+**Strict verified completion: not yet assigned.** A CI run with 948 passed and 1 skipped establishes repository regression status for that revision, but does not independently verify each of the 74 capability rows. A defensible strict percentage requires a row-by-row evidence mapping to implementation, targeted tests, merged main commit and applicable main-branch CI. Until that audit is complete, do not reuse the historical 39/75 (52.0%) figure or present 56.8% as verified completion.
 
 The ICH eCTD v4.0 Appendix 2 catalogue has a separate 85-rule measure: **44/85 implemented (51.8%)**, **12/85 partial (14.1%)**, and **29/85 conditional on history, regional data, schema package or submission root (34.1%)**. These conditional rules are not counted as fully implemented. Regional validation remains separately incomplete.
 
@@ -219,6 +219,7 @@ The exact-ID registry in `src/open_ectd_validator/profile_registry.py` discovers
 |---|---|---|
 | Sequence history reconstruction | Partial | Expand lineage and lifecycle edge cases using realistic multi-sequence packages. |
 | Finding reports (HTML, CSV, JSON) | Implemented (code present) | Verify consistency, large exports and stable schemas. |
+| Diagnostic coverage analytics and deterministic JSON export | Implemented (code present) | Separates diagnostic catalogue coverage, regulatory-rule implementation states and observed issue-record enrichment; aggregates authority, eCTD version, severity, category, status and unmapped codes. Metrics are not compliance or criterion pass rates. PR #148 CI #51422590953 and post-merge main CI #51423848246 passed. HTML/CSV report integration is being verified separately in PR #150. |
 | Diagnostic fingerprints and duplicate summaries | Implemented (code present) | Fingerprints are grouping aids, not root-cause determinations. |
 | Reviewer statuses, comments and resolution sidecar | Implemented (code present) | Add robust migration, concurrency, audit and recovery tests. |
 | Before/after report comparison | Implemented (code present) | “Not reproduced” must not be treated as proof of correction or regulatory acceptance. |
