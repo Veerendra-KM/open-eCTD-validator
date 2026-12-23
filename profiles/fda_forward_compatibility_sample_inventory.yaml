@@ -1,0 +1,124 @@
+# Machine-readable inventory for FDA Regional Forward Compatibility XML Samples v1.0.
+# Sample-level rows are intentionally empty until the official archive is acquired
+# and every XML/documentation artifact is inspected. Do not infer rows from filenames alone.
+
+inventory_schema_version: "1.0.0"
+inventory_id: "FDA-REGIONAL-FORWARD-COMPATIBILITY-XML-SAMPLES"
+authority: "FDA"
+region: "US"
+standard: "eCTD v4.0"
+package:
+  title: "FDA Regional Forward Compatibility XML Samples"
+  version: "1.0"
+  publication_date: null
+  listed_on_fda_standards_page: true
+  listing_added_date: "2026-07-09"
+  archive_url: "https://www.fda.gov/media/193528/download?attachment="
+  standards_page_url: "https://www.fda.gov/drugs/electronic-regulatory-submission-and-review/ectd-submission-standards-ectd-v40-and-regional-m1"
+  acquisition_status: "identified_not_acquired"
+  inspection_status: "not_inspected"
+  archive_filename: null
+  archive_sha256: null
+  archive_size_bytes: null
+  acquired_at_utc: null
+  inspected_at_utc: null
+
+inventory_status:
+  state: "pending_archive_acquisition"
+  sample_record_count: null
+  message_record_count: null
+  submission_declaration_count: null
+  notes:
+    - "The FDA listing establishes that the v1.0 archive exists; it does not expose the archive's individual XML contents."
+    - "An attempted retrieval during this review was unsuccessful. No sample XML has been parsed."
+    - "Zero sample records means not yet inventoried, not that the archive contains zero samples."
+
+sample_families:
+  - id: "forward_compatibility"
+    label: "eCTD v4.0 forward-compatibility samples"
+    source_test_type: "eCTD v4.0 Forward Compatibility"
+    lifecycle_context: "v3.2.2 regulatory activity continued under v4.0"
+    evidence_status: "family_identified_from_fda_sample_process"
+  - id: "new_application"
+    label: "eCTD v4.0 new-application samples"
+    source_test_type: "eCTD v4.0 new application"
+    lifecycle_context: "new v4.0 regulatory activity"
+    evidence_status: "separate_test_type_identified_from_fda_sample_process"
+    note: "Comparison category only; membership in the forward-compatibility archive is not asserted."
+
+samples: []
+
+record_contract:
+  sample:
+    required_fields: [sample_id, package_path, family_id, artifact_sha256, artifact_size_bytes, parse_status, source_evidence]
+    fields:
+      sample_id: "Stable inventory identifier assigned after inspection."
+      package_path: "Exact relative path within the acquired archive."
+      family_id: "A declared sample_families identifier or explicitly documented additional family."
+      artifact_sha256: "SHA-256 of exact extracted artifact bytes."
+      artifact_size_bytes: "Exact extracted artifact size."
+      parse_status: "parsed, parse_error, unsupported_message, or documentation_only."
+      source_evidence: "Archive path and source-document references supporting classification."
+      messages: "Ordered message records found in this artifact."
+  message:
+    required_fields: [message_id, sequence_number, application_identity, xml_path, xml_sha256, parse_status]
+    fields:
+      message_id: "Exact identifier parsed from the message."
+      sequence_number: "Preserve the original lexical form."
+      application_identity: "Parsed from message content; never inferred from directory names."
+      xml_path: "Exact package-relative path to the XML message."
+      xml_sha256: "SHA-256 of exact XML bytes."
+      parse_status: "parsed, parse_error, or unsupported_message."
+      submission_declarations: "Ordered list retaining every individual Submission element."
+  submission_declaration:
+    required_fields: [declaration_index, submission_unit_type, submission_type, identifiers]
+    fields:
+      declaration_index: "Source-order index; extractor must document zero- or one-based convention."
+      submission_unit_type: "Exact code and code-system as parsed; no guessed label mapping."
+      submission_type: "Exact code and code-system as parsed."
+      identifiers: "Ordered identifier items retaining root, extension, and source XML location."
+      source_xpath: "Exact source XML location for this Submission declaration."
+      activity_start_classification: "not_evaluable until authoritative FDA semantics are established."
+
+extraction_requirements:
+  - "Acquire the exact official v1.0 archive and preserve the original bytes."
+  - "Record archive filename, size, SHA-256, retrieval timestamp, and source URL."
+  - "Enumerate every archive member, including nested archives and explanatory documents."
+  - "Record a SHA-256 for every relevant extracted artifact."
+  - "Parse every XML message and retain all individual Submission declarations in source order."
+  - "Preserve message ID, sequence, application identity, Submission Unit Type, Submission Type, all identifier items, and source paths."
+  - "Record parse failures and unsupported variants instead of silently skipping them."
+  - "Link observations to exact package members and available FDA explanatory documentation."
+  - "Keep sample observations separate from normative rule semantics."
+
+interpretation_boundaries:
+  criterion_562:
+    status: "not_implemented_not_evaluable"
+    rule: "Do not classify a Submission Unit Type from sample frequency, filenames, Submission Type labels, or descriptive assumptions."
+    promotion_gate:
+      - "Explicit normative FDA mapping or unambiguous normative semantics."
+      - "Versioned source citation and exact clause/table reference."
+      - "Positive and negative fixtures covering grouped declarations and legacy-open activity continuation."
+      - "Independent review of expected outcomes."
+  criterion_563:
+    status: "scoped_independent_precheck"
+    note: "The existing declaration-level UUID consistency precheck is not complete criterion coverage."
+  samples_are_normative: false
+  sample_package_is_official: true
+  sample_package_is_an_official_submission: false
+  note: "FDA sample submissions are technical conformance tests, not official submissions or scientific review."
+
+source_documents:
+  - id: "fda_standards_page"
+    title: "FDA eCTD Submission Standards for eCTD v4.0 and Regional M1"
+    url: "https://www.fda.gov/drugs/electronic-regulatory-submission-and-review/ectd-submission-standards-ectd-v40-and-regional-m1"
+    supports: ["Package title and version listing", "2026-07-09 version-history entry"]
+  - id: "fda_forward_compatibility_archive"
+    title: "FDA Regional Forward Compatibility XML Samples v1.0"
+    url: "https://www.fda.gov/media/193528/download?attachment="
+    supports: ["Official archive location"]
+    content_inspected: false
+  - id: "fda_sample_submission_process"
+    title: "Submit an eCTD v4.0 or Standardized Data Sample to the FDA"
+    url: "https://www.fda.gov/drugs/electronic-regulatory-submission-and-review/submit-ectd-v40-or-standardized-data-sample-fda"
+    supports: ["Separate new-application and forward-compatibility test types", "Technical conformance test boundary"]

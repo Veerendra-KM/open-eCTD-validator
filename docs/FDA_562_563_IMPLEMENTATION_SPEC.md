@@ -191,3 +191,26 @@ Sources:
 - FDA, Submit an eCTD v4.0 or Standardized Data Sample to the FDA, sample process and sample type choices: https://www.fda.gov/drugs/electronic-regulatory-submission-and-review/submit-ectd-v40-or-standardized-data-sample-fda
 
 **Status impact:** this identifies the next authoritative fixture source, but US-eCTD4-562 remains not implemented / not evaluable until the archive is inspected and a complete, versioned, source-supported activity-start classification is established.
+
+
+## 13. Machine-readable forward-compatibility sample inventory
+
+The package-level inventory contract is maintained at
+`profiles/fda_forward_compatibility_sample_inventory.yaml`. It records the
+official archive identity and source URLs, acquisition and inspection state,
+sample-family distinctions, required sample/message/Submission-declaration
+fields, extraction requirements, and the evidence gates for any future 562
+classification.
+
+The `samples` collection is intentionally empty while the archive remains
+unacquired and uninspected. Null counts mean unknown, not zero. The inventory
+must be populated only from exact archive members after recording the archive
+and extracted-artifact SHA-256 fingerprints. Each individual Submission
+declaration must remain separate and retain its source order and all
+identifier items.
+
+This is an inventory contract and acquisition checkpoint, not evidence that
+the sample XML has been parsed. US-eCTD4-562 remains not implemented / not
+evaluable. Sample observations may corroborate lifecycle semantics but cannot
+be promoted into a normative code mapping without an authoritative FDA source
+and reviewed regression fixtures.
