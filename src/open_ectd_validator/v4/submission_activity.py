@@ -110,10 +110,18 @@ def project_submission_activities(
 
     declarations = []
     declaration_seen = set()
+    identifier_usage = {}
 
     for snapshot in history.snapshots:
         payload = json.loads(snapshot.normalized_payload)
         submissions = payload.get("submission_unit", {}).get("submissions", ())
+        if not submissions:
+            issues.append(V4ActivityIssue(
+                "SUBMISSION_ELEMENT_MISSING",
+                "The Submission Unit contains no Submission element; regulatory activity identity cannot be assigned.",
+                snapshot.sequence_number,
+                snapshot.message_id,
+            ))
         for submission in submissions:
             identifiers = tuple(
                 V4Identifier(root=item["root"], extension=item.get("extension"))
@@ -148,6 +156,17 @@ def project_submission_activities(
                     snapshot.message_id,
                 ))
             declaration_seen.add(declaration_key)
+            for key in set(keys):
+                usage_key = (snapshot.message_id, key)
+                previous_declaration = identifier_usage.get(usage_key)
+                if previous_declaration is not None and previous_declaration != declaration_key:
+                    issues.append(V4ActivityIssue(
+                        "IDENTIFIER_REUSED_WITHIN_MESSAGE",
+                        "A Submission identifier is shared by distinct Submission declarations in the same message; activity grouping is ambiguous.",
+                        sequence,
+                        snapshot.message_id,
+                    ))
+                identifier_usage[usage_key] = declaration_key
             for key in keys:
                 find(key)
             for key in keys[1:]:
