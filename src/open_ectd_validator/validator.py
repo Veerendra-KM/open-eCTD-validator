@@ -19,6 +19,11 @@ from .scanner import scan_submission
 from .v3_validation import validate_v3_package
 from .v4.fda_cv_validation import validate_us_ectd4_502, validate_us_ectd4_508
 from .v4.fda_history_admission import admit_fda_v4_history
+from .v4.fda_activity_history import load_admitted_fda_activity_projection
+from .v4.fda_activity_rules import (
+    evaluate_fda_v4_criterion_560,
+    evaluate_fda_v4_criterion_561,
+)
 from .v4.fda_pdf_security import validate_fda_v4_criterion_531
 from .v4.package_validation import validate_pmda_jp_v4_package
 
@@ -4132,16 +4137,19 @@ def validate_submission(
             selected_manifest = Path(manifest_path).expanduser()
             if not selected_manifest.is_absolute():
                 selected_manifest = context.submission_root / selected_manifest
-            admission = admit_fda_v4_history(context.submission_root, selected_manifest)
-            if not admission.admitted:
-                issue_text = " | ".join(
-                    f"{issue.code}: {issue.message}" for issue in admission.issues
+            try:
+                projection = load_admitted_fda_activity_projection(
+                    context.submission_root, selected_manifest
                 )
+            except (OSError, ValueError) as exc:
                 return RuleHandlerOutcome(
                     "not_evaluable",
-                    detail="FDA application history admission failed; history-wide checks were blocked. " + issue_text,
+                    detail=(
+                        "FDA application history admission or normalized activity "
+                        f"projection failed; history-wide checks were blocked. {exc}"
+                    ),
                 )
-            return handler(context.submission_root)
+            return handler(context.submission_root, projection)
 
         engine_result = execute_profile(
             selected_profile,
@@ -4165,8 +4173,8 @@ def validate_submission(
                 "US-eCTD4-559": lambda context: validate_fda_v4_criterion_559(context.submission_root),
                 "US-eCTD4-507": lambda context: validate_fda_v4_criterion_507(context.submission_root),
                 "US-eCTD4-509": lambda context: validate_fda_v4_criterion_509(context.submission_root),
-                "US-eCTD4-560": lambda context: _fda_history_gated(context, validate_fda_v4_criterion_560),
-                "US-eCTD4-561": lambda context: _fda_history_gated(context, validate_fda_v4_criterion_561),
+                "US-eCTD4-560": lambda context: _fda_history_gated(context, evaluate_fda_v4_criterion_560),
+                "US-eCTD4-561": lambda context: _fda_history_gated(context, evaluate_fda_v4_criterion_561),
                 "US-eCTD4-505": lambda context: validate_fda_v4_criterion_505(context.submission_root),
                 "FDA-CRIT-0002": lambda context: validate_fda_criterion_2(context.submission_root),
                 "FDA-CRIT-0004": lambda context: validate_fda_criterion_4(context.submission_root),
