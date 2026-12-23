@@ -88,6 +88,9 @@ def _keyword_type(
     code, oid = pair
     if oid in ich_package.keyword_type_by_oid:
         return ich_package.keyword_type_by_oid[oid]
+    for known_oid, keyword_type in ich_package.keyword_type_by_oid.items():
+        if _same_oid_family(oid, known_oid, known_oid):
+            return keyword_type
     return sender_types.get((code, oid))
 
 
