@@ -9,9 +9,7 @@ from __future__ import annotations
 
 from collections import defaultdict
 from dataclasses import dataclass
-from pathlib import Path
 from uuid import UUID
-
 from .submission_activity import V4ActivityDeclaration, V4SubmissionActivityProjection
 
 
