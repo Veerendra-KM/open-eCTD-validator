@@ -31,7 +31,7 @@ This directory is the navigation and governance hub for the Open eCTD Validator 
 | 6 | Health Canada eCTD v3.2.2 | Continue regional M1, REP, controlled-value and criterion coverage against the applicable Canadian package. |
 | 7 | Remaining v3.2.2 profiles | Expand FDA/EU/TGA structural and regional checks with exact DTD/XSD and criteria provenance. |
 
-## Active execution queue
+## Active execution queue\n\n- [ ] Implement FDA US-eCTD4-560 through -564 with a 2027-01-16 effective-date gate, complete-history requirements and grouped-application fixtures. Parser groundwork is being added separately.
 
 - [x] PR #105 lifecycle projection merged as `a07d5bf7e42357c95fe1408a252f0491c44ba52d`; PR CI passed 972 tests, 1 skipped, 0 failed. Post-merge main CI is being tracked separately.
 - [ ] Obtain and inspect the current ICH eCTD v4.0 IG v1.7 package directly; the supplemental v1.6 support document is not a substitute.
