@@ -6,7 +6,7 @@ An independent, offline-first desktop application for inspecting eCTD submission
 
 ## Implementation and verification status
 
-- **Latest PMDA study-data implementation:** PR #90 was squash-merged to main as `f8d3e8febc2ba566679e2678978f330403e2ed29`. Its PR CI run [#51016997029](https://github.com/Veerendra-KM/open-eCTD-validator/actions/runs/51016997029) passed **936 tests, 1 skipped, 0 failed**. The scoped Japan checks cover JP-eCTD4-143/-144/-147/-148 with explicit eCTD-type applicability, Document-reference ambiguity handling for -147, and path-boundary regression tests. This is pre-merge CI evidence; a separate post-merge main-branch run has not yet been observed. These are independent pre-checks, not complete PMDA criterion coverage or authority parity.
+- **Latest PMDA study-data implementation:** PRs #90, #92, #93 and #94 are merged. Scoped PMDA independent pre-checks now cover JP-eCTD4-143/-144/-145/-146/-147/-148/-149/-150, including type applicability, Document-reference ambiguity handling, SDTM/ADaM path scope and study-ID folder matching. Main commit `9854292f180e6b7fd92e87848eecf9026006c82b` passed post-merge CI [#51068766742](https://github.com/Veerendra-KM/open-eCTD-validator/actions/runs/51068766742): **948 passed, 1 skipped, 0 failed**. Criterion 151 and the remaining PMDA checklist/manual coverage are outstanding. This is scoped pre-check coverage, not complete PMDA validation or authority parity.
 
 **Repository verification snapshot: 2026-12-22**
 
@@ -21,6 +21,10 @@ An independent, offline-first desktop application for inspecting eCTD submission
 
 - PR #21 (merged as `3ddd81b6bf3b63f12fd10de96f5fe419d06249ea`) improves heuristic structured-PDF table matching across page shifts using normalized headers and occurrence order, retains page/index fallback for headerless tables, and records page-shift/matching-basis evidence. It does not establish semantic table identity, OCR, visual comparison or complete table reconstruction.
 - PR #22 (merged as `96561637e4c9ce0712e46a8fe590bdaadfc61ab6`) makes sender-defined ICH Keyword Type resolution fail closed when the same code/code-system pair has conflicting definitions. Ambiguous pairs remain unresolved; this is not an automatic ICH violation finding and does not expand regional vocabulary coverage.
+
+### Overall implementation snapshot (2026-12-23)
+
+The master feature register tracks 75 product capabilities. A fresh status-label count records 43 Implemented (code present), or **57.3% code-present**; this is not the strict verified capability percentage. The historical strict verified baseline of 39/75 (52.0%) after PR #47 is retained only as historical evidence pending a new row-by-row audit of all 75 capabilities. See [Master Feature Register](docs/MASTER_FEATURE_REGISTER.md) for status definitions and limitations.
 
 ### Run the official FDA CV v1.2 integration test
 
