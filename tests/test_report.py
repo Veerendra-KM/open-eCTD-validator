@@ -258,11 +258,11 @@ def test_csv_report_includes_profile_execution_rows_even_without_findings(tmp_pa
     assert [row["record_type"] for row in profile_rows] == [
         "profile_execution", "profile_execution"
     ]
-    assert rows[0]["profile_id"] == "FDA-ECTD-4.0"
-    assert rows[0]["profile_rule_id"] == "US-eCTD4-502"
-    assert rows[0]["execution_status"] == "executed"
-    assert rows[1]["execution_status"] == "skipped_not_implemented"
-    assert rows[1]["execution_detail"] == "No validation result is claimed."
+    assert profile_rows[0]["profile_id"] == "FDA-ECTD-4.0"
+    assert profile_rows[0]["profile_rule_id"] == "US-eCTD4-502"
+    assert profile_rows[0]["execution_status"] == "executed"
+    assert profile_rows[1]["execution_status"] == "skipped_not_implemented"
+    assert profile_rows[1]["execution_detail"] == "No validation result is claimed."
 
 
 def test_report_includes_catalogue_and_observed_diagnostic_coverage(tmp_path):
