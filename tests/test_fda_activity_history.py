@@ -15,7 +15,7 @@ def _write_message(root: Path, sequence: int, *, application_id='app-root', acti
     path = folder / 'submissionunit.xml'
     xml = (
         f'<message><id root="message-{sequence}"/><submissionUnit>'
-        f'<id root="unit-{sequence}"/><componentOf1>'
+        f'<id root="unit-{sequence}"/><code code="us_submission_unit_type_1" codeSystem="2.16.840.1.113883.3.989.5.1.2.2.1.13.2"/><componentOf1>'
         f'<sequenceNumber value="{sequence}"/><submission>'
         f'<id><item root="{activity_id}"/></id>'
         '<code code="type-a" codeSystem="1.2.3"/>'
@@ -58,6 +58,19 @@ def test_load_admitted_projection_groups_activity_across_sequences(tmp_path):
     assert activity.sequence_numbers == (1, 2)
     assert activity.message_ids == ('message-1', 'message-2')
     assert activity.submission_types == (('type-a', '1.2.3'),)
+    assert len(activity.declarations) == 2
+    assert {item.submission_unit_type_code for item in activity.declarations} == {
+        'us_submission_unit_type_1'
+    }
+    assert {item.submission_unit_type_code_system for item in activity.declarations} == {
+        '2.16.840.1.113883.3.989.5.1.2.2.1.13.2'
+    }
+    assert {item.sequence_number for item in activity.declarations} == {1, 2}
+    assert {item.message_id for item in activity.declarations} == {
+        'message-1', 'message-2'
+    }
+    assert all(item.source_xml and item.source_xml.endswith('submissionunit.xml')
+               for item in activity.declarations)
 
 
 def test_load_admitted_projection_rejects_manifest_application_mismatch(tmp_path):
