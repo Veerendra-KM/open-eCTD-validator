@@ -7,9 +7,9 @@ from dataclasses import dataclass
 from pathlib import Path, PurePosixPath
 from typing import Any, Iterable
 
-from ..diagnostic_enrichment import enrich_finding_record_with_knowledge
-
 from lxml import etree
+
+from ..diagnostic_enrichment import enrich_finding_record_with_knowledge
 
 
 @dataclass(frozen=True, slots=True)
