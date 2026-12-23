@@ -46,9 +46,10 @@ def _sender_keyword_types(
     codeSystem must be the OID of the loaded ICH Keyword Definition Type list.
     Unknown or mismatched type systems remain unresolved, never guessed.
     """
+    vocabularies = getattr(ich_package, "vocabularies", ())
     type_vocabulary = next(
         (
-            item for item in ich_package.vocabularies
+            item for item in vocabularies
             if item.vocabulary_id == "ich-keyword-definition-type"
         ),
         None,
@@ -60,7 +61,7 @@ def _sender_keyword_types(
         for definition in message.keyword_definitions:
             if not definition.code or not definition.code_system:
                 continue
-            keyword_type = ich_package.keyword_type_by_code.get(definition.code)
+            keyword_type = getattr(ich_package, "keyword_type_by_code", {}).get(definition.code)
             if keyword_type not in {"ich_keyword_type_1", "ich_keyword_type_8"}:
                 continue
             if not type_oid or definition.code_system != type_oid:
