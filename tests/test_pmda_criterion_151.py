@@ -1,10 +1,13 @@
 from pathlib import Path
 from types import SimpleNamespace
 
+from lxml import etree
+
 from open_ectd_validator.v4.models import (
     V4ContextOfUse, V4DocumentReference, V4Message, V4SubmissionUnit,
 )
 from open_ectd_validator.v4.pmda_criterion_151 import evaluate_pmda_criterion_151
+from open_ectd_validator.v4.message_parser import _context_records
 
 
 def _message(application="app-1", sequence=1, path="m5/datasets/STUDY-1/data.xpt"):
@@ -78,3 +81,25 @@ def test_non_dataset_document_does_not_count_as_electronic_study_data():
     assert result.status == "not_evaluable"
     assert result.evaluated_data_contexts == 0
     assert "No electronic study-data" in result.message
+
+
+def test_context_parser_preserves_repeated_keyword_pairs_in_source_order():
+    unit = etree.fromstring(b"""
+    <submissionUnit xmlns="urn:example">
+      <component><contextOfUse>
+        <id root="cou-1"/>
+        <referencedBy>
+          <keyword><code code="STUDY-1" codeSystem="1.2.3"/></keyword>
+          <keyword><code code="STUDY-1" codeSystem="1.2.3"/></keyword>
+          <keyword><code code="IND-1" codeSystem="9.8.7"/></keyword>
+        </referencedBy>
+      </contextOfUse></component>
+    </submissionUnit>
+    """)
+    context = _context_records(unit)[0]
+    assert context.keyword_pairs == (
+        ("STUDY-1", "1.2.3"),
+        ("STUDY-1", "1.2.3"),
+        ("IND-1", "9.8.7"),
+    )
+    assert len(context.keywords) == 2
