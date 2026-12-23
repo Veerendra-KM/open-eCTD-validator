@@ -242,33 +242,25 @@ def evaluate_pmda_criterion_151(
     # ich_document_type_2. Multi-file E3-reference classification is deliberately
     # deferred until its complete CV mapping is verified from the loaded package.
     csr_contexts: list[tuple[V4Message, V4ContextOfUse, dict[str, tuple[tuple[str, str], ...]]]] = []
-    unsupported_document_types: list[str] = []
     for message in supplied:
         for context in message.submission_unit.context_of_use:
             typed = _context_keywords_by_type(context, ich_package, sender_types)
             document_types = typed.get("ich-document", ())
             if not document_types:
                 continue
-            if len(document_types) != 1:
+            if len(document_types) > 1:
                 return PMDA151Evaluation(
                     "not_evaluable",
                     "A Context of Use contains multiple document-type keywords; CSR classification is ambiguous.",
                     application_id,
                     evaluated_data_contexts=len(electronic),
+                    evidence=evidence,
                 )
+            # Non-CSR document types are ordinary application content, not
+            # evidence that multi-file CSR classification is required.
             if document_types[0][0] == "ich_document_type_2":
                 csr_contexts.append((message, context, typed))
-            else:
-                unsupported_document_types.append(document_types[0][0])
 
-    if unsupported_document_types:
-        return PMDA151Evaluation(
-            "not_evaluable",
-            "The application contains document-type values outside the verified single-file CSR classification; multi-file report classification is not yet supported.",
-            application_id,
-            evaluated_data_contexts=len(electronic),
-            evidence=evidence,
-        )
     if not csr_contexts:
         return PMDA151Evaluation(
             "not_evaluable",
