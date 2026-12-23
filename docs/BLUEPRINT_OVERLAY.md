@@ -90,6 +90,8 @@ The registry's source baseline is not proof that the complete profile is impleme
 
 ### Workstream A: PMDA criterion 151 correctness
 
+The initial lifecycle/source review is recorded in [PMDA 151 Lifecycle Source Audit](PMDA151_LIFECYCLE_SOURCE_AUDIT.md). It is a source-gated review: current ICH v1.7 and PMDA multi-file CSR mapping still require direct verification before changing population semantics.
+
 1. Verify the current loaded ICH document vocabulary and relevant document-type mappings against the official package, not synthetic fixtures alone.
 2. Establish the authoritative distinction between single-file CSR and multi-file CSR representations, including all relevant E3-reference document types and relationship semantics.
 3. Extend the normalized model/parser only where the source structure requires it. Preserve source order and repeated coded values.
