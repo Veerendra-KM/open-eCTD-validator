@@ -186,7 +186,12 @@ def _pmda151_matching_package():
             SimpleNamespace(vocabulary_id="ich-keyword-definition-type", code_system_oid="1.2.3"),
             SimpleNamespace(vocabulary_id="ich-context-of-use", code_system_oid="2.3.4.1"),
             SimpleNamespace(vocabulary_id="ich-study-group-order", code_system_oid="7.6.5.1"),
-            SimpleNamespace(vocabulary_id="ich-document", code_system_oid="9.8.7"),
+            SimpleNamespace(
+                vocabulary_id="ich-document",
+                code_system_oid="9.8.7",
+                codes=frozenset({"ich_document_type_1", "ich_document_type_2"}),
+                statuses={"ich_document_type_1": "active", "ich_document_type_2": "active"},
+            ),
         ),
     )
 
@@ -286,6 +291,46 @@ def test_pmda151_ignores_non_csr_document_types_when_single_file_csr_is_present(
     assert result.status == "pass"
     assert result.evaluated_data_contexts == 1
     assert result.matching_csr_contexts == 1
+
+
+def test_pmda151_does_not_classify_unknown_document_type_code_as_non_csr():
+    from dataclasses import replace
+    from open_ectd_validator.v4.models import V4ContextOfUse, V4SubmissionUnit
+
+    data = _pmda151_message(1)
+    unknown = _pmda151_message(3, csr=True)
+    unknown_context = replace(
+        unknown.submission_unit.context_of_use[0],
+        keyword_pairs=(("ich_document_type_unknown", "9.8.7"),),
+    )
+    unknown = replace(
+        unknown,
+        submission_unit=replace(unknown.submission_unit, context_of_use=(unknown_context,)),
+    )
+    result = evaluate_pmda_criterion_151(
+        [data, unknown], _pmda151_matching_package(),
+        ectd_type="c", history_complete=True,
+    )
+    assert result.status == "not_evaluable"
+    assert "not present in the loaded ICH document vocabulary" in result.message
+
+
+def test_pmda151_does_not_classify_inactive_csr_document_type():
+    from dataclasses import replace
+
+    package = _pmda151_matching_package()
+    vocabulary = next(v for v in package.vocabularies if v.vocabulary_id == "ich-document")
+    inactive = replace(vocabulary, statuses={"ich_document_type_2": "deprecated"})
+    package = replace(package, vocabularies=tuple(
+        inactive if item.vocabulary_id == "ich-document" else item
+        for item in package.vocabularies
+    ))
+    result = evaluate_pmda_criterion_151(
+        [_pmda151_message(1), _pmda151_message(2, csr=True)],
+        package, ectd_type="c", history_complete=True,
+    )
+    assert result.status == "not_evaluable"
+    assert "is not active" in result.message
 
 
 def test_pmda151_fails_when_csr_indication_does_not_match_data_context():
