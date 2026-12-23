@@ -93,7 +93,7 @@ A passing local folder scan is not proof of complete FDA-transmitted history.
 
 1. Verify the exact FDA CV v1.2 code-to-label mappings for Submission Unit Type and Submission Type, including any source-defined activity-start classification.
 2. Extend the normalized projection to retain per-declaration identifiers and source-order index. PR #118 introduces this data-model foundation.
-3. Add an application-level declaration ledger that does not prematurely merge repeated UUIDs before criterion 562 can detect duplicate activity starts.
+3. Add an application-level declaration ledger that does not prematurely merge repeated UUIDs before criterion 562 can detect duplicate activity starts. **Implemented as a non-evaluating foundation in `v4/fda_562_declaration_ledger.py`; it preserves one row per Submission declaration and leaves activity-start classification `not_evaluable` until an authoritative mapping is sourced.**
 4. Implement explicit forward-compatibility state for legacy OID/sequence aliases.
 5. Add source-derived positive, negative, grouped, duplicate, legacy-continuation and incomplete-history fixtures.
 6. Wire the scoped 563 declaration UUID check through the public FDA profile and verify effective-date behavior at 2027-01-15 / 2027-01-16; keep 562 unimplemented until the exact activity-start mapping is sourced. (The date-gate regression is maintained in `tests/test_rule_engine_effective_dates.py`.)
@@ -104,9 +104,10 @@ A passing local folder scan is not proof of complete FDA-transmitted history.
 - The parser preserves ordered Submission elements and all identifier items.
 - The activity projection connects explicit UUID/legacy aliases and fails closed on identifier reuse ambiguity within a grouped message.
 - PR #120 merged per-declaration identifier and source-order retention after superseding PR #118.
-- US-eCTD4-562 remains **not implemented** because the exact source-derived activity-start classification is not yet established.
+- US-eCTD4-562 remains **not implemented** because the exact source-derived activity-start classification is not yet established. A lossless declaration-ledger foundation now preserves grouped declarations, sequence/message context, Submission Unit Type, Submission Type, and every identifier item without merging repeated UUIDs. It does not evaluate criterion 562.
 - US-eCTD4-563 now has a scoped declaration-level UUID consistency precheck: each declaration must carry exactly one UUID matching the normalized activity UUID. Missing UUIDs produce a High Error finding; multiple UUIDs or ambiguous activity identity remain not evaluable. The check is effective-date gated to 2027-01-16 and requires admitted application history.
 - This scoped 563 implementation does not yet complete all legacy-alias state and application-history edge cases or establish the completeness of FDA-transmitted history.
+- The declaration ledger is a data-model foundation only. It is not wired as an FDA criterion handler and intentionally cannot produce a 562 pass/fail result.
 - No FDA compliance, certification, or release-qualified claim is made.
 
 
