@@ -142,3 +142,36 @@ Accordingly, no mapping has been inferred from labels, descriptive prose, or 560
 - FDA TCG v1.5, Appendix A, Tables 2 and 3 (PDF pages 34-35): https://www.fda.gov/media/179700/download?attachment=
 - FDA Validation Criteria v1.7, US-eCTD4-560 description (PDF page 21): https://www.fda.gov/media/194434/download?attachment=
 - FDA Regional CV / eCTD v4.0 standards version history (CV package v1.2 support begins 2026-09-28): https://www.fda.gov/drugs/electronic-regulatory-submission-and-review/ectd-submission-standards-ectd-v40-and-regional-m1
+
+
+## 11. Additional lifecycle source review: FDA Regional IG v1.9 and TCG v1.5
+
+A follow-up review of the current FDA Regional Module 1 IG v1.9 and TCG v1.5 clarifies the examples and semantics relevant to future 562 classification, but still does not provide a complete normative mapping from every Submission Unit Type to `new activity` versus `continuation`.
+
+### 11.1 Regional IG v1.9 examples
+
+Section 8.2.8.5.1 is explicitly titled **New Regulatory Activities – Submitted as v4.0 Messages**. Its example contains one UUID item and a Submission Type code of `us_submission_type_1`. Section 8.2.8.6 is explicitly titled **Open Regulatory Activities Initiated with eCTD v3.2.2 – Initial v4.0 Message**. Its example contains a UUID plus the FDA Center OID / legacy sequence alias and a Submission Type code of `us_submission_type_3`. The latter section says subsequent v4.0 submission units for that activity reference the established UUID.
+
+These are authoritative positive examples for two lifecycle scenarios. They are not an exhaustive mapping of all Submission Unit Type codes. In particular, the examples show **Submission Type** codes, while criterion 562's problem statement keys the classification to **Submission Unit Type**. The examples must not be misread as a complete unit-type lookup table.
+
+### 11.2 TCG v1.5 Appendix A
+
+Table 2 defines allowable Submission Type / Submission Unit Type combinations. Table 3 describes the unit types, including:
+- **Presubmission:** material sent before the full application, including rolling-review or reviewable units.
+- **Application:** primary supportive material for the application, with only one Application subtype in a submission group.
+- **Amendment:** additional supportive material augmenting information previously submitted.
+- **Resubmission:** additional information following an FDA action communication.
+- **Report, Original, and Correspondence:** defined by their stated reporting, promotional/postmarketing, and routine correspondence purposes.
+
+These definitions distinguish use cases, but do not state that every unit type always starts or always continues a regulatory activity. For example, the same Submission Type may be paired with multiple unit types, and a Resubmission follows an action communication but the table does not itself specify the criterion 562 start/continuation classification. The word “Application” in a unit-type description is not by itself sufficient proof of the 562 state.
+
+### 11.3 Implementation consequence
+
+Do not implement a hard-coded mapping from these descriptions. Preserve the exact CV code, code system, Submission Type, declaration order, and source message in the ledger. A candidate mapping may be promoted to executable rule data only when an FDA source explicitly defines the activity-start semantics for the relevant code/version, or when FDA sample messages plus normative text establish the classification without inference. Record source URL, document version, section/table, effective interval, and test fixture provenance for every promoted mapping.
+
+The current evidence therefore improves lifecycle fixture design but does **not** change the status of US-eCTD4-562: not implemented / not evaluable. It also does not broaden the scoped US-eCTD4-563 precheck.
+
+Sources reviewed:
+- FDA Regional Module 1 IG v1.9, sections 8.2.8.5.1 and 8.2.8.6 (PDF pages 26-27): https://www.fda.gov/media/194432/download?attachment=
+- FDA eCTD v4.0 Technical Conformance Guide v1.5, Appendix A, Tables 2 and 3 (PDF pages 34-37): https://www.fda.gov/media/179700/download?attachment=
+- FDA Validation Criteria v1.7, US-eCTD4-562 and US-eCTD4-563 (PDF page 36): https://www.fda.gov/media/194434/download?attachment=
