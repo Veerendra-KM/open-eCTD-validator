@@ -191,7 +191,7 @@ from .jp_cv_package import (
 
 __all__ = [
     "HISTORY_CONTRACT_VERSION",
-    "evaluate_pmda_criterion_151",\n    "PMDA151Evaluation",\n    "select_pmda_oid_for_application",
+    "select_pmda_oid_for_application",
     "JapanOIDSelection",
     "JapanOIDRegistration",
     "load_archived_application_history",
