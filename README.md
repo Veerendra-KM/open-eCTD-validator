@@ -57,6 +57,7 @@ Start here:
 - **[Blueprint Overlay](docs/BLUEPRINT_OVERLAY.md):** canonical architecture and execution strategy.
 - **[Regulatory Profile Registry](docs/REGULATORY_PROFILE_REGISTRY.md):** authority/version scope, source status and evidence boundaries.
 - **[Master Feature Register](docs/MASTER_FEATURE_REGISTER.md):** capability inventory and implementation status.
+- **[FDA Production Readiness and Gap Register](docs/FDA_READINESS_AND_GAP_REGISTER.md):** FDA-specific scope, evidence gates, outstanding criteria and reliance boundaries.
 - **[PMDA criterion 151 lifecycle/source audit](docs/PMDA151_LIFECYCLE_SOURCE_AUDIT.md):** source limitations and outstanding multi-file mapping questions.
 
 The blueprint is maintained as a dedicated documentation area under `docs/blueprint/`. The same canonical blueprint content is intended to be mirrored to the GitHub Wiki page **Blueprint Overlay**; repository documentation remains the source of truth so the plan stays version-controlled with the code.
