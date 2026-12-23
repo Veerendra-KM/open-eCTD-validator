@@ -76,7 +76,7 @@ flowchart TD
 
 #### PMDA eCTD v4.0 criterion 151 workflow status
 
-The following is the currently implemented single-file CSR path under development in PR #102. It is not a representation of complete criterion 151 coverage. Multi-file CSR classification and full lifecycle-aware context selection remain outstanding.
+The following is the currently implemented single-file CSR path in the repository. It is not a representation of complete criterion 151 coverage. Multi-file CSR classification and full lifecycle-aware context selection remain outstanding.
 
 ```mermaid
 flowchart TD
