@@ -24,6 +24,8 @@ class PMDA151Evaluation:
 
 
 def _pairs(context: V4ContextOfUse) -> tuple[tuple[str, str], ...]:
+    if context.keyword_pairs:
+        return context.keyword_pairs
     result = []
     for key in context.keywords:
         if "|" not in key:

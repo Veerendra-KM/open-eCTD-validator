@@ -135,13 +135,26 @@ def _document_records(application: etree._Element | None, unit_id: str) -> tuple
     return tuple(records)
 
 
-def _context_keywords(context: etree._Element) -> dict[str, str]:
-    values: dict[str, str] = {}
+def _context_keyword_pairs(context: etree._Element) -> tuple[tuple[str, str], ...]:
+    """Return every complete coded keyword pair in source order.
+
+    Do not collapse this sequence into a dictionary: repeated keywords are
+    evidence that downstream criteria may need to assess explicitly.
+    """
+    values: list[tuple[str, str]] = []
     for keyword in _descendants(context, "keyword"):
         code, code_system = _code(_first_child(keyword, "code"))
-        if code:
-            values[f"{code_system or ''}|{code}"] = code
-    return values
+        if code and code_system:
+            values.append((code, code_system))
+    return tuple(values)
+
+
+def _context_keywords(context: etree._Element) -> dict[str, str]:
+    # Backwards-compatible view for consumers of the original normalized model.
+    return {
+        f"{code_system}|{code}": code
+        for code, code_system in _context_keyword_pairs(context)
+    }
 
 
 def _keyword_definition_records(application: etree._Element | None) -> tuple[V4KeywordDefinition, ...]:
@@ -213,6 +226,7 @@ def _context_records(unit: etree._Element) -> tuple[V4ContextOfUse, ...]:
             code=code,
             code_system=code_system,
             keywords=_context_keywords(context),
+            keyword_pairs=_context_keyword_pairs(context),
             status_code=status.strip().lower(),
             priority_number=priority,
             related_context_of_use_ids=tuple(related_ids),

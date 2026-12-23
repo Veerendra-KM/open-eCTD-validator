@@ -45,6 +45,9 @@ class V4ContextOfUse:
     priority_number: str | None = None
     related_context_of_use_ids: tuple[str, ...] = ()
     identifier: V4Identifier | None = None
+    # Ordered coded values preserve repeated Context of Use keywords; the legacy
+    # mapping above remains available to existing consumers.
+    keyword_pairs: tuple[tuple[str, str], ...] = ()
 
 
 @dataclass(frozen=True, slots=True)
