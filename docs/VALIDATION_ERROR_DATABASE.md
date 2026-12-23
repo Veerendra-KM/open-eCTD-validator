@@ -69,3 +69,17 @@ The report analysis pipeline attaches a diagnostic_knowledge object to each find
 Matched records expose the knowledge-base description, remediation, implementation references and descriptive knowledge severity. These values are additive metadata: the bridge does not overwrite finding severity, rule ID, category, message or recommendation. Knowledge severity is not substituted for regulatory criterion severity. Unmatched findings are explicitly marked unmapped rather than assigned guessed guidance.
 
 Regulatory rule references remain separate. This bridge does not activate FDA US-eCTD4-562 or -563 and does not change rule execution status. Tests cover exact matching, explicit-code precedence, near-match rejection, preservation of original fields and report-pipeline integration.
+
+
+## v3.2.2 lifecycle issue enrichment
+
+The sequence-history report enriches its structured `issues` records using the
+same exact-code bridge. The database includes internal diagnostic entries for
+missing/unreadable sequence indexes, unsupported lifecycle operations, unsafe
+or missing hrefs, duplicate active paths, unresolved/ambiguous modified-file
+references and missing/unsafe document files. Each issue retains its original
+`code`, `severity`, message and contextual fields; `diagnostic_knowledge`
+adds the matched description and remediation. The entries are explicitly
+internal diagnostics, not ICH or regional regulatory criteria. The v3.2.2
+sequence-history adapter remains separate from eCTD v4.0 Context of Use
+semantics.
