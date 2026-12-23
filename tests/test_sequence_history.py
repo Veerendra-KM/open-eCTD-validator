@@ -303,4 +303,4 @@ def test_sequence_history_issues_include_exact_diagnostic_knowledge(tmp_path):
     assert issue["diagnostic_knowledge"]["status"] == "matched"
     assert issue["diagnostic_knowledge"]["code"] == issue["code"]
     assert issue["diagnostic_knowledge"]["remediation"]
-    assert "not a regulatory criterion" in issue["diagnostic_knowledge"]["severity_boundary"]
+    assert "does not replace the finding severity" in issue["diagnostic_knowledge"]["severity_boundary"]
