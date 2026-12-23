@@ -175,3 +175,19 @@ Sources reviewed:
 - FDA Regional Module 1 IG v1.9, sections 8.2.8.5.1 and 8.2.8.6 (PDF pages 26-27): https://www.fda.gov/media/194432/download?attachment=
 - FDA eCTD v4.0 Technical Conformance Guide v1.5, Appendix A, Tables 2 and 3 (PDF pages 34-37): https://www.fda.gov/media/179700/download?attachment=
 - FDA Validation Criteria v1.7, US-eCTD4-562 and US-eCTD4-563 (PDF page 36): https://www.fda.gov/media/194434/download?attachment=
+
+
+## 12. Official FDA forward-compatibility sample package identified
+
+The FDA eCTD v4.0 standards page lists **FDA Regional Forward Compatibility XML Samples**, version 1.0, under Supportive Files. The version-history entry says these samples were added on 2026-07-09. The same standards page separately lists FDA Regional Module 1 XML Samples version 3.0. This is a primary-source fixture source and should be included in the next source-artifact acquisition and review pass.
+
+FDA's sample-submission process also explicitly distinguishes two requested test types: **eCTD v4.0 new application** and **eCTD v4.0 Forward Compatibility**. FDA says the sample submissions are technical conformance tests, not official submissions or scientific review. This reinforces the need to maintain separate new-activity and legacy-open-activity fixture families.
+
+Important evidence boundary: the standards page confirms that the forward-compatibility sample archive exists and identifies its version, but the archive's individual XML files have not yet been acquired and inspected in this repository review. Therefore, no unit-type mapping or criterion 562 classification is inferred from the package listing alone. Once the archive is obtained, each message should be parsed and inventoried with its package path, message ID, sequence number, Submission Unit Type, Submission Type, all Submission identifiers, and any accompanying FDA explanatory documentation. Sample observations should be treated as corroborating examples, not as a complete normative mapping unless the accompanying FDA guidance explicitly establishes the semantics.
+
+Sources:
+- FDA eCTD Submission Standards for eCTD v4.0 and Regional M1, 2026 version history (2026-07-09) and Supportive Files listing: https://www.fda.gov/drugs/electronic-regulatory-submission-and-review/ectd-submission-standards-ectd-v40-and-regional-m1
+- FDA Regional Forward Compatibility XML Samples v1.0 archive: https://www.fda.gov/media/193528/download?attachment=
+- FDA, Submit an eCTD v4.0 or Standardized Data Sample to the FDA, sample process and sample type choices: https://www.fda.gov/drugs/electronic-regulatory-submission-and-review/submit-ectd-v40-or-standardized-data-sample-fda
+
+**Status impact:** this identifies the next authoritative fixture source, but US-eCTD4-562 remains not implemented / not evaluable until the archive is inspected and a complete, versioned, source-supported activity-start classification is established.
