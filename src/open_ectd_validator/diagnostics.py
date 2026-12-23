@@ -6,6 +6,7 @@ from collections import defaultdict
 from pathlib import PurePosixPath
 from typing import Iterable
 from .models import Finding
+from .diagnostic_enrichment import enrich_finding_record_with_knowledge
 from .regulatory_vocabulary import enrich_finding_record
 
 _RULE_CATEGORIES = {
@@ -59,6 +60,7 @@ def analyze_findings(findings: Iterable[Finding]) -> dict:
         record["category"] = classify_finding(finding)
         record["finding_id"] = signature
         record = enrich_finding_record(record)
+        record = enrich_finding_record_with_knowledge(record)
         groups[signature].append(record)
         enriched.append(record)
 
