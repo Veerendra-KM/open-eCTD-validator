@@ -262,3 +262,22 @@ def test_csv_report_includes_profile_execution_rows_even_without_findings(tmp_pa
     assert rows[0]["execution_status"] == "executed"
     assert rows[1]["execution_status"] == "skipped_not_implemented"
     assert rows[1]["execution_detail"] == "No validation result is claimed."
+
+
+def test_report_includes_catalogue_and_observed_diagnostic_coverage(tmp_path):
+    report = build_report(sample_findings(), tmp_path)
+    coverage = report["diagnostic_coverage"]
+    assert coverage["schema_version"] == "open-ectd-diagnostic-coverage/1.0"
+    assert coverage["catalogue"]["diagnostic_count"] > 0
+    observed = coverage["observed_issue_records"]
+    assert observed["record_count"] == 3
+    assert observed["unmapped_record_count"] == 3
+    rendered = render_html_report(report)
+    assert "Diagnostic knowledge coverage" in rendered
+    assert "Curated diagnostic catalogue entries" in rendered
+    output = write_csv_report(report, tmp_path / "diagnostic-coverage.csv")
+    with output.open(encoding="utf-8-sig", newline="") as stream:
+        rows = list(csv.DictReader(stream))
+    coverage_rows = [row for row in rows if row["record_type"] == "diagnostic_coverage"]
+    assert coverage_rows
+    assert {row["coverage_group"] for row in coverage_rows} == {"catalogue", "observed_issue_records"}
