@@ -18,6 +18,7 @@ import stat
 from lxml import etree
 
 from .message_parser import parse_v4_message
+from ..diagnostic_enrichment import enrich_finding_record_with_knowledge
 
 
 @dataclass(frozen=True, slots=True)
@@ -89,7 +90,10 @@ class FDAArchiveInspection:
             "counts": self.counts,
             "members": [asdict(item) for item in self.members],
             "messages": [asdict(item) for item in self.messages],
-            "issues": [asdict(item) for item in self.issues],
+            "issues": [
+                enrich_finding_record_with_knowledge(asdict(item))
+                for item in self.issues
+            ],
             "interpretation_boundary": {
                 "activity_start_classification": "not_evaluable",
                 "sample_content_is_normative": False,
