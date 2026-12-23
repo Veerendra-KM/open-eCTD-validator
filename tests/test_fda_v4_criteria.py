@@ -1499,7 +1499,8 @@ def _activity_history_message(
         if legacy_sequence is not None else ""
     )
     return (
-        "<message><submissionUnit><componentOf1>"
+        "<message><submissionUnit><id root='submission-unit-1'/>"
+        "<componentOf1>"
         f"<sequenceNumber value='{sequence}'/><submission>"
         f"<id><item root='{activity_uuid}'/>{legacy_item}</id>"
         f"<code code='{submission_type}' "
