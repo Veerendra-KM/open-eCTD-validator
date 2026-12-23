@@ -18,6 +18,8 @@ import stat
 from lxml import etree
 
 from .message_parser import parse_v4_message
+from ..diagnostic_enrichment import enrich_finding_record_with_knowledge
+from ..validation_error_database import load_validation_error_database
 
 
 @dataclass(frozen=True, slots=True)
@@ -82,6 +84,7 @@ class FDAArchiveInspection:
         }
 
     def to_dict(self) -> dict[str, Any]:
+        diagnostic_database = load_validation_error_database()
         return {
             "archive_filename": self.archive_filename,
             "archive_size_bytes": self.archive_size_bytes,
@@ -89,7 +92,12 @@ class FDAArchiveInspection:
             "counts": self.counts,
             "members": [asdict(item) for item in self.members],
             "messages": [asdict(item) for item in self.messages],
-            "issues": [asdict(item) for item in self.issues],
+            "issues": [
+                enrich_finding_record_with_knowledge(
+                    asdict(item), database=diagnostic_database
+                )
+                for item in self.issues
+            ],
             "interpretation_boundary": {
                 "activity_start_classification": "not_evaluable",
                 "sample_content_is_normative": False,

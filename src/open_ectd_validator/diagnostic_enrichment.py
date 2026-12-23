@@ -11,14 +11,15 @@ def enrich_finding_record_with_knowledge(
     *,
     database: ValidationErrorDatabase | None = None,
 ) -> dict[str, Any]:
-    """Add exact-match guidance without changing the original finding fields.
+    """Add exact-match guidance without changing the original record fields.
 
-    An explicit diagnostic_code takes precedence over rule_id. No fuzzy or
-    prefix matching is performed. Unmatched findings remain explicitly unmapped.
+    An explicit diagnostic_code takes precedence. Otherwise, rule_id is used
+    for ordinary findings and code is used for structured archive issues.
+    No fuzzy or prefix matching is performed.
     """
     result = dict(record)
     knowledge_base = database or load_validation_error_database()
-    code = result.get("diagnostic_code") or result.get("rule_id")
+    code = result.get("diagnostic_code") or result.get("rule_id") or result.get("code")
     diagnostic = knowledge_base.get_diagnostic(code) if isinstance(code, str) and code else None
     if diagnostic is None:
         result["diagnostic_knowledge"] = {
