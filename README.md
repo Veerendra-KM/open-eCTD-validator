@@ -24,7 +24,7 @@ An independent, offline-first desktop application for inspecting eCTD submission
 
 ### Overall implementation snapshot (2026-12-23)
 
-The master feature register tracks 75 product capabilities. A fresh status-label count records 43 Implemented (code present), or **57.3% code-present**; this is not the strict verified capability percentage. The historical strict verified baseline of 39/75 (52.0%) after PR #47 is retained only as historical evidence pending a new row-by-row audit of all 75 capabilities. See [Master Feature Register](docs/MASTER_FEATURE_REGISTER.md) for status definitions and limitations.
+A direct recount of the 10 primary capability tables in the master feature register finds **73 tracked product capabilities**, with **41/73 (56.2%) labelled Implemented (code present)**. This is a code-present status share, not strict verified completion. The previous 75-row / 43-capability count did not match the current primary inventory and is superseded. Strict verified completion remains unassigned until every capability row has implementation, targeted-test, merged-main and applicable CI evidence mapped. See [Master Feature Register](docs/MASTER_FEATURE_REGISTER.md) for the audited distribution and limitations.
 
 ### Run the official FDA CV v1.2 integration test
 

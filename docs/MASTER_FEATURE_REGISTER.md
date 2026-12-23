@@ -78,21 +78,22 @@ row-by-row audit before a new percentage can be stated.
 
 ## Executive status
 
-### Implementation progress snapshot (2026-12-18)
+### Current feature-inventory audit (2026-12-23)
 
-The status distribution below is the historical **69-row snapshot recorded after PR #28**. It predates the subsequently merged PRs #29, #30 and #31 and must not be read as the current feature-inventory total.
+A direct recount of the **10 primary capability tables** in this register finds **73 tracked product capabilities**. The historical 75-row denominator and 43/75 (57.3%) code-present figure previously shown in the README do not match the current primary inventory and are superseded by this audit.
 
 | Status group | Capabilities | Share |
 |---|---:|---:|
-| Implemented (code present) | 26 | 37.7% |
-| Partial (including partial / verification and pending / partial labels) | 37 | 53.6% |
-| Pending (including pending for v4.0) | 3 | 4.3% |
-| Blocked on source evidence | 1 | 1.4% |
+| Implemented (code present) | 41 | 56.2% |
+| Partial or partial-foundation labels | 28 | 38.4% |
+| Pending labels | 2 | 2.7% |
+| Verified (CI baseline) | 1 | 1.4% |
 | Verification required | 1 | 1.4% |
-| Verified CI baseline entry | 1 | 1.4% |
-| **Total** | **69** | **100%** |
+| **Total** | **73** | **100%** |
 
-**Historical strict verified capability share after PR #44: 50.7% (38/75).** This predates later merged work, including PR #90, and is not a current percentage. A fresh row-by-row audit is required before reporting a current denominator or share. This conservative baseline counts only separately tracked capabilities with merged implementation and completed main-branch CI. FDA regional coverage remains Partial. Do not combine partial infrastructure, tests, or documentation-only work into the verified capability count. The feature register uses coarse capability-level labels; this is not a code-line or effort-weighted metric.
+**Current code-present share: 41/73 (56.2%).** This is a register-label measure, not a strict verified-completion percentage. The label "Implemented (code present)" means that a corresponding module, UI or profile exists; it does not prove every workflow, criterion, authority package or end-to-end path is complete. The separate historical evidence sections later in this document are supporting workstream records and are not added again to the 73-capability denominator.
+
+**Strict verified completion: not yet assigned.** A CI run with 948 passed and 1 skipped establishes repository regression status for that revision, but does not independently verify each of the 73 capability rows. A defensible strict percentage requires a row-by-row evidence mapping to implementation, targeted tests, merged main commit and applicable main-branch CI. Until that audit is complete, do not reuse the historical 39/75 (52.0%) figure or present 56.2% as verified completion.
 
 The ICH eCTD v4.0 Appendix 2 catalogue has a separate 85-rule measure: **44/85 implemented (51.8%)**, **12/85 partial (14.1%)**, and **29/85 conditional on history, regional data, schema package or submission root (34.1%)**. These conditional rules are not counted as fully implemented. Regional validation remains separately incomplete.
 
