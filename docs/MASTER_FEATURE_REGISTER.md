@@ -2,8 +2,8 @@
 
 **Repository:** [open-ectd-validator](https://github.com/Veerendra-KM/open-ectd-validator)  
 **Branch reviewed:** `main`  
-**Review snapshot:** 2026-12-22  
-**Implementation base:** main including PR #90 merge (`f8d3e8febc2ba566679e2678978f330403e2ed29`)
+**Review snapshot:** 2026-12-23  
+**Implementation base:** main including PR #94 merge (`9854292f180e6b7fd92e87848eecf9026006c82b`)
 
 This register is the project-level index of capabilities, implementation boundaries and remaining work. It is an engineering inventory, not a regulatory compliance declaration. A module or UI screen existing in the repository does not by itself prove that its workflow is complete, that every rule is implemented, or that an authority would accept the result.
 
@@ -165,7 +165,7 @@ The exact-ID registry in `src/open_ectd_validator/profile_registry.py` discovers
 | FDA US-eCTD4-524 initial regulatory activity Contact Party pre-check | Implemented (code present) | Checks initial sequence 1 Submissions whose FDA Submission Type is `us_submission_type_1`; warns when no `callBackContact/contactParty` is present. Any Contact Party type satisfies this presence check, matching the criterion corrective action. Does not validate contact vocabulary, details or role suitability. |
 | FDA US-eCTD4-559 Contact Party type immutability pre-check | Implemented (code present) | Compares each Contact Party `code/codeSystem` across supplied sequence history by FDA application identity and stable `contactParty.id@root`. A changed type with the same identifier produces a Warning; new IDs for new roles are allowed. Local history completeness remains an operator responsibility. |
 | EU | Partial / verification required | Workbook mapping work is documented in [EU CV workbook implementation](EU_CV_V4_WORKBOOK_IMPLEMENTATION.md). Regional IG v1.3 is a draft baseline; final requirements and complete M1 checks remain outstanding. |
-| Japan PMDA | Blocked on source evidence | See [PMDA package inventory](PMDA_JP_ECTD4_PACKAGE_INVENTORY.md). Public-index metadata is recorded; archive extraction, hashes, workbook/Genericode/OID mapping and checklist transcription remain pending. |
+| Japan PMDA | Partial | Official v1.6.0.5 package archive, hashes, workbook/Genericode/OID mappings and checklist evidence are inventoried. Scoped independent pre-checks JP-eCTD4-143/-144/-145/-146/-147/-148/-149/-150 are merged and run through the PMDA CV pipeline. Criterion 151 and the remaining checklist/manual rules, complete history semantics and authority parity remain outstanding. |
 | Australia/TGA | Partial | Profile exists. Complete M1 rule coverage and validation against current authoritative package evidence remain outstanding. |
 | Health Canada | Pending for v4.0 | Repository currently contains a Health Canada v3.2.2 profile; do not infer a v4.0 profile or allow-list. |
 
@@ -447,3 +447,12 @@ PR #47, US-eCTD4-531, is merged as `77e237b9bef992f9ca1767bb32ad5dcc0c43ef63`. I
 The merged implementation count is now **40/75 (53.3%)**. The strict verified baseline remains **39/75 (52.0%)** until PR #47's post-merge main CI passes.
 
 Both checks are criterion-specific PDF pre-checks. The font check warns about non-standard unembedded fonts; the security check warns about reviewer permission restrictions and narrowly recognizes FDA Forms using explicit filename or metadata identifiers. Neither is a complete PDF validation suite. FDA regional validation remains Partial.
+
+
+## Repository progress snapshot (2026-12-23)
+
+The latest main commit reviewed is `9854292f180e6b7fd92e87848eecf9026006c82b` (PR #94). Its post-merge main-branch GitHub Actions run [#51068766742](https://github.com/Veerendra-KM/open-eCTD-validator/actions/runs/51068766742) completed successfully: **948 passed, 1 skipped, 0 failed**. The skipped test is not counted as a pass.
+
+A fresh count of the feature-inventory rows finds **75 tracked capabilities**: 43 marked Implemented (code present), 23 Partial, 2 Pending, 3 Blocked on source evidence, 3 Verification required, and 1 Pending / partial foundation. Therefore the inventory's *code-present status share* is **43/75 (57.3%)**. This is a status-label count, not the strict verified capability percentage: individual code-present rows still have differing evidence requirements, and this snapshot does not promote criterion-level PMDA checks into separate product capabilities. The historical strict verified baseline of 39/75 (52.0%) after PR #47 is retained as a historical reference only; a full evidence audit of every capability row is required before publishing a replacement strict verified percentage.
+
+PRs #93 and #94 add scoped PMDA criteria JP-eCTD4-149 and JP-eCTD4-150. They improve the PMDA rule coverage inside an existing regional capability and therefore do not independently increase the 75-row product-capability denominator. PR #94's merged main revision is covered by the successful run above. PMDA remains Partial, not PMDA-equivalent or authority-qualified.
