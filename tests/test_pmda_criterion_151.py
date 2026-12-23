@@ -320,7 +320,12 @@ def test_pmda151_does_not_classify_inactive_csr_document_type():
 
     package = _pmda151_matching_package()
     vocabulary = next(v for v in package.vocabularies if v.vocabulary_id == "ich-document")
-    inactive = replace(vocabulary, statuses={"ich_document_type_2": "deprecated"})
+    inactive = SimpleNamespace(
+        vocabulary_id=vocabulary.vocabulary_id,
+        code_system_oid=vocabulary.code_system_oid,
+        codes=vocabulary.codes,
+        statuses={"ich_document_type_2": "deprecated"},
+    )
     package = SimpleNamespace(
         **{
             **package.__dict__,
