@@ -253,6 +253,40 @@ def test_pmda151_passes_when_single_file_csr_matches_required_context_evidence()
     assert result.matching_csr_contexts == 1
 
 
+def test_pmda151_ignores_non_csr_document_types_when_single_file_csr_is_present():
+    from open_ectd_validator.v4.models import V4ContextOfUse, V4DocumentReference, V4SubmissionUnit
+
+    data = _pmda151_message(1)
+    ordinary = _pmda151_message(3)
+    ordinary_context = V4ContextOfUse(
+        context_of_use_id="cou-ordinary",
+        document_reference_id="doc-ordinary",
+        code="ich_3.2.something",
+        code_system="2.3.4.1",
+        keyword_pairs=(("ich_document_type_1", "9.8.7"),),
+    )
+    ordinary.submission_unit = V4SubmissionUnit(
+        submission_unit_id="unit-ordinary",
+        sequence_number=3,
+        context_of_use=(ordinary_context,),
+        document_references=(
+            V4DocumentReference(
+                document_id="doc-ordinary",
+                file_path=Path("m3/32-body-data/overview.pdf"),
+            ),
+        ),
+    )
+    result = evaluate_pmda_criterion_151(
+        [data, ordinary, _pmda151_message(2, csr=True)],
+        _pmda151_matching_package(),
+        ectd_type="c",
+        history_complete=True,
+    )
+    assert result.status == "pass"
+    assert result.evaluated_data_contexts == 1
+    assert result.matching_csr_contexts == 1
+
+
 def test_pmda151_fails_when_csr_indication_does_not_match_data_context():
     result = evaluate_pmda_criterion_151(
         [
