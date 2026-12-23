@@ -137,6 +137,10 @@ from .regression import (
     V4RegressionSuiteResult,
     run_v4_regression_suite,
 )
+from .pmda_criterion_151 import (
+    PMDA151Evaluation,
+    evaluate_pmda_criterion_151,
+)
 from .models import (
     V4ContextOfUse,
     V4DocumentReference,
@@ -302,4 +306,6 @@ __all__ = [
     "validate_v4_message_with_package",
     "validate_v4_submission_package",
     "validate_pmda_jp_v4_package",
+    "PMDA151Evaluation",
+    "evaluate_pmda_criterion_151",
 ]
