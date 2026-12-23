@@ -7,7 +7,8 @@ from lxml import etree
 from open_ectd_validator.v4.controlled_vocabulary import V4VocabularyRegistry, Vocabulary
 from open_ectd_validator.v4.models import V4ContextOfUse, V4DocumentReference, V4Message, V4SubmissionUnit
 from open_ectd_validator.v4.registry import V4Rule, V4RuleRegistry
-from open_ectd_validator.v4.schema import inspect_schema_package, load_v4_schema, validate_v4_message\nfrom open_ectd_validator.v4.message_parser import parse_v4_message
+from open_ectd_validator.v4.schema import inspect_schema_package, load_v4_schema, validate_v4_message
+from open_ectd_validator.v4.message_parser import parse_v4_message
 
 
 def test_v4_message_model_uses_context_of_use_and_document_references() -> None:
