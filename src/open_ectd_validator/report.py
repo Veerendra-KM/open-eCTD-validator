@@ -10,6 +10,7 @@ from typing import Iterable
 
 from .analytics import build_quality_analytics
 from .diagnostics import analyze_findings
+from .diagnostic_coverage import build_diagnostic_coverage
 from .models import Finding
 
 SEVERITY_ORDER = {"ERROR": 0, "WARNING": 1, "INFO": 2}
@@ -77,6 +78,7 @@ def build_report(
         "category_summary": analysis["category_summary"],
         "regulatory_summary": analysis["regulatory_summary"],
         "quality_analytics": build_quality_analytics(enriched),
+        "diagnostic_coverage": build_diagnostic_coverage(enriched),
         "duplicate_groups": analysis["duplicate_groups"],
         "disclaimer": REPORT_DISCLAIMER,
         "findings": enriched,
