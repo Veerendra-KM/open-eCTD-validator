@@ -7,7 +7,7 @@ This directory is the navigation and governance hub for the Open eCTD Validator 
 - [Blueprint Overlay](../BLUEPRINT_OVERLAY.md): layered architecture, rule lifecycle, profile strategy, status model, promotion gates and delivery sequence.
 - [Regulatory Profile Registry](../REGULATORY_PROFILE_REGISTRY.md): authority/version profiles, source provenance and evidence boundaries.
 - [Master Feature Register](../MASTER_FEATURE_REGISTER.md): capability inventory, status definitions and remaining work.
-- [PMDA 151 lifecycle/source audit](../PMDA151_LIFECYCLE_SOURCE_AUDIT.md): current evidence, limitations and source-verification backlog.
+- [PMDA 151 lifecycle/source audit](../PMDA151_LIFECYCLE_SOURCE_AUDIT.md): current evidence, limitations and source-verification backlog.\n- [ICH v1.7 source audit](../ICH_V4_IG_V17_SOURCE_AUDIT.md): current official package identity and remaining direct-inspection gates.
 
 ## Execution architecture
 
