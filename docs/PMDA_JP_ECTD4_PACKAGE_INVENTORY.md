@@ -236,4 +236,10 @@ Implemented as a scoped independent pre-check for declared eCTD types a and b. C
 
 ### JP-eCTD4-151: electronic study data and clinical study report relationship
 
-Not yet implemented. The rule requires comparison of the study ID keyword code/codeSystem and the Context of Use, ICH Study Group Order and indication keyword code/codeSystem pairs between electronic study-data and at least one corresponding CSR Context of Use, with explicit type-b/type-c lifecycle handling. The current single-message PMDA CV handler does not yet supply a complete application-history relationship context. Do not infer a corresponding CSR from directory names alone or mark missing/ambiguous history as a pass.
+**Partial: single-file CSR comparison implemented; multi-file CSR and lifecycle-wide coverage remain outstanding.**
+
+PR #98 established the application-scope fail-closed evaluator foundation; PR #99 exported its API; PR #100 preserved ordered, repeated Context of Use keyword pairs; PR #101 tightened sender-defined Keyword Type resolution against the loaded ICH Keyword Definition Type vocabulary; and PR #102 added single-file CSR matching using the loaded ICH `ich-document` vocabulary. PR #102 was merged as `b0540840e4d53038a1ae71301937c5f5ca3d03e8`. Its PR CI run [#51271502888](https://github.com/Veerendra-KM/open-eCTD-validator/actions/runs/51271502888) passed **962 tests, 1 skipped, 0 failed**.
+
+The implemented single-file path compares the study ID/title coded pair and, against at least one identified single-file CSR CoU, the Context of Use, ICH Study Group Order and indication coded pairs. The Context of Use and Study Group Order comparisons permit only the documented terminal numeric OID-version suffix difference anchored to the loaded ICH vocabulary OID. Type b is deferred. Missing/ambiguous classification and incomplete history remain not_evaluable; known mismatches fail.
+
+**Not yet implemented or not yet demonstrated:** authoritative multi-file CSR grouping, complete lifecycle-aware active/superseded Context of Use selection, and end-to-end execution against a source-derived official-package fixture covering all supported CSR forms. Existing synthetic unit fixtures do not establish the complete regulatory scope. Do not infer CSR relationships from filenames or directory names, and do not mark criterion 151 fully implemented.
