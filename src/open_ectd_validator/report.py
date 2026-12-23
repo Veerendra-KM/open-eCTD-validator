@@ -25,7 +25,7 @@ CSV_FIELDS = (
     "criterion_id", "criterion_title", "validation_group", "regulatory_severity",
     "domain_id", "domain", "object_type", "failure_mode", "evidence_type",
     "remediation_class", "implementation_scope", "path", "line", "column",
-    "message", "recommendation", "source", "technical_detail", "source_url",
+    "message", "recommendation", "source", "technical_detail", "source_url", "coverage_dimension", "coverage_value", "coverage_count", "diagnostic_code", "diagnostic_knowledge_status", "diagnostic_title", "diagnostic_knowledge_severity", "diagnostic_authorities", "diagnostic_ectd_versions",
 )
 
 
@@ -130,6 +130,12 @@ def write_csv_report(report: dict, destination: str | Path) -> Path:
                 key: _spreadsheet_safe(value)
                 for key, value in row.items()
             })
+
+        coverage = report.get("diagnostic_coverage") or {}
+        for dimension, key, value_key in (("status", "by_status", "status"), ("code", "by_code", "code"), ("authority", "by_authority", "authority"), ("ectd_version", "by_ectd_version", "ectd_version")):
+            for item in coverage.get(key, []):
+                row = {"record_type": "diagnostic_coverage", "coverage_dimension": dimension, "coverage_value": item.get(value_key), "coverage_count": item.get("count"), "diagnostic_code": item.get("code"), "diagnostic_knowledge_status": item.get("status"), "diagnostic_title": item.get("title"), "diagnostic_knowledge_severity": item.get("knowledge_severity"), "diagnostic_authorities": "; ".join(item.get("authorities", [])), "diagnostic_ectd_versions": "; ".join(item.get("ectd_versions", []))}
+                writer.writerow({key: _spreadsheet_safe(value) for key, value in row.items()})
 
         # Keep no-finding, skipped and not-evaluable rules visible in CSV.
         profile_execution = report.get("profile_execution") or {}
