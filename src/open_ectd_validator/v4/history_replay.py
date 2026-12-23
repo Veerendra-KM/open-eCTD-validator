@@ -23,6 +23,7 @@ from .models import (
     V4KeywordDefinition,
     V4KeywordValue,
     V4Message,
+    V4Submission,
     V4SubmissionUnit,
 )
 
@@ -94,6 +95,17 @@ def _message_from_snapshot(snapshot: V4ApplicationSnapshot) -> V4Message:
             )
             for item in payload.get("keyword_definitions", ())
         )
+        submissions = tuple(
+            V4Submission(
+                identifiers=tuple(
+                    V4Identifier(root=value["root"], extension=value.get("extension"))
+                    for value in item.get("identifiers", ())
+                ),
+                code=item.get("code"),
+                code_system=item.get("code_system"),
+            )
+            for item in unit_data.get("submissions", ())
+        )
         unit = V4SubmissionUnit(
             submission_unit_id=unit_data["submission_unit_id"],
             submission_unit_type=unit_data.get("submission_unit_type"),
@@ -101,6 +113,7 @@ def _message_from_snapshot(snapshot: V4ApplicationSnapshot) -> V4Message:
             context_of_use=contexts,
             document_references=documents,
             submission_unit_type_code_system=unit_data.get("submission_unit_type_code_system"),
+            submissions=submissions,
         )
         return V4Message(
             message_id=payload["message_id"],
