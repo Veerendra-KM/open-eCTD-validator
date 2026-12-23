@@ -176,7 +176,7 @@ def _pmda151_matching_package():
     return SimpleNamespace(
         keyword_type_by_oid={
             "9.8.7": "ich-document",
-            "7.6.5": "ich-study-group-order",
+            "7.6.5.1": "ich-study-group-order",
         },
         keyword_type_by_code={
             "ich_keyword_type_1": "ich_keyword_type_1",
