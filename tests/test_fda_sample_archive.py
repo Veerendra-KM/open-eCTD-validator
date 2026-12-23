@@ -87,6 +87,7 @@ def test_archive_inspection_rejects_unsafe_member_paths(tmp_path):
     archive = tmp_path / "unsafe.zip"
     with ZipFile(archive, "w", ZIP_DEFLATED) as output:
         output.writestr("../outside.txt", "not extracted")
+        output.writestr("sample\\\\..\\\\outside.txt", "not extracted")
         output.writestr("sample-c/readme.txt", "safe")
 
     report = inspect_fda_sample_archive(archive)
