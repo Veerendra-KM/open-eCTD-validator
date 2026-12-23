@@ -22,18 +22,18 @@ class V4PackageFinding:
 
     @property
     def issue_record(self) -> dict[str, Any]:
-        \"\"\"Return a serializable diagnostic record enriched by exact rule-ID lookup.
+        """Return a serializable diagnostic record enriched by exact rule-ID lookup.
 
         Regulatory rule IDs are not assumed to be internal diagnostic codes.
         Unmapped records remain explicitly marked as such, and the original
         rule ID, severity, category, message and path are preserved.
-        \"\"\"
+        """
         return enrich_finding_record_with_knowledge({
-            \"rule_id\": self.rule_id,
-            \"severity\": self.severity,
-            \"category\": self.category,
-            \"message\": self.message,
-            \"path\": self.path,
+            "rule_id": self.rule_id,
+            "severity": self.severity,
+            "category": self.category,
+            "message": self.message,
+            "path": self.path,
         })
 
 
@@ -178,7 +178,7 @@ def validate_v4_submission_package(
     for item in allowed_package_files:
         # Allow-list entries are package-root-relative, never parent-relative.
         raw_item = str(item).strip()
-        if not raw_item or "\\" in raw_item:
+        if not raw_item or "\" in raw_item:
             continue
         allow_path = PurePosixPath(raw_item)
         if allow_path.is_absolute() or any(part == ".." for part in allow_path.parts):
@@ -692,7 +692,7 @@ def validate_pmda_jp_v4_package(
             None,
         ) if text_node is not None else None
         raw_path = _attr(reference, "value")
-        if not raw_path or "\\" in raw_path:
+        if not raw_path or "\" in raw_path:
             continue
         reference_path = PurePosixPath(raw_path)
         if reference_path.is_absolute() or any(part == ".." for part in reference_path.parts):
