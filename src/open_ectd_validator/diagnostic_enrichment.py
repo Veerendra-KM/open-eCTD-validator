@@ -41,6 +41,8 @@ def enrich_finding_record_with_knowledge(
         "remediation": list(diagnostic.remediation),
         "source_references": list(diagnostic.source_references),
         "implementation_refs": list(diagnostic.implementation_refs),
+        "authorities": list(diagnostic.authorities),
+        "ectd_versions": list(diagnostic.ectd_versions),
         "severity_boundary": (
             "Knowledge-base severity is descriptive diagnostic metadata. It does not replace "
             "the finding severity or regulatory criterion severity."
