@@ -7,7 +7,7 @@ from lxml import etree
 from open_ectd_validator.v4.controlled_vocabulary import V4VocabularyRegistry, Vocabulary
 from open_ectd_validator.v4.models import V4ContextOfUse, V4DocumentReference, V4Message, V4SubmissionUnit
 from open_ectd_validator.v4.registry import V4Rule, V4RuleRegistry
-from open_ectd_validator.v4.schema import inspect_schema_package, load_v4_schema, validate_v4_message
+from open_ectd_validator.v4.schema import inspect_schema_package, load_v4_schema, validate_v4_message\nfrom open_ectd_validator.v4.message_parser import parse_v4_message
 
 
 def test_v4_message_model_uses_context_of_use_and_document_references() -> None:
@@ -233,3 +233,85 @@ def test_official_ich_v17_schema_package_valid_and_invalid_messages_when_configu
     invalid = fixture_root / "ich_v17_invalid_message.xml"
     assert validate_v4_message(valid, schema) == []
     assert validate_v4_message(invalid, schema)
+
+
+
+def _submission_parser_xml(submission_blocks: str) -> str:
+    return f"""<?xml version="1.0" encoding="UTF-8"?>
+    <PORP_IN000001UV xmlns="urn:hl7-org:v3">
+      <controlActProcess><subject><submissionUnit>
+        <id root="unit-1"/>
+        <code code="regional_sub_unit_1" codeSystem="unit-system"/>
+        <statusCode code="active"/>
+        <componentOf1>
+          <sequenceNumber value="1"/>
+          {submission_blocks}
+        </componentOf1>
+      </submissionUnit></subject></controlActProcess>
+    </PORP_IN000001UV>"""
+
+
+def test_v4_parser_preserves_new_regulatory_activity_submission_identifier_and_type(tmp_path: Path):
+    xml = tmp_path / "submissionunit.xml"
+    xml.write_text(_submission_parser_xml(
+        """<submission>
+          <id><item root="11111111-1111-4111-8111-111111111111"/></id>
+          <code code="us_submission_type_1" codeSystem="submission-type-oid"/>
+        </submission>"""
+    ), encoding="utf-8")
+
+    message = parse_v4_message(xml)
+    submissions = message.submission_unit.submissions
+
+    assert len(submissions) == 1
+    assert submissions[0].identifiers[0].root == "11111111-1111-4111-8111-111111111111"
+    assert submissions[0].identifiers[0].extension is None
+    assert submissions[0].code == "us_submission_type_1"
+    assert submissions[0].code_system == "submission-type-oid"
+
+
+def test_v4_parser_preserves_legacy_forward_compatibility_submission_identifier_pair(tmp_path: Path):
+    xml = tmp_path / "submissionunit.xml"
+    xml.write_text(_submission_parser_xml(
+        """<submission>
+          <id>
+            <item root="11111111-1111-4111-8111-111111111111"/>
+            <item root="2.16.840.1.113883.3.989.5.1.2.2.1.16.1" extension="0010"/>
+          </id>
+          <code code="us_submission_type_3" codeSystem="submission-type-oid"/>
+        </submission>"""
+    ), encoding="utf-8")
+
+    message = parse_v4_message(xml)
+    identifiers = message.submission_unit.submissions[0].identifiers
+
+    assert len(identifiers) == 2
+    assert identifiers[0].root == "11111111-1111-4111-8111-111111111111"
+    assert identifiers[1].root == "2.16.840.1.113883.3.989.5.1.2.2.1.16.1"
+    assert identifiers[1].extension == "0010"
+
+
+def test_v4_parser_preserves_multiple_submission_elements_for_grouped_submission(tmp_path: Path):
+    xml = tmp_path / "submissionunit.xml"
+    xml.write_text(_submission_parser_xml(
+        """<submission>
+          <id><item root="11111111-1111-4111-8111-111111111111"/></id>
+          <code code="us_submission_type_1" codeSystem="submission-type-oid"/>
+        </submission>
+        <submission>
+          <id><item root="22222222-2222-4222-8222-222222222222"/></id>
+          <code code="us_submission_type_2" codeSystem="submission-type-oid"/>
+        </submission>"""
+    ), encoding="utf-8")
+
+    message = parse_v4_message(xml)
+    submissions = message.submission_unit.submissions
+
+    assert len(submissions) == 2
+    assert [item.code for item in submissions] == [
+        "us_submission_type_1", "us_submission_type_2"
+    ]
+    assert [item.identifiers[0].root for item in submissions] == [
+        "11111111-1111-4111-8111-111111111111",
+        "22222222-2222-4222-8222-222222222222",
+    ]
