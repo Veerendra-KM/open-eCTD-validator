@@ -96,7 +96,7 @@ A passing local folder scan is not proof of complete FDA-transmitted history.
 3. Add an application-level declaration ledger that does not prematurely merge repeated UUIDs before criterion 562 can detect duplicate activity starts.
 4. Implement explicit forward-compatibility state for legacy OID/sequence aliases.
 5. Add source-derived positive, negative, grouped, duplicate, legacy-continuation and incomplete-history fixtures.
-6. Wire both evaluators through the public FDA profile and verify effective-date behavior at 2027-01-15 / 2027-01-16.
+6. Wire the scoped 563 declaration UUID check through the public FDA profile and verify effective-date behavior at 2027-01-15 / 2027-01-16; keep 562 unimplemented until the exact activity-start mapping is sourced.
 7. Require full CI on the exact merged commit and independent review of every expected finding.
 
 ## 7. Current status
@@ -104,13 +104,17 @@ A passing local folder scan is not proof of complete FDA-transmitted history.
 - The parser preserves ordered Submission elements and all identifier items.
 - The activity projection connects explicit UUID/legacy aliases and fails closed on identifier reuse ambiguity within a grouped message.
 - PR #120 merged per-declaration identifier and source-order retention after superseding PR #118.
-- US-eCTD4-562 and US-eCTD4-563 are **not implemented** by this specification.
+- US-eCTD4-562 remains **not implemented** because the exact source-derived activity-start classification is not yet established.
+- US-eCTD4-563 now has a scoped declaration-level UUID consistency precheck: each declaration must carry exactly one UUID matching the normalized activity UUID. Missing UUIDs produce a High Error finding; multiple UUIDs or ambiguous activity identity remain not evaluable. The check is effective-date gated to 2027-01-16 and requires admitted application history.
+- This scoped 563 implementation does not yet complete all legacy-alias state and application-history edge cases or establish the completeness of FDA-transmitted history.
 - No FDA compliance, certification, or release-qualified claim is made.
 
 
 ## 8. Implemented supporting precheck (not criterion completion)
 
-The internal rule `FDA-FC-ALIAS-001` is a scoped warning precheck based on FDA Regional IG v1.9 sections 8.2.8.2 and 8.2.8.6. It checks that a v3.2.2-forward-compatible activity carries exactly one UUID plus one FDA Center OID/sequence alias in its first v4.0 declaration, and warns if that legacy alias is repeated in a later v4.0 declaration. The rule is wired to the same admitted-history manifest gate as 560/561.
+The internal rule `FDA-FC-ALIAS-001` is a scoped warning precheck based on FDA Regional IG v1.9 sections 8.2.8.2 and 8.2.8.6. It checks that a v3.2.2-forward-compatible activity carries exactly one UUID plus one FDA Center OID/sequence alias in its first v4.0 declaration, and warns if that legacy alias is repeated in a later v4.0 declaration. The rule is wired to the same admitted-history manifest gate as 560/561/563.
+
+The numbered rule `US-eCTD4-563` additionally checks every retained Submission declaration for exactly one UUID matching its normalized activity UUID. Missing declaration UUIDs produce a High Error finding; multiple UUIDs in one declaration remain not evaluable. This closes a specific declaration-level gap, but does not claim complete criterion coverage across all FDA history and grouped-submission edge cases.
 
 This supporting rule is not assigned an FDA regulatory criterion number and does not claim full US-eCTD4-563 coverage. It does not establish the full relationship between all possible activity declarations or resolve the 562 activity-start classification. The profile retains 562 and 563 as unimplemented until their complete source-derived semantics and regression coverage are delivered.
 
