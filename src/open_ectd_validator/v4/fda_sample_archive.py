@@ -98,7 +98,7 @@ class FDAArchiveInspection:
 
 
 def _safe_member_path(name: str) -> bool:
-    if not name or "\\\\" in name:
+    if not name or chr(92) in name:
         return False
     path = PurePosixPath(name)
     return not path.is_absolute() and all(part not in {"", ".", ".."} for part in path.parts)
