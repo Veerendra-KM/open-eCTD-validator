@@ -371,6 +371,15 @@ python -m open_ectd_validator
 pytest
 ```
 
+## Command line
+
+```bash
+open-ectd-validator-cli --list-profiles
+open-ectd-validator-cli path/to/submission --profile FDA-ECTD-4.0 --format html --output report.html
+```
+
+Exit code 0 means no finding reached the `--fail-on` threshold (default `error`), 1 means one did or a rule failed, and 2 means a usage or input error. Exit code 0 is not proof of compliance: rules can be skipped or not evaluable.
+
 ## FDA eCTD v4.0 validation programme
 
 The FDA v4.0 workstream is pinned to FDA Validation Criteria v1.7 (support begins 2026-10-16), FDA Regional Module 1 Implementation Guide v1.9, and FDA Regional Controlled Vocabulary Package v1.2 (both support begins 2026-09-28), alongside ICH Implementation Guide v1.7 and ICH CV ReadMe v1.0.3 / Code List v7.0. The source-version inventory and FDA-specific criterion register are maintained in [FDA eCTD v4.0 Validation Coverage](docs/FDA_ECTD_V4_0_VALIDATION_COVERAGE.md).

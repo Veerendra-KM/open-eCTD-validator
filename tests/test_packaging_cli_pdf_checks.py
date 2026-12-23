@@ -1,0 +1,100 @@
+import io
+
+import pytest
+from PIL import Image
+from pypdf import PdfWriter
+
+from open_ectd_validator import cli
+from open_ectd_validator.resources import default_profile_directory
+from open_ectd_validator.validator import validate_submission
+from open_ectd_validator.v4.fda_pdf_checks import (
+    validate_fda_v4_criterion_533 as check_533,
+    validate_fda_v4_criterion_535 as check_535,
+    validate_fda_v4_criterion_537 as check_537,
+)
+
+
+def _blank(path, password=None, owner=None):
+    writer = PdfWriter()
+    writer.add_blank_page(width=72, height=72)
+    if password is not None:
+        writer.encrypt(user_password=password, owner_password=owner or password)
+    with path.open("wb") as stream:
+        writer.write(stream)
+
+
+def _linearized(path, extra=b""):
+    template = b"%PDF-1.7\n1 0 obj\n<< /Linearized 1 /L LENGTH >>\nendobj\n%%EOF\n"
+    size = len(template) - len(b"LENGTH") + 6
+    path.write_bytes(template.replace(b"LENGTH", b"%06d" % size) + extra)
+
+
+def test_default_profile_directory_has_profiles():
+    assert (default_profile_directory() / "fda_ectd_4_0.yaml").is_file()
+
+
+@pytest.mark.parametrize("check", [check_533, check_535, check_537])
+def test_pdf_checks_not_applicable_without_pdfs(tmp_path, check):
+    assert check(tmp_path).status == "not_applicable"
+
+
+def test_533_flags_non_linearized_and_modified_files(tmp_path):
+    _linearized(tmp_path / "good.pdf")
+    assert check_533(tmp_path) == []
+    _blank(tmp_path / "plain.pdf")
+    _linearized(tmp_path / "updated.pdf", extra=b"appended")
+    assert [f.path for f in check_533(tmp_path)] == ["plain.pdf", "updated.pdf"]
+
+
+def test_533_non_pdf_is_not_evaluable(tmp_path):
+    (tmp_path / "bad.pdf").write_bytes(b"not a pdf")
+    assert check_533(tmp_path).status == "not_evaluable"
+
+
+def test_535_flags_only_password_needed_and_exempts_forms(tmp_path):
+    _blank(tmp_path / "locked.pdf", password="secret")
+    _blank(tmp_path / "restricted.pdf", password="", owner="owner")
+    _blank(tmp_path / "Form 1571.pdf", password="secret")
+    assert [f.path for f in check_535(tmp_path)] == ["locked.pdf"]
+
+
+def test_537_flags_image_only_pdf(tmp_path):
+    Image.new("RGB", (50, 50), "white").save(tmp_path / "scan.pdf")
+    assert [f.path for f in check_537(tmp_path)] == ["scan.pdf"]
+
+
+def test_537_blank_page_is_not_evaluable(tmp_path):
+    _blank(tmp_path / "blank.pdf")
+    assert check_537(tmp_path).status == "not_evaluable"
+
+
+def test_pmda_sub_rules_are_labelled_delegated(tmp_path):
+    log = []
+    validate_submission(
+        tmp_path, execution_log=log,
+        profile_path=default_profile_directory() / "japan_ectd_4_0.yaml",
+    )
+    statuses = {row["rule_id"]: row["status"] for row in log}
+    assert statuses["JP-eCTD4-143"] == "delegated"
+    assert "skipped_no_handler" not in statuses.values()
+
+
+def test_cli_lists_profiles(capsys):
+    assert cli.main(["--list-profiles"]) == 0
+    assert "FDA-ECTD-4.0" in capsys.readouterr().out
+
+
+def test_cli_writes_report_and_sets_exit_code(tmp_path):
+    package = tmp_path / "package"
+    package.mkdir()
+    (package / "broken.xml").write_text("<a>", encoding="utf-8")
+    output = tmp_path / "report.json"
+    assert cli.main([str(package), "--output", str(output)]) == 1
+    assert output.is_file()
+    assert cli.main([str(package), "--fail-on", "never"]) == 0
+
+
+def test_cli_rejects_unknown_profile(tmp_path):
+    with pytest.raises(SystemExit) as raised:
+        cli.main([str(tmp_path), "--profile", "NOPE"])
+    assert raised.value.code == 2

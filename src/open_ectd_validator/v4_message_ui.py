@@ -11,6 +11,7 @@ from PySide6.QtWidgets import (
     QPlainTextEdit, QPushButton, QTableWidget, QTableWidgetItem, QVBoxLayout,
 )
 
+from .resources import default_profile_directory
 from .v4.application_history import (
     HISTORY_CONTRACT_VERSION,
     V4JsonlSnapshotStore,
@@ -63,8 +64,7 @@ class V4MessageIntelligenceDialog(QDialog):
         self.cv_path: Path | None = None
         self.cv_package_path: Path | None = None
         self.mapping_path = (
-            Path(__file__).resolve().parents[2]
-            / "profiles" / "ectd_v4_0_vocabulary_field_mappings.yaml"
+            default_profile_directory() / "ectd_v4_0_vocabulary_field_mappings.yaml"
         )
         self.vocabulary_registry = V4VocabularyRegistry()
         self._last_history_snapshots = ()

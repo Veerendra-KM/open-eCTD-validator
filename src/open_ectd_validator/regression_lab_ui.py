@@ -10,6 +10,7 @@ from PySide6.QtWidgets import (
     QVBoxLayout, QFileDialog, QInputDialog,
 )
 
+from .resources import default_profile_directory
 from .regression_lab import (
     apply_approved_profile_patch, approve_release, empty_laboratory,
     generate_fixture_manifest, load_laboratory, render_regression_html,
@@ -29,7 +30,7 @@ class RegressionLaboratoryDialog(QDialog):
         self.resize(1050, 760)
         self.draft = draft
         self.laboratory_path = Path(laboratory_path or default_laboratory_path())
-        self.profile_directory = Path(profile_directory or Path(__file__).resolve().parents[2] / "profiles")
+        self.profile_directory = Path(profile_directory or default_profile_directory())
         self.laboratory = load_laboratory(self.laboratory_path)
         self.latest_report = None
         self.latest_release_id = None

@@ -519,6 +519,36 @@ rules:
       it does not certify PDF/A conformance or inspect all PDF features.
     source_ids: [fda_pdf_specification, fda_validation_criteria]
 
+  - rule_id: US-eCTD4-533
+    title: FDA PDF has Fast Web View enabled
+    status: implemented_independent_precheck
+    regulatory_criterion: true
+    regulatory_severity: Warning
+    effective_date: "2024-09-16"
+    description: >
+      Checks for a linearization dictionary whose recorded length matches the file. It does not validate the hint tables.
+    source_ids: [fda_pdf_specification, fda_validation_criteria]
+
+  - rule_id: US-eCTD4-535
+    title: FDA document has no password protection
+    status: implemented_independent_precheck
+    regulatory_criterion: true
+    regulatory_severity: Warning
+    effective_date: "2024-09-16"
+    description: >
+      Flags PDFs that cannot be opened with an empty password. FDA Forms are recognised by file name only.
+    source_ids: [fda_pdf_specification, fda_validation_criteria]
+
+  - rule_id: US-eCTD4-537
+    title: FDA document is not image-only
+    status: implemented_independent_precheck
+    regulatory_criterion: true
+    regulatory_severity: Warning
+    effective_date: "2024-09-16"
+    description: >
+      Flags PDFs with image objects and no extractable text on any page. Pages drawn without text or image objects are not evaluable.
+    source_ids: [fda_pdf_specification, fda_validation_criteria]
+
   - rule_id: US-eCTD4-558
     title: FDA Regional Implementation Guide OID in message header
     status: implemented_independent_precheck

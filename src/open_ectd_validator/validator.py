@@ -6,6 +6,7 @@ confirmation of regulatory or full eCTD compliance.
 
 import hashlib
 import re
+from dataclasses import replace
 from pathlib import Path
 from uuid import UUID
 from urllib.parse import unquote, urlsplit
@@ -26,6 +27,11 @@ from .v4.fda_activity_rules import (
     evaluate_fda_forward_compatibility_legacy_alias,
 )
 from .v4.fda_pdf_security import validate_fda_v4_criterion_531
+from .v4.fda_pdf_checks import (
+    validate_fda_v4_criterion_533,
+    validate_fda_v4_criterion_535,
+    validate_fda_v4_criterion_537,
+)
 
 from .v4.package_validation import validate_pmda_jp_v4_package
 
@@ -3881,6 +3887,38 @@ def validate_fda_v4_criterion_530(submission_root: str | Path):
     return findings
 
 
+_PMDA_DELEGATED_RULE_IDS = frozenset(
+    {"JP-ECTD4-CV-001"} | {f"JP-eCTD4-{number}" for number in range(143, 151)}
+)
+
+
+def _label_delegated_pmda_rules(engine_result):
+    """Show rules evaluated inside the PMDA CV pre-check as delegated, not unhandled.
+
+    "delegated" never means passed: the parent status and this rule's own
+    finding count are reported so a reviewer can inspect what happened.
+    """
+    parent = next(
+        (item for item in engine_result.executions if item.rule_id == "JP-ECTD4-CV-PRECHECK"),
+        None,
+    )
+    if parent is None:
+        return list(engine_result.executions)
+    labelled = []
+    for item in engine_result.executions:
+        if item.status == "skipped_no_handler" and item.rule_id in _PMDA_DELEGATED_RULE_IDS:
+            count = sum(f.rule_id == item.rule_id for f in engine_result.findings)
+            item = replace(
+                item, status="delegated", execution_mode="delegated", finding_count=count,
+                detail=(
+                    f"Evaluated within JP-ECTD4-CV-PRECHECK (status: {parent.status}). "
+                    "Zero findings is not a pass claim."
+                ),
+            )
+        labelled.append(item)
+    return labelled
+
+
 def validate_submission(
     root: str | Path,
     xsd_path: str | Path | None = None,
@@ -4258,6 +4296,9 @@ def validate_submission(
                 "US-eCTD4-529": lambda context: validate_fda_v4_criterion_529(context.submission_root),
                 "US-eCTD4-531": lambda context: validate_fda_v4_criterion_531(context.submission_root),
                 "US-eCTD4-532": lambda context: validate_fda_v4_criterion_532(context.submission_root),
+                "US-eCTD4-533": lambda context: validate_fda_v4_criterion_533(context.submission_root),
+                "US-eCTD4-535": lambda context: validate_fda_v4_criterion_535(context.submission_root),
+                "US-eCTD4-537": lambda context: validate_fda_v4_criterion_537(context.submission_root),
                 "US-eCTD4-527": lambda context: validate_fda_v4_criterion_527(context.submission_root),
                 "US-eCTD4-528": lambda context: validate_fda_v4_criterion_528(context.submission_root),
                 "US-eCTD4-558": lambda context: validate_fda_v4_criterion_558(context.submission_root),
@@ -4312,7 +4353,9 @@ def validate_submission(
         )
         findings.extend(engine_result.findings)
         if execution_log is not None:
-            execution_log.extend(item.to_dict() for item in engine_result.executions)
+            execution_log.extend(
+                item.to_dict() for item in _label_delegated_pmda_rules(engine_result)
+            )
     if xsd_path is not None and xsd_target is None:
         findings.append(
             Finding(
