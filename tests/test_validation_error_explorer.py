@@ -1,4 +1,5 @@
-from PySide6.QtWidgets import QApplication, QTableWidgetItem
+from PySide6.QtCore import Qt
+from PySide6.QtWidgets import QApplication
 
 from open_ectd_validator.validation_error_explorer import ValidationErrorExplorerDialog
 
