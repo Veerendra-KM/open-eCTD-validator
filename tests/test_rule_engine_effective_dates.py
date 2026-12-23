@@ -23,6 +23,7 @@ def _execute(as_of_date):
         handlers={
             "US-eCTD4-560": lambda context: calls.append("560") or [],
             "US-eCTD4-561": lambda context: calls.append("561") or [],
+            "US-eCTD4-563": lambda context: calls.append("563") or [],
         },
         options={"as_of_date": as_of_date},
     )
@@ -30,7 +31,7 @@ def _execute(as_of_date):
     return calls, executions
 
 
-@pytest.mark.parametrize("rule_id", ["US-eCTD4-560", "US-eCTD4-561"])
+@pytest.mark.parametrize("rule_id", ["US-eCTD4-560", "US-eCTD4-561", "US-eCTD4-563"])
 def test_future_fda_activity_rule_is_not_executed_before_effective_date(rule_id):
     calls, executions = _execute("2027-01-15")
 
@@ -40,7 +41,7 @@ def test_future_fda_activity_rule_is_not_executed_before_effective_date(rule_id)
 
 
 @pytest.mark.parametrize("as_of_date", ["2027-01-16", date(2027, 1, 17)])
-@pytest.mark.parametrize("rule_id", ["US-eCTD4-560", "US-eCTD4-561"])
+@pytest.mark.parametrize("rule_id", ["US-eCTD4-560", "US-eCTD4-561", "US-eCTD4-563"])
 def test_fda_activity_rule_becomes_eligible_on_and_after_effective_date(
     rule_id, as_of_date
 ):
