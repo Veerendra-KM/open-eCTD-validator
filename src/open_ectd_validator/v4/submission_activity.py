@@ -24,6 +24,19 @@ class V4ActivityIssue:
 
 
 @dataclass(frozen=True, slots=True)
+class V4ActivityDeclaration:
+    """One Submission declaration with its message-level FDA unit context."""
+
+    sequence_number: int | None
+    message_id: str
+    source_xml: str | None
+    submission_type_code: str | None
+    submission_type_code_system: str | None
+    submission_unit_type_code: str | None
+    submission_unit_type_code_system: str | None
+
+
+@dataclass(frozen=True, slots=True)
 class V4SubmissionActivity:
     """One connected activity identity and the message declarations that cite it."""
 
@@ -32,6 +45,7 @@ class V4SubmissionActivity:
     sequence_numbers: tuple[int, ...]
     message_ids: tuple[str, ...]
     submission_types: tuple[tuple[str | None, str | None], ...]
+    declarations: tuple[V4ActivityDeclaration, ...] = ()
 
 
 @dataclass(frozen=True, slots=True)
@@ -187,6 +201,7 @@ def project_submission_activities(
         sequence_numbers = set()
         message_ids = set()
         submission_types = set()
+        activity_declarations = []
         for snapshot, submission, identifiers in records:
             for identifier in identifiers:
                 unique_identifiers[_identifier_key(identifier)] = identifier
@@ -194,6 +209,17 @@ def project_submission_activities(
                 sequence_numbers.add(snapshot.sequence_number)
             message_ids.add(snapshot.message_id)
             submission_types.add((submission.get("code"), submission.get("code_system")))
+            payload = json.loads(snapshot.normalized_payload)
+            unit = payload.get("submission_unit", {})
+            activity_declarations.append(V4ActivityDeclaration(
+                sequence_number=snapshot.sequence_number,
+                message_id=snapshot.message_id,
+                source_xml=payload.get("source_xml"),
+                submission_type_code=submission.get("code"),
+                submission_type_code_system=submission.get("code_system"),
+                submission_unit_type_code=unit.get("submission_unit_type"),
+                submission_unit_type_code_system=unit.get("submission_unit_type_code_system"),
+            ))
         activities.append(V4SubmissionActivity(
             application_id=application_id,
             identifiers=tuple(
@@ -205,6 +231,14 @@ def project_submission_activities(
             submission_types=tuple(sorted(
                 submission_types,
                 key=lambda item: (item[0] or "", item[1] or ""),
+            )),
+            declarations=tuple(sorted(
+                activity_declarations,
+                key=lambda item: (
+                    item.sequence_number if item.sequence_number is not None else -1,
+                    item.message_id,
+                    item.submission_type_code or "",
+                ),
             )),
         ))
 
