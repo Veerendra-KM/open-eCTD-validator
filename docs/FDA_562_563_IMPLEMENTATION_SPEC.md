@@ -245,3 +245,34 @@ The machine-readable inventory records these requirements under `sample_structur
 
 Source:
 - FDA, *Recommended Contents of a Sample eCTD v4.0 Forward Compatibility Submission*, updated 2026-10-16: https://www.fda.gov/media/195900/download
+
+
+## 15. Evidence-scoped sample-family classification
+
+The machine-readable sample inventory now treats an FDA sample-test type as
+evidence for the test category selected by the submitter, not as a substitute
+for inspecting each message's lifecycle semantics.
+
+Each family declares:
+- the exact FDA sample-test-type label;
+- the source-document ID and page locator supporting that label;
+- the narrow scope of what the classification establishes;
+- explicit statements of what it does not establish.
+
+The forward-compatibility and new-application categories remain separate. The
+new-application category is a comparison category only; it is not asserted to
+be contained in the forward-compatibility archive. Neither test-type label
+establishes a per-message lifecycle state or a Submission Unit Type mapping
+for US-eCTD4-562.
+
+When actual archive members are acquired, every assigned sample-family record
+must carry its own classification evidence object, linking the artifact to
+the exact archive path and the FDA source-document evidence. Message-level
+lifecycle interpretation remains a separate evidence decision. The archive
+is still unacquired and uninspected, so no sample rows or per-message
+classifications are populated at this stage.
+
+Source:
+- FDA, *Submit an eCTD v4.0 or Standardized Data Sample to the FDA*, sample
+  test-type choices: https://www.fda.gov/drugs/electronic-regulatory-submission-and-review/submit-ectd-v40-or-standardized-data-sample-fda
+

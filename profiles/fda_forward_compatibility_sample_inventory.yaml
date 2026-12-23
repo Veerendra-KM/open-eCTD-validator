@@ -37,13 +37,30 @@ sample_families:
   - id: "forward_compatibility"
     label: "eCTD v4.0 forward-compatibility samples"
     source_test_type: "eCTD v4.0 Forward Compatibility"
-    lifecycle_context: "v3.2.2 regulatory activity continued under v4.0"
-    evidence_status: "family_identified_from_fda_sample_process"
+    classification:
+      method: "explicit_fda_sample_test_type"
+      evidence_status: "source_category_confirmed"
+      source_document_ids: ["fda_sample_submission_process"]
+      source_locator: "FDA sample submission process page; selectable sample test type"
+      scope: "Identifies the requested technical sample-test category only."
+      does_not_establish:
+        - "The exact lifecycle state of every message in the archive."
+        - "A Submission Unit Type to criterion 562 activity-start mapping."
+        - "Membership of any individual artifact until the archive is acquired and inspected."
+    lifecycle_context: "not_established_by_test_type_alone"
   - id: "new_application"
     label: "eCTD v4.0 new-application samples"
     source_test_type: "eCTD v4.0 new application"
-    lifecycle_context: "new v4.0 regulatory activity"
-    evidence_status: "separate_test_type_identified_from_fda_sample_process"
+    classification:
+      method: "explicit_fda_sample_test_type"
+      evidence_status: "separate_source_category_confirmed"
+      source_document_ids: ["fda_sample_submission_process"]
+      source_locator: "FDA sample submission process page; selectable sample test type"
+      scope: "Separate technical sample-test category, retained for comparison."
+      does_not_establish:
+        - "Membership in the forward-compatibility archive."
+        - "A complete normative mapping for criterion 562."
+    lifecycle_context: "not_established_by_test_type_alone"
     note: "Comparison category only; membership in the forward-compatibility archive is not asserted."
 
 samples: []
@@ -59,6 +76,7 @@ record_contract:
       artifact_size_bytes: "Exact extracted artifact size."
       parse_status: "parsed, parse_error, unsupported_message, or documentation_only."
       source_evidence: "Archive path and source-document references supporting classification."
+      family_classification_evidence: "Evidence object identifying the classification method, source-document IDs, locator, scope, and limitations; required for every assigned family_id."
       messages: "Ordered message records found in this artifact."
   message:
     required_fields: [message_id, sequence_number, application_identity, xml_path, xml_sha256, parse_status]
@@ -89,6 +107,8 @@ extraction_requirements:
   - "Preserve message ID, sequence, application identity, Submission Unit Type, Submission Type, all identifier items, and source paths."
   - "Record parse failures and unsupported variants instead of silently skipping them."
   - "Link observations to exact package members and available FDA explanatory documentation."
+  - "For each sample-family assignment, record the classification method, source-document ID, source locator, scope, and limitations."
+  - "Do not promote a test-type label into a per-message lifecycle classification without inspecting the message and corroborating source evidence."
   - "Keep sample observations separate from normative rule semantics."
 
 interpretation_boundaries:
