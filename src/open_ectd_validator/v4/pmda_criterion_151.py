@@ -119,6 +119,58 @@ def _is_electronic_study_data(message: V4Message, context: V4ContextOfUse) -> bo
     )
 
 
+def _single_keyword_pair(
+    typed: dict[str, tuple[tuple[str, str], ...]],
+    keyword_type: str,
+) -> tuple[tuple[str, str] | None, bool]:
+    values = typed.get(keyword_type, ())
+    if len(values) > 1:
+        return None, True
+    return (values[0] if values else None), False
+
+
+def _same_oid_family(left: str, right: str, authoritative_oid: str | None) -> bool:
+    """Allow only a terminal numeric version difference anchored to the loaded CV OID."""
+    if not authoritative_oid:
+        return False
+    parts = authoritative_oid.rsplit(".", 1)
+    if len(parts) != 2 or not parts[1].isdigit():
+        return False
+    family = parts[0]
+    for candidate in (left, right):
+        candidate_parts = candidate.rsplit(".", 1)
+        if (
+            len(candidate_parts) != 2
+            or candidate_parts[0] != family
+            or not candidate_parts[1].isdigit()
+        ):
+            return False
+    return True
+
+
+def _same_coded_value(
+    left: tuple[str, str] | None,
+    right: tuple[str, str] | None,
+    *,
+    allow_oid_version: bool = False,
+    authoritative_oid: str | None = None,
+) -> bool:
+    if left is None or right is None:
+        return left is None and right is None
+    if left[0] != right[0]:
+        return False
+    return left[1] == right[1] or (
+        allow_oid_version and _same_oid_family(left[1], right[1], authoritative_oid)
+    )
+
+
+def _vocabulary_oid(ich_package: ICHCVPackage, vocabulary_id: str) -> str | None:
+    for vocabulary in getattr(ich_package, "vocabularies", ()):
+        if vocabulary.vocabulary_id == vocabulary_id:
+            return vocabulary.code_system_oid
+    return None
+
+
 def evaluate_pmda_criterion_151(
     messages: Iterable[V4Message],
     ich_package: ICHCVPackage,
@@ -178,17 +230,122 @@ def evaluate_pmda_criterion_151(
             application_id,
         )
 
-    # CSR classification is deliberately gated: a document-type keyword must
-    # be resolved on the CoU, and the current normalized model does not retain
-    # a reliable semantic link from every document fragment to a parent CSR.
-    # Do not substitute path-name heuristics for this missing evidence.
+    # The ICH document-type vocabulary identifies a single-file CSR with
+    # ich_document_type_2. Multi-file E3-reference classification is deliberately
+    # deferred until its complete CV mapping is verified from the loaded package.
+    csr_contexts: list[tuple[V4Message, V4ContextOfUse, dict[str, tuple[tuple[str, str], ...]]]] = []
+    unsupported_document_types: list[str] = []
+    for message in supplied:
+        for context in message.submission_unit.context_of_use:
+            typed = _context_keywords_by_type(context, ich_package, sender_types)
+            document_types = typed.get("ich-document", ())
+            if not document_types:
+                continue
+            if len(document_types) != 1:
+                return PMDA151Evaluation(
+                    "not_evaluable",
+                    "A Context of Use contains multiple document-type keywords; CSR classification is ambiguous.",
+                    application_id,
+                    evaluated_data_contexts=len(electronic),
+                )
+            if document_types[0][0] == "ich_document_type_2":
+                csr_contexts.append((message, context, typed))
+            else:
+                unsupported_document_types.append(document_types[0][0])
+
+    if unsupported_document_types:
+        return PMDA151Evaluation(
+            "not_evaluable",
+            "The application contains document-type values outside the verified single-file CSR classification; multi-file report classification is not yet supported.",
+            application_id,
+            evaluated_data_contexts=len(electronic),
+        )
+    if not csr_contexts:
+        return PMDA151Evaluation(
+            "not_evaluable",
+            "No CSR Context of Use could be identified using the loaded ICH document-type vocabulary.",
+            application_id,
+            evaluated_data_contexts=len(electronic),
+        )
+
+    cou_oid = _vocabulary_oid(ich_package, "ich-context-of-use")
+    study_order_oid = _vocabulary_oid(ich_package, "ich-study-group-order")
+    matches = 0
+    unmatched: list[str] = []
+    for _data_message, data_context, data_typed in electronic:
+        data_study_id, data_study_ambiguous = _single_keyword_pair(data_typed, "ich_keyword_type_8")
+        data_indication, data_indication_ambiguous = _single_keyword_pair(data_typed, "ich_keyword_type_1")
+        data_study_order, data_order_ambiguous = _single_keyword_pair(data_typed, "ich-study-group-order")
+        data_cou = (
+            (data_context.code, data_context.code_system)
+            if data_context.code and data_context.code_system else None
+        )
+        if (
+            data_study_ambiguous or data_indication_ambiguous or data_order_ambiguous
+            or data_study_id is None or data_cou is None
+        ):
+            return PMDA151Evaluation(
+                "not_evaluable",
+                "An electronic study-data CoU has missing or duplicate study ID/title or Context of Use evidence.",
+                application_id,
+                evaluated_data_contexts=len(electronic),
+            )
+
+        matched = False
+        for _csr_message, csr_context, csr_typed in csr_contexts:
+            csr_study_id, csr_study_ambiguous = _single_keyword_pair(csr_typed, "ich_keyword_type_8")
+            csr_indication, csr_indication_ambiguous = _single_keyword_pair(csr_typed, "ich_keyword_type_1")
+            csr_study_order, csr_order_ambiguous = _single_keyword_pair(csr_typed, "ich-study-group-order")
+            csr_cou = (
+                (csr_context.code, csr_context.code_system)
+                if csr_context.code and csr_context.code_system else None
+            )
+            if csr_study_ambiguous or csr_indication_ambiguous or csr_order_ambiguous:
+                return PMDA151Evaluation(
+                    "not_evaluable",
+                    "A CSR CoU contains duplicate study ID/title, indication, or study-group-order keywords.",
+                    application_id,
+                    evaluated_data_contexts=len(electronic),
+                )
+            if not _same_coded_value(data_study_id, csr_study_id):
+                continue
+            if not _same_coded_value(
+                data_cou, csr_cou, allow_oid_version=True, authoritative_oid=cou_oid
+            ):
+                continue
+            if not _same_coded_value(
+                data_study_order, csr_study_order,
+                allow_oid_version=True, authoritative_oid=study_order_oid,
+            ):
+                continue
+            if not _same_coded_value(data_indication, csr_indication):
+                continue
+            matched = True
+            break
+
+        if matched:
+            matches += 1
+        else:
+            unmatched.append(data_context.context_of_use_id)
+
+    evidence = tuple(
+        f"sequence={message.submission_unit.sequence_number};context={context.context_of_use_id}"
+        for message, context, _ in electronic
+    )
+    if unmatched:
+        return PMDA151Evaluation(
+            "fail",
+            "No corresponding single-file CSR CoU matched the required study ID/title, Context of Use, study-group-order, and indication evidence for every electronic study-data CoU.",
+            application_id,
+            evaluated_data_contexts=len(electronic),
+            matching_csr_contexts=matches,
+            evidence=evidence + tuple(f"unmatched={item}" for item in unmatched),
+        )
     return PMDA151Evaluation(
-        "not_evaluable",
-        "Electronic study-data CoUs were identified, but CSR CoU classification and complete four-dimension matching require an authoritative document-fragment relationship not yet represented by the normalized model.",
+        "pass",
+        "Every identified electronic study-data CoU has at least one corresponding single-file CSR CoU matching the required PMDA 151 coded evidence.",
         application_id,
         evaluated_data_contexts=len(electronic),
-        evidence=tuple(
-            f"sequence={message.submission_unit.sequence_number};context={context.context_of_use_id}"
-            for message, context, _ in electronic
-        ),
+        matching_csr_contexts=matches,
+        evidence=evidence,
     )
