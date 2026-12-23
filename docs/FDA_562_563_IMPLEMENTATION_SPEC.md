@@ -103,7 +103,7 @@ A passing local folder scan is not proof of complete FDA-transmitted history.
 
 - The parser preserves ordered Submission elements and all identifier items.
 - The activity projection connects explicit UUID/legacy aliases and fails closed on identifier reuse ambiguity within a grouped message.
-- PR #118 adds per-declaration identifier and source-order retention; it is open pending verification.
+- PR #120 merged per-declaration identifier and source-order retention after superseding PR #118.
 - US-eCTD4-562 and US-eCTD4-563 are **not implemented** by this specification.
 - No FDA compliance, certification, or release-qualified claim is made.
 
