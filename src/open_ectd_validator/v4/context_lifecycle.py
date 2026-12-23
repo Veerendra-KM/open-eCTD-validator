@@ -1,0 +1,213 @@
+"""Evidence-preserving projection of current eCTD v4.0 Contexts of Use.
+
+The projection models the ICH lifecycle concepts documented in the official
+ICH eCTD v4.0 Support Documentation v1.6.0. It is intentionally standalone:
+regional evaluators must not consume it until the applicable current ICH IG
+release and regional history scope have been verified.
+"""
+from __future__ import annotations
+
+from dataclasses import dataclass
+from typing import Iterable
+
+from .models import V4ContextOfUse, V4Message
+
+
+@dataclass(frozen=True, slots=True)
+class V4ContextEvent:
+    """A Context of Use occurrence tied to its source message and sequence."""
+
+    message: V4Message
+    context: V4ContextOfUse
+    sequence_number: int
+
+
+@dataclass(frozen=True, slots=True)
+class V4ContextLifecycleProjection:
+    """Resolved current view plus explicit lifecycle evidence."""
+
+    status: str
+    application_id: str
+    current_contexts: tuple[V4ContextEvent, ...] = ()
+    suspended_context_ids: tuple[str, ...] = ()
+    replaced_context_ids: tuple[str, ...] = ()
+    errors: tuple[str, ...] = ()
+
+
+def project_current_contexts(
+    messages: Iterable[V4Message],
+) -> V4ContextLifecycleProjection:
+    """Resolve active, unreplaced CoUs from a complete ordered application history.
+
+    The caller is responsible for establishing history completeness and regional
+    population scope. This function validates the local graph evidence only.
+    It never guesses a missing sequence, status, identifier, or replacement edge.
+    """
+    supplied = tuple(messages)
+    application_ids = {message.application_id for message in supplied}
+    application_id = next(iter(application_ids)) if len(application_ids) == 1 else ""
+    errors: list[str] = []
+
+    if not supplied:
+        return V4ContextLifecycleProjection(
+            status="not_evaluable",
+            application_id="",
+            errors=("No messages were supplied.",),
+        )
+    if len(application_ids) != 1 or not application_id:
+        return V4ContextLifecycleProjection(
+            status="not_evaluable",
+            application_id="",
+            errors=("Messages do not belong to one identified application.",),
+        )
+
+    by_sequence: dict[int, V4Message] = {}
+    for message in supplied:
+        sequence = message.submission_unit.sequence_number
+        if sequence is None or sequence < 1:
+            errors.append(f"Message {message.message_id!r} has no valid positive sequence number.")
+            continue
+        if sequence in by_sequence:
+            errors.append(f"Application history contains more than one message for sequence {sequence}.")
+            continue
+        by_sequence[sequence] = message
+
+    if errors:
+        return V4ContextLifecycleProjection(
+            status="not_evaluable",
+            application_id=application_id,
+            errors=tuple(errors),
+        )
+
+    # Preserve sequence order independently of the order supplied by the caller.
+    ordered_messages = tuple(by_sequence[number] for number in sorted(by_sequence))
+    latest_by_id: dict[str, V4ContextEvent] = {}
+    seen_sequence_by_id: dict[str, int] = {}
+    replaced_ids: set[str] = set()
+    replacement_edges: list[tuple[str, str, int]] = []
+
+    for message in ordered_messages:
+        sequence = message.submission_unit.sequence_number
+        assert sequence is not None
+        seen_in_message: set[str] = set()
+
+        for context in message.submission_unit.context_of_use:
+            context_id = context.context_of_use_id.strip()
+            if not context_id:
+                errors.append(f"Sequence {sequence} contains a Context of Use without an identifier.")
+                continue
+            if context_id in seen_in_message:
+                errors.append(
+                    f"Sequence {sequence} contains duplicate Context of Use identifier {context_id!r}."
+                )
+                continue
+            seen_in_message.add(context_id)
+
+            status = (context.status_code or "").strip().lower()
+            if status not in {"active", "suspended"}:
+                errors.append(
+                    f"Context of Use {context_id!r} in sequence {sequence} has unknown or missing status {status!r}."
+                )
+                continue
+
+            previous_sequence = seen_sequence_by_id.get(context_id)
+            if previous_sequence is not None:
+                if sequence <= previous_sequence:
+                    errors.append(
+                        f"Context of Use {context_id!r} does not have strictly increasing sequence history."
+                    )
+                    continue
+                previous = latest_by_id[context_id].context
+                previous_status = (previous.status_code or "").strip().lower()
+                if previous_status == "suspended":
+                    errors.append(
+                        f"Suspended Context of Use {context_id!r} reappears in a later sequence."
+                    )
+                    continue
+                if status == "active":
+                    errors.append(
+                        f"Context of Use {context_id!r} is resubmitted as active without a lifecycle operation."
+                    )
+                    continue
+
+            if status == "active" and not context.document_reference_id:
+                errors.append(
+                    f"Active Context of Use {context_id!r} in sequence {sequence} has no Document Reference."
+                )
+                continue
+
+            related_ids = tuple(item.strip() for item in context.related_context_of_use_ids)
+            if len(set(related_ids)) != len(related_ids):
+                errors.append(
+                    f"Context of Use {context_id!r} contains duplicate replacement references."
+                )
+                continue
+            if related_ids and status != "active":
+                errors.append(
+                    f"Non-active Context of Use {context_id!r} carries replacement references."
+                )
+                continue
+
+            for related_id in related_ids:
+                if not related_id:
+                    errors.append(
+                        f"Context of Use {context_id!r} contains an empty replacement reference."
+                    )
+                    continue
+                replacement_edges.append((context_id, related_id, sequence))
+
+            event = V4ContextEvent(message=message, context=context, sequence_number=sequence)
+            latest_by_id[context_id] = event
+            seen_sequence_by_id[context_id] = sequence
+
+    # Resolve every replacement reference to exactly one prior CoU event.
+    # Context IDs are the application-wide logical identity; a later suspension
+    # updates that same identity and is retained as the latest event.
+    for replacing_id, replaced_id, sequence in replacement_edges:
+        target_sequence = seen_sequence_by_id.get(replaced_id)
+        if target_sequence is None:
+            errors.append(
+                f"Replacement from Context of Use {replacing_id!r} references unknown CoU {replaced_id!r}."
+            )
+            continue
+        if target_sequence >= sequence:
+            errors.append(
+                f"Replacement from Context of Use {replacing_id!r} does not reference an earlier CoU {replaced_id!r}."
+            )
+            continue
+        replaced_ids.add(replaced_id)
+
+    if errors:
+        return V4ContextLifecycleProjection(
+            status="not_evaluable",
+            application_id=application_id,
+            replaced_context_ids=tuple(sorted(replaced_ids)),
+            errors=tuple(errors),
+        )
+
+    suspended_ids = {
+        context_id
+        for context_id, event in latest_by_id.items()
+        if (event.context.status_code or "").strip().lower() == "suspended"
+    }
+    current = tuple(
+        event
+        for context_id, event in latest_by_id.items()
+        if (event.context.status_code or "").strip().lower() == "active"
+        and context_id not in replaced_ids
+    )
+    current = tuple(sorted(
+        current,
+        key=lambda event: (
+            event.sequence_number,
+            event.context.context_of_use_id,
+        ),
+    ))
+
+    return V4ContextLifecycleProjection(
+        status="resolved",
+        application_id=application_id,
+        current_contexts=current,
+        suspended_context_ids=tuple(sorted(suspended_ids)),
+        replaced_context_ids=tuple(sorted(replaced_ids)),
+    )
