@@ -4,6 +4,7 @@ from open_ectd_validator.rule_engine import RuleHandlerOutcome
 from open_ectd_validator.v4.fda_activity_rules import (
     evaluate_fda_v4_criterion_560,
     evaluate_fda_v4_criterion_561,
+    evaluate_fda_v4_criterion_563,
     evaluate_fda_forward_compatibility_legacy_alias,
 )
 from open_ectd_validator.v4.models import V4Identifier
@@ -119,3 +120,49 @@ def test_fda_forward_compatibility_alias_first_appears_after_first_v4_message_is
     declarations = [_declaration(1, identifiers=(V4Identifier(ACTIVITY),)), _declaration(2, identifiers=(V4Identifier(ACTIVITY), V4Identifier(LEGACY_CBER_OID, "0010")))]
     result = evaluate_fda_forward_compatibility_legacy_alias(tmp_path, _projection(declarations))
     assert isinstance(result, RuleHandlerOutcome) and result.status == "not_evaluable"
+
+
+def test_fda_563_requires_same_uuid_on_every_submission_declaration(tmp_path):
+    declarations = [
+        _declaration(1, identifiers=(V4Identifier(ACTIVITY),)),
+        _declaration(2, identifiers=(V4Identifier(ACTIVITY),)),
+    ]
+    assert evaluate_fda_v4_criterion_563(tmp_path, _projection(declarations)) == []
+
+
+def test_fda_563_reports_declaration_missing_uuid_even_when_activity_has_uuid(tmp_path):
+    legacy = V4Identifier(LEGACY_CBER_OID, "0010")
+    declarations = [
+        _declaration(1, identifiers=(V4Identifier(ACTIVITY), legacy)),
+        _declaration(2, identifiers=(legacy,)),
+    ]
+    result = evaluate_fda_v4_criterion_563(tmp_path, _projection(declarations))
+    assert len(result) == 1
+    assert result[0].rule_id == "US-eCTD4-563"
+    assert result[0].severity == "ERROR"
+    assert "does not reference" in result[0].message
+
+
+def test_fda_563_reports_uuid_mismatch_on_declaration(tmp_path):
+    declarations = [
+        _declaration(1, identifiers=(V4Identifier(ACTIVITY),)),
+        _declaration(2, identifiers=(V4Identifier("22222222-2222-4222-8222-222222222222"),)),
+    ]
+    result = evaluate_fda_v4_criterion_563(tmp_path, _projection(declarations))
+    assert len(result) == 1
+    assert result[0].rule_id == "US-eCTD4-563"
+    assert result[0].severity == "ERROR"
+    assert "not the activity UUID" in result[0].message
+
+
+def test_fda_563_fails_closed_when_declaration_contains_multiple_uuids(tmp_path):
+    declarations = [
+        _declaration(1, identifiers=(V4Identifier(ACTIVITY),)),
+        _declaration(2, identifiers=(
+            V4Identifier(ACTIVITY),
+            V4Identifier("22222222-2222-4222-8222-222222222222"),
+        )),
+    ]
+    result = evaluate_fda_v4_criterion_563(tmp_path, _projection(declarations))
+    assert isinstance(result, RuleHandlerOutcome)
+    assert result.status == "not_evaluable"

@@ -348,6 +348,25 @@ rules:
       outside this criterion handler.
     source_ids: [fda_validation_criteria, fda_regional_implementation_guide, fda_regional_controlled_vocabulary]
 
+  - rule_id: US-eCTD4-563
+    title: FDA Submission UUID remains consistent across every declaration in a regulatory activity
+    status: implemented_independent_precheck
+    regulatory_criterion: true
+    regulatory_severity: High Error
+    effective_date: "2027-01-16"
+    description: >
+      For every Submission declaration in the admitted application history,
+      requires exactly one v4.0 UUID and requires that UUID to match the unique
+      UUID assigned to the normalized regulatory activity. A legacy FDA
+      Center OID/sequence alias is not accepted as a substitute for the UUID.
+      Declarations with no UUID produce a High Error; declarations with
+      multiple UUIDs or an ambiguous activity identity are not evaluable.
+      The separate FDA-FC-ALIAS-001 precheck assesses whether the legacy alias
+      is limited to the first v4.0 message for an open v3.2.2 activity.
+      Evaluation requires an operator-attested admitted history manifest and
+      cannot independently establish completeness of FDA-transmitted history.
+    source_ids: [fda_validation_criteria, fda_regional_implementation_guide]
+
   - rule_id: FDA-FC-ALIAS-001
     title: FDA forward-compatibility legacy alias appears only in first v4.0 message
     status: implemented_independent_precheck

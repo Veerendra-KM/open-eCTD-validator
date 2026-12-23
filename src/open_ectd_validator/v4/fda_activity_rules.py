@@ -53,6 +53,108 @@ def _require_evaluable(projection: V4SubmissionActivityProjection, criterion: st
     return None
 
 
+def evaluate_fda_v4_criterion_563(
+    root: str | Path,
+    projection: V4SubmissionActivityProjection,
+) -> list[Finding] | RuleHandlerOutcome:
+    """Require every Submission declaration to reference its activity UUID.
+
+    The aggregate activity identity is not sufficient evidence: each
+    declaration in every admitted sequence must carry exactly one UUID and
+    that UUID must equal the activity's unique UUID. FDA legacy OID/sequence
+    aliases are not treated as substitutes for the v4 UUID.
+    """
+    blocked = _require_evaluable(projection, "563")
+    if blocked:
+        return blocked
+
+    package_root = Path(root).expanduser().resolve()
+    findings: list[Finding] = []
+    unevaluable: list[str] = []
+
+    for activity in projection.activities:
+        activity_id = _activity_uuid(activity)
+        if activity_id is None:
+            unevaluable.append(
+                f"application {activity.application_id!r}: activity does not resolve to exactly one UUID."
+            )
+            continue
+        for declaration in activity.declarations:
+            relative = _relative_source(declaration.source_xml, package_root)
+            uuid_values: set[str] = set()
+            for identifier in declaration.submission_identifiers:
+                try:
+                    uuid_values.add(str(UUID(identifier.root)))
+                except (ValueError, AttributeError, TypeError):
+                    continue
+            if len(uuid_values) > 1:
+                unevaluable.append(
+                    f"{relative}: Submission declaration contains more than one UUID."
+                )
+                continue
+            if not uuid_values:
+                findings.append(Finding(
+                    rule_id="US-eCTD4-563",
+                    severity="ERROR",
+                    message=(
+                        "FDA validation criterion US-eCTD4-563 (High Error): "
+                        f"Submission declaration in sequence {declaration.sequence_number} "
+                        "does not reference the regulatory activity's unique Submission UUID."
+                    ),
+                    path=relative,
+                    recommendation=(
+                        "Reference the same unique Submission UUID in every Submission "
+                        "declaration for this regulatory activity. A legacy v3.2.2 "
+                        "OID/sequence alias is not a substitute for the v4.0 UUID."
+                    ),
+                    category="FDA eCTD v4.0 validation criterion",
+                    source=(
+                        "FDA Specifications for eCTD v4.0 Validation Criteria v1.7 "
+                        "(US-eCTD4-563); FDA Regional eCTD v4.0 Module 1 IG v1.9"
+                    ),
+                    technical_detail=(
+                        f"application_id={activity.application_id}; activity_uuid={activity_id}; "
+                        f"sequence={declaration.sequence_number}; declaration_index={declaration.declaration_index}; "
+                        "declaration_uuid=missing"
+                    ),
+                ))
+                continue
+            declaration_uuid = next(iter(uuid_values))
+            if declaration_uuid != activity_id:
+                findings.append(Finding(
+                    rule_id="US-eCTD4-563",
+                    severity="ERROR",
+                    message=(
+                        "FDA validation criterion US-eCTD4-563 (High Error): "
+                        f"Submission declaration in sequence {declaration.sequence_number} "
+                        f"references UUID {declaration_uuid!r}, not the activity UUID {activity_id!r}."
+                    ),
+                    path=relative,
+                    recommendation=(
+                        "Use the same unique Submission UUID in every sequence and "
+                        "Submission declaration belonging to this regulatory activity."
+                    ),
+                    category="FDA eCTD v4.0 validation criterion",
+                    source=(
+                        "FDA Specifications for eCTD v4.0 Validation Criteria v1.7 "
+                        "(US-eCTD4-563); FDA Regional eCTD v4.0 Module 1 IG v1.9"
+                    ),
+                    technical_detail=(
+                        f"application_id={activity.application_id}; activity_uuid={activity_id}; "
+                        f"sequence={declaration.sequence_number}; declaration_index={declaration.declaration_index}; "
+                        f"declaration_uuid={declaration_uuid}"
+                    ),
+                ))
+
+    if unevaluable:
+        return RuleHandlerOutcome(
+            "not_evaluable",
+            findings=tuple(findings),
+            detail="US-eCTD4-563 was not fully evaluable for: " + " | ".join(unevaluable),
+        )
+    return findings
+
+
 def evaluate_fda_v4_criterion_561(
     root: str | Path,
     projection: V4SubmissionActivityProjection,
