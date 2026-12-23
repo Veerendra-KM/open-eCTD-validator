@@ -119,3 +119,26 @@ The numbered rule `US-eCTD4-563` additionally checks every retained Submission d
 This supporting rule is not assigned an FDA regulatory criterion number and does not claim full US-eCTD4-563 coverage. It does not establish the full relationship between all possible activity declarations or resolve the 562 activity-start classification. The profile records 563 as an `implemented_independent_precheck` with a 2027-01-16 effective date; 562 remains `not_implemented` pending complete source-derived semantics and regression coverage.
 
 Repository state note: PR #120 was merged; PR #118 was closed as superseded.
+
+## 9. Lossless FDA 562 declaration ledger foundation
+
+The application-level ledger is implemented in `src/open_ectd_validator/v4/fda_562_declaration_ledger.py`. It creates one record for each individual `Submission` declaration before activity grouping and retains application identity, sequence number, message ID, source XML reference, declaration order, Submission Unit Type code/system, Submission Type code/system, and all identifier items including legacy aliases.
+
+The ledger deliberately does not classify any Submission Unit Type as an activity start or continuation. Its `activity_start_classification` remains `not_evaluable`, and `evaluable_for_562` remains false until both admitted-history completeness and an explicit source-derived classification with provenance are present. Duplicate sequence numbers, missing Submission elements, and missing history attestation are surfaced as ledger issues.
+
+Six focused regression tests cover grouped declaration ordering, repeated UUID preservation, UUID plus legacy alias retention, the unclassified state, missing history attestation, and missing Submission elements. These tests validate the data-model foundation only. They do not implement or validate criterion 562.
+
+The original PR #126 branch was based on the pre-PR-125 main commit. This rebased branch carries the same two implementation files on top of the updated main commit, while retaining the corrected criterion status and effective-date documentation already merged through PR #125.
+
+## 10. Source review: FDA Regional CV v1.2 and TCG v1.5
+
+The repository's CI workflow supplies `docs/usfda_cv_package_v1_2.zip` through `FDA_CV_PACKAGE_V1_2`, so the official-package integration test is enabled during the full test run rather than skipped for a missing environment variable. The test asserts CV package version 1.2, workbook version 1.7, seven active Submission Unit Types, and eleven Submission Type applicability rows, then exercises allowed and prohibited pairs through the public validation path.
+
+That integration test establishes Submission Unit Type / Submission Type applicability. It does not establish which unit types start a new regulatory activity. The current loader reads the CL13 code list and the workbook's Submission Type applicability matrix; it does not extract or validate a source-defined activity-start classification.
+
+FDA TCG v1.5 Appendix A, Table 2 describes allowed Submission Type / Submission Unit Type combinations. Table 3 describes the uses of Presubmission, Application, Amendment, and related unit types. Those descriptions provide context, but the tables do not state an exhaustive, normative mapping of every Submission Unit Type to the criterion 562 states `new activity` or `continuation`. The 560 rule's one-time types are a separate uniqueness check and must not be repurposed as a 562 classification map.
+
+Accordingly, no mapping has been inferred from labels, descriptive prose, or 560. Criterion 562 remains not implemented until an explicit authoritative mapping or an unambiguous normative rule is located and versioned. Sources reviewed:
+- FDA TCG v1.5, Appendix A, Tables 2 and 3 (PDF pages 34-35): https://www.fda.gov/media/179700/download?attachment=
+- FDA Validation Criteria v1.7, US-eCTD4-560 description (PDF page 21): https://www.fda.gov/media/194434/download?attachment=
+- FDA Regional CV / eCTD v4.0 standards version history (CV package v1.2 support begins 2026-09-28): https://www.fda.gov/drugs/electronic-regulatory-submission-and-review/ectd-submission-standards-ectd-v40-and-regional-m1
