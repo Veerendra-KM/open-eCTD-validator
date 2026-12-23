@@ -45,6 +45,7 @@ from .resolution import (
 )
 from .validator import validate_submission
 from .knowledge_base import get_rule_relationship
+from .validation_error_explorer import ValidationErrorExplorerDialog
 from .sequence_history import build_sequence_history, write_sequence_history_report
 from .content_intelligence_ui import DocumentContentIntelligenceDialog
 from .impact_review_ui import ImpactReviewWorkspaceDialog
@@ -164,6 +165,8 @@ class MainWindow(QMainWindow):
         portfolio_button.clicked.connect(self.show_portfolio_dashboard)
         knowledge_button = QPushButton("Open regulatory knowledge explorer")
         knowledge_button.clicked.connect(self.show_knowledge_explorer)
+        error_database_button = QPushButton("Open validation error knowledge base")
+        error_database_button.clicked.connect(self.show_validation_error_explorer)
         change_button = QPushButton("Open regulatory change impact intelligence")
         change_button.clicked.connect(self.show_regulatory_changes)
         spec_compare_button = QPushButton("Compare regulatory specification versions")
@@ -231,6 +234,7 @@ class MainWindow(QMainWindow):
         layout.addWidget(dashboard_button)
         layout.addWidget(portfolio_button)
         layout.addWidget(knowledge_button)
+        layout.addWidget(error_database_button)
         layout.addWidget(change_button)
         layout.addWidget(spec_compare_button)
         layout.addWidget(rule_studio_button)
@@ -888,6 +892,13 @@ class MainWindow(QMainWindow):
             dialog.exec()
         except (OSError, ValueError) as exc:
             QMessageBox.critical(self, "Regulatory change register unavailable", str(exc))
+
+    def show_validation_error_explorer(self) -> None:
+        try:
+            dialog = ValidationErrorExplorerDialog(self)
+            dialog.exec()
+        except (OSError, ValueError) as exc:
+            QMessageBox.critical(self, "Validation error database unavailable", str(exc))
 
     def show_knowledge_explorer(self) -> None:
         try:

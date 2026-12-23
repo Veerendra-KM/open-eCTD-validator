@@ -1317,3 +1317,6 @@ remediation guidance and source/implementation references. A separate
 regulatory-rule index preserves effective dates and implementation boundaries.
 FDA US-eCTD4-562 and -563 remain explicitly not implemented/not evaluable in
 the starter catalogue. See [Validation Error Database](docs/VALIDATION_ERROR_DATABASE.md).
+
+
+The desktop application also includes an **offline Validation Error Knowledge Base** explorer. It supports free-text search and filters by authority, eCTD version, category and severity, and displays diagnostic remediation and source references. Regulatory rule references are shown separately with their implementation status and interpretation boundaries.
