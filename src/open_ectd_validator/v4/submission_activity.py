@@ -34,6 +34,10 @@ class V4ActivityDeclaration:
     submission_type_code_system: str | None
     submission_unit_type_code: str | None
     submission_unit_type_code_system: str | None
+    # Preserve the exact Submission declaration that contributed this record.
+    # This is essential for grouped messages where several activities coexist.
+    submission_identifiers: tuple[V4Identifier, ...] = ()
+    declaration_index: int = 0
 
 
 @dataclass(frozen=True, slots=True)
@@ -136,7 +140,7 @@ def project_submission_activities(
                 snapshot.sequence_number,
                 snapshot.message_id,
             ))
-        for submission in submissions:
+        for declaration_index, submission in enumerate(submissions):
             identifiers = tuple(
                 V4Identifier(root=item["root"], extension=item.get("extension"))
                 for item in submission.get("identifiers", ())
@@ -185,11 +189,11 @@ def project_submission_activities(
                 find(key)
             for key in keys[1:]:
                 union(keys[0], key)
-            declarations.append((snapshot, submission, identifiers))
+            declarations.append((snapshot, submission, identifiers, declaration_index))
 
     members = {}
     for declaration in declarations:
-        snapshot, submission, identifiers = declaration
+        snapshot, submission, identifiers, _declaration_index = declaration
         representative = find(_identifier_key(identifiers[0]))
         members.setdefault(representative, []).append(declaration)
 
@@ -202,7 +206,7 @@ def project_submission_activities(
         message_ids = set()
         submission_types = set()
         activity_declarations = []
-        for snapshot, submission, identifiers in records:
+        for snapshot, submission, identifiers, declaration_index in records:
             for identifier in identifiers:
                 unique_identifiers[_identifier_key(identifier)] = identifier
             if snapshot.sequence_number is not None:
@@ -219,6 +223,8 @@ def project_submission_activities(
                 submission_type_code_system=submission.get("code_system"),
                 submission_unit_type_code=unit.get("submission_unit_type"),
                 submission_unit_type_code_system=unit.get("submission_unit_type_code_system"),
+                submission_identifiers=identifiers,
+                declaration_index=declaration_index,
             ))
         activities.append(V4SubmissionActivity(
             application_id=application_id,
@@ -237,6 +243,7 @@ def project_submission_activities(
                 key=lambda item: (
                     item.sequence_number if item.sequence_number is not None else -1,
                     item.message_id,
+                    item.declaration_index,
                     item.submission_type_code or "",
                 ),
             )),
