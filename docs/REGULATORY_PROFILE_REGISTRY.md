@@ -115,3 +115,22 @@ docs/PMDA_JP_ECTD4_V1605_CV_MANIFEST.json for exact evidence and limits.
 ## PMDA criterion 151 implementation boundary (2026-12-23)
 
 The PMDA profile now includes a partial JP-eCTD4-151 application-history evaluator. PR #102 is merged as `b0540840e4d53038a1ae71301937c5f5ca3d03e8`; its CI passed 962 tests and skipped one. The implemented scope covers single-file CSR identification using the loaded ICH document vocabulary and comparison of the criterion's coded evidence. Type b is deferred and ambiguous/incomplete evidence is not_evaluable. Multi-file CSR grouping, source-verified lifecycle selection and comprehensive official-package end-to-end fixtures remain outstanding. The profile therefore remains Partial and no full criterion 151 or PMDA profile completion claim is made.
+
+## FDA eCTD v4.0 future-effective submission-history rules (2026-12-23)
+
+The FDA October 2026 Validation Criteria v1.7 list US-eCTD4-560 through
+US-eCTD4-564 with an effective date of **2027-01-16**. They cover submission
+unit type uniqueness within a regulatory activity, consistent submission
+types across sequences, unique identifiers for new regulatory activities,
+stable identifiers for continuing activities, and sender-defined keyword
+display-name consistency across grouped applications.
+
+These rules are **scheduled, not currently active** as of 2026-12-23. The
+message model/parser groundwork in PR #108 preserves Submission identifiers,
+their optional extensions, submission type code/codeSystem, and multiple
+Submission elements. It does not implement or execute criteria 560-564.
+Activation requires complete admitted application history, exact FDA
+submission-unit-type classification, grouped-application context and
+source-derived fixtures. See
+[ FDA 2027-effective rules audit](FDA_V4_2027_EFFECTIVE_RULES_AUDIT.md).
+
