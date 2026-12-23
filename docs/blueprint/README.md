@@ -33,7 +33,7 @@ This directory is the navigation and governance hub for the Open eCTD Validator 
 
 ## Active execution queue
 
-- [ ] Verify PR #105 lifecycle projection after merge and retain its CI evidence.
+- [x] PR #105 lifecycle projection merged as `a07d5bf7e42357c95fe1408a252f0491c44ba52d`; PR CI passed 972 tests, 1 skipped, 0 failed. Post-merge main CI is being tracked separately.
 - [ ] Obtain and inspect the current ICH eCTD v4.0 IG v1.7 package directly; the supplemental v1.6 support document is not a substitute.
 - [ ] Verify the PMDA v1.6.0.5 document-type and multi-file CSR relationship mapping from official package artifacts.
 - [ ] Add source-derived fixtures for lifecycle replacement, suspension, multi-file CSR and incomplete history.
