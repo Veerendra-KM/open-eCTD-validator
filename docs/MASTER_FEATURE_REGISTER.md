@@ -97,8 +97,6 @@ A direct recount of the **10 primary capability tables** in this register finds 
 
 The ICH eCTD v4.0 Appendix 2 catalogue has a separate 85-rule measure: **44/85 implemented (51.8%)**, **12/85 partial (14.1%)**, and **29/85 conditional on history, regional data, schema package or submission root (34.1%)**. These conditional rules are not counted as fully implemented. Regional validation remains separately incomplete.
 
-The ICH eCTD v4.0 Appendix 2 catalogue has a separate 85-rule measure: **44/85 implemented (51.8%)**, **12/85 partial (14.1%)**, and **29/85 conditional on history, regional data, schema package or submission root (34.1%)**. These conditional rules are not counted as fully implemented. Regional validation remains separately incomplete.
-
 The latest PR #7 merge added a scoped FDA US-eCTD4-505 suspension correction. Its associated run #1034 had not completed the unit-test step at the latest recorded check; do not treat merge state as CI verification.
 
 
