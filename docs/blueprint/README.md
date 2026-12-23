@@ -33,6 +33,8 @@ This directory is the navigation and governance hub for the Open eCTD Validator 
 
 ## Active execution queue
 
+- [ ] Implement FDA US-eCTD4-560 through -564 with a 2027-01-16 effective-date gate, complete admitted-history requirements and grouped-application fixtures. Parser and identity-projection groundwork is in PR #109; criteria remain unimplemented.
+
 - [x] PR #105 lifecycle projection merged as `a07d5bf7e42357c95fe1408a252f0491c44ba52d`; PR CI passed 972 tests, 1 skipped, 0 failed. Post-merge main CI is being tracked separately.
 - [ ] Complete the focused ICH v1.7 lifecycle clause-to-code review; the official package and Appendix 2 schema inventory are already held and fingerprinted.
 - [ ] Verify the PMDA v1.6.0.5 document-type and multi-file CSR relationship mapping from official package artifacts.
