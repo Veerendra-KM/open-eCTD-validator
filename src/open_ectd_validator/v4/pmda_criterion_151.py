@@ -250,7 +250,7 @@ def evaluate_pmda_criterion_151(
     if document_vocabulary is None:
         return PMDA151Evaluation(
             "not_evaluable",
-            "The loaded ICH package does not expose the ich-document vocabulary required for CSR classification.",
+            "CSR CoU classification is not established because the loaded ICH package does not expose the ich-document vocabulary.",
             application_id,
             evaluated_data_contexts=len(electronic),
             evidence=evidence,
