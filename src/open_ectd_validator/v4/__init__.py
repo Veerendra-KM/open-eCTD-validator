@@ -19,6 +19,11 @@ from .application_history import (
     validate_snapshot_integrity,
 )
 from .sequence_identity import validate_v4_sequence_identity_history
+from .context_lifecycle import (
+    V4ContextEvent,
+    V4ContextLifecycleProjection,
+    project_current_contexts,
+)
 from .history_replay import (
     V4ArchivedApplicationHistory,
     load_archived_application_history,
@@ -195,6 +200,9 @@ from .jp_cv_package import (
 
 __all__ = [
     "HISTORY_CONTRACT_VERSION",
+    "V4ContextEvent",
+    "V4ContextLifecycleProjection",
+    "project_current_contexts",
     "select_pmda_oid_for_application",
     "JapanOIDSelection",
     "JapanOIDRegistration",
