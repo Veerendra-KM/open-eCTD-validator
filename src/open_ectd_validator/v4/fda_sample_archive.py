@@ -17,6 +17,7 @@ import stat
 
 from lxml import etree
 
+from ..validation_error_database import load_validation_error_database
 from .message_parser import parse_v4_message
 
 
@@ -82,6 +83,17 @@ class FDAArchiveInspection:
         }
 
     def to_dict(self) -> dict[str, Any]:
+        # Exact code matching only. Unknown issue codes remain explicitly unmapped.
+        database = load_validation_error_database()
+        issue_diagnostics = []
+        for index, issue in enumerate(self.issues):
+            diagnostic = database.get_diagnostic(issue.code)
+            issue_diagnostics.append({
+                "issue_index": index,
+                "issue_code": issue.code,
+                "match_status": "matched" if diagnostic is not None else "unmapped",
+                "diagnostic": asdict(diagnostic) if diagnostic is not None else None,
+            })
         return {
             "archive_filename": self.archive_filename,
             "archive_size_bytes": self.archive_size_bytes,
@@ -90,6 +102,7 @@ class FDAArchiveInspection:
             "members": [asdict(item) for item in self.members],
             "messages": [asdict(item) for item in self.messages],
             "issues": [asdict(item) for item in self.issues],
+            "issue_diagnostics": issue_diagnostics,
             "interpretation_boundary": {
                 "activity_start_classification": "not_evaluable",
                 "sample_content_is_normative": False,
