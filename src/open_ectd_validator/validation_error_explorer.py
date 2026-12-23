@@ -5,6 +5,7 @@ from PySide6.QtWidgets import (
     QComboBox,
     QDialog,
     QHBoxLayout,
+    QHeaderView,
     QLabel,
     QLineEdit,
     QPlainTextEdit,
@@ -49,15 +50,22 @@ class ValidationErrorExplorerDialog(QDialog):
         self.search_input = QLineEdit()
         self.search_input.setPlaceholderText("Search code, title, description or remediation")
         self.authority_filter = QComboBox()
-        self.authority_filter.addItems(["All authorities", "FDA", "GENERIC"])
+        authorities = sorted({value for item in self.database.diagnostics for value in item.authorities})
+        self.authority_filter.addItems(["All authorities", *authorities])
         self.version_filter = QComboBox()
-        self.version_filter.addItems(["All versions", "3.2.2", "4.0"])
+        versions = sorted({value for item in self.database.diagnostics for value in item.ectd_versions})
+        self.version_filter.addItems(["All versions", *versions])
+        self.category_filter = QComboBox()
+        categories = sorted({item.category for item in self.database.diagnostics})
+        self.category_filter.addItems(["All categories", *categories])
         self.severity_filter = QComboBox()
-        self.severity_filter.addItems(["All severities", "critical", "high", "medium", "low", "info"])
+        severities = sorted({item.severity for item in self.database.diagnostics})
+        self.severity_filter.addItems(["All severities", *severities])
         self.search_button = QPushButton("Search")
         filters.addWidget(self.search_input, 3)
         filters.addWidget(self.authority_filter)
         filters.addWidget(self.version_filter)
+        filters.addWidget(self.category_filter)
         filters.addWidget(self.severity_filter)
         filters.addWidget(self.search_button)
         diagnostic_layout.addLayout(filters)
@@ -70,7 +78,7 @@ class ValidationErrorExplorerDialog(QDialog):
         self.diagnostic_table.setEditTriggers(QTableWidget.EditTrigger.NoEditTriggers)
         self.diagnostic_table.horizontalHeader().setStretchLastSection(True)
         self.diagnostic_table.horizontalHeader().setSectionResizeMode(
-            1, self.diagnostic_table.horizontalHeader().ResizeMode.Stretch
+            1, QHeaderView.ResizeMode.Stretch
         )
         diagnostic_layout.addWidget(self.diagnostic_table)
         diagnostic_layout.addWidget(QLabel("Diagnostic details and remediation"))
@@ -92,7 +100,7 @@ class ValidationErrorExplorerDialog(QDialog):
         self.rule_table.setEditTriggers(QTableWidget.EditTrigger.NoEditTriggers)
         self.rule_table.horizontalHeader().setStretchLastSection(True)
         self.rule_table.horizontalHeader().setSectionResizeMode(
-            0, self.rule_table.horizontalHeader().ResizeMode.Stretch
+            0, QHeaderView.ResizeMode.Stretch
         )
         rules_layout.addWidget(self.rule_table)
         rules_layout.addWidget(QLabel("Source and interpretation boundary"))
@@ -105,6 +113,7 @@ class ValidationErrorExplorerDialog(QDialog):
         self.search_input.returnPressed.connect(self.refresh_diagnostics)
         self.authority_filter.currentTextChanged.connect(self.refresh_diagnostics)
         self.version_filter.currentTextChanged.connect(self.refresh_diagnostics)
+        self.category_filter.currentTextChanged.connect(self.refresh_diagnostics)
         self.severity_filter.currentTextChanged.connect(self.refresh_diagnostics)
         self.diagnostic_table.itemSelectionChanged.connect(self.show_selected_diagnostic)
         self.rule_table.itemSelectionChanged.connect(self.show_selected_rule)
@@ -123,6 +132,7 @@ class ValidationErrorExplorerDialog(QDialog):
             authority=None if authority == "All authorities" else authority,
             ectd_version=None if version == "All versions" else version,
             severity=None if severity == "All severities" else severity,
+            category=None if self.category_filter.currentText() == "All categories" else self.category_filter.currentText(),
             text=self.search_input.text().strip() or None,
         ))
         self.diagnostic_table.setRowCount(len(self._visible_diagnostics))
