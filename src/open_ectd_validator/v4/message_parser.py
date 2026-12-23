@@ -301,7 +301,7 @@ def parse_v4_message(
     application_id = application_identifier.key if application_identifier else ""
 
     message_identifier = _element_identifier(root)
-    message_id = message_identifier.key if message_identifier else path.stem
+    message_id = message_identifier.key if message_identifier else path.as_posix()
 
     metadata = {
         "root_element": _local(root),

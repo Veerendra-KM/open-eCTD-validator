@@ -72,7 +72,7 @@ def _write_fda_history_manifest(root: Path) -> Path:
     manifest = root / "fda-history-manifest.json"
     manifest.write_text(json.dumps({
         "schema_version": 1,
-        "application_id": "FDA-APP-TEST",
+        "application_id": "app-root#123456",
         "history_complete": True,
         "attested_by": "test-quality-reviewer",
         "attested_at": "2026-12-23T10:00:00+05:30",
@@ -216,7 +216,7 @@ def test_fda_503_is_wired_through_the_selected_fda_profile(tmp_path):
     execution = next(
         item for item in execution_log if item["rule_id"] == "US-eCTD4-503"
     )
-    assert execution["status"] == "executed"
+    assert execution["status"] == "executed", execution
     assert execution["finding_count"] == 1
     assert any(item.rule_id == "US-eCTD4-503" for item in findings)
 
@@ -331,7 +331,7 @@ def test_fda_504_is_wired_through_the_selected_fda_profile(tmp_path):
     execution = next(
         item for item in execution_log if item["rule_id"] == "US-eCTD4-504"
     )
-    assert execution["status"] == "executed"
+    assert execution["status"] == "executed", execution
     assert execution["finding_count"] == 1
     assert any(item.rule_id == "US-eCTD4-504" for item in findings)
 
@@ -1499,7 +1499,8 @@ def _activity_history_message(
         if legacy_sequence is not None else ""
     )
     return (
-        "<message><submissionUnit><componentOf1>"
+        "<message><submissionUnit><id root='submission-unit-1'/>"
+        "<componentOf1>"
         f"<sequenceNumber value='{sequence}'/><submission>"
         f"<id><item root='{activity_uuid}'/>{legacy_item}</id>"
         f"<code code='{submission_type}' "
@@ -1609,7 +1610,7 @@ def test_fda_561_is_wired_through_the_selected_fda_profile(tmp_path):
     execution = next(
         item for item in execution_log if item["rule_id"] == "US-eCTD4-561"
     )
-    assert execution["status"] == "executed"
+    assert execution["status"] == "executed", execution
     assert execution["finding_count"] == 1
     assert any(item.rule_id == "US-eCTD4-561" for item in findings)
 
@@ -1868,7 +1869,7 @@ def test_fda_560_is_wired_through_the_selected_fda_profile(tmp_path):
     execution = next(
         item for item in execution_log if item["rule_id"] == "US-eCTD4-560"
     )
-    assert execution["status"] == "executed"
+    assert execution["status"] == "executed", execution
     assert execution["finding_count"] == 1
     assert any(item.rule_id == "US-eCTD4-560" for item in findings)
 
