@@ -117,3 +117,30 @@ def test_activity_projection_fails_closed_for_noncontiguous_history():
 
     assert not projection.evaluable
     assert "SEQUENCE_GAP" in {item.code for item in projection.issues}
+
+
+def test_activity_projection_rejects_identifier_reused_by_distinct_grouped_declarations():
+    grouped = _message(1, [
+        _submission(V4Identifier(UUID_A), V4Identifier(LEGACY_OID, "0010")),
+        _submission(V4Identifier(UUID_A)),
+    ])
+
+    projection = project_submission_activities(
+        (grouped,),
+        admitted_history_complete=True,
+    )
+
+    assert not projection.evaluable
+    assert "IDENTIFIER_REUSED_WITHIN_MESSAGE" in {item.code for item in projection.issues}
+
+
+def test_activity_projection_rejects_submission_unit_without_submission_element():
+    message = _message(1, [])
+
+    projection = project_submission_activities(
+        (message,),
+        admitted_history_complete=True,
+    )
+
+    assert not projection.evaluable
+    assert "SUBMISSION_ELEMENT_MISSING" in {item.code for item in projection.issues}
