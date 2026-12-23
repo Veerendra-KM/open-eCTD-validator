@@ -103,3 +103,69 @@ def test_context_parser_preserves_repeated_keyword_pairs_in_source_order():
         ("IND-1", "9.8.7"),
     )
     assert len(context.keywords) == 2
+
+
+def test_sender_keyword_type_requires_authoritative_ich_code_system():
+    from open_ectd_validator.v4.models import V4KeywordDefinition, V4KeywordValue
+    from open_ectd_validator.v4.pmda_criterion_151 import _sender_keyword_types
+
+    message = _message()
+    message = V4Message(
+        message_id=message.message_id,
+        application_id=message.application_id,
+        submission_unit=message.submission_unit,
+        keyword_definitions=(
+            V4KeywordDefinition(
+                code="ich_keyword_type_1",
+                code_system="9.9.9",
+                values=(V4KeywordValue(code="IND-1", code_system="1.2.3"),),
+            ),
+        ),
+    )
+    package = SimpleNamespace(
+        keyword_type_by_oid={},
+        keyword_type_by_code={"ich_keyword_type_1": "ich_keyword_type_1"},
+        vocabularies=(
+            SimpleNamespace(
+                vocabulary_id="ich-keyword-definition-type",
+                code_system_oid="1.2.3",
+            ),
+        ),
+    )
+    resolved, ambiguous, unresolved = _sender_keyword_types((message,), package)
+    assert resolved == {}
+    assert ambiguous is False
+    assert unresolved is True
+
+
+def test_sender_keyword_type_resolves_only_with_loaded_ich_code_system():
+    from open_ectd_validator.v4.models import V4KeywordDefinition, V4KeywordValue
+    from open_ectd_validator.v4.pmda_criterion_151 import _sender_keyword_types
+
+    message = _message()
+    message = V4Message(
+        message_id=message.message_id,
+        application_id=message.application_id,
+        submission_unit=message.submission_unit,
+        keyword_definitions=(
+            V4KeywordDefinition(
+                code="ich_keyword_type_1",
+                code_system="1.2.3",
+                values=(V4KeywordValue(code="IND-1", code_system="9.8.7"),),
+            ),
+        ),
+    )
+    package = SimpleNamespace(
+        keyword_type_by_oid={},
+        keyword_type_by_code={"ich_keyword_type_1": "ich_keyword_type_1"},
+        vocabularies=(
+            SimpleNamespace(
+                vocabulary_id="ich-keyword-definition-type",
+                code_system_oid="1.2.3",
+            ),
+        ),
+    )
+    resolved, ambiguous, unresolved = _sender_keyword_types((message,), package)
+    assert resolved == {("IND-1", "9.8.7"): "ich_keyword_type_1"}
+    assert ambiguous is False
+    assert unresolved is False
