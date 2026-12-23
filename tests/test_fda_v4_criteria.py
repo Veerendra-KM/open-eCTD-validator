@@ -2255,7 +2255,7 @@ def test_fda_activity_history_rules_fail_closed_without_admission_manifest(tmp_p
 def _write_pdf_with_version(path: Path, version: str) -> None:
     writer = PdfWriter()
     writer.add_blank_page(width=612, height=792)
-    writer.pdf_header = f"%PDF-{version}"
+    writer.pdf_header = f"%PDF-{version}".encode("ascii")
     with path.open("wb") as stream:
         writer.write(stream)
 
