@@ -482,3 +482,18 @@ records. This is a foundation, not an exhaustive regulatory error catalogue.
 ### Validation error explorer UI (2026-12-23)
 
 The desktop application now exposes the versioned validation error database through a dedicated offline explorer. The diagnostic catalogue is searchable by text and filterable by authority, eCTD version, category and severity. Selecting a diagnostic displays its description, operator remediation, source references and implementation references. A separate regulatory-reference tab displays criterion status and interpretation boundaries; it does not execute or promote indexed rules. UI tests cover catalogue loading, the initial FDA 562/563 not-evaluable state and filtering.
+
+
+## Diagnostic coverage in validation report exports (2026-12-24)
+
+The JSON validation report now embeds the deterministic diagnostic coverage
+API. HTML displays curated catalogue size, regulatory-rule reference count,
+observed issue-record count and unmapped count. CSV emits separate coverage
+rows for catalogue and observed-record dimensions.
+
+The underlying API distinguishes diagnostic catalogue entries from
+regulatory-rule implementation states and observed finding enrichment. The
+metrics are not criterion pass rates, compliance scores or a proxy for
+regulatory validation coverage. This extends the existing reporting workflow;
+it is not counted as a new top-level product capability until the feature
+register receives a complete evidence-based recount.
