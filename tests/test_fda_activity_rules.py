@@ -49,6 +49,7 @@ def _declaration(sequence, *, message=None, submission_type="type-a",
         submission_type_code_system=SUBMISSION_OID,
         submission_unit_type_code=unit_type,
         submission_unit_type_code_system=UNIT_OID,
+        submission_identifiers=tuple(identifiers),
     )
 
 
