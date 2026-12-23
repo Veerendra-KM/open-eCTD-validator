@@ -64,6 +64,8 @@ def test_archive_replay_reconstructs_ordered_messages_and_keyword_definitions(tm
     assert history.sequence_numbers == (1, 2)
     assert [message.message_id for message in history.messages] == ["message-1", "message-2"]
     assert history.messages[0].source_xml is None
+    assert history.messages[0].submission_unit.submissions[0].identifiers[0].root == "submission-1"
+    assert history.messages[1].submission_unit.submissions[0].identifiers[0].root == "submission-2"
     assert history.messages[1].keyword_definitions[0].code == "type-study"
     assert history.messages[1].keyword_definitions[0].values[0].display_name == "Indication"
     assert len(history.snapshots[0].provenance.source_sha256) == 64
