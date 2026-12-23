@@ -264,7 +264,8 @@ def render_html_report(report: dict) -> str:
         f"<li>{_cell(item.get('status'))}: {int(item.get('count', 0))}</li>"
         for item in observed_coverage.get("enrichment_by_status", [])
     ) or "<li>No observed issue records.</li>"
-    analytics = report.get("quality_analytics", {})    module_summary = "".join(
+    analytics = report.get("quality_analytics", {})
+    module_summary = "".join(
         "<li>" + _cell(item["module"]) + ": " + str(int(item["count"])) + "</li>"
         for item in analytics.get("by_module", [])
     ) or "<li>No module assignments.</li>"
