@@ -50,7 +50,7 @@ The integration test checks the package version and workbook version, expects se
 
 ## Current capabilities
 
-## Validation workflow
+### Validation workflow
 
 The diagram below shows the application's high-level validation and review path. Profile-specific checks run only when their required inputs and scope gates are satisfied. Missing, ambiguous or unverified evidence is reported as blocked or **not evaluable**, rather than silently treated as a pass.
 
@@ -74,7 +74,7 @@ flowchart TD
     K --> M[Dashboards and portfolio analytics]
 ```
 
-### PMDA eCTD v4.0 criterion 151 workflow status
+#### PMDA eCTD v4.0 criterion 151 workflow status
 
 The following is the currently implemented single-file CSR path under development in PR #102. It is not a representation of complete criterion 151 coverage. Multi-file CSR classification and full lifecycle-aware context selection remain outstanding.
 
