@@ -4,6 +4,7 @@ Only application-registered handlers and the allow-listed declarative predicate
 language can execute. Profile YAML never contains executable Python.
 """
 from dataclasses import dataclass, replace
+from datetime import date
 from pathlib import Path
 from typing import Callable, Mapping
 
@@ -146,6 +147,21 @@ def _execute_handler(rule: ProfileRule, handler: RuleHandler, context: RuleConte
         ))
 
 
+def _as_of_date(options: Mapping[str, object]) -> date:
+    \"\"\"Resolve the effective-date clock, with an explicit override for reproducible tests.\"\"\"
+    value = options.get(\"as_of_date\")
+    if value is None:
+        return date.today()
+    if isinstance(value, date):
+        return value
+    if isinstance(value, str):
+        try:
+            return date.fromisoformat(value)
+        except ValueError as exc:
+            raise ValueError(\"options['as_of_date'] must be an ISO date (YYYY-MM-DD).\") from exc
+    raise ValueError(\"options['as_of_date'] must be a date or ISO date string.\")
+
+
 def execute_profile(
     profile: ValidationProfile | str | Path,
     submission_root: str | Path,
@@ -161,10 +177,20 @@ def execute_profile(
         profile=loaded, options=dict(options or {}),
     )
     registered = handlers or {}
+    evaluation_date = _as_of_date(context.options)
     findings: list[Finding] = []
     executions: list[RuleExecution] = []
 
     for rule in loaded.rules:
+        if rule.effective_date is not None:
+            effective_on = date.fromisoformat(rule.effective_date)
+            if evaluation_date < effective_on:
+                executions.append(RuleExecution(
+                    rule.rule_id, rule.title, \"skipped_not_yet_effective\", \"none\", 0,
+                    f\"Regulatory rule becomes effective on {effective_on.isoformat()}; evaluation date is {evaluation_date.isoformat()}. No result is claimed.\",
+                ))
+                continue
+
         handler = registered.get(rule.rule_id)
         mode = "generic_precheck" if rule.status == "implemented_generic" else "independent_precheck"
         if handler is None and rule.executable_rule is not None:
