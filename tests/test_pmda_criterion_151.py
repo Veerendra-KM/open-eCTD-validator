@@ -169,3 +169,113 @@ def test_sender_keyword_type_resolves_only_with_loaded_ich_code_system():
     assert resolved == {("IND-1", "9.8.7"): "ich_keyword_type_1"}
     assert ambiguous is False
     assert unresolved is False
+
+
+
+def _pmda151_matching_package():
+    return SimpleNamespace(
+        keyword_type_by_oid={
+            "9.8.7": "ich-document",
+            "7.6.5": "ich-study-group-order",
+        },
+        keyword_type_by_code={
+            "ich_keyword_type_1": "ich_keyword_type_1",
+            "ich_keyword_type_8": "ich_keyword_type_8",
+        },
+        vocabularies=(
+            SimpleNamespace(vocabulary_id="ich-keyword-definition-type", code_system_oid="1.2.3"),
+            SimpleNamespace(vocabulary_id="ich-context-of-use", code_system_oid="2.3.4.1"),
+            SimpleNamespace(vocabulary_id="ich-study-group-order", code_system_oid="7.6.5.1"),
+            SimpleNamespace(vocabulary_id="ich-document", code_system_oid="9.8.7"),
+        ),
+    )
+
+
+def _pmda151_message(sequence, *, csr=False, indication="IND-1", cou_oid="2.3.4.1", order_oid="7.6.5.1"):
+    from open_ectd_validator.v4.models import V4KeywordDefinition, V4KeywordValue
+
+    document_id = f"doc-{sequence}"
+    keywords = [
+        ("STUDY-1", "1.1.1"),
+        (indication, "1.1.2"),
+        ("1", order_oid),
+    ]
+    if csr:
+        keywords.append(("ich_document_type_2", "9.8.7"))
+    context = V4ContextOfUse(
+        context_of_use_id=f"cou-{sequence}",
+        document_reference_id=document_id,
+        code="ich_5.3.5.1",
+        code_system=cou_oid,
+        keyword_pairs=tuple(keywords),
+    )
+    document = V4DocumentReference(
+        document_id=document_id,
+        file_path=Path("m5/clinical-study-reports/report.pdf") if csr
+        else Path("m5/datasets/STUDY-1/data.xpt"),
+    )
+    return V4Message(
+        message_id=f"message-{sequence}",
+        application_id="app-1",
+        submission_unit=V4SubmissionUnit(
+            submission_unit_id=f"unit-{sequence}",
+            sequence_number=sequence,
+            context_of_use=(context,),
+            document_references=(document,),
+        ),
+        keyword_definitions=(
+            V4KeywordDefinition(
+                code="ich_keyword_type_8",
+                code_system="1.2.3",
+                values=(V4KeywordValue(code="STUDY-1", code_system="1.1.1"),),
+            ),
+            V4KeywordDefinition(
+                code="ich_keyword_type_1",
+                code_system="1.2.3",
+                values=(V4KeywordValue(code=indication, code_system="1.1.2"),),
+            ),
+        ),
+    )
+
+
+def test_pmda151_passes_when_single_file_csr_matches_required_context_evidence():
+    result = evaluate_pmda_criterion_151(
+        [
+            _pmda151_message(1),
+            _pmda151_message(2, csr=True),
+        ],
+        _pmda151_matching_package(),
+        ectd_type="c",
+        history_complete=True,
+    )
+    assert result.status == "pass"
+    assert result.evaluated_data_contexts == 1
+    assert result.matching_csr_contexts == 1
+
+
+def test_pmda151_fails_when_csr_indication_does_not_match_data_context():
+    result = evaluate_pmda_criterion_151(
+        [
+            _pmda151_message(1),
+            _pmda151_message(2, csr=True, indication="IND-2"),
+        ],
+        _pmda151_matching_package(),
+        ectd_type="c",
+        history_complete=True,
+    )
+    assert result.status == "fail"
+    assert result.matching_csr_contexts == 0
+    assert "unmatched=cou-1" in result.evidence
+
+
+def test_pmda151_allows_authoritative_context_and_study_order_oid_version_suffixes():
+    result = evaluate_pmda_criterion_151(
+        [
+            _pmda151_message(1),
+            _pmda151_message(2, csr=True, cou_oid="2.3.4.2", order_oid="7.6.5.2"),
+        ],
+        _pmda151_matching_package(),
+        ectd_type="c",
+        history_complete=True,
+    )
+    assert result.status == "pass"
