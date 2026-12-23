@@ -41,7 +41,7 @@ def test_future_fda_activity_rule_is_not_executed_before_effective_date(rule_id)
 
 
 @pytest.mark.parametrize("as_of_date", ["2027-01-16", date(2027, 1, 17)])
-@pytest.mark.parametrize("rule_id", ["US-eCTD4-560", "US-eCTD4-561"])
+@pytest.mark.parametrize("rule_id", ["US-eCTD4-560", "US-eCTD4-561", "US-eCTD4-563"])
 def test_fda_activity_rule_becomes_eligible_on_and_after_effective_date(
     rule_id, as_of_date
 ):
