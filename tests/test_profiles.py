@@ -48,6 +48,7 @@ def test_fda_v4_profile_loads_with_incremental_implemented_prechecks() -> None:
     # regulatory criteria. Keep this exception explicit so it cannot inflate
     # the profile's regulatory-criterion coverage.
     assert statuses["FDA-FC-ALIAS-001"] == "implemented_independent_precheck"
+    assert statuses["US-eCTD4-563"] == "implemented_independent_precheck"
     alias_precheck = next(rule for rule in profile.rules if rule.rule_id == "FDA-FC-ALIAS-001")
     assert alias_precheck.regulatory_criterion is False
     assert all(
