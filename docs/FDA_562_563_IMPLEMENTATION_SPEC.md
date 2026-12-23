@@ -214,3 +214,34 @@ the sample XML has been parsed. US-eCTD4-562 remains not implemented / not
 evaluable. Sample observations may corroborate lifecycle semantics but cannot
 be promoted into a normative code mapping without an authoritative FDA source
 and reviewed regression fixtures.
+
+
+## 14. FDA recommended forward-compatibility sample contents
+
+A separate FDA document, **Recommended Contents of a Sample eCTD v4.0 Forward Compatibility Submission**, updated 2026-10-16, supplies a concrete checklist for inspecting forward-compatibility test material. It is distinct from the Regional Forward Compatibility XML Samples v1.0 archive and does not replace the normative Regional IG, CV, TCG, or Validation Criteria.
+
+### 14.1 Minimum requirements
+
+FDA specifies that at least Module 1 information must be included; Modules 2-5 are optional at the minimum-requirement level. The v4.0 sample must include submissionunit.xml according to the FDA Implementation Guide. The message and applicable FDA form (examples include 356h, 1571, and 3938) must agree on the six-digit application number, submission type, submission subtype, and submission date. FDA states that NDA, BLA, ANDA, and Commercial IND samples require a fillable FDA form.
+
+These fields should be captured as cross-artifact reconciliation observations in the sample inventory. A mismatch can be surfaced as a sample-review issue, but must not be promoted to a numbered validation criterion unless the applicable authoritative criterion independently requires it.
+
+### 14.2 Recommended module observations
+
+The guidance recommends the following representative content:
+- **Module 1:** a cover letter identifying the sample type and the appropriate FDA form.
+- **Module 2:** at least one context of use using a forward-compatibility reference.
+- **Module 3:** at least one context of use using a forward-compatibility reference within section 3.2.p, with appropriate keywords.
+- **Module 4:** one study in section 4.2.3.1, 4.2.3.2, or 4.3.2.4.
+- **Module 5:** one study in section 5.3.1.1, 5.3.1.2, 5.3.3.1, 5.3.3.2, 5.3.3.3, 5.3.3.4, 5.3.4, 5.3.5.1, or 5.3.5.2.
+
+The inventory should record presence, source location, parse/review status, and the exact evidence supporting each observation. Since the guidance distinguishes minimum requirements from recommended representative module content, absence of optional Modules 2-5 must not automatically be treated as a regulatory failure.
+
+### 14.3 Criterion 562 boundary
+
+The recommended sample contents document helps identify where forward-compatibility references and representative lifecycle content may appear. It does **not** define a complete mapping from Submission Unit Type codes to `new regulatory activity` versus `continuation`, nor does it independently establish the criterion 562 UUID uniqueness decision. Do not infer that mapping from module placement, context-of-use references, sample structure, or FDA form fields.
+
+The machine-readable inventory records these requirements under `sample_structure_expectations` as sample-content observations only. The 562 promotion gate remains unchanged: an explicit normative FDA mapping or unambiguous normative semantics, versioned source citation, and reviewed positive/negative fixtures are still required.
+
+Source:
+- FDA, *Recommended Contents of a Sample eCTD v4.0 Forward Compatibility Submission*, updated 2026-10-16: https://www.fda.gov/media/195900/download
