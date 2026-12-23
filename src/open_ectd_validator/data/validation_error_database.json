@@ -1,0 +1,298 @@
+{
+  "schema_version": "open-ectd-validation-error-database/1.0",
+  "database_version": "2026.12.23",
+  "description": "Starter, evidence-scoped diagnostic knowledge base. Diagnostic entries document known application diagnostics; regulatory_rules are reference records and do not imply executable coverage.",
+  "diagnostics": [
+    {
+      "code": "ARCHIVE_UNREADABLE",
+      "title": "Archive cannot be opened",
+      "description": "The selected archive cannot be read as a supported ZIP package.",
+      "category": "archive_integrity",
+      "severity": "high",
+      "status": "active",
+      "authorities": [
+        "GENERIC"
+      ],
+      "ectd_versions": [
+        "3.2.2",
+        "4.0"
+      ],
+      "detection_stage": "archive_intake",
+      "remediation": [
+        "Confirm the file is a complete, uncorrupted ZIP archive.",
+        "Reacquire the archive from its authoritative source if corruption persists."
+      ],
+      "source_references": [
+        "Internal implementation diagnostic; not a regulatory criterion."
+      ],
+      "implementation_refs": [
+        "src/open_ectd_validator/v4/fda_sample_archive.py"
+      ]
+    },
+    {
+      "code": "ARCHIVE_MEMBER_LIMIT_EXCEEDED",
+      "title": "Archive member count limit exceeded",
+      "description": "The archive contains more members than the configured safe-inspection limit.",
+      "category": "archive_safety",
+      "severity": "high",
+      "status": "active",
+      "authorities": [
+        "GENERIC"
+      ],
+      "ectd_versions": [
+        "3.2.2",
+        "4.0"
+      ],
+      "detection_stage": "archive_intake",
+      "remediation": [
+        "Review the archive source and expected package contents.",
+        "Use an approved configuration change only after security review; do not bypass archive-safety controls."
+      ],
+      "source_references": [
+        "Internal defensive limit; not a regulatory criterion."
+      ],
+      "implementation_refs": [
+        "src/open_ectd_validator/v4/fda_sample_archive.py"
+      ]
+    },
+    {
+      "code": "UNSAFE_ARCHIVE_PATH",
+      "title": "Unsafe archive member path",
+      "description": "An archive member uses an absolute path, traversal component or unsupported path separator and is not inspected.",
+      "category": "archive_safety",
+      "severity": "critical",
+      "status": "active",
+      "authorities": [
+        "GENERIC"
+      ],
+      "ectd_versions": [
+        "3.2.2",
+        "4.0"
+      ],
+      "detection_stage": "archive_intake",
+      "remediation": [
+        "Reject the archive or obtain a clean package from its source.",
+        "Do not extract the member or attempt to normalize away traversal components."
+      ],
+      "source_references": [
+        "Internal defensive path-validation diagnostic; not a regulatory criterion."
+      ],
+      "implementation_refs": [
+        "src/open_ectd_validator/v4/fda_sample_archive.py"
+      ]
+    },
+    {
+      "code": "DUPLICATE_ARCHIVE_PATH",
+      "title": "Duplicate archive member path",
+      "description": "The ZIP archive contains more than one member with the same path; the duplicate member is not inspected.",
+      "category": "archive_integrity",
+      "severity": "high",
+      "status": "active",
+      "authorities": [
+        "GENERIC"
+      ],
+      "ectd_versions": [
+        "3.2.2",
+        "4.0"
+      ],
+      "detection_stage": "archive_intake",
+      "remediation": [
+        "Rebuild the archive with unique member paths.",
+        "Compare the regenerated archive against the intended source package."
+      ],
+      "source_references": [
+        "Internal archive-integrity diagnostic; not a regulatory criterion."
+      ],
+      "implementation_refs": [
+        "src/open_ectd_validator/v4/fda_sample_archive.py"
+      ]
+    },
+    {
+      "code": "SYMLINK_MEMBER_REJECTED",
+      "title": "Symbolic-link archive member rejected",
+      "description": "A ZIP member is represented as a symbolic link and is excluded from inspection.",
+      "category": "archive_safety",
+      "severity": "high",
+      "status": "active",
+      "authorities": [
+        "GENERIC"
+      ],
+      "ectd_versions": [
+        "3.2.2",
+        "4.0"
+      ],
+      "detection_stage": "archive_intake",
+      "remediation": [
+        "Repackage the content using regular files and directories.",
+        "Verify that no package member depends on filesystem links."
+      ],
+      "source_references": [
+        "Internal archive-safety diagnostic; not a regulatory criterion."
+      ],
+      "implementation_refs": [
+        "src/open_ectd_validator/v4/fda_sample_archive.py"
+      ]
+    },
+    {
+      "code": "ENCRYPTED_MEMBER_UNSUPPORTED",
+      "title": "Encrypted archive member cannot be inspected",
+      "description": "A ZIP member is encrypted and cannot be read by the current inspection workflow.",
+      "category": "archive_integrity",
+      "severity": "medium",
+      "status": "active",
+      "authorities": [
+        "GENERIC"
+      ],
+      "ectd_versions": [
+        "3.2.2",
+        "4.0"
+      ],
+      "detection_stage": "archive_intake",
+      "remediation": [
+        "Provide an unencrypted package where permitted by the applicable submission process.",
+        "Do not record the member as validated when its contents were not inspected."
+      ],
+      "source_references": [
+        "Internal inspection limitation; not a regulatory criterion."
+      ],
+      "implementation_refs": [
+        "src/open_ectd_validator/v4/fda_sample_archive.py"
+      ]
+    },
+    {
+      "code": "MEMBER_SIZE_LIMIT_EXCEEDED",
+      "title": "Archive member exceeds inspection size limit",
+      "description": "A ZIP member exceeds the configured maximum uncompressed member size and is not inspected.",
+      "category": "archive_safety",
+      "severity": "high",
+      "status": "active",
+      "authorities": [
+        "GENERIC"
+      ],
+      "ectd_versions": [
+        "3.2.2",
+        "4.0"
+      ],
+      "detection_stage": "archive_intake",
+      "remediation": [
+        "Confirm the member is expected and obtain a trusted source copy.",
+        "Review resource limits through controlled configuration rather than disabling safeguards."
+      ],
+      "source_references": [
+        "Internal defensive resource limit; not a regulatory criterion."
+      ],
+      "implementation_refs": [
+        "src/open_ectd_validator/v4/fda_sample_archive.py"
+      ]
+    },
+    {
+      "code": "ARCHIVE_EXPANSION_LIMIT_EXCEEDED",
+      "title": "Archive total expansion limit exceeded",
+      "description": "The cumulative uncompressed archive content exceeds the configured inspection limit.",
+      "category": "archive_safety",
+      "severity": "high",
+      "status": "active",
+      "authorities": [
+        "GENERIC"
+      ],
+      "ectd_versions": [
+        "3.2.2",
+        "4.0"
+      ],
+      "detection_stage": "archive_intake",
+      "remediation": [
+        "Inspect archive provenance and expected size.",
+        "Use a reviewed resource-limit configuration; do not treat uninspected members as passed."
+      ],
+      "source_references": [
+        "Internal defensive resource limit; not a regulatory criterion."
+      ],
+      "implementation_refs": [
+        "src/open_ectd_validator/v4/fda_sample_archive.py"
+      ]
+    },
+    {
+      "code": "MEMBER_READ_FAILED",
+      "title": "Archive member read failed",
+      "description": "A member could not be read from the archive and was excluded from inspection.",
+      "category": "archive_integrity",
+      "severity": "high",
+      "status": "active",
+      "authorities": [
+        "GENERIC"
+      ],
+      "ectd_versions": [
+        "3.2.2",
+        "4.0"
+      ],
+      "detection_stage": "archive_intake",
+      "remediation": [
+        "Reacquire or regenerate the archive.",
+        "Verify the archive using an independent ZIP integrity check."
+      ],
+      "source_references": [
+        "Internal archive-inspection diagnostic; not a regulatory criterion."
+      ],
+      "implementation_refs": [
+        "src/open_ectd_validator/v4/fda_sample_archive.py"
+      ]
+    },
+    {
+      "code": "MESSAGE_PARSE_FAILED",
+      "title": "Submission Unit XML could not be parsed",
+      "description": "A Submission Unit XML document could not be parsed; its message is retained as a parse error rather than silently omitted.",
+      "category": "xml_structure",
+      "severity": "high",
+      "status": "active",
+      "authorities": [
+        "FDA"
+      ],
+      "ectd_versions": [
+        "4.0"
+      ],
+      "detection_stage": "message_parsing",
+      "remediation": [
+        "Check that the XML is well-formed and encoded as expected.",
+        "Validate the document against the exact applicable official schema package.",
+        "Preserve the original source file and rerun inspection after correction."
+      ],
+      "source_references": [
+        "Internal parser diagnostic. Schema validity must be evaluated separately against the selected official package."
+      ],
+      "implementation_refs": [
+        "src/open_ectd_validator/v4/fda_sample_archive.py",
+        "src/open_ectd_validator/v4/message_parser.py"
+      ]
+    }
+  ],
+  "regulatory_rules": [
+    {
+      "rule_id": "US-eCTD4-562",
+      "authority": "FDA",
+      "ectd_version": "4.0",
+      "title": "Submission identifier that starts a new regulatory activity must be unique in the application",
+      "severity": "high",
+      "effective_date": "2027-01-16",
+      "implementation_status": "not_implemented_not_evaluable",
+      "source_references": [
+        "https://www.fda.gov/media/194434/download",
+        "https://www.fda.gov/drugs/electronic-regulatory-submission-and-review/ectd-submission-standards-ectd-v40-and-regional-m1"
+      ],
+      "interpretation_boundary": "The criterion is indexed for traceability only. Activity-start versus continuation cannot be inferred from Submission Unit Type labels, sequence numbers or criterion 560 mappings. Complete source-backed history and normative classification semantics are required before evaluation."
+    },
+    {
+      "rule_id": "US-eCTD4-563",
+      "authority": "FDA",
+      "ectd_version": "4.0",
+      "title": "All sequences in a regulatory activity must use the same unique identifier",
+      "severity": "high",
+      "effective_date": "2027-01-16",
+      "implementation_status": "not_implemented_not_evaluable",
+      "source_references": [
+        "https://www.fda.gov/media/194434/download",
+        "https://www.fda.gov/drugs/electronic-regulatory-submission-and-review/ectd-submission-standards-ectd-v40-and-regional-m1"
+      ],
+      "interpretation_boundary": "The criterion is indexed for traceability only. Evaluation requires complete admitted activity history and a verified activity grouping model. The database record does not activate or implement the rule."
+    }
+  ]
+}

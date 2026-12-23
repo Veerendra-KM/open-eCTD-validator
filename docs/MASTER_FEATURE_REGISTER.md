@@ -466,3 +466,14 @@ PRs #98 through #102 established and extended the PMDA JP-eCTD4-151 evaluator. P
 The current implementation supports a bounded single-file CSR comparison path, including loaded-ICH-vocabulary document classification, coded study ID/title and indication matching, Context of Use and Study Group Order matching with the permitted OID-version suffix handling, type-b deferral and fail-closed ambiguity/incomplete-history outcomes. The work adds criterion-level implementation evidence within the existing PMDA regional capability; it does not add a new product-capability denominator row or justify increasing the overall completion percentage.
 
 Outstanding criterion 151 work includes authoritative multi-file CSR classification/grouping, lifecycle-aware current Context of Use selection, source-derived end-to-end fixtures for all supported representations, and full application-pipeline verification. PMDA remains Partial. See [PMDA package inventory](PMDA_JP_ECTD4_PACKAGE_INVENTORY.md) and [Regulatory Profile Registry](REGULATORY_PROFILE_REGISTRY.md) for boundaries.
+
+
+### Versioned validation error database (2026-12-23)
+
+A starter offline diagnostic knowledge base is being added with stable error
+codes, severity, scope, remediation, source provenance and implementation
+references. Regulatory criterion references are stored separately from
+executable diagnostics so an indexed criterion cannot be mistaken for an
+implemented rule. The initial database is deliberately limited to diagnostics
+already emitted by the FDA sample archive inspector and FDA 562/563 traceability
+records. This is a foundation, not an exhaustive regulatory error catalogue.

@@ -1306,3 +1306,14 @@ The explicit `evaluate_v4_admitted_history()` entry point executes no history ru
 
 
 The admitted-history evaluation result now includes one `V4HistoryFindingEvidence` record for each emitted history finding. Each record links the rule finding to the selected reviewer decision IDs, original-source SHA-256 fingerprints, normalized-message SHA-256 fingerprints, schema-package SHA-256 fingerprints, reviewer identities and the completeness attestation. This is an explicit traceability envelope over the admitted input set; it does not claim that every input record is independently causal for every finding or prove that the dossier is complete.
+
+
+## Validation error database
+
+A versioned, offline validation error database is included at
+`src/open_ectd_validator/data/validation_error_database.json`. It provides
+stable diagnostic codes, severity, authority/version scope, detection stage,
+remediation guidance and source/implementation references. A separate
+regulatory-rule index preserves effective dates and implementation boundaries.
+FDA US-eCTD4-562 and -563 remain explicitly not implemented/not evaluable in
+the starter catalogue. See [Validation Error Database](docs/VALIDATION_ERROR_DATABASE.md).
