@@ -262,3 +262,20 @@ def test_csv_report_includes_profile_execution_rows_even_without_findings(tmp_pa
     assert rows[0]["execution_status"] == "executed"
     assert rows[1]["execution_status"] == "skipped_not_implemented"
     assert rows[1]["execution_detail"] == "No validation result is claimed."
+
+
+def test_report_includes_diagnostic_coverage_and_csv_rows(tmp_path):
+    report = build_report(sample_findings(), tmp_path)
+    coverage = report["diagnostic_coverage"]
+    assert coverage["total_findings"] == 3
+    assert coverage["matched_findings"] + coverage["unmapped_findings"] == 3
+    assert coverage["match_rate_percent"] is not None
+    rendered = render_html_report(report)
+    assert "Diagnostic knowledge coverage" in rendered
+    assert "Exact-code knowledge-base matches only" in rendered
+    output = write_csv_report(report, tmp_path / "diagnostic-coverage.csv")
+    with output.open(encoding="utf-8-sig", newline="") as stream:
+        rows = list(csv.DictReader(stream))
+    coverage_rows = [row for row in rows if row["record_type"] == "diagnostic_coverage"]
+    assert coverage_rows
+    assert {row["coverage_dimension"] for row in coverage_rows} >= {"status", "code"}
