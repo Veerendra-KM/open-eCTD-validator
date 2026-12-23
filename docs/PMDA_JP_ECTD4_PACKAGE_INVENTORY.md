@@ -219,12 +219,21 @@ The PMDA domestic checklist and the PMDA validation-tool operation manual are se
 - PMDA validation-tool or PMDA server parity.
 - Full ICH/JP or Keyword Definition keyword matrix validation.
 - Full codeSystem presence and OID rule coverage.
-- Integration into the desktop submission-validation pipeline.
+- Full application-history-aware validation of relationships spanning multiple submission units. The scoped checks -143 through -150 are dispatched through the PMDA CV pre-check pipeline, but criterion 151 and lifecycle-wide CSR/data relationships remain outstanding.
 - Official PMDA acceptance or qualification.
 
-Next implementation work is to implement the electronic-study-data/clinical-study-report relationship check JP-eCTD4-151 and expand study-data path/document relationship validation beyond these scoped checks, implement the remaining checklist and PMDA manual criteria in separate source-linked rule packs, and add positive, negative, boundary and exception fixtures for each criterion.
+Next implementation work is to implement the electronic-study-data/clinical-study-report relationship check JP-eCTD4-151 using application-history-aware relationship resolution, then expand the remaining checklist and PMDA manual criteria in separate source-linked rule packs with positive, negative, boundary and exception fixtures.
 
 
 ### JP-eCTD4-150: Study ID folder consistency
 
 Implemented as a scoped independent pre-check for eCTD types a and b. The study ID portion of the sender-defined `study_id_study_title` Keyword is compared case-insensitively with the study-ID directory immediately below `m5/datasets` in the referenced Document path. If the path does not expose an eligible study-ID directory, the result is `not_evaluable` rather than a guessed pass or failure. Type c is excluded. Source: PMDA JP eCTD v4.0 Check Item List v1.6.0.0, Section 4.9, criterion 150.
+
+
+### JP-eCTD4-149: ADaM analysis terminology
+
+Implemented as a scoped independent pre-check for declared eCTD types a and b. Contexts of Use referencing files under the supported `analysis/adam` and `analysis/adam_j` path scopes require the PMDA JP Terminology (Analysis) keyword. Boundary and type-scope regression fixtures are included. This does not establish complete study-data validation.
+
+### JP-eCTD4-151: electronic study data and clinical study report relationship
+
+Not yet implemented. The rule requires comparison of the study ID keyword code/codeSystem and the Context of Use, ICH Study Group Order and indication keyword code/codeSystem pairs between electronic study-data and at least one corresponding CSR Context of Use, with explicit type-b/type-c lifecycle handling. The current single-message PMDA CV handler does not yet supply a complete application-history relationship context. Do not infer a corresponding CSR from directory names alone or mark missing/ambiguous history as a pass.
