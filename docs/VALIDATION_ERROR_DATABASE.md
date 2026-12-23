@@ -56,3 +56,8 @@ matching. No network access is required.
 This is the first curated database increment, not an exhaustive catalogue of
 all FDA, EMA, Health Canada, TGA, PMDA or ICH errors. Future entries should be
 added only when their source and implementation mapping are traceable.
+
+
+## Desktop application explorer
+
+Open **Validation error knowledge base** from the main desktop window. The diagnostic tab supports free-text search and catalogue-driven filters for authority, eCTD version, category and severity. Selecting a row displays its description, detection stage, remediation, source references and implementation references. The regulatory-reference tab is deliberately separate and displays implementation status and interpretation boundaries. It is an offline reference workspace, not an additional rule executor.
