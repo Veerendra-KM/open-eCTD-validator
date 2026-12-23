@@ -188,8 +188,8 @@ def evaluate_fda_v4_criterion_560(
         for item in declarations:
             message_counts[item.message_id] = message_counts.get(item.message_id, 0) + 1
 
-        first_seen: tuple[int, str, str] | None = None
-        reported_sequences: set[int] = set()
+        first_seen: dict[str, tuple[int, str]] = {}
+        reported_sequences: set[tuple[str, int]] = set()
         for declaration in declarations:
             relative = _relative_source(declaration.source_xml, package_root)
             if declaration.sequence_number is None:
@@ -214,15 +214,15 @@ def evaluate_fda_v4_criterion_560(
                     "because their enclosing componentOf1 identity is not retained."
                 )
                 continue
-            if first_seen is None:
-                first_seen = (declaration.sequence_number, unit_code, relative)
+            prior = first_seen.get(unit_code)
+            if prior is None:
+                first_seen[unit_code] = (declaration.sequence_number, relative)
                 continue
-            first_sequence, first_code, first_path = first_seen
-            if declaration.sequence_number <= first_sequence or unit_code != first_code:
+            first_sequence, first_path = prior
+            report_key = (unit_code, declaration.sequence_number)
+            if declaration.sequence_number <= first_sequence or report_key in reported_sequences:
                 continue
-            if declaration.sequence_number in reported_sequences:
-                continue
-            reported_sequences.add(declaration.sequence_number)
+            reported_sequences.add(report_key)
             label = _ONE_TIME_TYPES[unit_code]
             findings.append(Finding(
                 rule_id="US-eCTD4-560",
