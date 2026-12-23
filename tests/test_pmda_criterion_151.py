@@ -369,3 +369,60 @@ def test_pmda151_allows_authoritative_context_and_study_order_oid_version_suffix
         history_complete=True,
     )
     assert result.status == "pass"
+
+
+def test_pmda151_retains_evidence_when_data_context_has_missing_study_id():
+    from dataclasses import replace
+
+    data = _pmda151_message(1)
+    context = data.submission_unit.context_of_use[0]
+    missing_study_id = replace(
+        context,
+        keyword_pairs=tuple(
+            pair for pair in context.keyword_pairs if pair != ("STUDY-1", "1.1.1")
+        ),
+    )
+    data = replace(
+        data,
+        submission_unit=replace(
+            data.submission_unit,
+            context_of_use=(missing_study_id,),
+        ),
+    )
+    result = evaluate_pmda_criterion_151(
+        [data, _pmda151_message(2, csr=True)],
+        _pmda151_matching_package(),
+        ectd_type="c",
+        history_complete=True,
+    )
+    assert result.status == "not_evaluable"
+    assert result.evaluated_data_contexts == 1
+    assert result.evidence == ("sequence=1;context=cou-1",)
+
+
+def test_pmda151_retains_evidence_when_csr_context_has_duplicate_study_id():
+    from dataclasses import replace
+
+    data = _pmda151_message(1)
+    csr = _pmda151_message(2, csr=True)
+    context = csr.submission_unit.context_of_use[0]
+    duplicate_study_id = replace(
+        context,
+        keyword_pairs=context.keyword_pairs + (("STUDY-1", "1.1.1"),),
+    )
+    csr = replace(
+        csr,
+        submission_unit=replace(
+            csr.submission_unit,
+            context_of_use=(duplicate_study_id,),
+        ),
+    )
+    result = evaluate_pmda_criterion_151(
+        [data, csr],
+        _pmda151_matching_package(),
+        ectd_type="c",
+        history_complete=True,
+    )
+    assert result.status == "not_evaluable"
+    assert result.evaluated_data_contexts == 1
+    assert result.evidence == ("sequence=1;context=cou-1",)

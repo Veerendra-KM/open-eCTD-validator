@@ -322,6 +322,8 @@ def evaluate_pmda_criterion_151(
                 "An electronic study-data CoU has missing or duplicate study ID/title or Context of Use evidence.",
                 application_id,
                 evaluated_data_contexts=len(electronic),
+                matching_csr_contexts=matches,
+                evidence=evidence,
             )
 
         matched = False
@@ -339,6 +341,8 @@ def evaluate_pmda_criterion_151(
                     "A CSR CoU contains duplicate study ID/title, indication, or study-group-order keywords.",
                     application_id,
                     evaluated_data_contexts=len(electronic),
+                    matching_csr_contexts=matches,
+                    evidence=evidence,
                 )
             if not _same_coded_value(data_study_id, csr_study_id):
                 continue
