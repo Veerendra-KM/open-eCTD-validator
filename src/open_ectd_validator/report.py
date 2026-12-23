@@ -10,6 +10,7 @@ from typing import Iterable
 
 from .analytics import build_quality_analytics
 from .diagnostics import analyze_findings
+from .diagnostic_coverage import build_diagnostic_coverage_report
 from .models import Finding
 
 SEVERITY_ORDER = {"ERROR": 0, "WARNING": 1, "INFO": 2}
@@ -24,7 +25,7 @@ CSV_FIELDS = (
     "criterion_id", "criterion_title", "validation_group", "regulatory_severity",
     "domain_id", "domain", "object_type", "failure_mode", "evidence_type",
     "remediation_class", "implementation_scope", "path", "line", "column",
-    "message", "recommendation", "source", "technical_detail", "source_url",
+    "message", "recommendation", "source", "technical_detail", "source_url", "coverage_group", "coverage_dimension", "coverage_value", "coverage_count",
 )
 
 
@@ -77,6 +78,7 @@ def build_report(
         "category_summary": analysis["category_summary"],
         "regulatory_summary": analysis["regulatory_summary"],
         "quality_analytics": build_quality_analytics(enriched),
+        "diagnostic_coverage": build_diagnostic_coverage_report(enriched),
         "duplicate_groups": analysis["duplicate_groups"],
         "disclaimer": REPORT_DISCLAIMER,
         "findings": enriched,
@@ -128,6 +130,29 @@ def write_csv_report(report: dict, destination: str | Path) -> Path:
                 key: _spreadsheet_safe(value)
                 for key, value in row.items()
             })
+
+        coverage = report.get("diagnostic_coverage") or {}
+        coverage_groups = (
+            ("catalogue", "diagnostics_by_authority", "authority"),
+            ("catalogue", "diagnostics_by_ectd_version", "ectd_version"),
+            ("catalogue", "diagnostics_by_status", "status"),
+            ("catalogue", "diagnostics_by_severity", "severity"),
+            ("catalogue", "diagnostics_by_category", "category"),
+            ("catalogue", "regulatory_rules_by_authority", "authority"),
+            ("catalogue", "regulatory_rules_by_ectd_version", "ectd_version"),
+            ("catalogue", "regulatory_rules_by_implementation_status", "implementation_status"),
+            ("observed_issue_records", "enrichment_by_status", "status"),
+            ("observed_issue_records", "records_by_code", "code"),
+            ("observed_issue_records", "records_by_authority", "authority"),
+            ("observed_issue_records", "records_by_ectd_version", "ectd_version"),
+            ("observed_issue_records", "unmapped_codes", "code"),
+        )
+        for group_name, list_name, dimension in coverage_groups:
+            group = coverage.get(group_name, {})
+            for item in group.get(list_name, []):
+                value = item.get(dimension)
+                row = {"record_type": "diagnostic_coverage", "coverage_group": group_name, "coverage_dimension": dimension, "coverage_value": value, "coverage_count": item.get("count")}
+                writer.writerow({key: _spreadsheet_safe(value) for key, value in row.items()})
 
         # Keep no-finding, skipped and not-evaluable rules visible in CSV.
         profile_execution = report.get("profile_execution") or {}
@@ -232,6 +257,13 @@ def render_html_report(report: dict) -> str:
         for item in regulatory_summary.get("by_remediation_class", [])
     ) or "<li>No classified remediation classes.</li>"
 
+    coverage = report.get("diagnostic_coverage", {})
+    catalogue_coverage = coverage.get("catalogue", {})
+    observed_coverage = coverage.get("observed_issue_records", {})
+    coverage_status_rows = "".join(
+        f"<li>{_cell(item.get('status'))}: {int(item.get('count', 0))}</li>"
+        for item in observed_coverage.get("enrichment_by_status", [])
+    ) or "<li>No observed issue records.</li>"
     analytics = report.get("quality_analytics", {})
     module_summary = "".join(
         "<li>" + _cell(item["module"]) + ": " + str(int(item["count"])) + "</li>"
@@ -290,6 +322,16 @@ code {{ overflow-wrap: anywhere; }}
 <thead><tr><th>Rule ID</th><th>Rule</th><th>Execution status</th><th>Mode</th><th>Findings</th><th>Execution detail</th></tr></thead>
 <tbody>{profile_rules}</tbody>
 </table>
+<h2>Diagnostic knowledge coverage</h2>
+<p>{_cell(coverage.get('scope_notice'))}</p>
+<ul>
+<li>Curated diagnostic catalogue entries: {int(catalogue_coverage.get('diagnostic_count', 0))}</li>
+<li>Indexed regulatory rule references: {int(catalogue_coverage.get('regulatory_rule_count', 0))}</li>
+<li>Observed issue records: {int(observed_coverage.get('record_count', 0))}</li>
+<li>Unmapped issue records: {int(observed_coverage.get('unmapped_record_count', 0))}</li>
+</ul>
+<h3>Observed enrichment status</h3>
+<ul>{coverage_status_rows}</ul>
 <h2>Quality analytics</h2>
 <h3>By CTD module</h3>
 <ul>{module_summary}</ul>
