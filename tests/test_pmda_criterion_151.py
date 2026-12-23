@@ -169,3 +169,203 @@ def test_sender_keyword_type_resolves_only_with_loaded_ich_code_system():
     assert resolved == {("IND-1", "9.8.7"): "ich_keyword_type_1"}
     assert ambiguous is False
     assert unresolved is False
+
+
+
+def _pmda151_matching_package():
+    return SimpleNamespace(
+        keyword_type_by_oid={
+            "9.8.7": "ich-document",
+            "7.6.5.1": "ich-study-group-order",
+        },
+        keyword_type_by_code={
+            "ich_keyword_type_1": "ich_keyword_type_1",
+            "ich_keyword_type_8": "ich_keyword_type_8",
+        },
+        vocabularies=(
+            SimpleNamespace(vocabulary_id="ich-keyword-definition-type", code_system_oid="1.2.3"),
+            SimpleNamespace(vocabulary_id="ich-context-of-use", code_system_oid="2.3.4.1"),
+            SimpleNamespace(vocabulary_id="ich-study-group-order", code_system_oid="7.6.5.1"),
+            SimpleNamespace(
+                vocabulary_id="ich-document",
+                code_system_oid="9.8.7",
+                codes=frozenset({"ich_document_type_1", "ich_document_type_2"}),
+                statuses={"ich_document_type_1": "active", "ich_document_type_2": "active"},
+            ),
+        ),
+    )
+
+
+def _pmda151_message(sequence, *, csr=False, indication="IND-1", cou_oid="2.3.4.1", order_oid="7.6.5.1"):
+    from open_ectd_validator.v4.models import V4KeywordDefinition, V4KeywordValue
+
+    document_id = f"doc-{sequence}"
+    keywords = [
+        ("STUDY-1", "1.1.1"),
+        (indication, "1.1.2"),
+        ("1", order_oid),
+    ]
+    if csr:
+        keywords.append(("ich_document_type_2", "9.8.7"))
+    context = V4ContextOfUse(
+        context_of_use_id=f"cou-{sequence}",
+        document_reference_id=document_id,
+        code="ich_5.3.5.1",
+        code_system=cou_oid,
+        keyword_pairs=tuple(keywords),
+    )
+    document = V4DocumentReference(
+        document_id=document_id,
+        file_path=Path("m5/clinical-study-reports/report.pdf") if csr
+        else Path("m5/datasets/STUDY-1/data.xpt"),
+    )
+    return V4Message(
+        message_id=f"message-{sequence}",
+        application_id="app-1",
+        submission_unit=V4SubmissionUnit(
+            submission_unit_id=f"unit-{sequence}",
+            sequence_number=sequence,
+            context_of_use=(context,),
+            document_references=(document,),
+        ),
+        keyword_definitions=(
+            V4KeywordDefinition(
+                code="ich_keyword_type_8",
+                code_system="1.2.3",
+                values=(V4KeywordValue(code="STUDY-1", code_system="1.1.1"),),
+            ),
+            V4KeywordDefinition(
+                code="ich_keyword_type_1",
+                code_system="1.2.3",
+                values=(V4KeywordValue(code=indication, code_system="1.1.2"),),
+            ),
+        ),
+    )
+
+
+def test_pmda151_passes_when_single_file_csr_matches_required_context_evidence():
+    result = evaluate_pmda_criterion_151(
+        [
+            _pmda151_message(1),
+            _pmda151_message(2, csr=True),
+        ],
+        _pmda151_matching_package(),
+        ectd_type="c",
+        history_complete=True,
+    )
+    assert result.status == "pass"
+    assert result.evaluated_data_contexts == 1
+    assert result.matching_csr_contexts == 1
+
+
+def test_pmda151_ignores_non_csr_document_types_when_single_file_csr_is_present():
+    from dataclasses import replace
+    from open_ectd_validator.v4.models import V4ContextOfUse, V4DocumentReference, V4SubmissionUnit
+
+    data = _pmda151_message(1)
+    ordinary = _pmda151_message(3)
+    ordinary_context = V4ContextOfUse(
+        context_of_use_id="cou-ordinary",
+        document_reference_id="doc-ordinary",
+        code="ich_3.2.something",
+        code_system="2.3.4.1",
+        keyword_pairs=(("ich_document_type_1", "9.8.7"),),
+    )
+    ordinary = replace(ordinary, submission_unit=V4SubmissionUnit(
+        submission_unit_id="unit-ordinary",
+        sequence_number=3,
+        context_of_use=(ordinary_context,),
+        document_references=(
+            V4DocumentReference(
+                document_id="doc-ordinary",
+                file_path=Path("m3/32-body-data/overview.pdf"),
+            ),
+        ),
+    ))
+    result = evaluate_pmda_criterion_151(
+        [data, ordinary, _pmda151_message(2, csr=True)],
+        _pmda151_matching_package(),
+        ectd_type="c",
+        history_complete=True,
+    )
+    assert result.status == "pass"
+    assert result.evaluated_data_contexts == 1
+    assert result.matching_csr_contexts == 1
+
+
+def test_pmda151_does_not_classify_unknown_document_type_code_as_non_csr():
+    from dataclasses import replace
+    from open_ectd_validator.v4.models import V4ContextOfUse, V4SubmissionUnit
+
+    data = _pmda151_message(1)
+    unknown = _pmda151_message(3, csr=True)
+    unknown_context = replace(
+        unknown.submission_unit.context_of_use[0],
+        keyword_pairs=(("ich_document_type_unknown", "9.8.7"),),
+    )
+    unknown = replace(
+        unknown,
+        submission_unit=replace(unknown.submission_unit, context_of_use=(unknown_context,)),
+    )
+    result = evaluate_pmda_criterion_151(
+        [data, unknown], _pmda151_matching_package(),
+        ectd_type="c", history_complete=True,
+    )
+    assert result.status == "not_evaluable"
+    assert "not present in the loaded ICH document vocabulary" in result.message
+
+
+def test_pmda151_does_not_classify_inactive_csr_document_type():
+    from dataclasses import replace
+
+    package = _pmda151_matching_package()
+    vocabulary = next(v for v in package.vocabularies if v.vocabulary_id == "ich-document")
+    inactive = SimpleNamespace(
+        vocabulary_id=vocabulary.vocabulary_id,
+        code_system_oid=vocabulary.code_system_oid,
+        codes=vocabulary.codes,
+        statuses={"ich_document_type_2": "deprecated"},
+    )
+    package = SimpleNamespace(
+        **{
+            **package.__dict__,
+            "vocabularies": tuple(
+                inactive if item.vocabulary_id == "ich-document" else item
+                for item in package.vocabularies
+            ),
+        }
+    )
+    result = evaluate_pmda_criterion_151(
+        [_pmda151_message(1), _pmda151_message(2, csr=True)],
+        package, ectd_type="c", history_complete=True,
+    )
+    assert result.status == "not_evaluable"
+    assert "is not active" in result.message
+
+
+def test_pmda151_fails_when_csr_indication_does_not_match_data_context():
+    result = evaluate_pmda_criterion_151(
+        [
+            _pmda151_message(1),
+            _pmda151_message(2, csr=True, indication="IND-2"),
+        ],
+        _pmda151_matching_package(),
+        ectd_type="c",
+        history_complete=True,
+    )
+    assert result.status == "fail"
+    assert result.matching_csr_contexts == 0
+    assert "unmatched=cou-1" in result.evidence
+
+
+def test_pmda151_allows_authoritative_context_and_study_order_oid_version_suffixes():
+    result = evaluate_pmda_criterion_151(
+        [
+            _pmda151_message(1),
+            _pmda151_message(2, csr=True, cou_oid="2.3.4.2", order_oid="7.6.5.2"),
+        ],
+        _pmda151_matching_package(),
+        ectd_type="c",
+        history_complete=True,
+    )
+    assert result.status == "pass"
