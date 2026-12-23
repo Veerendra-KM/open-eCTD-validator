@@ -321,10 +321,15 @@ def test_pmda151_does_not_classify_inactive_csr_document_type():
     package = _pmda151_matching_package()
     vocabulary = next(v for v in package.vocabularies if v.vocabulary_id == "ich-document")
     inactive = replace(vocabulary, statuses={"ich_document_type_2": "deprecated"})
-    package = replace(package, vocabularies=tuple(
-        inactive if item.vocabulary_id == "ich-document" else item
-        for item in package.vocabularies
-    ))
+    package = SimpleNamespace(
+        **{
+            **package.__dict__,
+            "vocabularies": tuple(
+                inactive if item.vocabulary_id == "ich-document" else item
+                for item in package.vocabularies
+            ),
+        }
+    )
     result = evaluate_pmda_criterion_151(
         [_pmda151_message(1), _pmda151_message(2, csr=True)],
         package, ectd_type="c", history_complete=True,
