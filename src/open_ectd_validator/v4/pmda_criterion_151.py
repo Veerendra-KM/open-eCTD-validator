@@ -233,6 +233,11 @@ def evaluate_pmda_criterion_151(
             application_id,
         )
 
+    evidence = tuple(
+        f"sequence={message.submission_unit.sequence_number};context={context.context_of_use_id}"
+        for message, context, _ in electronic
+    )
+
     # The ICH document-type vocabulary identifies a single-file CSR with
     # ich_document_type_2. Multi-file E3-reference classification is deliberately
     # deferred until its complete CV mapping is verified from the loaded package.
@@ -262,6 +267,7 @@ def evaluate_pmda_criterion_151(
             "The application contains document-type values outside the verified single-file CSR classification; multi-file report classification is not yet supported.",
             application_id,
             evaluated_data_contexts=len(electronic),
+            evidence=evidence,
         )
     if not csr_contexts:
         return PMDA151Evaluation(
@@ -269,6 +275,7 @@ def evaluate_pmda_criterion_151(
             "CSR CoU classification is not established using the loaded ICH document-type vocabulary.",
             application_id,
             evaluated_data_contexts=len(electronic),
+            evidence=evidence,
         )
 
     cou_oid = _vocabulary_oid(ich_package, "ich-context-of-use")
@@ -331,10 +338,6 @@ def evaluate_pmda_criterion_151(
         else:
             unmatched.append(data_context.context_of_use_id)
 
-    evidence = tuple(
-        f"sequence={message.submission_unit.sequence_number};context={context.context_of_use_id}"
-        for message, context, _ in electronic
-    )
     if unmatched:
         return PMDA151Evaluation(
             "fail",
