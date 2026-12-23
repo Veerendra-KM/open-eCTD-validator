@@ -238,9 +238,24 @@ def evaluate_pmda_criterion_151(
         for message, context, _ in electronic
     )
 
-    # The ICH document-type vocabulary identifies a single-file CSR with
-    # ich_document_type_2. Multi-file E3-reference classification is deliberately
-    # deferred until its complete CV mapping is verified from the loaded package.
+    # Resolve document-type values against the loaded ICH CV, not just the
+    # keyword's code-system OID. Unknown or inactive values cannot be classified.
+    document_vocabulary = next(
+        (
+            item for item in getattr(ich_package, "vocabularies", ())
+            if item.vocabulary_id == "ich-document"
+        ),
+        None,
+    )
+    if document_vocabulary is None:
+        return PMDA151Evaluation(
+            "not_evaluable",
+            "The loaded ICH package does not expose the ich-document vocabulary required for CSR classification.",
+            application_id,
+            evaluated_data_contexts=len(electronic),
+            evidence=evidence,
+        )
+
     csr_contexts: list[tuple[V4Message, V4ContextOfUse, dict[str, tuple[tuple[str, str], ...]]]] = []
     for message in supplied:
         for context in message.submission_unit.context_of_use:
@@ -256,9 +271,25 @@ def evaluate_pmda_criterion_151(
                     evaluated_data_contexts=len(electronic),
                     evidence=evidence,
                 )
-            # Non-CSR document types are ordinary application content, not
-            # evidence that multi-file CSR classification is required.
-            if document_types[0][0] == "ich_document_type_2":
+            document_code = document_types[0][0]
+            if document_code not in document_vocabulary.codes:
+                return PMDA151Evaluation(
+                    "not_evaluable",
+                    f"Document-type code {document_code!r} is not present in the loaded ICH document vocabulary.",
+                    application_id,
+                    evaluated_data_contexts=len(electronic),
+                    evidence=evidence,
+                )
+            document_status = document_vocabulary.statuses.get(document_code, "").strip().lower()
+            if document_status and document_status != "active":
+                return PMDA151Evaluation(
+                    "not_evaluable",
+                    f"Document-type code {document_code!r} is not active in the loaded ICH document vocabulary.",
+                    application_id,
+                    evaluated_data_contexts=len(electronic),
+                    evidence=evidence,
+                )
+            if document_code == "ich_document_type_2":
                 csr_contexts.append((message, context, typed))
 
     if not csr_contexts:
