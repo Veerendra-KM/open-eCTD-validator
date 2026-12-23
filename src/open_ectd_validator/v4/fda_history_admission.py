@@ -60,13 +60,18 @@ def admit_fda_v4_history(
     declared file inventory exactly matches the current local message files.
     """
     root = Path(submission_root).expanduser().resolve()
-    manifest_file = Path(manifest_path).expanduser().resolve()
+    manifest_input = Path(manifest_path).expanduser()
     issues: list[FDAHistoryAdmissionIssue] = []
 
     if not root.is_dir():
         return FDAHistoryAdmission(None, (), (), None, None, None, (
             FDAHistoryAdmissionIssue("SUBMISSION_ROOT_INVALID", "Submission root is not a readable directory."),
         ))
+    if manifest_input.is_symlink():
+        return FDAHistoryAdmission(None, (), (), None, None, None, (
+            FDAHistoryAdmissionIssue("MANIFEST_UNAVAILABLE", "History manifest is a symbolic link."),
+        ))
+    manifest_file = manifest_input.resolve()
     try:
         manifest_file.relative_to(root)
     except ValueError:
@@ -122,7 +127,11 @@ def admit_fda_v4_history(
         if not isinstance(relative, str) or not relative.strip():
             issues.append(FDAHistoryAdmissionIssue("MESSAGE_PATH_INVALID", f"Manifest message entry {index} has no valid path."))
             continue
-        candidate = (root / relative).resolve()
+        lexical_candidate = root / relative
+        if lexical_candidate.is_symlink():
+            issues.append(FDAHistoryAdmissionIssue("MESSAGE_FILE_UNAVAILABLE", f"Declared message is a symbolic link: {relative}"))
+            continue
+        candidate = lexical_candidate.resolve()
         try:
             candidate.relative_to(root)
         except ValueError:
