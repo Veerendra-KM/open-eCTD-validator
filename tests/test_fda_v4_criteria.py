@@ -1,4 +1,6 @@
 from pathlib import Path
+import hashlib
+import json
 
 import pytest
 from pypdf import PdfWriter
@@ -54,6 +56,30 @@ def _write_message(root: Path, folder: str, xml: str) -> Path:
     message.write_text(xml, encoding="utf-8")
     return message
 
+
+
+
+def _write_fda_history_manifest(root: Path) -> Path:
+    messages = []
+    for message in sorted(root.rglob("submissionunit.xml")):
+        if message.is_symlink() or not message.is_file():
+            continue
+        messages.append({
+            "path": message.relative_to(root).as_posix(),
+            "sequence_number": int(message.parent.name),
+            "sha256": hashlib.sha256(message.read_bytes()).hexdigest(),
+        })
+    manifest = root / "fda-history-manifest.json"
+    manifest.write_text(json.dumps({
+        "schema_version": 1,
+        "application_id": "FDA-APP-TEST",
+        "history_complete": True,
+        "attested_by": "test-quality-reviewer",
+        "attested_at": "2026-12-23T10:00:00+05:30",
+        "evidence_reference": "controlled-test-export",
+        "messages": messages,
+    }), encoding="utf-8")
+    return manifest
 
 def test_fda_503_passes_when_primary_sequence_matches_actual_folder_name(tmp_path):
     _write_message(tmp_path, "1", _message(["1"]))
@@ -1578,6 +1604,7 @@ def test_fda_561_is_wired_through_the_selected_fda_profile(tmp_path):
     findings = validate_submission(
         tmp_path, profile_path=profile, execution_log=execution_log,
         as_of_date="2027-01-16",
+        fda_history_manifest_path=_write_fda_history_manifest(tmp_path),
     )
     execution = next(
         item for item in execution_log if item["rule_id"] == "US-eCTD4-561"
@@ -1836,6 +1863,7 @@ def test_fda_560_is_wired_through_the_selected_fda_profile(tmp_path):
     findings = validate_submission(
         tmp_path, profile_path=profile, execution_log=execution_log,
         as_of_date="2027-01-16",
+        fda_history_manifest_path=_write_fda_history_manifest(tmp_path),
     )
     execution = next(
         item for item in execution_log if item["rule_id"] == "US-eCTD4-560"
@@ -2206,3 +2234,17 @@ def test_fda_531_is_wired_through_the_selected_fda_profile(tmp_path):
     assert execution["status"] == "executed"
     assert execution["finding_count"] == 1
     assert any(item.rule_id == "US-eCTD4-531" for item in findings)
+
+
+@pytest.mark.parametrize("criterion", ["US-eCTD4-560", "US-eCTD4-561"])
+def test_fda_activity_history_rules_fail_closed_without_admission_manifest(tmp_path, criterion):
+    _write_message(tmp_path, "1", _activity_history_message(sequence="1"))
+    profile = Path(__file__).resolve().parents[1] / "profiles" / "fda_ectd_4_0.yaml"
+    execution_log = []
+    validate_submission(
+        tmp_path, profile_path=profile, execution_log=execution_log,
+        as_of_date="2027-01-16",
+    )
+    execution = next(item for item in execution_log if item["rule_id"] == criterion)
+    assert execution["status"] == "not_evaluable"
+    assert "fda_history_manifest_path" in execution["detail"]
