@@ -18,6 +18,7 @@ from .rule_engine import RuleHandlerOutcome, execute_profile
 from .scanner import scan_submission
 from .v3_validation import validate_v3_package
 from .v4.fda_cv_validation import validate_us_ectd4_502, validate_us_ectd4_508
+from .v4.fda_history_admission import admit_fda_v4_history
 from .v4.fda_pdf_security import validate_fda_v4_criterion_531
 from .v4.package_validation import validate_pmda_jp_v4_package
 
@@ -3796,12 +3797,16 @@ def validate_submission(
     ich_v4_schema_file: str | Path | None = None,
     ich_v4_schema_package_root: str | Path | None = None,
     as_of_date: str | None = None,
+    fda_history_manifest_path: str | Path | None = None,
 ) -> list[Finding]:
     """Run implemented checks on a submission folder.
 
     XSD validation is run only when both a local schema and a specific XML
     target are supplied. An optional YAML profile executes registered rules
-    and can populate execution_log with a rule-coverage ledger.
+    and can populate execution_log with a rule-coverage ledger. FDA v4
+    criteria 560/561 require an explicitly supplied, successfully admitted
+    application-history manifest; without it those history-wide rules return
+    not_evaluable rather than scanning an unverified local folder tree.
     """
     inventory = scan_submission(root)
     selected_profile = load_profile(profile_path) if profile_path is not None else None
@@ -4112,6 +4117,32 @@ def validate_submission(
                 )
             return produced
 
+        def _fda_history_gated(context, handler):
+            manifest_path = context.options.get("fda_history_manifest_path")
+            if manifest_path is None:
+                return RuleHandlerOutcome(
+                    "not_evaluable",
+                    detail=(
+                        "FDA activity-history validation requires an explicit "
+                        "fda_history_manifest_path with a complete operator-attested "
+                        "application inventory. Local folder discovery alone is not "
+                        "evidence of complete FDA-transmitted history."
+                    ),
+                )
+            selected_manifest = Path(manifest_path).expanduser()
+            if not selected_manifest.is_absolute():
+                selected_manifest = context.submission_root / selected_manifest
+            admission = admit_fda_v4_history(context.submission_root, selected_manifest)
+            if not admission.admitted:
+                issue_text = " | ".join(
+                    f"{issue.code}: {issue.message}" for issue in admission.issues
+                )
+                return RuleHandlerOutcome(
+                    "not_evaluable",
+                    detail="FDA application history admission failed; history-wide checks were blocked. " + issue_text,
+                )
+            return handler(context.submission_root)
+
         engine_result = execute_profile(
             selected_profile,
             inventory.root,
@@ -4134,8 +4165,8 @@ def validate_submission(
                 "US-eCTD4-559": lambda context: validate_fda_v4_criterion_559(context.submission_root),
                 "US-eCTD4-507": lambda context: validate_fda_v4_criterion_507(context.submission_root),
                 "US-eCTD4-509": lambda context: validate_fda_v4_criterion_509(context.submission_root),
-                "US-eCTD4-560": lambda context: validate_fda_v4_criterion_560(context.submission_root),
-                "US-eCTD4-561": lambda context: validate_fda_v4_criterion_561(context.submission_root),
+                "US-eCTD4-560": lambda context: _fda_history_gated(context, validate_fda_v4_criterion_560),
+                "US-eCTD4-561": lambda context: _fda_history_gated(context, validate_fda_v4_criterion_561),
                 "US-eCTD4-505": lambda context: validate_fda_v4_criterion_505(context.submission_root),
                 "FDA-CRIT-0002": lambda context: validate_fda_criterion_2(context.submission_root),
                 "FDA-CRIT-0004": lambda context: validate_fda_criterion_4(context.submission_root),
@@ -4166,6 +4197,7 @@ def validate_submission(
                 "ich_v4_schema_file": ich_v4_schema_file,
                 "ich_v4_schema_package_root": ich_v4_schema_package_root,
                 "as_of_date": as_of_date,
+                "fda_history_manifest_path": fda_history_manifest_path,
             },
         )
         findings.extend(engine_result.findings)
