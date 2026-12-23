@@ -3669,7 +3669,7 @@ def validate_fda_v4_criterion_532(submission_root: str | Path):
                     unevaluable.append(relative)
                     continue
                 header = str(reader.pdf_header or "")
-                header_match = re.fullmatch(r"%PDF-(\\d+\\.\\d+)", header.strip())
+                header_match = re.fullmatch(r"%PDF-(\d+\.\d+)", header.strip())
                 catalog = reader.trailer.get("/Root")
                 catalog_version = None
                 if catalog is not None:
@@ -3679,7 +3679,7 @@ def validate_fda_v4_criterion_532(submission_root: str | Path):
                 effective_version = catalog_version or (
                     header_match.group(1) if header_match else None
                 )
-                if effective_version is None or not re.fullmatch(r"\\d+\\.\\d+", effective_version):
+                if effective_version is None or not re.fullmatch(r"\d+\.\d+", effective_version):
                     unevaluable.append(relative)
                     continue
                 if effective_version not in allowed_versions:
