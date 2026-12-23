@@ -108,6 +108,37 @@ interpretation_boundaries:
   sample_package_is_an_official_submission: false
   note: "FDA sample submissions are technical conformance tests, not official submissions or scientific review."
 
+
+# These are inspection expectations from FDA's recommended sample-content
+# guidance. They are not standalone regulatory validation criteria.
+sample_structure_expectations:
+  minimum_requirements:
+    - id: "module_1_minimum"
+      requirement: "At least Module 1 information is required; Modules 2-5 are optional at the minimum-requirement level."
+      evidence_type: "sample_content_guidance"
+    - id: "submission_unit_xml"
+      requirement: "submissionunit.xml must conform to the FDA Implementation Guide."
+      evidence_type: "sample_content_guidance"
+    - id: "application_form_reconciliation"
+      requirement: "submissionunit.xml and the applicable FDA form must agree on the six-digit application number, submission type, submission subtype, and submission date."
+      evidence_type: "sample_content_guidance"
+      note: "FDA identifies forms 356h, 1571, or 3938 as examples and says NDA, BLA, ANDA, and Commercial IND samples require a fillable FDA form."
+  recommended_module_observations:
+    - module: "1"
+      observation: "Cover letter identifies the sample type; include the appropriate FDA form."
+    - module: "2"
+      observation: "At least one context of use uses a forward-compatibility reference."
+    - module: "3"
+      observation: "At least one context of use uses a forward-compatibility reference within section 3.2.p with appropriate keywords."
+    - module: "4"
+      observation: "Include one study in 4.2.3.1, 4.2.3.2, or 4.3.2.4."
+    - module: "5"
+      observation: "Include one study in 5.3.1.1, 5.3.1.2, 5.3.3.1, 5.3.3.2, 5.3.3.3, 5.3.3.4, 5.3.4, 5.3.5.1, or 5.3.5.2."
+  interpretation_boundary:
+    - "Record these as sample-content observations, not automatic FDA criterion findings."
+    - "Do not infer criterion 562 activity-start classification from module content or context-of-use references."
+    - "Preserve missing optional module content as an observation, not a validation failure, unless a separate authoritative criterion requires it."
+
 source_documents:
   - id: "fda_standards_page"
     title: "FDA eCTD Submission Standards for eCTD v4.0 and Regional M1"
@@ -122,3 +153,9 @@ source_documents:
     title: "Submit an eCTD v4.0 or Standardized Data Sample to the FDA"
     url: "https://www.fda.gov/drugs/electronic-regulatory-submission-and-review/submit-ectd-v40-or-standardized-data-sample-fda"
     supports: ["Separate new-application and forward-compatibility test types", "Technical conformance test boundary"]
+  - id: "fda_recommended_forward_compatibility_sample_contents"
+    title: "Recommended Contents of a Sample eCTD v4.0 Forward Compatibility Submission"
+    url: "https://www.fda.gov/media/195900/download"
+    updated_date: "2026-10-16"
+    supports: ["Minimum Module 1 and submissionunit.xml expectations", "FDA form metadata reconciliation", "Forward-compatibility references in Modules 2 and 3", "Representative study locations in Modules 4 and 5"]
+    content_inspected: true
