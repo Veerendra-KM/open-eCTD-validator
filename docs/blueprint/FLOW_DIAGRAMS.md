@@ -207,3 +207,145 @@ A documentation or diagram update does not increase the product capability count
 - [Regulatory Profile Registry](../REGULATORY_PROFILE_REGISTRY.md)
 - [FDA Readiness and Gap Register](../FDA_READINESS_AND_GAP_REGISTER.md)
 - [FDA 562/563 implementation specification](../FDA_562_563_IMPLEMENTATION_SPEC.md)
+
+
+## 10. FDA grouped submission and activity lifecycle
+
+```mermaid
+flowchart TD
+    A[Receive FDA eCTD v4.0 message set] --> B[Parse each Submission declaration]
+    B --> C[Preserve declaration order and message identity]
+    C --> D[Resolve application identity]
+    D --> E[Resolve submission.id item identifiers]
+    E --> F{Grouped submission declared?}
+    F -->|No| G[Process declaration as an individual submission unit]
+    F -->|Yes| H[Preserve all grouped declarations as one message group]
+    G --> I[Resolve activity relationship]
+    H --> I
+    I --> J{Prior activity history admitted and complete?}
+    J -->|No| K[Do not infer activity start or continuation]
+    J -->|Yes| L[Compare UUID and legacy alias evidence]
+    L --> M{Normative activity semantics resolved?}
+    M -->|No| K
+    M -->|Yes| N[Evaluate applicable activity identity constraints]
+    K --> O[Record blocked or not-evaluable reason]
+    N --> P[Emit criterion-specific evidence]
+    O --> Q[Reviewer report]
+    P --> Q
+```
+
+**Guardrail:** grouped declarations must not be flattened into unrelated messages. Activity start/continuation is not inferred from a label or sequence number alone.
+
+## 11. PMDA criterion 151 and multi-file CSR decision path
+
+```mermaid
+flowchart TD
+    A[Select PMDA profile and source release] --> B[Inspect submission package]
+    B --> C[Identify CSR document records]
+    C --> D[Collect document identifiers and metadata]
+    D --> E[Resolve relationship references]
+    E --> F{Source-defined multi-file CSR relationship established?}
+    F -->|No| G[Do not assume files form one CSR]
+    F -->|Yes| H[Build CSR document group]
+    H --> I[Check required members and relationship integrity]
+    I --> J{Criterion 151 applicability and exact conditions mapped?}
+    J -->|No| K[Keep criterion not evaluable]
+    J -->|Yes| L[Run criterion-specific checks]
+    G --> M[Record source gap or incomplete relationship]
+    K --> N[Attach source clause and package evidence]
+    L --> N
+    M --> N
+    N --> O[Reviewer disposition and regression fixture]
+```
+
+The diagram deliberately leaves the criterion-specific predicate behind a source-verification gate. It does not assert a PMDA rule interpretation that has not been established from the official package.
+
+## 12. ICH v4.0 message, Submission and Context of Use relationships
+
+```mermaid
+flowchart TD
+    A[Read message envelope] --> B[Validate message identity and schema]
+    B --> C[Extract Submission declarations]
+    C --> D[Extract Document records]
+    C --> E[Extract Context of Use records]
+    D --> F[Build document identity index]
+    E --> G[Build Context of Use index]
+    F --> H[Resolve references and relationship targets]
+    G --> H
+    H --> I{All required references resolve?}
+    I -->|No| J[Emit precise unresolved-reference findings]
+    I -->|Yes| K[Validate relationship cardinality and semantics]
+    K --> L[Apply version-pinned ICH vocabulary]
+    L --> M[Build normalized v4 message graph]
+    J --> N[Evidence-backed execution result]
+    M --> N
+    N --> O[Regional adapters consume graph without rewriting ICH semantics]
+```
+
+## 13. Regional profile selection and authority-specific adapter
+
+```mermaid
+flowchart TD
+    A[User chooses authority and region] --> B[Choose eCTD version]
+    B --> C[Resolve profile identifier and release]
+    C --> D[Load effective dates and source manifest]
+    D --> E{Profile status is usable for this run?}
+    E -->|No| F[Explain draft, pilot, superseded or unavailable state]
+    E -->|Yes| G[Load shared version core]
+    G --> H[Load authority adapter]
+    H --> I[Resolve regional files and vocabularies]
+    I --> J[Resolve criterion applicability]
+    J --> K{Source and prerequisites verified?}
+    K -->|No| L[Mark affected checks blocked or not evaluable]
+    K -->|Yes| M[Run only mapped regional criteria]
+    L --> N[Unified report with provenance]
+    M --> N
+    F --> N
+```
+
+A regional adapter may add checks but must not silently change shared ICH semantics. A missing regional rule is not a pass.
+
+## 14. QMS audit trail and reviewer-controlled finding lifecycle
+
+```mermaid
+stateDiagram-v2
+    [*] --> Open: finding created
+    Open --> InReview: reviewer starts assessment
+    InReview --> Open: more evidence requested
+    InReview --> Resolved: corrective action accepted
+    InReview --> Accepted: documented rationale accepted
+    Resolved --> InReview: recurrence or new evidence
+    Accepted --> InReview: decision reopened
+    Resolved --> [*]: archived with immutable history
+    Accepted --> [*]: archived with immutable history
+```
+
+```mermaid
+flowchart LR
+    A[Immutable validator finding] --> B[Reviewer decision record]
+    B --> C[Comment and rationale history]
+    C --> D[Timestamp and actor audit event]
+    D --> E[Append-only audit trail]
+    E --> F[Before/after report snapshot]
+    F --> G[Export and trend analytics]
+    B -.-> H[Does not rewrite original finding]
+```
+
+## 15. Submission-quality analytics and trend computation
+
+```mermaid
+flowchart TD
+    A[Completed validation runs] --> B[Normalize run and package identity]
+    B --> C[Collect rule executions and findings]
+    C --> D[Deduplicate by stable diagnostic fingerprint]
+    D --> E[Join reviewer dispositions separately]
+    E --> F[Aggregate by authority, profile and version]
+    F --> G[Aggregate by application, sequence and module]
+    G --> H[Calculate trends and recurrence]
+    H --> I[Display counts, rates and drill-down evidence]
+    I --> J[Export reproducible analytics snapshot]
+    K[Missing or blocked checks] --> L[Show coverage limitation]
+    L --> I
+```
+
+Quality indicators describe observed findings and execution coverage. They are not regulator approval, submission acceptance probability, or a substitute for criterion-level validation.
