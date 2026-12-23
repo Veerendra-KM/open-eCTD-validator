@@ -127,8 +127,12 @@ def inspect_fda_sample_archive(
     network access. A parse error is retained as an issue, never silently lost.
     """
     path = Path(archive_path)
-    archive_bytes = path.read_bytes()
-    archive_hash = hashlib.sha256(archive_bytes).hexdigest()
+    archive_size = path.stat().st_size
+    archive_hasher = hashlib.sha256()
+    with path.open("rb") as archive_stream:
+        for chunk in iter(lambda: archive_stream.read(1024 * 1024), b""):
+            archive_hasher.update(chunk)
+    archive_hash = archive_hasher.hexdigest()
     members: list[FDAArchiveMember] = []
     messages: list[FDASampleMessage] = []
     issues: list[FDAArchiveIssue] = []
@@ -137,7 +141,7 @@ def inspect_fda_sample_archive(
         archive = ZipFile(path)
     except (OSError, BadZipFile) as exc:
         return FDAArchiveInspection(
-            path.name, len(archive_bytes), archive_hash, (), (),
+            path.name, archive_size, archive_hash, (), (),
             (FDAArchiveIssue("ARCHIVE_UNREADABLE", str(exc)),),
         )
 
@@ -145,7 +149,7 @@ def inspect_fda_sample_archive(
         infos = archive.infolist()
         if len(infos) > max_members:
             return FDAArchiveInspection(
-                path.name, len(archive_bytes), archive_hash, (), (),
+                path.name, archive_size, archive_hash, (), (),
                 (FDAArchiveIssue("ARCHIVE_MEMBER_LIMIT_EXCEEDED",
                                  f"Archive contains {len(infos)} members; limit is {max_members}."),),
             )
@@ -290,6 +294,6 @@ def inspect_fda_sample_archive(
                 issues.append(FDAArchiveIssue("MESSAGE_PARSE_FAILED", str(exc), name))
 
     return FDAArchiveInspection(
-        path.name, len(archive_bytes), archive_hash,
+        path.name, archive_size, archive_hash,
         tuple(members), tuple(messages), tuple(issues),
     )
