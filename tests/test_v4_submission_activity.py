@@ -149,3 +149,22 @@ def test_activity_projection_rejects_submission_unit_without_submission_element(
 
     assert not projection.evaluable
     assert "SUBMISSION_ELEMENT_MISSING" in {item.code for item in projection.issues}
+
+
+def test_activity_projection_fails_closed_when_legacy_alias_links_multiple_uuids():
+    first = _message(1, [
+        _submission(V4Identifier(UUID_A), V4Identifier(LEGACY_OID, "0010"))
+    ])
+    second = _message(2, [
+        _submission(V4Identifier(UUID_B), V4Identifier(LEGACY_OID, "0010"))
+    ])
+
+    projection = project_submission_activities(
+        (first, second),
+        admitted_history_complete=True,
+    )
+
+    assert not projection.evaluable
+    assert "LEGACY_ALIAS_LINKS_MULTIPLE_UUIDS" in {
+        item.code for item in projection.issues
+    }

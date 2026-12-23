@@ -10,6 +10,7 @@ from __future__ import annotations
 from dataclasses import dataclass
 import json
 from typing import Iterable
+from uuid import UUID
 
 from .application_history import build_application_history
 from .models import V4Identifier, V4Message
@@ -129,6 +130,8 @@ def project_submission_activities(
     declarations = []
     declaration_seen = set()
     identifier_usage = {}
+    legacy_alias_uuid_usage: dict[tuple[str, str], set[str]] = {}
+    legacy_alias_context: dict[tuple[str, str], tuple[int | None, str]] = {}
 
     for snapshot in history.snapshots:
         payload = json.loads(snapshot.normalized_payload)
@@ -185,11 +188,37 @@ def project_submission_activities(
                         snapshot.message_id,
                     ))
                 identifier_usage[usage_key] = declaration_key
+            uuid_roots = set()
+            for identifier in identifiers:
+                try:
+                    uuid_roots.add(str(UUID(identifier.root)))
+                except (ValueError, AttributeError, TypeError):
+                    continue
+            for identifier in identifiers:
+                if identifier.extension is None:
+                    continue
+                try:
+                    UUID(identifier.root)
+                except (ValueError, AttributeError, TypeError):
+                    alias = (identifier.root, identifier.extension)
+                    legacy_alias_uuid_usage.setdefault(alias, set()).update(uuid_roots)
+                    legacy_alias_context.setdefault(alias, (sequence, snapshot.message_id))
+
             for key in keys:
                 find(key)
             for key in keys[1:]:
                 union(keys[0], key)
             declarations.append((snapshot, submission, identifiers, declaration_index))
+
+    for alias, uuid_roots in legacy_alias_uuid_usage.items():
+        if len(uuid_roots) > 1:
+            sequence, message_id = legacy_alias_context[alias]
+            issues.append(V4ActivityIssue(
+                "LEGACY_ALIAS_LINKS_MULTIPLE_UUIDS",
+                "The same FDA legacy OID/sequence alias is linked to more than one v4 Submission UUID; regulatory activity identity is ambiguous.",
+                sequence,
+                message_id,
+            ))
 
     members = {}
     for declaration in declarations:
