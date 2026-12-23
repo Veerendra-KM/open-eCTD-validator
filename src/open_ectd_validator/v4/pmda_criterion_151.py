@@ -266,7 +266,7 @@ def evaluate_pmda_criterion_151(
     if not csr_contexts:
         return PMDA151Evaluation(
             "not_evaluable",
-            "No CSR Context of Use could be identified using the loaded ICH document-type vocabulary.",
+            "CSR CoU classification is not established using the loaded ICH document-type vocabulary.",
             application_id,
             evaluated_data_contexts=len(electronic),
         )
