@@ -61,3 +61,11 @@ added only when their source and implementation mapping are traceable.
 ## Desktop application explorer
 
 Open **Validation error knowledge base** from the main desktop window. The diagnostic tab supports free-text search and catalogue-driven filters for authority, eCTD version, category and severity. Selecting a row displays its description, detection stage, remediation, source references and implementation references. The regulatory-reference tab is deliberately separate and displays implementation status and interpretation boundaries. It is an offline reference workspace, not an additional rule executor.
+
+## Finding enrichment bridge
+
+The report analysis pipeline attaches a diagnostic_knowledge object to each finding. Matching is exact-code only: an explicit diagnostic_code takes precedence; otherwise rule_id is compared exactly with a knowledge-base diagnostic code. No message-text, prefix or fuzzy matching is performed.
+
+Matched records expose the knowledge-base description, remediation, implementation references and descriptive knowledge severity. These values are additive metadata: the bridge does not overwrite finding severity, rule ID, category, message or recommendation. Knowledge severity is not substituted for regulatory criterion severity. Unmatched findings are explicitly marked unmapped rather than assigned guessed guidance.
+
+Regulatory rule references remain separate. This bridge does not activate FDA US-eCTD4-562 or -563 and does not change rule execution status. Tests cover exact matching, explicit-code precedence, near-match rejection, preservation of original fields and report-pipeline integration.
