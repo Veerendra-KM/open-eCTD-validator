@@ -97,3 +97,14 @@ history and identity diagnostics, not FDA validation criteria.
 This enrichment does not alter the projection's `evaluable` decision and
 does not activate FDA US-eCTD4-562 or -563. Activity evaluation continues to
 require admitted complete history and an unambiguous projection.
+
+
+## eCTD v4.0 package finding records
+
+`V4PackageFinding.issue_record` exposes a serializable issue record for
+ICH and PMDA package pre-check findings. It preserves the original `rule_id`,
+severity, category, message and path, then adds `diagnostic_knowledge` through
+the shared exact-code enrichment bridge. Regulatory rule IDs are not treated
+as internal diagnostic codes: where no exact curated diagnostic entry exists,
+the record is explicitly marked `unmapped`. No rule identifier, severity or
+regulatory status is inferred from message text or a similar-looking code.
