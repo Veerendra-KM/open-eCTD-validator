@@ -83,3 +83,17 @@ adds the matched description and remediation. The entries are explicitly
 internal diagnostics, not ICH or regional regulatory criteria. The v3.2.2
 sequence-history adapter remains separate from eCTD v4.0 Context of Use
 semantics.
+
+
+## eCTD v4.0 activity-history issue enrichment
+
+The FDA v4.0 Submission-activity projection exposes `issue_records`, a
+serializable view of its structured history and activity issues. Each record
+retains its original code, message, sequence number and message ID. The
+`diagnostic_knowledge` field is added through exact-code matching only.
+Unmapped codes remain explicitly unmapped. The v4.0 entries describe internal
+history and identity diagnostics, not FDA validation criteria.
+
+This enrichment does not alter the projection's `evaluable` decision and
+does not activate FDA US-eCTD4-562 or -563. Activity evaluation continues to
+require admitted complete history and an unambiguous projection.
