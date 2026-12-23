@@ -36,29 +36,48 @@ def _pairs(context: V4ContextOfUse) -> tuple[tuple[str, str], ...]:
     return tuple(result)
 
 
-def _sender_keyword_types(messages: tuple[V4Message, ...]) -> tuple[dict[tuple[str, str], str], bool]:
-    """Map coded values to unique sender-defined ICH keyword-type codes."""
+def _sender_keyword_types(
+    messages: tuple[V4Message, ...],
+    ich_package: ICHCVPackage,
+) -> tuple[dict[tuple[str, str], str], bool, bool]:
+    """Resolve sender-defined values using the loaded ICH type vocabulary.
+
+    A matching code string alone is insufficient: the Keyword Definition's
+    codeSystem must be the OID of the loaded ICH Keyword Definition Type list.
+    Unknown or mismatched type systems remain unresolved, never guessed.
+    """
+    vocabularies = getattr(ich_package, "vocabularies", ())
+    type_vocabulary = next(
+        (
+            item for item in vocabularies
+            if item.vocabulary_id == "ich-keyword-definition-type"
+        ),
+        None,
+    )
+    type_oid = type_vocabulary.code_system_oid if type_vocabulary else None
     candidates: dict[tuple[str, str], set[str]] = {}
+    unresolved = False
     for message in messages:
         for definition in message.keyword_definitions:
             if not definition.code or not definition.code_system:
                 continue
-            if definition.code not in {
-                "ich_keyword_type_1", "ich_keyword_type_8",
-            }:
-                # Other sender-defined types are not relevant to criterion 151.
+            keyword_type = getattr(ich_package, "keyword_type_by_code", {}).get(definition.code)
+            if keyword_type not in {"ich_keyword_type_1", "ich_keyword_type_8"}:
+                continue
+            if not type_oid or definition.code_system != type_oid:
+                unresolved = True
                 continue
             for value in definition.values:
                 if value.code and value.code_system:
                     candidates.setdefault(
                         (value.code, value.code_system), set()
-                    ).add(definition.code)
+                    ).add(keyword_type)
     ambiguous = any(len(types) > 1 for types in candidates.values())
     return {
         pair: next(iter(types))
         for pair, types in candidates.items()
         if len(types) == 1
-    }, ambiguous
+    }, ambiguous, unresolved
 
 
 def _keyword_type(
@@ -134,7 +153,13 @@ def evaluate_pmda_criterion_151(
             application_id,
         )
 
-    sender_types, ambiguous = _sender_keyword_types(supplied)
+    sender_types, ambiguous, unresolved = _sender_keyword_types(supplied, ich_package)
+    if unresolved:
+        return PMDA151Evaluation(
+            "not_evaluable",
+            "A relevant Keyword Definition could not be verified against the loaded ICH Keyword Definition Type vocabulary.",
+            application_id,
+        )
     if ambiguous:
         return PMDA151Evaluation(
             "not_evaluable", "Conflicting sender-defined study/indication keyword mappings were found.",
