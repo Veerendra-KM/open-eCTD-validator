@@ -7,6 +7,7 @@ from pathlib import PurePosixPath
 from typing import Iterable
 from .models import Finding
 from .diagnostic_enrichment import enrich_finding_record_with_knowledge
+from .validation_error_database import load_validation_error_database
 from .regulatory_vocabulary import enrich_finding_record
 
 _RULE_CATEGORIES = {
@@ -54,13 +55,14 @@ def analyze_findings(findings: Iterable[Finding]) -> dict:
     items = list(findings)
     groups: dict[str, list[dict]] = defaultdict(list)
     enriched = []
+    diagnostic_database = load_validation_error_database()
     for finding in items:
         signature = _signature(finding)
         record = finding.to_dict()
         record["category"] = classify_finding(finding)
         record["finding_id"] = signature
         record = enrich_finding_record(record)
-        record = enrich_finding_record_with_knowledge(record)
+        record = enrich_finding_record_with_knowledge(record, database=diagnostic_database)
         groups[signature].append(record)
         enriched.append(record)
 
