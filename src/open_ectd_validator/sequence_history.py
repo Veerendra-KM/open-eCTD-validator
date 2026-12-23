@@ -14,6 +14,9 @@ import re
 
 from lxml import etree
 
+from .diagnostic_enrichment import enrich_finding_record_with_knowledge
+from .validation_error_database import load_validation_error_database
+
 _XLINK = "http://www.w3.org/1999/xlink"
 _SEQUENCE = re.compile(r"^\d{4}$")
 _ALLOWED = {"new", "replace", "append", "delete"}
@@ -365,6 +368,11 @@ def build_sequence_history(submission_root: str | Path, *,
         sequence_summaries.append(summary)
 
     documents = sorted(active.values(), key=lambda item: (item["canonical_path"], item["href"]))
+    diagnostic_database = load_validation_error_database()
+    enriched_issues = [
+        enrich_finding_record_with_knowledge(issue, database=diagnostic_database)
+        for issue in issues
+    ]
     return {
         "ectd_version": ectd_version,
         "submission_root": str(root),
@@ -373,7 +381,7 @@ def build_sequence_history(submission_root: str | Path, *,
         "operation_counts": dict(sorted(operation_counts.items())),
         "events": events,
         "active_documents": documents,
-        "issues": issues,
+        "issues": enriched_issues,
         "summary": {
             "active_documents": len(documents),
             "lifecycle_events": len(events),
