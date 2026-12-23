@@ -1576,7 +1576,8 @@ def test_fda_561_is_wired_through_the_selected_fda_profile(tmp_path):
     profile = Path(__file__).resolve().parents[1] / "profiles" / "fda_ectd_4_0.yaml"
     execution_log = []
     findings = validate_submission(
-        tmp_path, profile_path=profile, execution_log=execution_log
+        tmp_path, profile_path=profile, execution_log=execution_log,
+        as_of_date="2027-01-16",
     )
     execution = next(
         item for item in execution_log if item["rule_id"] == "US-eCTD4-561"
@@ -1833,7 +1834,8 @@ def test_fda_560_is_wired_through_the_selected_fda_profile(tmp_path):
     profile = Path(__file__).resolve().parents[1] / "profiles" / "fda_ectd_4_0.yaml"
     execution_log = []
     findings = validate_submission(
-        tmp_path, profile_path=profile, execution_log=execution_log
+        tmp_path, profile_path=profile, execution_log=execution_log,
+        as_of_date="2027-01-16",
     )
     execution = next(
         item for item in execution_log if item["rule_id"] == "US-eCTD4-560"
