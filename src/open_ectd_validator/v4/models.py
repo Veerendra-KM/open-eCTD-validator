@@ -92,6 +92,7 @@ class V4SubmissionUnit:
     context_of_use: tuple[V4ContextOfUse, ...] = ()
     document_references: tuple[V4DocumentReference, ...] = ()
     submission_unit_type_code_system: str | None = None
+    submissions: tuple[V4Submission, ...] = ()
 
 
 @dataclass(frozen=True, slots=True)
