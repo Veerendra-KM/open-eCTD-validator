@@ -338,6 +338,17 @@ def _broken_external_bookmark_file(path: Path, submission_root: Path):
         return f"{type(exc).__name__}: {exc}"
 
 
+
+def validate_fda_v4_criterion_538(submission_root):
+    root = Path(submission_root).resolve()
+    return _run(
+        root,
+        "US-eCTD4-538",
+        "Bookmark points to a file that does not exist.",
+        "Restore the referenced file within the submission package or correct/remove the broken bookmark.",
+        lambda path: _broken_external_bookmark_file(path, root),
+    )
+
 def _corrupt_external_bookmark_file(path: Path, submission_root: Path):
     """Check package-local remote PDF bookmark targets for parseability."""
     try:
