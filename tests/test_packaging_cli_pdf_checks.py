@@ -199,9 +199,8 @@ def _pdf_with_remote_bookmark(path, target):
 
     writer = PdfWriter()
     page = writer.add_blank_page(width=72, height=72)
-    writer.add_outline_item("External reference", page)
-    outline_root = writer._root_object["/Outlines"].get_object()
-    item = outline_root["/First"].get_object()
+    bookmark_reference = writer.add_outline_item("External reference", page)
+    item = bookmark_reference.get_object()
     item.pop("/Dest", None)
     action = DictionaryObject()
     action.update({
