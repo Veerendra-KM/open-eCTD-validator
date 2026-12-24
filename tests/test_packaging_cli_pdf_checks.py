@@ -14,6 +14,7 @@ from open_ectd_validator.v4.fda_pdf_checks import (
     validate_fda_v4_criterion_535 as check_535,
     validate_fda_v4_criterion_536 as check_536,
     validate_fda_v4_criterion_537 as check_537,
+    validate_fda_v4_criterion_538 as check_538,
 )
 
 
@@ -36,7 +37,7 @@ def test_default_profile_directory_has_profiles():
     assert (default_profile_directory() / "fda_ectd_4_0.yaml").is_file()
 
 
-@pytest.mark.parametrize("check", [check_533, check_534, check_535, check_536, check_537])
+@pytest.mark.parametrize("check", [check_533, check_534, check_535, check_536, check_537, check_538])
 def test_pdf_checks_not_applicable_without_pdfs(tmp_path, check):
     assert check(tmp_path).status == "not_applicable"
 
@@ -188,3 +189,44 @@ def test_534_is_not_evaluable_for_password_protected_pdf(tmp_path):
     _blank(tmp_path / "locked.pdf", password="secret")
     result = check_534(tmp_path)
     assert result.status == "not_evaluable"
+
+
+
+def _pdf_with_remote_bookmark(path, target):
+    from pypdf.generic import ArrayObject, DictionaryObject, NameObject, TextStringObject
+
+    writer = PdfWriter()
+    page = writer.add_blank_page(width=72, height=72)
+    writer.add_outline_item("External reference", page)
+    outline_root = writer._root_object["/Outlines"].get_object()
+    item = outline_root["/First"].get_object()
+    item.pop("/Dest", None)
+    action = DictionaryObject()
+    action.update({
+        NameObject("/S"): NameObject("/GoToR"),
+        NameObject("/F"): TextStringObject(target),
+        NameObject("/D"): ArrayObject([NameObject("/Fit")]),
+    })
+    item[NameObject("/A")] = writer._add_object(action)
+    with path.open("wb") as stream:
+        writer.write(stream)
+
+
+def test_538_flags_remote_bookmark_to_missing_package_file(tmp_path):
+    _pdf_with_remote_bookmark(tmp_path / "source.pdf", "missing.pdf")
+    result = check_538(tmp_path)
+    assert [finding.path for finding in result] == ["source.pdf"]
+    assert result[0].rule_id == "US-eCTD4-538"
+
+
+def test_538_accepts_remote_bookmark_to_existing_package_file(tmp_path):
+    _blank(tmp_path / "target.pdf")
+    _pdf_with_remote_bookmark(tmp_path / "source.pdf", "target.pdf")
+    assert check_538(tmp_path) == []
+
+
+def test_538_marks_package_escaping_target_not_evaluable(tmp_path):
+    _pdf_with_remote_bookmark(tmp_path / "source.pdf", "../outside.pdf")
+    result = check_538(tmp_path)
+    assert result.status == "not_evaluable"
+    assert "escapes" in result.detail

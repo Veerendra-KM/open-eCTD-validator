@@ -264,3 +264,79 @@ def validate_fda_v4_criterion_536(submission_root):
 def validate_fda_v4_criterion_537(submission_root):
     return _run(submission_root, "US-eCTD4-537", "Document is an image and contains no text.",
                 "Submit a text-searchable document and minimise scanned pages.", _is_image_only)
+
+
+def _broken_external_bookmark_file(path: Path, submission_root: Path):
+    """Check GoToR bookmark targets that should resolve inside the local package."""
+    with path.open("rb") as stream:
+        reader = PdfReader(stream, strict=False)
+        if reader.is_encrypted and not reader.decrypt(""):
+            return "password protected (see US-eCTD4-535)"
+        root = reader.trailer["/Root"].get_object()
+        outline_root = root.get("/Outlines")
+        if outline_root is None:
+            return False
+
+        pending = [outline_root.get_object().get("/First")]
+        visited = set()
+        while pending:
+            reference = pending.pop()
+            if reference is None:
+                continue
+            node = reference.get_object() if hasattr(reference, "get_object") else reference
+            identity = (getattr(reference, "idnum", None), getattr(reference, "generation", None))
+            if identity == (None, None):
+                identity = id(node)
+            if identity in visited:
+                continue
+            visited.add(identity)
+
+            child = node.get("/First")
+            sibling = node.get("/Next")
+            if child is not None:
+                pending.append(child)
+            if sibling is not None:
+                pending.append(sibling)
+
+            action = node.get("/A")
+            if action is None:
+                continue
+            action = action.get_object() if hasattr(action, "get_object") else action
+            if str(action.get("/S", "")) != "/GoToR":
+                continue
+
+            file_spec = action.get("/F")
+            if hasattr(file_spec, "get_object"):
+                file_spec = file_spec.get_object()
+            if isinstance(file_spec, dict):
+                file_spec = file_spec.get("/UF") or file_spec.get("/F")
+            if file_spec is None:
+                return "remote bookmark has no interpretable file specification"
+            if isinstance(file_spec, bytes):
+                try:
+                    file_spec = file_spec.decode("utf-8")
+                except UnicodeDecodeError:
+                    return "remote bookmark file specification is not UTF-8 text"
+            target_text = str(file_spec)
+            target_path = Path(target_text)
+            if target_path.is_absolute() or "://" in target_text:
+                return "absolute or URI bookmark target cannot be safely resolved within the package"
+            target = (path.parent / target_path).resolve()
+            try:
+                target.relative_to(submission_root.resolve())
+            except ValueError:
+                return "bookmark target escapes the selected submission package"
+            if not target.is_file():
+                return True
+    return False
+
+
+def validate_fda_v4_criterion_538(submission_root):
+    root = Path(submission_root).resolve()
+    return _run(
+        root,
+        "US-eCTD4-538",
+        "Bookmark points to a file that does not exist.",
+        "Restore the referenced file within the submission package or correct/remove the broken bookmark.",
+        lambda path: _broken_external_bookmark_file(path, root),
+    )

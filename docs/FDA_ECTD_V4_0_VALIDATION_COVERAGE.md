@@ -75,7 +75,7 @@ The table below is current. 28 criteria have scoped independent pre-checks. US-e
 | US-eCTD4-535 | Document has password protection | Warning | implemented_independent_precheck |
 | US-eCTD4-536 | Document has annotations | Warning | implemented_independent_precheck |
 | US-eCTD4-537 | Document is an image and contains no text | Warning | implemented_independent_precheck |
-| US-eCTD4-538 | Broken bookmark | Warning | not_implemented |
+| US-eCTD4-538 | Broken bookmark | Warning | implemented_independent_precheck |
 | US-eCTD4-539 | Corrupt bookmark | Warning | not_implemented |
 | US-eCTD4-540 | Bookmark has non-existent named destination or page | Warning | not_implemented |
 | US-eCTD4-541 | Multiple action bookmark | Warning | not_implemented |
@@ -648,3 +648,34 @@ It does not modify submitted files or claim complete FDA PDF validation.
 
 Source: FDA Specifications for eCTD v4.0 Validation Criteria v1.7,
 US-eCTD4-534; FDA Portable Document Format Specifications.
+
+
+
+## US-eCTD4-538 broken remote-bookmark file pre-check
+
+US-eCTD4-538 is implemented as a Warning-level independent pre-check for
+PDF bookmarks whose remote GoToR file target does not exist in the selected
+submission package. Relative targets are resolved from the PDF's containing
+directory and constrained to the package root. An absent target produces a
+finding.
+
+Absolute paths, URI targets, package-escaping paths, missing file
+specifications and password-protected PDFs are not evaluable rather than
+being treated as broken or valid. Existing targets are accepted by this
+specific check; whether a bookmark is external or otherwise permitted is
+outside its scope and belongs to separate FDA criteria.
+
+Implementation:
+- Handler: `validate_fda_v4_criterion_538` in
+  `src/open_ectd_validator/v4/fda_pdf_checks.py`.
+- Runtime dispatch: FDA eCTD v4.0 profile only.
+- Severity: Warning; effective 2024-09-16.
+- Regression tests cover missing and existing package-local targets,
+  package-escaping references, and selected-profile execution.
+
+Scope boundary: this checks remote bookmark file existence only. It does not
+validate named destinations, page references, bookmark corruption or
+hyperlinks, and it does not render PDF navigation in a viewer.
+
+Source: FDA Specifications for eCTD v4.0 Validation Criteria v1.7,
+US-eCTD4-538 (broken bookmark).
