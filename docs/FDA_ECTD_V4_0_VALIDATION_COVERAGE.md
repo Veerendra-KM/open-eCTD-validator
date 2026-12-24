@@ -712,8 +712,11 @@ Implementation:
   not-evaluable handling, and selected-profile execution.
 
 Scope boundary: this is a parser-level check for package-local remote PDF
-targets. It does not verify every PDF viewer's ability to open the file,
-validate bookmark destinations or replace US-eCTD4-538/540.
+targets. An unreadable PDF is skipped as a possible bookmark source because
+its own processing failure belongs to US-eCTD4-529; the same file can still
+be detected as a corrupt target when another readable PDF links to it. The
+check does not verify every PDF viewer's ability to open the file, validate
+bookmark destinations or replace US-eCTD4-538/540.
 
 Source: FDA Specifications for eCTD v4.0 Validation Criteria v1.7,
 US-eCTD4-539 (corrupt bookmark).
