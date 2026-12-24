@@ -504,3 +504,69 @@ def validate_fda_v4_criterion_540(submission_root):
         "Update or remove the bookmark so it points to an existing named destination or page in the PDF.",
         _has_missing_bookmark_destination,
     )
+
+def _bookmark_has_multiple_actions(action):
+    """Return True for an action chain, False for one action, or a detail string."""
+    try:
+        if hasattr(action, "get_object"):
+            action = action.get_object()
+        if isinstance(action, (list, tuple)):
+            return len(action) > 1
+        if not hasattr(action, "get"):
+            return "bookmark action is not an inspectable dictionary"
+        next_action = action.get("/Next")
+        if next_action is None:
+            return False
+        return True
+    except Exception as exc:
+        return f"bookmark action chain could not be interpreted: {type(exc).__name__}: {exc}"
+
+
+def _has_multiple_action_bookmark(path: Path):
+    """Detect PDF outline entries that trigger more than one action."""
+    with path.open("rb") as stream:
+        reader = PdfReader(stream, strict=False)
+        if reader.is_encrypted and not reader.decrypt(""):
+            return "password protected (see US-eCTD4-535)"
+        outline_root = reader.trailer["/Root"].get_object().get("/Outlines")
+        if outline_root is None:
+            return False
+        pending = [outline_root.get_object().get("/First")]
+        visited = set()
+        while pending:
+            reference = pending.pop()
+            if reference is None:
+                continue
+            try:
+                node = reference.get_object() if hasattr(reference, "get_object") else reference
+                identity = (getattr(reference, "idnum", None), getattr(reference, "generation", None))
+                if identity == (None, None):
+                    identity = id(node)
+                if identity in visited:
+                    continue
+                visited.add(identity)
+                if node.get("/First") is not None:
+                    pending.append(node.get("/First"))
+                if node.get("/Next") is not None:
+                    pending.append(node.get("/Next"))
+                action = node.get("/A")
+                if action is None:
+                    continue
+                result = _bookmark_has_multiple_actions(action)
+                if isinstance(result, str):
+                    return result
+                if result:
+                    return True
+            except Exception as exc:
+                return f"bookmark tree could not be interpreted: {type(exc).__name__}: {exc}"
+    return False
+
+
+def validate_fda_v4_criterion_541(submission_root):
+    return _run(
+        submission_root,
+        "US-eCTD4-541",
+        "Bookmark contains multiple actions.",
+        "Edit the bookmark so it performs only one action, removing any chained /Next actions.",
+        _has_multiple_action_bookmark,
+    )
