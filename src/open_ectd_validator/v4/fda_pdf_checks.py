@@ -278,87 +278,68 @@ def _broken_external_bookmark_file(path: Path, submission_root: Path):
             if reader.is_encrypted and not reader.decrypt(""):
                 return "password protected (see US-eCTD4-535)"
             root = reader.trailer["/Root"].get_object()
-    except Exception:
-        # A corrupt PDF cannot be inspected as a bookmark source. The target
-        # file's own processability is evaluated by US-eCTD4-529; this rule
-        # must continue inspecting other PDFs for bookmarks to that target.
+            outline_root = root.get("/Outlines")
+            if outline_root is None:
+                return False
+
+            pending = [outline_root.get_object().get("/First")]
+            visited = set()
+            while pending:
+                reference = pending.pop()
+                if reference is None:
+                    continue
+                node = reference.get_object() if hasattr(reference, "get_object") else reference
+                identity = (getattr(reference, "idnum", None), getattr(reference, "generation", None))
+                if identity == (None, None):
+                    identity = id(node)
+                if identity in visited:
+                    continue
+                visited.add(identity)
+
+                child = node.get("/First")
+                sibling = node.get("/Next")
+                if child is not None:
+                    pending.append(child)
+                if sibling is not None:
+                    pending.append(sibling)
+
+                action = node.get("/A")
+                if action is None:
+                    continue
+                action = action.get_object() if hasattr(action, "get_object") else action
+                if str(action.get("/S", "")) != "/GoToR":
+                    continue
+
+                file_spec = action.get("/F")
+                if hasattr(file_spec, "get_object"):
+                    file_spec = file_spec.get_object()
+                if isinstance(file_spec, dict):
+                    file_spec = file_spec.get("/UF") or file_spec.get("/F")
+                if file_spec is None:
+                    return "remote bookmark has no interpretable file specification"
+                if isinstance(file_spec, bytes):
+                    try:
+                        file_spec = file_spec.decode("utf-8")
+                    except UnicodeDecodeError:
+                        return "remote bookmark file specification is not UTF-8 text"
+                target_text = str(file_spec)
+                target_path = Path(target_text)
+                if target_path.is_absolute() or "://" in target_text:
+                    return "absolute or URI bookmark target cannot be safely resolved within the package"
+                target = (path.parent / target_path).resolve()
+                try:
+                    target.relative_to(submission_root.resolve())
+                except ValueError:
+                    return "bookmark target escapes the selected submission package"
+                if not target.is_file():
+                    return True
         return False
-    outline_root = root.get("/Outlines")
-    if outline_root is None:
-        return False
-
-    pending = [outline_root.get_object().get("/First")]
-    visited = set()
-    while pending:
-        reference = pending.pop()
-        if reference is None:
-            continue
-        node = reference.get_object() if hasattr(reference, "get_object") else reference
-        identity = (getattr(reference, "idnum", None), getattr(reference, "generation", None))
-        if identity == (None, None):
-            identity = id(node)
-        if identity in visited:
-            continue
-        visited.add(identity)
-
-        child = node.get("/First")
-        sibling = node.get("/Next")
-        if child is not None:
-            pending.append(child)
-        if sibling is not None:
-            pending.append(sibling)
-
-        action = node.get("/A")
-        if action is None:
-            continue
-        action = action.get_object() if hasattr(action, "get_object") else action
-        if str(action.get("/S", "")) != "/GoToR":
-            continue
-
-        file_spec = action.get("/F")
-        if hasattr(file_spec, "get_object"):
-            file_spec = file_spec.get_object()
-        if isinstance(file_spec, dict):
-            file_spec = file_spec.get("/UF") or file_spec.get("/F")
-        if file_spec is None:
-            return "remote bookmark has no interpretable file specification"
-        if isinstance(file_spec, bytes):
-            try:
-                file_spec = file_spec.decode("utf-8")
-            except UnicodeDecodeError:
-                return "remote bookmark file specification is not UTF-8 text"
-        target_text = str(file_spec)
-        target_path = Path(target_text)
-        if target_path.is_absolute() or "://" in target_text:
-            return "absolute or URI bookmark target cannot be safely resolved within the package"
-        target = (path.parent / target_path).resolve()
-        try:
-            target.relative_to(submission_root.resolve())
-        except ValueError:
-            return "bookmark target escapes the selected submission package"
-        if not target.is_file():
-            return True
-    return False
-
-
-def validate_fda_v4_criterion_538(submission_root):
-    root = Path(submission_root).resolve()
-    return _run(
-    root,
-    "US-eCTD4-538",
-    "Bookmark points to a file that does not exist.",
-    "Restore the referenced file within the submission package or correct/remove the broken bookmark.",
-    lambda path: _broken_external_bookmark_file(path, root),
-    )
+    except Exception as exc:
+        return f"{type(exc).__name__}: {exc}"
 
 
 def _corrupt_external_bookmark_file(path: Path, submission_root: Path):
-    """Check package-local remote PDF bookmark targets for parseability.
-
-    An unreadable PDF cannot be inspected as a bookmark source; its own
-    processability is evaluated separately by US-eCTD4-529. It can still be
-    identified as a corrupt target when a readable PDF links to it.
-    """
+    """Check package-local remote PDF bookmark targets for parseability."""
     try:
         with path.open("rb") as stream:
             reader = PdfReader(stream, strict=False)
@@ -433,7 +414,8 @@ def _corrupt_external_bookmark_file(path: Path, submission_root: Path):
                     return True
         return False
     except Exception:
-        # An unreadable source PDF cannot yield a reliable bookmark finding.
+        # An unreadable PDF cannot be inspected as a bookmark source. Its own
+        # processability belongs to US-eCTD4-529; still inspect other PDFs.
         return False
 
 
