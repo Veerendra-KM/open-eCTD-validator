@@ -32,3 +32,14 @@ status, code, authority and version.
   silently discarded.
 - These metrics are not compliance scores, criterion pass rates or a substitute
   for criterion-by-criterion evidence and tests.
+
+
+## Desktop knowledge explorer
+
+The offline Validation Error Knowledge Base includes a Coverage summary tab.
+It displays curated diagnostic counts by authority, eCTD version, status,
+severity and category, plus regulatory-reference counts by authority, version
+and implementation status. This is a catalogue view; it does not load
+validation-session findings. Observed issue-record enrichment remains available
+in report exports where issue records are supplied. The desktop view explicitly
+states when no validation-session report is loaded.
