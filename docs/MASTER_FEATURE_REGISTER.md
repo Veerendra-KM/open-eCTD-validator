@@ -80,20 +80,20 @@ row-by-row audit before a new percentage can be stated.
 
 ### Current feature-inventory audit (2026-12-23)
 
-A direct recount of the **10 primary capability tables** in this register finds **74 tracked product capabilities** after adding the diagnostic coverage analytics and JSON export capability, verified by PR #148 and post-merge main CI run #51423848246. The historical 75-row denominator and 43/75 (57.3%) code-present figure previously shown in the README do not match the current primary inventory and are superseded by this audit.
+A direct recount of the **10 primary capability tables** in this register finds **75 tracked product capabilities**. The latest added row is historical diagnostic recurrence intelligence, delivered by PR #156 (merge commit `a1b157c9c6072eb51f138a3a3dc311f5edd823ed`). Its PR-head CI [#51589098369](https://github.com/Veerendra-KM/open-eCTD-validator/actions/runs/51589098369) passed; post-merge main CI [#51589661430](https://github.com/Veerendra-KM/open-eCTD-validator/actions/runs/51589661430) is still running.
 
 | Status group | Capabilities | Share |
 |---|---:|---:|
-| Implemented (code present) | 42 | 56.8% |
-| Partial or partial-foundation labels | 28 | 37.8% |
+| Implemented (code present) | 43 | 57.3% |
+| Partial or partial-foundation labels | 28 | 37.3% |
 | Pending labels | 2 | 2.7% |
-| Verified (CI baseline) | 1 | 1.4% |
-| Verification required | 1 | 1.4% |
-| **Total** | **74** | **100%** |
+| Verified (CI baseline) | 1 | 1.3% |
+| Verification required | 1 | 1.3% |
+| **Total** | **75** | **100%** |
 
-**Current code-present share: 42/74 (56.8%).** This is a register-label measure, not a strict verified-completion percentage. The label "Implemented (code present)" means that a corresponding module, UI or profile exists; it does not prove every workflow, criterion, authority package or end-to-end path is complete. The separate historical evidence sections later in this document are supporting workstream records and are not added again to the 74-capability denominator.
+**Current code-present share: 43/75 (57.3%).** This is a register-label measure, not a strict verified-completion percentage. The label "Implemented (code present)" means that a corresponding independently usable module, UI or profile exists; it does not prove every workflow, criterion, authority package or end-to-end path is complete. The separate historical evidence sections later in this document are supporting workstream records and are not added again to the 75-capability denominator.
 
-**Strict verified completion: not yet assigned.** A CI run with 948 passed and 1 skipped establishes repository regression status for that revision, but does not independently verify each of the 74 capability rows. A defensible strict percentage requires a row-by-row evidence mapping to implementation, targeted tests, merged main commit and applicable main-branch CI. Until that audit is complete, do not reuse the historical 39/75 (52.0%) figure or present 56.8% as verified completion.
+**Strict verified completion: not yet assigned.** A CI run with 948 passed and 1 skipped establishes repository regression status for that revision, but does not independently verify each of the 75 capability rows. PR #156 adds one independently usable dashboard capability and its PR-head CI passed, but its post-merge main CI is still pending. A defensible strict percentage requires a row-by-row evidence mapping to implementation, targeted tests, merged main commit and applicable main-branch CI. Until that audit is complete, do not present 57.3% as verified completion.
 
 The ICH eCTD v4.0 Appendix 2 catalogue has a separate 85-rule measure: **58/85 implemented (68.2%)**, **10/85 partial (11.8%)**, and **17/85 conditional on history, regional data, schema package or submission root (20.0%)**, counted from `v4_ich_appendix2_rules.yaml` on 2026-12-24. Conditional rules are not counted as fully implemented. Regional validation remains separately incomplete.
 
@@ -223,6 +223,7 @@ The exact-ID registry in `src/open_ectd_validator/profile_registry.py` discovers
 | Diagnostic fingerprints and duplicate summaries | Implemented (code present) | Fingerprints are grouping aids, not root-cause determinations. |
 | Reviewer statuses, comments and resolution sidecar | Implemented (code present) | Add robust migration, concurrency, audit and recovery tests. |
 | Before/after report comparison | Implemented (code present) | “Not reproduced” must not be treated as proof of correction or regulatory acceptance. |
+| Historical diagnostic recurrence intelligence | Implemented (code present) | Aggregates exact matched diagnostic codes and exact unmapped requested codes across saved reports; reports occurrence/run counts and first/last observed timestamps in the desktop Run history insights workspace. Unmapped codes are coverage gaps, not diagnostic definitions; recurrence does not prove common root cause or persistence. PR #156 merged as `a1b157c9c6072eb51f138a3a3dc311f5edd823ed`; PR-head CI #51589098369 passed, post-merge main CI #51589661430 pending. |
 | Module/sequence analytics and heatmaps | Implemented (code present) | Diagnostic workload metrics only, not compliance or quality certification. |
 | Reviewer workload/performance analytics | Implemented (code present) | Descriptive metrics only; improve governance and interpretation. |
 | Management HTML/CSV exports | Implemented (code present) | Expand export regression and large-data tests. |
