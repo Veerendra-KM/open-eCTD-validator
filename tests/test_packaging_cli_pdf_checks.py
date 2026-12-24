@@ -15,6 +15,7 @@ from open_ectd_validator.v4.fda_pdf_checks import (
     validate_fda_v4_criterion_536 as check_536,
     validate_fda_v4_criterion_537 as check_537,
     validate_fda_v4_criterion_538 as check_538,
+    validate_fda_v4_criterion_539 as check_539,
 )
 
 
@@ -37,7 +38,7 @@ def test_default_profile_directory_has_profiles():
     assert (default_profile_directory() / "fda_ectd_4_0.yaml").is_file()
 
 
-@pytest.mark.parametrize("check", [check_533, check_534, check_535, check_536, check_537, check_538])
+@pytest.mark.parametrize("check", [check_533, check_534, check_535, check_536, check_537, check_538, check_539])
 def test_pdf_checks_not_applicable_without_pdfs(tmp_path, check):
     assert check(tmp_path).status == "not_applicable"
 
@@ -230,3 +231,27 @@ def test_538_marks_package_escaping_target_not_evaluable(tmp_path):
     result = check_538(tmp_path)
     assert result.status == "not_evaluable"
     assert "escapes" in result.detail
+
+
+
+def test_539_flags_remote_bookmark_to_corrupt_pdf(tmp_path):
+    _blank(tmp_path / "source.pdf")
+    (tmp_path / "corrupt.pdf").write_bytes(b"%PDF-1.7\nnot a valid PDF structure")
+    _pdf_with_remote_bookmark(tmp_path / "bookmarks.pdf", "corrupt.pdf")
+    result = check_539(tmp_path)
+    assert [finding.path for finding in result] == ["bookmarks.pdf"]
+    assert result[0].rule_id == "US-eCTD4-539"
+
+
+def test_539_accepts_remote_bookmark_to_readable_pdf(tmp_path):
+    _blank(tmp_path / "target.pdf")
+    _pdf_with_remote_bookmark(tmp_path / "bookmarks.pdf", "target.pdf")
+    assert check_539(tmp_path) == []
+
+
+def test_539_marks_encrypted_remote_pdf_not_evaluable(tmp_path):
+    _blank(tmp_path / "locked.pdf", password="secret")
+    _pdf_with_remote_bookmark(tmp_path / "bookmarks.pdf", "locked.pdf")
+    result = check_539(tmp_path)
+    assert result.status == "not_evaluable"
+    assert "password protected" in result.detail
