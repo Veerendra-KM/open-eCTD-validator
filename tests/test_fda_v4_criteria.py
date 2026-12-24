@@ -2370,3 +2370,33 @@ def test_fda_534_is_wired_through_the_selected_fda_profile(tmp_path):
     assert execution["status"] == "executed", execution
     assert execution["finding_count"] == 0
     assert not any(item.rule_id == "US-eCTD4-534" for item in findings)
+
+
+
+def test_fda_538_is_wired_through_the_selected_fda_profile(tmp_path):
+    from pypdf.generic import ArrayObject, DictionaryObject, NameObject, TextStringObject
+
+    writer = PdfWriter()
+    page = writer.add_blank_page(width=72, height=72)
+    writer.add_outline_item("External reference", page)
+    outline_root = writer._root_object["/Outlines"].get_object()
+    item = outline_root["/First"].get_object()
+    item.pop("/Dest", None)
+    action = DictionaryObject()
+    action.update({
+        NameObject("/S"): NameObject("/GoToR"),
+        NameObject("/F"): TextStringObject("absent.pdf"),
+        NameObject("/D"): ArrayObject([NameObject("/Fit")]),
+    })
+    item[NameObject("/A")] = writer._add_object(action)
+    with (tmp_path / "source.pdf").open("wb") as stream:
+        writer.write(stream)
+
+    profile = Path(__file__).resolve().parents[1] / "profiles" / "fda_ectd_4_0.yaml"
+    execution_log = []
+    findings = validate_submission(tmp_path, profile_path=profile, execution_log=execution_log)
+
+    execution = next(item for item in execution_log if item["rule_id"] == "US-eCTD4-538")
+    assert execution["status"] == "executed", execution
+    assert execution["finding_count"] == 1
+    assert any(item.rule_id == "US-eCTD4-538" for item in findings)
