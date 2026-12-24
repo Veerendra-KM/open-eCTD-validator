@@ -272,11 +272,17 @@ def validate_fda_v4_criterion_537(submission_root):
 
 def _broken_external_bookmark_file(path: Path, submission_root: Path):
     """Check GoToR bookmark targets that should resolve inside the local package."""
-    with path.open("rb") as stream:
-        reader = PdfReader(stream, strict=False)
-        if reader.is_encrypted and not reader.decrypt(""):
-            return "password protected (see US-eCTD4-535)"
-        root = reader.trailer["/Root"].get_object()
+    try:
+        with path.open("rb") as stream:
+            reader = PdfReader(stream, strict=False)
+            if reader.is_encrypted and not reader.decrypt(""):
+                return "password protected (see US-eCTD4-535)"
+            root = reader.trailer["/Root"].get_object()
+    except Exception:
+        # A corrupt PDF cannot be inspected as a bookmark source. The target
+        # file's own processability is evaluated by US-eCTD4-529; this rule
+        # must continue inspecting other PDFs for bookmarks to that target.
+        return False
         outline_root = root.get("/Outlines")
         if outline_root is None:
             return False
