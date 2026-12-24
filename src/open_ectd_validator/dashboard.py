@@ -94,6 +94,8 @@ def build_dashboard_metrics(reports, store=None, score_config=None):
     history_trend = []
     diagnostic_coverage_trend = []
     profile_execution_trend = []
+    matched_diagnostic_history = {}
+    unmapped_code_history = {}
     for index, report in enumerate(snapshots, start=1):
         data = _analytics(report)
         findings_by_sequence = defaultdict(Counter)
@@ -107,6 +109,31 @@ def build_dashboard_metrics(reports, store=None, score_config=None):
             knowledge = finding.get("diagnostic_knowledge")
             status = knowledge.get("status") if isinstance(knowledge, dict) else "not_recorded"
             status_counts_for_run[status or "not_recorded"] += 1
+            if not isinstance(knowledge, dict):
+                continue
+            if knowledge.get("status") == "matched" and knowledge.get("code"):
+                code = str(knowledge["code"])
+                target = matched_diagnostic_history.setdefault(code, {
+                    "code": code, "title": knowledge.get("title", ""),
+                    "category": knowledge.get("category", ""),
+                    "knowledge_severity": knowledge.get("knowledge_severity", ""),
+                    "occurrence_count": 0, "runs": set(),
+                    "first_seen": timestamp, "last_seen": timestamp,
+                })
+                target["occurrence_count"] += 1
+                target["runs"].add(index)
+                target["first_seen"] = min(filter(None, [target["first_seen"], timestamp]), default="")
+                target["last_seen"] = max(filter(None, [target["last_seen"], timestamp]), default="")
+            elif knowledge.get("status") == "unmapped" and knowledge.get("requested_code"):
+                code = str(knowledge["requested_code"])
+                target = unmapped_code_history.setdefault(code, {
+                    "requested_code": code, "occurrence_count": 0, "runs": set(),
+                    "first_seen": timestamp, "last_seen": timestamp,
+                })
+                target["occurrence_count"] += 1
+                target["runs"].add(index)
+                target["first_seen"] = min(filter(None, [target["first_seen"], timestamp]), default="")
+                target["last_seen"] = max(filter(None, [target["last_seen"], timestamp]), default="")
         diagnostic_coverage_trend.append({
             "run": index, "generated_at": timestamp,
             "matched": status_counts_for_run.get("matched", 0),
@@ -153,6 +180,21 @@ def build_dashboard_metrics(reports, store=None, score_config=None):
             "profile_execution_changes": len(comparison["profile_execution_changes"]),
         })
 
+    diagnostic_code_recurrence = [
+        {**item, "run_count": len(item["runs"]), "runs": sorted(item["runs"])}
+        for item in matched_diagnostic_history.values()
+    ]
+    diagnostic_code_recurrence.sort(
+        key=lambda item: (-item["occurrence_count"], item["code"])
+    )
+    unmapped_code_recurrence = [
+        {**item, "run_count": len(item["runs"]), "runs": sorted(item["runs"])}
+        for item in unmapped_code_history.values()
+    ]
+    unmapped_code_recurrence.sort(
+        key=lambda item: (-item["occurrence_count"], item["requested_code"])
+    )
+
     workload, performance = [], []
     for name, values in sorted(reviewers.items()):
         hours = values["hours"]
@@ -188,6 +230,8 @@ def build_dashboard_metrics(reports, store=None, score_config=None):
         "history_trend": history_trend,
         "diagnostic_coverage_trend": diagnostic_coverage_trend,
         "profile_execution_trend": profile_execution_trend,
+        "diagnostic_code_recurrence": diagnostic_code_recurrence,
+        "unmapped_code_recurrence": unmapped_code_recurrence,
         "module_heatmap": heatmap,
         "reviewer_workload": workload,
         "reviewer_performance": performance,
