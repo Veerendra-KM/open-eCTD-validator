@@ -17,7 +17,8 @@ from open_ectd_validator.v4.fda_pdf_checks import (
     validate_fda_v4_criterion_538 as check_538,
     validate_fda_v4_criterion_539 as check_539,
     validate_fda_v4_criterion_540 as check_540,
-    validate_fda_v4_criterion_541 as check_541,\n    validate_fda_v4_criterion_542 as check_542,
+    validate_fda_v4_criterion_541 as check_541,
+    validate_fda_v4_criterion_542 as check_542,
 )
 
 
