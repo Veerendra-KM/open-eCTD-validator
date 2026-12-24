@@ -593,6 +593,7 @@ def _external_bookmark_action(action, source_path: Path, submission_root: Path):
         action_type = str(action.get("/S", ""))
         if action_type in {"/URI", "/Launch"}:
             return True
+        external = False
         if action_type == "/GoToR":
             file_spec = action.get("/F")
             if hasattr(file_spec, "get_object"):
@@ -609,20 +610,21 @@ def _external_bookmark_action(action, source_path: Path, submission_root: Path):
             if (target_path.is_absolute() or windows_path.is_absolute()
                     or re.match(r"^[A-Za-z][A-Za-z0-9+.-]*:", target_text)
                     or target_text.startswith(("\\\\", "//"))):
-                return True
-            target = (source_path.parent / target_path).resolve()
-            try:
-                target.relative_to(submission_root.resolve())
-            except ValueError:
-                return True
-            # A package-local relative GoToR is part of this application. A
-            # missing one is separately reported by criterion 538.
-            return False
-
+                external = True
+            else:
+                target = (source_path.parent / target_path).resolve()
+                try:
+                    target.relative_to(submission_root.resolve())
+                except ValueError:
+                    external = True
+                # A package-local relative GoToR is part of this application.
+                # A missing one is separately reported by criterion 538.
         next_action = action.get("/Next")
         if next_action is not None:
-            return _external_bookmark_action(next_action, source_path, submission_root)
-        return False
+            next_result = _external_bookmark_action(next_action, source_path, submission_root)
+            if isinstance(next_result, str) or next_result:
+                return next_result
+        return external
     except Exception as exc:
         return f"bookmark action could not be interpreted: {type(exc).__name__}: {exc}"
 
