@@ -1,4 +1,4 @@
-"""FDA eCTD v4.0 PDF pre-checks US-eCTD4-533, -535 and -537.
+"""FDA eCTD v4.0 PDF pre-checks US-eCTD4-533 through -537.
 
 Criterion text: FDA Specifications for eCTD v4.0 Validation Criteria v1.7.
 These are independent pre-checks and never modify the submitted documents.
@@ -118,6 +118,115 @@ def validate_fda_v4_criterion_533(submission_root):
     return _run(submission_root, "US-eCTD4-533", "PDF does not have Fast Web View enabled.",
                 "Save the PDF with Fast Web View (linearization) enabled.", _lacks_fast_web_view)
 
+
+
+def _resolve_destination(reader, destination):
+    """Resolve an internal PDF destination without guessing at missing names."""
+    if isinstance(destination, (str, bytes)):
+        name = str(destination)
+        resolved = reader.named_destinations.get(name)
+        if resolved is None:
+            return None, f"unresolved named destination: {name}"
+        destination = resolved
+    if hasattr(destination, "dest_array"):
+        destination = destination.dest_array
+    if hasattr(destination, "get_object"):
+        destination = destination.get_object()
+    if not isinstance(destination, (list, tuple)):
+        return None, "destination is not an inspectable array"
+    if len(destination) < 2:
+        return None, "destination array is incomplete"
+    if str(destination[1]) != "/XYZ":
+        return True, None
+    if len(destination) < 5:
+        return None, "XYZ destination is missing its zoom operand"
+    zoom = destination[4]
+    if zoom is None or zoom.__class__.__name__ == "NullObject":
+        return False, None
+    return True, None
+
+
+def _flatten_outline(items):
+    for item in items:
+        if isinstance(item, list):
+            yield from _flatten_outline(item)
+        else:
+            yield item
+
+
+def _has_optimal_opening_settings(path: Path):
+    """Check catalog navigation mode and inherited zoom for internal destinations.
+
+    PDF viewer preferences are not portable across readers. This pre-check
+    inspects the document-level structures that express the FDA requested
+    initial navigation mode and inherited zoom behavior.
+    """
+    with path.open("rb") as stream:
+        reader = PdfReader(stream, strict=False)
+        if reader.is_encrypted and not reader.decrypt(""):
+            return "password protected (see US-eCTD4-535)"
+
+        try:
+            outlines = list(_flatten_outline(reader.outline))
+        except Exception as exc:
+            return f"bookmark tree could not be interpreted: {type(exc).__name__}: {exc}"
+
+        has_bookmarks = bool(outlines)
+        root = reader.trailer["/Root"].get_object()
+        page_mode = root.get("/PageMode", "/UseNone")
+        expected_mode = "/UseOutlines" if has_bookmarks else "/UseNone"
+        violation = str(page_mode) != expected_mode
+
+        destinations = []
+        for item in outlines:
+            if not hasattr(item, "dest_array"):
+                return "bookmark destination could not be interpreted"
+            destinations.append(item.dest_array)
+
+        for page in reader.pages:
+            annotations = page.get("/Annots")
+            if annotations is None:
+                continue
+            for reference in annotations.get_object():
+                annotation = reference.get_object()
+                if str(annotation.get("/Subtype", "")) != "/Link":
+                    continue
+                destination = annotation.get("/Dest")
+                if destination is None:
+                    action = annotation.get("/A")
+                    if action is not None:
+                        action = action.get_object()
+                        if str(action.get("/S", "")) == "/GoTo":
+                            destination = action.get("/D")
+                if destination is not None:
+                    destinations.append(destination)
+
+        open_action = root.get("/OpenAction")
+        if open_action is not None:
+            action = open_action.get_object() if hasattr(open_action, "get_object") else open_action
+            if isinstance(action, dict):
+                if str(action.get("/S", "")) != "/GoTo":
+                    return "document open action is not an inspectable internal destination"
+                action = action.get("/D")
+            destinations.append(action)
+
+        for destination in destinations:
+            result, error = _resolve_destination(reader, destination)
+            if error:
+                return error
+            violation = violation or bool(result)
+
+        return violation
+
+
+def validate_fda_v4_criterion_534(submission_root):
+    return _run(
+        submission_root,
+        "US-eCTD4-534",
+        "PDF opening settings are not optimal.",
+        "Set the initial navigation panel to Bookmarks and Pages when bookmarks exist, otherwise Pages only; use inherited zoom for bookmarks and internal links.",
+        _has_optimal_opening_settings,
+    )
 
 def validate_fda_v4_criterion_535(submission_root):
     return _run(submission_root, "US-eCTD4-535", "Document has password protection.",
