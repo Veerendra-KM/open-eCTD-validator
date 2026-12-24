@@ -1,6 +1,6 @@
 # FDA eCTD v4.0 Validation Coverage Programme
 
-## Source baseline verified on 2026-12-17
+## Source baseline verified on 2026-12-24
 
 This programme uses the FDA-published versions in force on the verification date:
 
@@ -19,11 +19,11 @@ The FDA standards page identifies the above versions and the 2026 support dates.
 
 The FDA validation-criteria document contains both harmonized ICH criteria and FDA-specific criteria. The harmonized ICH criteria eCTD4-001 through eCTD4-085 are tracked separately in [ICH_V4_0_V1_7_APPENDIX_2_COVERAGE.md](ICH_V4_0_V1_7_APPENDIX_2_COVERAGE.md). That ICH coverage report is not, by itself, proof of FDA regional coverage.
 
-The FDA-specific rule IDs below are taken from Section 3, Summary of eCTD v4.0 Validation Errors, of FDA criteria v1.7. US-eCTD4-501 is a warning-only message-level pre-check; US-eCTD4-502 is a CV-backed Submission Unit Type pre-check; US-eCTD4-503 compares the primary sequence number with the actual folder name; US-eCTD4-504 checks sequence consistency within each application in a grouped Submission Unit; and US-eCTD4-558 checks the FDA regional message-header OID; US-eCTD4-510 checks the six-digit application number field; US-eCTD4-513, -514, -515, -524 and -559 have criterion-specific independent pre-checks. All remaining FDA-specific criteria in the register remain **not implemented** in the repository. Existing generic XML/schema utilities and ICH checks must not be counted as implementation of an FDA-specific criterion without an explicit handler and criterion-specific regression fixtures.
+The FDA-specific rule IDs below are taken from Section 3, Summary of eCTD v4.0 Validation Errors, of FDA criteria v1.7. Criterion-level independent pre-checks now include US-eCTD4-501 through selected message, Submission Unit and history checks; US-eCTD4-527 through -539 for selected file and PDF checks; and the separately listed FDA regional checks. US-eCTD4-536 remains **partial** because the implementation must respect FDA's Module 1 sections 1.14 and 1.15 and Annotated Case Report Form exceptions. The table below is the authoritative criterion-by-criterion status inventory. Existing generic XML/schema utilities and ICH checks must not be counted as implementation of an FDA-specific criterion without an explicit handler and criterion-specific regression fixtures.
 
 ## Current status (2026-12-24)
 
-The table below is current. 28 criteria have scoped independent pre-checks. US-eCTD4-563 is a declaration-level check only. US-eCTD4-560, -561 and -563 require a history admission manifest (desktop picker or `--history-manifest`). Narrative paragraphs above that list fewer criteria describe earlier snapshots.
+The table below is current. 30 criteria have scoped independent pre-checks; US-eCTD4-536 remains partial. US-eCTD4-563 is a declaration-level check only. US-eCTD4-560, -561 and -563 require a history admission manifest (desktop picker or `--history-manifest`). US-eCTD4-534 checks PDF navigation mode and explicit internal-destination zoom; US-eCTD4-538 and -539 check package-local remote bookmark targets. These are scoped pre-checks, not full PDF or FDA regional validation.
 
 ## FDA-specific criteria inventory
 
