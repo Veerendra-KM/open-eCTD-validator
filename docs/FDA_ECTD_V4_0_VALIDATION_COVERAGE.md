@@ -19,11 +19,11 @@ The FDA standards page identifies the above versions and the 2026 support dates.
 
 The FDA validation-criteria document contains both harmonized ICH criteria and FDA-specific criteria. The harmonized ICH criteria eCTD4-001 through eCTD4-085 are tracked separately in [ICH_V4_0_V1_7_APPENDIX_2_COVERAGE.md](ICH_V4_0_V1_7_APPENDIX_2_COVERAGE.md). That ICH coverage report is not, by itself, proof of FDA regional coverage.
 
-The FDA-specific rule IDs below are taken from Section 3, Summary of eCTD v4.0 Validation Errors, of FDA criteria v1.7. Criterion-level independent pre-checks now include US-eCTD4-501 through selected message, Submission Unit and history checks; US-eCTD4-527 through -540 for selected file and PDF checks; and the separately listed FDA regional checks. US-eCTD4-536 remains **partial** because the implementation must respect FDA's Module 1 sections 1.14 and 1.15 and Annotated Case Report Form exceptions. The table below is the authoritative criterion-by-criterion status inventory. Existing generic XML/schema utilities and ICH checks must not be counted as implementation of an FDA-specific criterion without an explicit handler and criterion-specific regression fixtures.
+The FDA-specific rule IDs below are taken from Section 3, Summary of eCTD v4.0 Validation Errors, of FDA criteria v1.7. Criterion-level independent pre-checks now include US-eCTD4-501 through selected message, Submission Unit and history checks; US-eCTD4-527 through -541 for selected file and PDF checks; and the separately listed FDA regional checks. US-eCTD4-536 remains **partial** because the implementation must respect FDA's Module 1 sections 1.14 and 1.15 and Annotated Case Report Form exceptions. The table below is the authoritative criterion-by-criterion status inventory. Existing generic XML/schema utilities and ICH checks must not be counted as implementation of an FDA-specific criterion without an explicit handler and criterion-specific regression fixtures.
 
 ## Current status (2026-12-24)
 
-The table below is current. 31 criteria have scoped independent pre-checks; US-eCTD4-536 remains partial. US-eCTD4-563 is a declaration-level check only. US-eCTD4-560, -561 and -563 require a history admission manifest (desktop picker or `--history-manifest`). US-eCTD4-534 checks PDF navigation mode and explicit internal-destination zoom; US-eCTD4-538 and -539 check package-local remote bookmark targets. These are scoped pre-checks, not full PDF or FDA regional validation.
+The table below is current. 32 criteria have scoped independent pre-checks; US-eCTD4-536 remains partial. US-eCTD4-563 is a declaration-level check only. US-eCTD4-560, -561 and -563 require a history admission manifest (desktop picker or `--history-manifest`). US-eCTD4-534 checks PDF navigation mode and explicit internal-destination zoom; US-eCTD4-538 and -539 check package-local remote bookmark targets. These are scoped pre-checks, not full PDF or FDA regional validation.
 
 ## FDA-specific criteria inventory
 
@@ -78,7 +78,7 @@ The table below is current. 31 criteria have scoped independent pre-checks; US-e
 | US-eCTD4-538 | Broken bookmark | Warning | implemented_independent_precheck |
 | US-eCTD4-539 | Corrupt bookmark | Warning | implemented_independent_precheck |
 | US-eCTD4-540 | Bookmark has non-existent named destination or page | Warning | implemented_independent_precheck |
-| US-eCTD4-541 | Multiple action bookmark | Warning | not_implemented |
+| US-eCTD4-541 | Multiple action bookmark | Warning | implemented_independent_precheck |
 | US-eCTD4-542 | External bookmark | Warning | not_implemented |
 | US-eCTD4-543 | Inactive bookmark | Warning | not_implemented |
 | US-eCTD4-544 | Non-relative bookmark | Warning | not_implemented |
@@ -740,3 +740,24 @@ Implementation:
 
 Source: FDA Specifications for eCTD v4.0 Validation Criteria v1.7,
 US-eCTD4-540 (bookmark has non-existent named destination or page).
+
+## US-eCTD4-541 multiple-action bookmark pre-check
+
+US-eCTD4-541 is implemented as a Warning-level independent pre-check for
+local PDF outline entries. It inspects each bookmark action dictionary and
+flags a non-null /Next action chain, which represents more than one action.
+Bookmarks with no action or a single action are accepted. Password-protected
+PDFs and malformed bookmark/action structures are marked not evaluable.
+This check does not assess link annotations or additional actions elsewhere
+in the PDF; those require their own criterion-specific handlers.
+
+Implementation:
+- Handler: `validate_fda_v4_criterion_541` in
+  `src/open_ectd_validator/v4/fda_pdf_checks.py`.
+- Runtime dispatch: FDA eCTD v4.0 profile only.
+- Severity: Warning; effective 2024-09-16.
+- Regression tests cover single-action and chained-action bookmarks and
+  password-protected PDFs.
+
+Source: FDA Specifications for eCTD v4.0 Validation Criteria v1.7,
+US-eCTD4-541 (multiple action bookmark).
