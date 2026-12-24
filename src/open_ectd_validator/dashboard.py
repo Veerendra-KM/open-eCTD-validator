@@ -4,6 +4,8 @@ from collections import Counter, defaultdict
 from datetime import datetime, timezone
 from statistics import median
 
+from .history import compare_report_snapshots
+
 DEFAULT_SCORE_CONFIG = {
     "severity_weights": {"ERROR": 5.0, "WARNING": 2.0, "INFO": 0.25},
     "status_multipliers": {"Open": 1.0, "In Review": 0.75, "Resolved": 0.25, "Accepted": 0.5},
@@ -89,6 +91,9 @@ def build_dashboard_metrics(reports, store=None, score_config=None):
         for item in matrix
     ]
     sequence_trend = []
+    history_trend = []
+    diagnostic_coverage_trend = []
+    profile_execution_trend = []
     for index, report in enumerate(snapshots, start=1):
         data = _analytics(report)
         findings_by_sequence = defaultdict(Counter)
@@ -97,6 +102,34 @@ def build_dashboard_metrics(reports, store=None, score_config=None):
             location = locate_finding(finding.get("path"))
             findings_by_sequence[location["sequence"]][finding.get("severity", "UNKNOWN")] += 1
         timestamp = report.get("generated_at", "")
+        status_counts_for_run = Counter()
+        for finding in report.get("findings", []):
+            knowledge = finding.get("diagnostic_knowledge")
+            status = knowledge.get("status") if isinstance(knowledge, dict) else "not_recorded"
+            status_counts_for_run[status or "not_recorded"] += 1
+        diagnostic_coverage_trend.append({
+            "run": index, "generated_at": timestamp,
+            "matched": status_counts_for_run.get("matched", 0),
+            "unmapped": status_counts_for_run.get("unmapped", 0),
+            "not_recorded": status_counts_for_run.get("not_recorded", 0),
+            "other": sum(count for status, count in status_counts_for_run.items()
+                         if status not in {"matched", "unmapped", "not_recorded"}),
+        })
+        profile = report.get("profile_execution")
+        profile_counts = Counter()
+        if isinstance(profile, dict):
+            for rule in profile.get("rules", []):
+                if isinstance(rule, dict):
+                    profile_counts[str(rule.get("status") or "not_recorded")] += 1
+        profile_execution_trend.append({
+            "run": index, "generated_at": timestamp,
+            "executed": profile_counts.get("executed", 0),
+            "not_evaluable": profile_counts.get("not_evaluable", 0),
+            "not_implemented": profile_counts.get("not_implemented", 0),
+            "not_recorded": profile_counts.get("not_recorded", 0),
+            "other": sum(count for status, count in profile_counts.items()
+                         if status not in {"executed", "not_evaluable", "not_implemented", "not_recorded"}),
+        })
         for item in data.get("by_sequence", []):
             seq = item["sequence"]
             severities = findings_by_sequence[seq]
@@ -105,6 +138,20 @@ def build_dashboard_metrics(reports, store=None, score_config=None):
                 "count": item["count"], "errors": severities.get("ERROR", 0),
                 "warnings": severities.get("WARNING", 0), "information": severities.get("INFO", 0),
             })
+
+    for index, (before, after) in enumerate(zip(snapshots, snapshots[1:]), start=2):
+        if not isinstance(before.get("findings"), list) or not isinstance(after.get("findings"), list):
+            continue
+        comparison = compare_report_snapshots(before, after)
+        finding_comparison = comparison["finding_comparison"]
+        history_trend.append({
+            "run": index, "generated_at": after.get("generated_at", ""),
+            "new_findings": len(finding_comparison["new_findings"]),
+            "persistent_findings": len(finding_comparison["persistent_findings"]),
+            "not_reproduced": len(finding_comparison["resolved_or_not_reproduced"]),
+            "diagnostic_enrichment_changes": len(comparison["diagnostic_enrichment_changes"]),
+            "profile_execution_changes": len(comparison["profile_execution_changes"]),
+        })
 
     workload, performance = [], []
     for name, values in sorted(reviewers.items()):
@@ -138,6 +185,9 @@ def build_dashboard_metrics(reports, store=None, score_config=None):
         "by_module": [{"module": key, "count": value} for key, value in sorted(module_counts.items())],
         "top_rules": [{"rule_id": key, "count": value} for key, value in rules.most_common(10)],
         "sequence_trend": sequence_trend,
+        "history_trend": history_trend,
+        "diagnostic_coverage_trend": diagnostic_coverage_trend,
+        "profile_execution_trend": profile_execution_trend,
         "module_heatmap": heatmap,
         "reviewer_workload": workload,
         "reviewer_performance": performance,
