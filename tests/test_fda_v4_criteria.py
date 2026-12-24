@@ -2428,6 +2428,7 @@ def test_fda_539_is_wired_through_the_selected_fda_profile(tmp_path):
     findings = validate_submission(tmp_path, profile_path=profile, execution_log=execution_log)
 
     execution = next(item for item in execution_log if item["rule_id"] == "US-eCTD4-539")
-    assert execution["status"] == "executed", execution
+    assert execution["status"] == "not_evaluable", execution
     assert execution["finding_count"] == 1
+    assert "corrupt.pdf" in execution["detail"]
     assert any(item.rule_id == "US-eCTD4-539" for item in findings)
