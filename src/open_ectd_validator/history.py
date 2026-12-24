@@ -6,7 +6,7 @@ import re
 from pathlib import Path
 from uuid import uuid4
 
-from .resolution import compare_reports, default_store_path
+from .resolution import default_store_path
 
 SNAPSHOT_SCHEMA = "open-ectd-validation-snapshot/1.0"
 COMPARISON_SCHEMA = "open-ectd-validation-history-comparison/1.0"
@@ -66,7 +66,29 @@ def compare_report_snapshots(before, after):
 
     before_items = {_canonical_finding_key(item): item for item in before["findings"] if isinstance(item, dict)}
     after_items = {_canonical_finding_key(item): item for item in after["findings"] if isinstance(item, dict)}
-    base = compare_reports(before, after)
+    before_keys, after_keys = set(before_items), set(after_items)
+    def finding_rows(keys, source):
+        rows = []
+        for key in sorted(keys):
+            item = source[key]
+            rows.append({
+                "finding_id": item.get("finding_id"),
+                "comparison_key": key,
+                "rule_id": item.get("rule_id"),
+                "path": item.get("path"),
+                "message": item.get("message"),
+            })
+        return rows
+    base = {
+        "before_generated_at": before.get("generated_at"),
+        "after_generated_at": after.get("generated_at"),
+        "before_total": len(before_keys),
+        "after_total": len(after_keys),
+        "resolved_or_not_reproduced": finding_rows(before_keys - after_keys, before_items),
+        "new_findings": finding_rows(after_keys - before_keys, after_items),
+        "persistent_findings": finding_rows(before_keys & after_keys, after_items),
+        "note": "A finding absent from the later run was not reproduced by that run; this comparison does not independently prove remediation or regulatory acceptance.",
+    }
 
     enrichment_changes = []
     for key in sorted(before_items.keys() & after_items.keys()):
