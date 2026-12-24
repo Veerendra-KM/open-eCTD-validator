@@ -220,7 +220,7 @@ def test_538_flags_remote_bookmark_to_missing_package_file(tmp_path):
 
 
 def test_538_accepts_remote_bookmark_to_existing_package_file(tmp_path):
-    (tmp_path / "target.pdf").write_bytes(b"placeholder referenced file")
+    _blank(tmp_path / "target.pdf")
     _pdf_with_remote_bookmark(tmp_path / "source.pdf", "target.pdf")
     assert check_538(tmp_path) == []
 
