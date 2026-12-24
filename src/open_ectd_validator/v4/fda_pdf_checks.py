@@ -138,7 +138,11 @@ def _has_annotations(path: Path):
             if not isinstance(resolved, (list, tuple)) and not hasattr(resolved, "__len__"):
                 return "annotation array could not be interpreted"
             if len(resolved):
-                return True
+                return (
+                    "PDF annotations detected, but the FDA exceptions for Module 1 "
+                    "sections 1.14 and 1.15 and Annotated Case Report Forms cannot "
+                    "be resolved from the PDF alone; placement is not evaluable"
+                )
     return False
 
 
