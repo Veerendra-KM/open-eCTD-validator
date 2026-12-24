@@ -80,7 +80,7 @@ row-by-row audit before a new percentage can be stated.
 
 ### Current feature-inventory audit (2026-12-24)
 
-A direct recount of the **10 primary capability tables** in this register finds **75 tracked product capabilities**. The latest added row is historical diagnostic recurrence intelligence, delivered by PR #156 (merge commit `a1b157c9c6072eb51f138a3a3dc311f5edd823ed`). Its PR-head CI [#51589098369](https://github.com/Veerendra-KM/open-eCTD-validator/actions/runs/51589098369) passed; post-merge main CI [#51589661430](https://github.com/Veerendra-KM/open-eCTD-validator/actions/runs/51589661430) is still running.
+A direct recount of the **10 primary capability tables** in this register finds **75 tracked product capabilities**. The latest added row is historical diagnostic recurrence intelligence, delivered by PR #156 (merge commit `a1b157c9c6072eb51f138a3a3dc311f5edd823ed`). Its PR-head CI [#51589098369](https://github.com/Veerendra-KM/open-eCTD-validator/actions/runs/51589098369) passed; post-merge main CI [#51589661430](https://github.com/Veerendra-KM/open-eCTD-validator/actions/runs/51589661430) passed **1,093 tests, 1 skipped, 0 failed**.
 
 | Status group | Capabilities | Share |
 |---|---:|---:|
@@ -223,7 +223,7 @@ The exact-ID registry in `src/open_ectd_validator/profile_registry.py` discovers
 | Diagnostic fingerprints and duplicate summaries | Implemented (code present) | Fingerprints are grouping aids, not root-cause determinations. |
 | Reviewer statuses, comments and resolution sidecar | Implemented (code present) | Add robust migration, concurrency, audit and recovery tests. |
 | Before/after report comparison | Implemented (code present) | “Not reproduced” must not be treated as proof of correction or regulatory acceptance. |
-| Historical diagnostic recurrence intelligence | Implemented (code present) | Aggregates exact matched diagnostic codes and exact unmapped requested codes across saved reports; reports occurrence/run counts and first/last observed timestamps in the desktop Run history insights workspace. Unmapped codes are coverage gaps, not diagnostic definitions; recurrence does not prove common root cause or persistence. PR #156 merged as `a1b157c9c6072eb51f138a3a3dc311f5edd823ed`; PR-head CI #51589098369 passed, post-merge main CI #51589661430 pending. |
+| Historical diagnostic recurrence intelligence | Implemented (code present) | Aggregates exact matched diagnostic codes and exact unmapped requested codes across saved reports; reports occurrence/run counts and first/last observed timestamps in the desktop Run history insights workspace. Unmapped codes are coverage gaps, not diagnostic definitions; recurrence does not prove common root cause or persistence. PR #156 merged as `a1b157c9c6072eb51f138a3a3dc311f5edd823ed`; PR-head CI #51589098369 and post-merge main CI #51589661430 passed (1,093 passed, 1 skipped, 0 failed). |
 | Module/sequence analytics and heatmaps | Implemented (code present) | Diagnostic workload metrics only, not compliance or quality certification. |
 | Reviewer workload/performance analytics | Implemented (code present) | Descriptive metrics only; improve governance and interpretation. |
 | Management HTML/CSV exports | Implemented (code present) | Expand export regression and large-data tests. |
