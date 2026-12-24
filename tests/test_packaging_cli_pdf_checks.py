@@ -10,6 +10,7 @@ from open_ectd_validator.validator import validate_submission
 from open_ectd_validator.v4.fda_pdf_checks import (
     validate_fda_v4_criterion_533 as check_533,
     validate_fda_v4_criterion_535 as check_535,
+    validate_fda_v4_criterion_536 as check_536,
     validate_fda_v4_criterion_537 as check_537,
 )
 
@@ -98,3 +99,37 @@ def test_cli_rejects_unknown_profile(tmp_path):
     with pytest.raises(SystemExit) as raised:
         cli.main([str(tmp_path), "--profile", "NOPE"])
     assert raised.value.code == 2
+
+
+
+def test_536_flags_pdf_with_annotation_and_accepts_plain_pdf(tmp_path):
+    from pypdf.generic import ArrayObject, DictionaryObject, NameObject, NumberObject, TextStringObject
+
+    _blank(tmp_path / "plain.pdf")
+    writer = PdfWriter()
+    page = writer.add_blank_page(width=72, height=72)
+    annotation = DictionaryObject()
+    annotation.update({
+        NameObject("/Type"): NameObject("/Annot"),
+        NameObject("/Subtype"): NameObject("/Text"),
+        NameObject("/Rect"): ArrayObject([NumberObject(0), NumberObject(0), NumberObject(20), NumberObject(20)]),
+        NameObject("/Contents"): TextStringObject("Reviewer note"),
+    })
+    page[NameObject("/Annots")] = ArrayObject([writer._add_object(annotation)])
+    with (tmp_path / "annotated.pdf").open("wb") as stream:
+        writer.write(stream)
+
+    findings = check_536(tmp_path)
+
+    assert [finding.path for finding in findings] == ["annotated.pdf"]
+    assert findings[0].rule_id == "US-eCTD4-536"
+    assert findings[0].severity == "WARNING"
+
+
+def test_536_is_not_evaluable_for_password_protected_pdf(tmp_path):
+    _blank(tmp_path / "locked.pdf", password="secret")
+
+    result = check_536(tmp_path)
+
+    assert result.status == "not_evaluable"
+    assert "US-eCTD4-535" in result.detail

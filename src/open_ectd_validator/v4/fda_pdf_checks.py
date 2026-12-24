@@ -124,6 +124,34 @@ def validate_fda_v4_criterion_535(submission_root):
                 "Submit the document without password protection.", _is_password_protected)
 
 
+def _has_annotations(path: Path):
+    """Return True when a page contains one or more PDF annotation entries."""
+    with path.open("rb") as stream:
+        reader = PdfReader(stream, strict=False)
+        if reader.is_encrypted and not reader.decrypt(""):
+            return "password protected (see US-eCTD4-535)"
+        for page in reader.pages:
+            annotations = page.get("/Annots")
+            if annotations is None:
+                continue
+            resolved = annotations.get_object() if hasattr(annotations, "get_object") else annotations
+            if not isinstance(resolved, (list, tuple)) and not hasattr(resolved, "__len__"):
+                return "annotation array could not be interpreted"
+            if len(resolved):
+                return True
+    return False
+
+
+def validate_fda_v4_criterion_536(submission_root):
+    return _run(
+        submission_root,
+        "US-eCTD4-536",
+        "Document has annotations.",
+        "Review and remove annotations from the submitted PDF when they are not part of the intended final document.",
+        _has_annotations,
+    )
+
+
 def validate_fda_v4_criterion_537(submission_root):
     return _run(submission_root, "US-eCTD4-537", "Document is an image and contains no text.",
                 "Submit a text-searchable document and minimise scanned pages.", _is_image_only)

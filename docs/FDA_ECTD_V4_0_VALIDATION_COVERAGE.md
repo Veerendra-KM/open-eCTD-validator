@@ -73,7 +73,7 @@ The table below is current. 27 criteria have scoped independent pre-checks. US-e
 | US-eCTD4-533 | PDF does not have Fast Web View enabled | Warning | implemented_independent_precheck |
 | US-eCTD4-534 | PDF opening settings not optimal | Warning | not_implemented |
 | US-eCTD4-535 | Document has password protection | Warning | implemented_independent_precheck |
-| US-eCTD4-536 | Document has annotations | Warning | not_implemented |
+| US-eCTD4-536 | Document has annotations | Warning | implemented_independent_precheck |
 | US-eCTD4-537 | Document is an image and contains no text | Warning | implemented_independent_precheck |
 | US-eCTD4-538 | Broken bookmark | Warning | not_implemented |
 | US-eCTD4-539 | Corrupt bookmark | Warning | not_implemented |
@@ -591,3 +591,28 @@ Implementation:
 Boundary: this is a permission-restriction pre-check. It does not remove or
 change security settings, does not infer FDA Form status from a folder path,
 and does not establish complete FDA PDF or regional validation.
+
+
+
+## US-eCTD4-536 PDF annotation pre-check
+
+US-eCTD4-536 is implemented as a Warning-level independent pre-check for
+FDA eCTD v4.0. It inspects each regular, non-symlink PDF and reports a finding
+when any page contains one or more entries in its PDF annotation array.
+Password-protected files that cannot be opened with an empty password are
+reported as not evaluable under this check and remain separately covered by
+US-eCTD4-535.
+
+Implementation:
+- Handler: `validate_fda_v4_criterion_536` in
+  `src/open_ectd_validator/v4/fda_pdf_checks.py`.
+- Runtime dispatch: FDA eCTD v4.0 profile only.
+- Severity: Warning; source baseline FDA Specifications for eCTD v4.0
+  Validation Criteria v1.7.
+- Regression tests cover a plain PDF, a PDF containing a text annotation,
+  password-protected not-evaluable handling and selected-profile execution.
+
+Scope boundary: this pre-check detects annotation entries only. It does not
+classify annotation subtypes, interpret annotation contents, determine
+whether an annotation is permitted by an exception, or establish complete
+FDA PDF or regional validation.
