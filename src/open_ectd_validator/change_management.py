@@ -12,6 +12,7 @@ from PySide6.QtWidgets import (
     QVBoxLayout, QWidget,
 )
 
+from .resources import default_profile_directory
 from .change_impact import (
     CHANGE_TYPES, add_change_event, assess_and_store_change, create_change_event,
     default_change_register_path, load_change_register, save_change_register,
@@ -31,7 +32,7 @@ class RegulatoryChangeDialog(QDialog):
         self.resize(1100, 820)
         self.register_path = Path(register_path or default_change_register_path())
         self.profile_directory = Path(
-            profile_directory or Path(__file__).resolve().parents[2] / "profiles"
+            profile_directory or default_profile_directory()
         )
         self.knowledge_base = load_knowledge_base()
         self.register = load_change_register(self.register_path)

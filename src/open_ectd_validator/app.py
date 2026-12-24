@@ -29,6 +29,7 @@ from PySide6.QtWidgets import (
     QWidget,
 )
 
+from .resources import default_profile_directory
 from .report import build_report, write_csv_report, write_html_report, write_json_report
 from .dashboard import build_dashboard_metrics, DEFAULT_SCORE_CONFIG
 from .history import compare_report_snapshots, load_report_history, save_report_snapshot
@@ -76,10 +77,11 @@ class MainWindow(QMainWindow):
         self.selected_jp_cv_package: Path | None = None
         self.selected_ich_cv_package: Path | None = None
         self.selected_xml_target: Path | None = None
+        self.selected_fda_history_manifest: Path | None = None
         self.last_report: dict | None = None
         self.profile_selector = QComboBox()
         self.profile_selector.addItem("Generic checks only", None)
-        self.profile_directory = Path(__file__).resolve().parents[2] / "profiles"
+        self.profile_directory = default_profile_directory()
         self.profile_registry = (
             ValidationProfileRegistry.from_directory(self.profile_directory)
             if self.profile_directory.is_dir()
@@ -145,6 +147,11 @@ class MainWindow(QMainWindow):
         self.jp_ectd_type_selector.addItem("Japan eCTD type a", "a")
         self.jp_ectd_type_selector.addItem("Japan eCTD type b", "b")
         self.jp_ectd_type_selector.addItem("Japan eCTD type c", "c")
+
+        self.fda_history_label = QLabel("FDA history manifest: not selected")
+        fda_history_button = QPushButton("Choose FDA v4.0 history manifest (JSON)")
+        fda_history_button.setToolTip("Required for US-eCTD4-560, 561, 563 and the legacy alias pre-check.")
+        fda_history_button.clicked.connect(self.choose_fda_history_manifest)
 
         validate_button = QPushButton("Run available checks")
         validate_button.clicked.connect(self.run_validation)
@@ -217,6 +224,8 @@ class MainWindow(QMainWindow):
         layout.addWidget(stf_dtd_button)
         layout.addWidget(self.fda_cv_label)
         layout.addWidget(fda_cv_button)
+        layout.addWidget(self.fda_history_label)
+        layout.addWidget(fda_history_button)
         layout.addWidget(self.jp_cv_label)
         layout.addWidget(jp_cv_button)
         layout.addWidget(self.ich_cv_label)
@@ -383,6 +392,16 @@ class MainWindow(QMainWindow):
             self.selected_ich_cv_package = Path(package)
             self.ich_cv_label.setText(f"ICH eCTD v4.0 CV package: {self.selected_ich_cv_package}")
 
+    def choose_fda_history_manifest(self) -> None:
+        """Select the manifest; cancelling clears a previous choice so it cannot carry over."""
+        path, _ = QFileDialog.getOpenFileName(
+            self, "Choose FDA v4.0 history admission manifest", "", "JSON files (*.json)"
+        )
+        self.selected_fda_history_manifest = Path(path) if path else None
+        self.fda_history_label.setText(
+            f"FDA history manifest: {path}" if path else "FDA history manifest: not selected"
+        )
+
     def run_validation(self) -> None:
         if self.selected_folder is None:
             QMessageBox.information(self, "Select a folder", "Choose a submission folder first.")
@@ -433,6 +452,7 @@ class MainWindow(QMainWindow):
                 jp_ectd_type=self.jp_ectd_type_selector.currentData(),
                 ich_v4_schema_file=self.selected_ich_v4_schema_file,
                 ich_v4_schema_package_root=self.selected_ich_v4_schema_package_root,
+                fda_history_manifest_path=self.selected_fda_history_manifest,
             )
         except (OSError, ValueError) as exc:
             QMessageBox.critical(self, "Inspection failed", str(exc))

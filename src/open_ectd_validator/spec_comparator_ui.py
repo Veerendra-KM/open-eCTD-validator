@@ -10,6 +10,7 @@ from PySide6.QtWidgets import (
     QPushButton, QTableWidget, QTableWidgetItem, QVBoxLayout,
 )
 
+from .resources import default_profile_directory
 from .change_impact import (
     CHANGE_TYPES, add_change_event, assess_and_store_change,
     create_change_event, default_change_register_path, load_change_register,
@@ -289,7 +290,7 @@ class SpecificationComparatorDialog(QDialog):
                 projects = materialize_projects(load_registry())
             except (OSError, ValueError, KeyError):
                 projects = []
-            profile_directory = Path(__file__).resolve().parents[2] / "profiles"
+            profile_directory = default_profile_directory()
             assessment = assess_and_store_change(
                 register, event["event_id"], self.knowledge_base,
                 profile_directory, projects,

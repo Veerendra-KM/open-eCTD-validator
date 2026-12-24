@@ -95,7 +95,7 @@ A direct recount of the **10 primary capability tables** in this register finds 
 
 **Strict verified completion: not yet assigned.** A CI run with 948 passed and 1 skipped establishes repository regression status for that revision, but does not independently verify each of the 74 capability rows. A defensible strict percentage requires a row-by-row evidence mapping to implementation, targeted tests, merged main commit and applicable main-branch CI. Until that audit is complete, do not reuse the historical 39/75 (52.0%) figure or present 56.8% as verified completion.
 
-The ICH eCTD v4.0 Appendix 2 catalogue has a separate 85-rule measure: **44/85 implemented (51.8%)**, **12/85 partial (14.1%)**, and **29/85 conditional on history, regional data, schema package or submission root (34.1%)**. These conditional rules are not counted as fully implemented. Regional validation remains separately incomplete.
+The ICH eCTD v4.0 Appendix 2 catalogue has a separate 85-rule measure: **58/85 implemented (68.2%)**, **10/85 partial (11.8%)**, and **17/85 conditional on history, regional data, schema package or submission root (20.0%)**, counted from `v4_ich_appendix2_rules.yaml` on 2026-12-24. Conditional rules are not counted as fully implemented. Regional validation remains separately incomplete.
 
 The latest PR #7 merge added a scoped FDA US-eCTD4-505 suspension correction. Its associated run #1034 had not completed the unit-test step at the latest recorded check; do not treat merge state as CI verification.
 
