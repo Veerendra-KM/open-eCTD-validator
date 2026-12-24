@@ -895,7 +895,11 @@ class MainWindow(QMainWindow):
 
     def show_validation_error_explorer(self) -> None:
         try:
-            dialog = ValidationErrorExplorerDialog(self)
+            issue_records = (
+                self.last_report.get("findings", [])
+                if self.last_report is not None else []
+            )
+            dialog = ValidationErrorExplorerDialog(self, issue_records=issue_records)
             dialog.exec()
         except (OSError, ValueError) as exc:
             QMessageBox.critical(self, "Validation error database unavailable", str(exc))
