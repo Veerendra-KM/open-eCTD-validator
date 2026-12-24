@@ -626,6 +626,21 @@ rules:
       are not evaluable.
     source_ids: [fda_pdf_specification, fda_validation_criteria]
 
+  - rule_id: US-eCTD4-542
+    title: FDA PDF bookmarks do not reference external content
+    status: implemented_independent_precheck
+    regulatory_criterion: true
+    regulatory_severity: Warning
+    effective_date: "2024-09-16"
+    description: >
+      Inspects PDF outline actions for URI and Launch actions and for remote
+      GoToR targets that are absolute, URI-based or resolve outside the
+      selected submission package. Relative GoToR references that resolve
+      within the package are accepted. Missing relative targets remain
+      covered by US-eCTD4-538. Password-protected or malformed bookmark
+      structures are not evaluable.
+    source_ids: [fda_pdf_specification, fda_validation_criteria]
+
   - rule_id: US-eCTD4-558
     title: FDA Regional Implementation Guide OID in message header
     status: implemented_independent_precheck
