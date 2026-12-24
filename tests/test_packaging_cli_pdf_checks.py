@@ -16,6 +16,7 @@ from open_ectd_validator.v4.fda_pdf_checks import (
     validate_fda_v4_criterion_537 as check_537,
     validate_fda_v4_criterion_538 as check_538,
     validate_fda_v4_criterion_539 as check_539,
+    validate_fda_v4_criterion_540 as check_540,
 )
 
 
@@ -38,7 +39,7 @@ def test_default_profile_directory_has_profiles():
     assert (default_profile_directory() / "fda_ectd_4_0.yaml").is_file()
 
 
-@pytest.mark.parametrize("check", [check_533, check_534, check_535, check_536, check_537, check_538, check_539])
+@pytest.mark.parametrize("check", [check_533, check_534, check_535, check_536, check_537, check_538, check_539, check_540])
 def test_pdf_checks_not_applicable_without_pdfs(tmp_path, check):
     assert check(tmp_path).status == "not_applicable"
 
@@ -256,3 +257,32 @@ def test_539_marks_encrypted_remote_pdf_not_evaluable(tmp_path):
     result = check_539(tmp_path)
     assert result.status == "not_evaluable"
     assert "password protected" in result.detail
+
+
+def test_540_accepts_bookmark_to_existing_page(tmp_path):
+    writer = PdfWriter()
+    page = writer.add_blank_page(width=72, height=72)
+    writer.add_outline_item("Existing page", page)
+    with (tmp_path / "valid.pdf").open("wb") as stream:
+        writer.write(stream)
+    assert check_540(tmp_path) == []
+
+
+def test_540_flags_bookmark_to_missing_named_destination(tmp_path):
+    from pypdf.generic import TextStringObject
+    writer = PdfWriter()
+    page = writer.add_blank_page(width=72, height=72)
+    bookmark = writer.add_outline_item("Missing destination", page)
+    bookmark.get_object()[NameObject("/Dest")] = TextStringObject("destination-that-does-not-exist")
+    with (tmp_path / "missing-name.pdf").open("wb") as stream:
+        writer.write(stream)
+    result = check_540(tmp_path)
+    assert [finding.path for finding in result] == ["missing-name.pdf"]
+    assert result[0].rule_id == "US-eCTD4-540"
+
+
+def test_540_marks_password_protected_pdf_not_evaluable(tmp_path):
+    _blank(tmp_path / "locked.pdf", password="secret")
+    result = check_540(tmp_path)
+    assert result.status == "not_evaluable"
+    assert "US-eCTD4-535" in result.detail
