@@ -30,6 +30,7 @@ from .v4.fda_pdf_security import validate_fda_v4_criterion_531
 from .v4.fda_pdf_checks import (
     validate_fda_v4_criterion_533,
     validate_fda_v4_criterion_535,
+    validate_fda_v4_criterion_536,
     validate_fda_v4_criterion_537,
 )
 
@@ -4298,6 +4299,7 @@ def validate_submission(
                 "US-eCTD4-532": lambda context: validate_fda_v4_criterion_532(context.submission_root),
                 "US-eCTD4-533": lambda context: validate_fda_v4_criterion_533(context.submission_root),
                 "US-eCTD4-535": lambda context: validate_fda_v4_criterion_535(context.submission_root),
+                "US-eCTD4-536": lambda context: validate_fda_v4_criterion_536(context.submission_root),
                 "US-eCTD4-537": lambda context: validate_fda_v4_criterion_537(context.submission_root),
                 "US-eCTD4-527": lambda context: validate_fda_v4_criterion_527(context.submission_root),
                 "US-eCTD4-528": lambda context: validate_fda_v4_criterion_528(context.submission_root),
