@@ -354,11 +354,18 @@ def validate_fda_v4_criterion_538(submission_root):
 
 def _corrupt_external_bookmark_file(path: Path, submission_root: Path):
     """Check package-local remote PDF bookmark targets for parseability."""
-    with path.open("rb") as stream:
-    reader = PdfReader(stream, strict=False)
-    if reader.is_encrypted and not reader.decrypt(""):
-        return "password protected (see US-eCTD4-535)"
-    root = reader.trailer["/Root"].get_object()
+    try:
+        with path.open("rb") as stream:
+            reader = PdfReader(stream, strict=False)
+            if reader.is_encrypted and not reader.decrypt(""):
+                return "password protected (see US-eCTD4-535)"
+            root = reader.trailer["/Root"].get_object()
+    except Exception:
+        # An unreadable PDF cannot be inspected as a bookmark source.
+        # Its own processability belongs to US-eCTD4-529; continue checking
+        # other readable PDFs for bookmarks that point to this file.
+        return False
+
     outline_root = root.get("/Outlines")
     if outline_root is None:
         return False
@@ -426,7 +433,6 @@ def _corrupt_external_bookmark_file(path: Path, submission_root: Path):
         except Exception:
             return True
     return False
-
 
 def validate_fda_v4_criterion_539(submission_root):
     root = Path(submission_root).resolve()
