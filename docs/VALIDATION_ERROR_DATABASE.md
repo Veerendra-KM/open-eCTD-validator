@@ -108,3 +108,20 @@ the shared exact-code enrichment bridge. Regulatory rule IDs are not treated
 as internal diagnostic codes: where no exact curated diagnostic entry exists,
 the record is explicitly marked `unmapped`. No rule identifier, severity or
 regulatory status is inferred from message text or a similar-looking code.
+
+## Diagnostic enrichment in FDA sample inventories
+
+FDA sample archive inventory schema **1.1** adds an `issue_diagnostics`
+collection. Each archive issue is linked to the offline knowledge base by
+exact diagnostic code. A matched entry carries the diagnostic title,
+description, category, knowledge severity, lifecycle status, detection stage,
+remediation, source references and implementation references. Unknown codes
+are retained with `match_status: "unmapped"` and a null diagnostic. No fuzzy
+matching or severity inference is performed.
+
+The existing `issues` collection and its additive `diagnostic_knowledge`
+metadata remain intact. The separate `issue_diagnostics` collection provides
+a compact index with the issue's original array index and code. Knowledge-base
+severity remains descriptive diagnostic metadata, not regulatory criterion
+severity. This enrichment does not execute additional rules or alter archive
+inspection outcomes.
