@@ -585,6 +585,18 @@ rules:
       not evaluable rather than treated as missing.
     source_ids: [fda_pdf_specification, fda_validation_criteria]
 
+  - rule_id: US-eCTD4-539
+    title: FDA PDF bookmarks do not reference corrupt PDF files
+    status: implemented_independent_precheck
+    regulatory_criterion: true
+    regulatory_severity: Warning
+    effective_date: "2024-09-16"
+    description: >
+      Checks relative GoToR bookmark targets that exist as PDFs and attempts
+      strict parsing and page-tree access. Missing targets are handled by
+      US-eCTD4-538; encrypted and non-PDF targets are not evaluable.
+    source_ids: [fda_pdf_specification, fda_validation_criteria]
+
   - rule_id: US-eCTD4-558
     title: FDA Regional Implementation Guide OID in message header
     status: implemented_independent_precheck

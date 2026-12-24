@@ -76,7 +76,7 @@ The table below is current. 28 criteria have scoped independent pre-checks. US-e
 | US-eCTD4-536 | Document has annotations | Warning | implemented_independent_precheck |
 | US-eCTD4-537 | Document is an image and contains no text | Warning | implemented_independent_precheck |
 | US-eCTD4-538 | Broken bookmark | Warning | implemented_independent_precheck |
-| US-eCTD4-539 | Corrupt bookmark | Warning | not_implemented |
+| US-eCTD4-539 | Corrupt bookmark | Warning | implemented_independent_precheck |
 | US-eCTD4-540 | Bookmark has non-existent named destination or page | Warning | not_implemented |
 | US-eCTD4-541 | Multiple action bookmark | Warning | not_implemented |
 | US-eCTD4-542 | External bookmark | Warning | not_implemented |
@@ -679,3 +679,32 @@ hyperlinks, and it does not render PDF navigation in a viewer.
 
 Source: FDA Specifications for eCTD v4.0 Validation Criteria v1.7,
 US-eCTD4-538 (broken bookmark).
+
+
+
+## US-eCTD4-539 corrupt remote-bookmark PDF pre-check
+
+US-eCTD4-539 is implemented as a Warning-level independent pre-check for
+package-local remote GoToR bookmarks whose target exists as a PDF but cannot
+be parsed with strict PDF parsing or has no accessible page tree. Missing
+targets are left to US-eCTD4-538.
+
+Encrypted remote targets and non-PDF targets are not evaluable rather than
+being labelled corrupt. Absolute/URI targets and paths outside the package
+root are also not evaluable. This check does not follow remote bookmarks
+outside the selected package.
+
+Implementation:
+- Handler: `validate_fda_v4_criterion_539` in
+  `src/open_ectd_validator/v4/fda_pdf_checks.py`.
+- Runtime dispatch: FDA eCTD v4.0 profile only.
+- Severity: Warning; effective 2024-09-16.
+- Regression tests cover corrupt and readable PDF targets, encrypted-target
+  not-evaluable handling, and selected-profile execution.
+
+Scope boundary: this is a parser-level check for package-local remote PDF
+targets. It does not verify every PDF viewer's ability to open the file,
+validate bookmark destinations or replace US-eCTD4-538/540.
+
+Source: FDA Specifications for eCTD v4.0 Validation Criteria v1.7,
+US-eCTD4-539 (corrupt bookmark).
