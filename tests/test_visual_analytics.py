@@ -44,7 +44,7 @@ def test_visual_analytics_dialog_builds_tabs_offscreen():
     _app()
     reports, store, _ = _metrics()
     dialog = VisualAnalyticsDialog(reports, store)
-    assert dialog.tabs.count() == 5
+    assert dialog.tabs.count() == 6
     assert dialog.tabs.tabText(1) == "Module heatmap"
     assert dialog.tabs.tabText(2) == "Reviewer performance"
     dialog.close()
@@ -120,7 +120,7 @@ def test_portfolio_lifecycle_tab_filters_by_application_and_state():
     _app()
     reports, store, _ = _metrics()
     dialog = VisualAnalyticsDialog(reports, store, portfolio_metrics=_portfolio_metrics())
-    assert dialog.tabs.count() == 7
+    assert dialog.tabs.count() == 8
     assert dialog.tabs.tabText(5) == "Application lifecycle"
     assert dialog.tabs.tabText(6) == "Remediation effectiveness"
     assert dialog.remediation_table.rowCount() == 1
@@ -168,4 +168,46 @@ def test_document_history_visual_analytics_tab_renders_timelines_and_state_compa
     dialog.document_history_filter.setCurrentText("doc-1")
     assert dialog.replacement_chain_table.rowCount() == 1
     assert dialog.document_state_table.rowCount() == 2
+    dialog.close()
+
+
+
+def test_history_insights_tab_separates_findings_knowledge_and_execution():
+    _app()
+    reports = [
+        {
+            "generated_at": "2026-12-23T10:00:00+00:00",
+            "findings": [
+                {"finding_id": "F-1", "rule_id": "R1", "path": "0001/m1/a.xml",
+                 "diagnostic_knowledge": {"status": "unmapped", "code": "D-1"}}
+            ],
+            "profile_execution": {"rules": [
+                {"rule_id": "P-1", "status": "executed"}
+            ]},
+        },
+        {
+            "generated_at": "2026-12-24T10:00:00+00:00",
+            "findings": [
+                {"finding_id": "F-1", "rule_id": "R1", "path": "0001/m1/a.xml",
+                 "diagnostic_knowledge": {"status": "matched", "code": "D-1"}},
+                {"finding_id": "F-2", "rule_id": "R2", "path": "0002/m3/b.xml",
+                 "diagnostic_knowledge": {"status": "unmapped", "code": "D-2"}},
+            ],
+            "profile_execution": {"rules": [
+                {"rule_id": "P-1", "status": "not_evaluable"}
+            ]},
+        },
+    ]
+    dialog = VisualAnalyticsDialog(reports, {"resolutions": {}})
+    assert dialog.tabs.count() == 6
+    assert dialog.tabs.tabText(5) == "Run history insights"
+    assert dialog.history_comparison_table.rowCount() == 1
+    assert dialog.history_comparison_table.item(0, 2).text() == "1"
+    assert dialog.history_comparison_table.item(0, 5).text() == "1"
+    assert dialog.diagnostic_coverage_table.rowCount() == 2
+    assert dialog.diagnostic_coverage_table.item(0, 3).text() == "1"
+    assert dialog.diagnostic_coverage_table.item(1, 2).text() == "1"
+    assert dialog.profile_execution_table.rowCount() == 2
+    assert dialog.profile_execution_table.item(0, 2).text() == "1"
+    assert dialog.profile_execution_table.item(1, 3).text() == "1"
     dialog.close()
