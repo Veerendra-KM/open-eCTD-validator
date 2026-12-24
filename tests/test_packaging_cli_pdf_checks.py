@@ -273,7 +273,9 @@ def test_540_flags_bookmark_to_missing_named_destination(tmp_path):
     writer = PdfWriter()
     page = writer.add_blank_page(width=72, height=72)
     bookmark = writer.add_outline_item("Missing destination", page)
-    bookmark.get_object()[NameObject("/Dest")] = TextStringObject("destination-that-does-not-exist")
+    bookmark_item = bookmark.get_object()
+    bookmark_item.pop("/A", None)
+    bookmark_item[NameObject("/Dest")] = TextStringObject("destination-that-does-not-exist")
     with (tmp_path / "missing-name.pdf").open("wb") as stream:
         writer.write(stream)
     result = check_540(tmp_path)
