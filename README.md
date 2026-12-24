@@ -4,6 +4,23 @@ An independent, offline-first desktop application for inspecting eCTD submission
 
 > **Project status:** version 0.4.0 development milestone. This project is not affiliated with or endorsed by Lorenz Life Sciences, FDA, EMA, Health Canada, or any other regulator. It does not claim parity with commercial validation products or complete regulatory validation coverage.
 
+## About
+
+**Open eCTD Validator (eValidator)** is an independent, open-source project for inspecting electronic Common Technical Document (eCTD) submission packages and performing transparent, profile-driven validation pre-checks. It is designed for regulatory operations, publishing teams, submission publishers, quality reviewers and developers who need an inspectable local tool to examine submission structure, selected regulatory requirements, findings and review history.
+
+The project combines a Python validation engine with a PySide6 desktop application and command-line entry point. It is intended to help users:
+- Inventory eCTD package contents and inspect XML, sequence indexes, document references and selected lifecycle relationships.
+- Run generic structural checks and selected authority/version-specific checks where the required profile, source package and evidence are available.
+- Review findings with rule identifiers, affected paths, technical details, diagnostic knowledge and remediation guidance.
+- Compare validation reports, inspect recurring diagnostic patterns, manage reviewer decisions and export JSON, CSV and HTML results.
+- Explore regulatory knowledge, controlled vocabularies, implementation status and candidate change impacts without silently converting incomplete evidence into a pass.
+
+The project is developed as a **free, offline-first and independently inspectable alternative for scoped submission checks**. It is not a replacement for official authority validation systems, a guarantee of submission acceptance, or a claim of parity with commercial eCTD validators. The current implementation is incremental: eCTD v3.2.2 and v4.0 coverage, as well as FDA, EU, PMDA, TGA and Health Canada regional coverage, varies by profile and criterion. Each check must be interpreted within its documented scope; unsupported, ambiguous or evidence-dependent checks must remain not implemented, blocked or not evaluable.
+
+The application is built primarily with Python, lxml, PySide6, PyYAML, openpyxl and pypdf. It is distributed under the MIT License. See [Quick start](#quick-start), [Validation profiles](#validation-profiles), [Not yet implemented](#not-yet-implemented), [Safety and scope](#safety-and-scope), and the [Master Feature Register](docs/MASTER_FEATURE_REGISTER.md) before relying on a particular rule or regional profile.
+
+**Project principles:** offline operation by default, read-only inspection of source submission packages, exact authority/version selection, traceable source evidence, deterministic reporting, conservative handling of ambiguity, and a clear separation between code presence, tested behavior and regulatory completeness.
+
 ## Implementation and verification status
 
 - **Latest PMDA study-data implementation:** PRs #90, #92, #93 and #94 are merged. Scoped PMDA independent pre-checks now cover JP-eCTD4-143/-144/-145/-146/-147/-148/-149/-150, including type applicability, Document-reference ambiguity handling, SDTM/ADaM path scope and study-ID folder matching. Main commit `9854292f180e6b7fd92e87848eecf9026006c82b` passed post-merge CI [#51068766742](https://github.com/Veerendra-KM/open-eCTD-validator/actions/runs/51068766742): **948 passed, 1 skipped, 0 failed**. Criterion 151 and the remaining PMDA checklist/manual coverage are outstanding. This is scoped pre-check coverage, not complete PMDA validation or authority parity.
@@ -22,9 +39,9 @@ An independent, offline-first desktop application for inspecting eCTD submission
 - PR #21 (merged as `3ddd81b6bf3b63f12fd10de96f5fe419d06249ea`) improves heuristic structured-PDF table matching across page shifts using normalized headers and occurrence order, retains page/index fallback for headerless tables, and records page-shift/matching-basis evidence. It does not establish semantic table identity, OCR, visual comparison or complete table reconstruction.
 - PR #22 (merged as `96561637e4c9ce0712e46a8fe590bdaadfc61ab6`) makes sender-defined ICH Keyword Type resolution fail closed when the same code/code-system pair has conflicting definitions. Ambiguous pairs remain unresolved; this is not an automatic ICH violation finding and does not expand regional vocabulary coverage.
 
-### Overall implementation snapshot (2026-12-23)
+### Overall implementation snapshot (2026-12-24)
 
-A direct recount of the 10 primary capability tables in the master feature register finds **73 tracked product capabilities**, with **41/73 (56.2%) labelled Implemented (code present)**. This is a code-present status share, not strict verified completion. The previous 75-row / 43-capability count did not match the current primary inventory and is superseded. Strict verified completion remains unassigned until every capability row has implementation, targeted-test, merged-main and applicable CI evidence mapped. See [Master Feature Register](docs/MASTER_FEATURE_REGISTER.md) for the audited distribution and limitations.
+The master feature register now contains **75 tracked product capabilities**, with **43/75 (57.3%) labelled Implemented (code present)**. The latest increment is the independently tracked historical diagnostic recurrence workspace, implemented in PR #156 and merged as `a1b157c9c6072eb51f138a3a3dc311f5edd823ed`. Its PR-head CI passed in [run #51589098369](https://github.com/Veerendra-KM/open-eCTD-validator/actions/runs/51589098369); post-merge main CI is still pending at [run #51589661430](https://github.com/Veerendra-KM/open-eCTD-validator/actions/runs/51589661430). This 57.3% is a register-label/code-present share, **not strict verified completion**. Strict verified completion remains unassigned until every capability row has implementation, targeted-test, merged-main and applicable CI evidence mapped. See [Master Feature Register](docs/MASTER_FEATURE_REGISTER.md) for the audited distribution and limitations.
 
 ### Run the official FDA CV v1.2 integration test
 
