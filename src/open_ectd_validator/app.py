@@ -31,7 +31,7 @@ from PySide6.QtWidgets import (
 
 from .report import build_report, write_csv_report, write_html_report, write_json_report
 from .dashboard import build_dashboard_metrics, DEFAULT_SCORE_CONFIG
-from .history import load_report_history, save_report_snapshot
+from .history import compare_report_snapshots, load_report_history, save_report_snapshot
 from .knowledge_explorer import RegulatoryKnowledgeExplorer
 from .change_management import RegulatoryChangeDialog
 from .spec_comparator_ui import SpecificationComparatorDialog
@@ -161,6 +161,8 @@ class MainWindow(QMainWindow):
         compare_button.clicked.connect(self.compare_with_previous)
         dashboard_button = QPushButton("Open visual analytics workspace")
         dashboard_button.clicked.connect(self.show_dashboard)
+        history_compare_button = QPushButton("Compare latest saved validation runs")
+        history_compare_button.clicked.connect(self.compare_latest_history)
         portfolio_button = QPushButton("Open multi-submission portfolio dashboard")
         portfolio_button.clicked.connect(self.show_portfolio_dashboard)
         knowledge_button = QPushButton("Open regulatory knowledge explorer")
@@ -232,6 +234,7 @@ class MainWindow(QMainWindow):
         layout.addWidget(review_button)
         layout.addWidget(compare_button)
         layout.addWidget(dashboard_button)
+        layout.addWidget(history_compare_button)
         layout.addWidget(portfolio_button)
         layout.addWidget(knowledge_button)
         layout.addWidget(error_database_button)
@@ -736,6 +739,59 @@ class MainWindow(QMainWindow):
             self, "Comparison exported",
             f"New: {len(comparison['new_findings'])} | Persistent: {len(comparison['persistent_findings'])} | Not reproduced: {len(comparison['resolved_or_not_reproduced'])}\\n\\n{destination}",
         )
+
+    def compare_latest_history(self) -> None:
+        if self.selected_folder is None:
+            QMessageBox.information(
+                self, "Select a submission", "Choose a submission folder before comparing saved validation runs."
+            )
+            return
+        try:
+            history = load_report_history(self.selected_folder)
+            if len(history) < 2:
+                QMessageBox.information(
+                    self, "Not enough validation history",
+                    "At least two saved validation reports are required. Run validation again after the first snapshot.",
+                )
+                return
+            comparison = compare_report_snapshots(history[-2], history[-1])
+        except (OSError, ValueError, KeyError, TypeError) as exc:
+            QMessageBox.critical(self, "History comparison failed", str(exc))
+            return
+
+        findings = comparison["finding_comparison"]
+        summary = (
+            f"Earlier run: {comparison.get('before_generated_at')}\\n"
+            f"Latest run: {comparison.get('after_generated_at')}\\n\\n"
+            f"New findings: {len(findings['new_findings'])}\\n"
+            f"Persistent findings: {len(findings['persistent_findings'])}\\n"
+            f"Not reproduced: {len(findings['resolved_or_not_reproduced'])}\\n"
+            f"Diagnostic enrichment changes: {len(comparison['diagnostic_enrichment_changes'])}\\n"
+            f"Profile execution changes: {len(comparison['profile_execution_changes'])}\\n\\n"
+            "Not reproduced does not prove remediation. Diagnostic enrichment changes do not alter criterion status."
+        )
+        answer = QMessageBox.question(
+            self, "Historical validation comparison",
+            summary + "\\n\\nExport the detailed JSON comparison?",
+            QMessageBox.Yes | QMessageBox.No, QMessageBox.Yes,
+        )
+        if answer != QMessageBox.Yes:
+            return
+        destination, _ = QFileDialog.getSaveFileName(
+            self, "Save historical validation comparison",
+            "ectd-validation-history-comparison.json", "JSON comparison (*.json)",
+        )
+        if not destination:
+            return
+        try:
+            Path(destination).write_text(
+                json.dumps(comparison, indent=2, ensure_ascii=False) + "\\n",
+                encoding="utf-8",
+            )
+        except OSError as exc:
+            QMessageBox.critical(self, "Export failed", str(exc))
+            return
+        QMessageBox.information(self, "Comparison exported", f"Saved to:\\n{destination}")
 
     def show_dashboard(self) -> None:
         if self.last_report is None or self.selected_folder is None:
