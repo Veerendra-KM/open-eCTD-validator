@@ -543,6 +543,41 @@ class VisualAnalyticsDialog(QDialog):
         layout.addWidget(QLabel("Diagnostic knowledge enrichment coverage by run"))
         layout.addWidget(coverage_table)
 
+        recurrence_rows = self.metrics.get("diagnostic_code_recurrence", [])
+        recurrence_columns = [
+            ("code", "Diagnostic code"), ("title", "Description"),
+            ("category", "Category"), ("knowledge_severity", "Knowledge severity"),
+            ("occurrence_count", "Occurrences"), ("run_count", "Runs"),
+            ("first_seen", "First seen"), ("last_seen", "Last seen"),
+        ]
+        recurrence_table = QTableWidget(len(recurrence_rows), len(recurrence_columns))
+        recurrence_table.setHorizontalHeaderLabels([label for _, label in recurrence_columns])
+        for row_index, row in enumerate(recurrence_rows):
+            for column_index, (key, _label) in enumerate(recurrence_columns):
+                recurrence_table.setItem(row_index, column_index, QTableWidgetItem(str(row.get(key, ""))))
+        recurrence_table.resizeColumnsToContents()
+        self.diagnostic_recurrence_table = recurrence_table
+        layout.addWidget(QLabel("Recurring matched diagnostic codes across saved runs"))
+        layout.addWidget(recurrence_table)
+
+        unmapped_rows = self.metrics.get("unmapped_code_recurrence", [])
+        unmapped_columns = [
+            ("requested_code", "Unmapped requested code"),
+            ("occurrence_count", "Occurrences"), ("run_count", "Runs"),
+            ("first_seen", "First seen"), ("last_seen", "Last seen"),
+        ]
+        unmapped_table = QTableWidget(len(unmapped_rows), len(unmapped_columns))
+        unmapped_table.setHorizontalHeaderLabels([label for _, label in unmapped_columns])
+        for row_index, row in enumerate(unmapped_rows):
+            for column_index, (key, _label) in enumerate(unmapped_columns):
+                unmapped_table.setItem(row_index, column_index, QTableWidgetItem(str(row.get(key, ""))))
+        unmapped_table.resizeColumnsToContents()
+        self.unmapped_diagnostic_table = unmapped_table
+        layout.addWidget(QLabel(
+            "Recurring unmapped requested codes (coverage gaps, not confirmed diagnostic definitions)"
+        ))
+        layout.addWidget(unmapped_table)
+
         execution_rows = self.metrics.get("profile_execution_trend", [])
         execution_columns = [
             ("run", "Run"), ("generated_at", "Generated at"),
@@ -563,6 +598,7 @@ class VisualAnalyticsDialog(QDialog):
         layout.addWidget(QLabel(
             "Interpretation: a finding not reproduced is not proven remediated. "
             "Knowledge matching does not change a finding or regulatory criterion outcome. "
+            "Unmapped requested codes are coverage gaps, not validated diagnostic definitions. "
             "Execution counts describe only profile data recorded in each report."
         ))
         scroll = QScrollArea()
