@@ -23,7 +23,7 @@ The FDA-specific rule IDs below are taken from Section 3, Summary of eCTD v4.0 V
 
 ## Current status (2026-12-24)
 
-The table below is current. 27 criteria have scoped independent pre-checks. US-eCTD4-563 is a declaration-level check only. US-eCTD4-560, -561 and -563 require a history admission manifest (desktop picker or `--history-manifest`). Narrative paragraphs above that list fewer criteria describe earlier snapshots.
+The table below is current. 28 criteria have scoped independent pre-checks. US-eCTD4-563 is a declaration-level check only. US-eCTD4-560, -561 and -563 require a history admission manifest (desktop picker or `--history-manifest`). Narrative paragraphs above that list fewer criteria describe earlier snapshots.
 
 ## FDA-specific criteria inventory
 
