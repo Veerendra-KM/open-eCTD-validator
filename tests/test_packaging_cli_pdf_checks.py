@@ -121,9 +121,10 @@ def test_536_flags_pdf_with_annotation_and_accepts_plain_pdf(tmp_path):
 
     findings = check_536(tmp_path)
 
-    assert [finding.path for finding in findings] == ["annotated.pdf"]
-    assert findings[0].rule_id == "US-eCTD4-536"
-    assert findings[0].severity == "WARNING"
+    assert findings.status == "not_evaluable"
+    assert findings.findings == ()
+    assert "Module 1 sections 1.14 and 1.15" in findings.detail
+    assert "annotated.pdf" in findings.detail
 
 
 def test_536_is_not_evaluable_for_password_protected_pdf(tmp_path):
