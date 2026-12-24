@@ -331,7 +331,7 @@ def test_541_marks_password_protected_pdf_not_evaluable(tmp_path):
     assert "US-eCTD4-535" in result.detail
 
 
-def _pdf_with_bookmark_action(path, action_type, *, target=None):
+def _pdf_with_bookmark_action(path, action_type, *, target=None, chained_uri=False):
     from pypdf.generic import DictionaryObject, NameObject, TextStringObject
 
     writer = PdfWriter()
@@ -344,6 +344,12 @@ def _pdf_with_bookmark_action(path, action_type, *, target=None):
         action[NameObject("/URI")] = TextStringObject(target or "https://example.invalid")
     elif action_type == "/GoToR":
         action[NameObject("/F")] = TextStringObject(target or "remote.pdf")
+    if chained_uri:
+        next_action = DictionaryObject({
+            NameObject("/S"): NameObject("/URI"),
+            NameObject("/URI"): TextStringObject("https://example.invalid"),
+        })
+        action[NameObject("/Next")] = writer._add_object(next_action)
     item[NameObject("/A")] = writer._add_object(action)
     with path.open("wb") as stream:
         writer.write(stream)
@@ -379,3 +385,14 @@ def test_542_marks_password_protected_pdf_not_evaluable(tmp_path):
     result = check_542(tmp_path)
     assert result.status == "not_evaluable"
     assert "US-eCTD4-535" in result.detail
+
+
+
+def test_542_detects_external_action_in_action_chain(tmp_path):
+    _pdf_with_bookmark_action(
+        tmp_path / "chained-external.pdf", "/GoToR",
+        target="package-local.pdf", chained_uri=True,
+    )
+    _blank(tmp_path / "package-local.pdf")
+    result = check_542(tmp_path)
+    assert [finding.path for finding in result] == ["chained-external.pdf"]
