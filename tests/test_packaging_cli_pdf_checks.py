@@ -256,3 +256,9 @@ def test_539_marks_encrypted_remote_pdf_not_evaluable(tmp_path):
     result = check_539(tmp_path)
     assert result.status == "not_evaluable"
     assert "password protected" in result.detail
+
+
+def test_539_does_not_treat_corrupt_pdf_as_a_bookmark_source(tmp_path):
+    (tmp_path / "corrupt.pdf").write_bytes(b"%PDF-1.7\\nnot a valid PDF structure")
+
+    assert check_539(tmp_path) == []
