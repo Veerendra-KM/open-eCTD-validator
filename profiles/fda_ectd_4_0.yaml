@@ -597,6 +597,21 @@ rules:
       US-eCTD4-538; encrypted and non-PDF targets are not evaluable.
     source_ids: [fda_pdf_specification, fda_validation_criteria]
 
+  - rule_id: US-eCTD4-540
+    title: FDA PDF bookmarks reference existing named destinations and pages
+    status: implemented_independent_precheck
+    regulatory_criterion: true
+    regulatory_severity: Warning
+    effective_date: "2024-09-16"
+    description: >
+      Inspects local PDF bookmark /Dest entries and local GoTo action
+      destinations. Resolves named destinations against the PDF name tree
+      and confirms that direct page references belong to the document page
+      tree. Missing names or pages produce a Warning. Remote GoToR targets
+      remain covered separately by US-eCTD4-538 and -539; encrypted PDFs and
+      malformed destination structures are not evaluable.
+    source_ids: [fda_pdf_specification, fda_validation_criteria]
+
   - rule_id: US-eCTD4-558
     title: FDA Regional Implementation Guide OID in message header
     status: implemented_independent_precheck
