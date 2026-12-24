@@ -553,7 +553,7 @@ rules:
 
   - rule_id: US-eCTD4-536
     title: FDA document has no annotations
-    status: partial
+    status: partial_infrastructure
     regulatory_criterion: true
     regulatory_severity: Warning
     effective_date: "2024-09-16"
