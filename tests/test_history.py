@@ -31,10 +31,12 @@ def test_save_load_snapshots_are_versioned_and_stored_outside_submission(tmp_pat
     report = _report("2026-12-24T10:00:00+00:00", [_finding("F-1")])
     path = save_report_snapshot(submission, report)
     loaded = load_report_history(submission)
+    stored = json.loads(path.read_text(encoding="utf-8"))
     assert path.parent == history_directory(submission)
     assert path.parent != submission
-    assert loaded[0]["snapshot_schema"] == SNAPSHOT_SCHEMA
-    assert loaded[0]["snapshot_id"]
+    assert stored["snapshot_schema"] == SNAPSHOT_SCHEMA
+    assert stored["snapshot_id"]
+    assert loaded == [report]
     assert report.get("snapshot_id") is None
 
 
