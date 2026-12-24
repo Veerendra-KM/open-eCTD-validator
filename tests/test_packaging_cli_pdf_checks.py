@@ -17,6 +17,7 @@ from open_ectd_validator.v4.fda_pdf_checks import (
     validate_fda_v4_criterion_538 as check_538,
     validate_fda_v4_criterion_539 as check_539,
     validate_fda_v4_criterion_540 as check_540,
+    validate_fda_v4_criterion_541 as check_541,
 )
 
 
@@ -39,7 +40,7 @@ def test_default_profile_directory_has_profiles():
     assert (default_profile_directory() / "fda_ectd_4_0.yaml").is_file()
 
 
-@pytest.mark.parametrize("check", [check_533, check_534, check_535, check_536, check_537, check_538, check_539, check_540])
+@pytest.mark.parametrize("check", [check_533, check_534, check_535, check_536, check_537, check_538, check_539, check_540, check_541])
 def test_pdf_checks_not_applicable_without_pdfs(tmp_path, check):
     assert check(tmp_path).status == "not_applicable"
 
@@ -286,5 +287,45 @@ def test_540_flags_bookmark_to_missing_named_destination(tmp_path):
 def test_540_marks_password_protected_pdf_not_evaluable(tmp_path):
     _blank(tmp_path / "locked.pdf", password="secret")
     result = check_540(tmp_path)
+    assert result.status == "not_evaluable"
+    assert "US-eCTD4-535" in result.detail
+
+def _pdf_with_action_bookmark(path, *, multiple):
+    from pypdf.generic import ArrayObject, DictionaryObject, NameObject
+    writer = PdfWriter()
+    page = writer.add_blank_page(width=72, height=72)
+    bookmark = writer.add_outline_item("Action bookmark", page)
+    item = bookmark.get_object()
+    item.pop("/Dest", None)
+    action = DictionaryObject({
+        NameObject("/S"): NameObject("/GoTo"),
+        NameObject("/D"): ArrayObject([page.indirect_reference, NameObject("/Fit")]),
+    })
+    if multiple:
+        next_action = DictionaryObject({
+            NameObject("/S"): NameObject("/GoTo"),
+            NameObject("/D"): ArrayObject([page.indirect_reference, NameObject("/Fit")]),
+        })
+        action[NameObject("/Next")] = writer._add_object(next_action)
+    item[NameObject("/A")] = writer._add_object(action)
+    with path.open("wb") as stream:
+        writer.write(stream)
+
+
+def test_541_accepts_bookmark_with_single_action(tmp_path):
+    _pdf_with_action_bookmark(tmp_path / "single.pdf", multiple=False)
+    assert check_541(tmp_path) == []
+
+
+def test_541_flags_bookmark_with_chained_action(tmp_path):
+    _pdf_with_action_bookmark(tmp_path / "multiple.pdf", multiple=True)
+    result = check_541(tmp_path)
+    assert [finding.path for finding in result] == ["multiple.pdf"]
+    assert result[0].rule_id == "US-eCTD4-541"
+
+
+def test_541_marks_password_protected_pdf_not_evaluable(tmp_path):
+    _blank(tmp_path / "locked.pdf", password="secret")
+    result = check_541(tmp_path)
     assert result.status == "not_evaluable"
     assert "US-eCTD4-535" in result.detail
