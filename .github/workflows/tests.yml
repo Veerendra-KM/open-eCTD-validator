@@ -33,3 +33,11 @@ jobs:
           FDA_CV_PACKAGE_V1_2: docs/usfda_cv_package_v1_2.zip
           OPEN_ECTD_ICH_V4_CV_PACKAGE: docs/eCTD_v4.0_CV_Package_v1.0.3_0.zip
         run: pytest -vv -o faulthandler_timeout=30
+      - name: Verify a built wheel loads its profiles
+        run: |
+          python -m pip wheel --no-deps . -w "$RUNNER_TEMP/whl"
+          python -m venv --system-site-packages "$RUNNER_TEMP/venv"
+          "$RUNNER_TEMP/venv/bin/pip" install --no-deps --force-reinstall "$RUNNER_TEMP"/whl/*.whl
+          cd "$RUNNER_TEMP"
+          "$RUNNER_TEMP/venv/bin/python" -c 'from open_ectd_validator.resources import default_profile_directory as d; assert "site-packages" in str(d()), d()'
+          test "$("$RUNNER_TEMP/venv/bin/open-ectd-validator-cli" --list-profiles | wc -l)" -ge 8

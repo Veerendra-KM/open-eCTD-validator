@@ -9,6 +9,7 @@ from PySide6.QtWidgets import (
     QVBoxLayout,
 )
 
+from .resources import default_profile_directory
 from .profiles import load_profile
 from .rule_studio import (
     compare_rule_draft, create_rule_draft, decide_rule_review,
@@ -26,7 +27,7 @@ class RuleChangeStudioDialog(QDialog):
         self.studio_path = Path(studio_path) if studio_path else None
         self.studio = load_studio(self.studio_path)
         self.current_id = None
-        self.profile_dir = Path(__file__).resolve().parents[2] / "profiles"
+        self.profile_dir = default_profile_directory()
 
         root = QVBoxLayout(self)
         root.addWidget(QLabel(

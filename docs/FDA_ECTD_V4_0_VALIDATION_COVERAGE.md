@@ -21,6 +21,10 @@ The FDA validation-criteria document contains both harmonized ICH criteria and F
 
 The FDA-specific rule IDs below are taken from Section 3, Summary of eCTD v4.0 Validation Errors, of FDA criteria v1.7. US-eCTD4-501 is a warning-only message-level pre-check; US-eCTD4-502 is a CV-backed Submission Unit Type pre-check; US-eCTD4-503 compares the primary sequence number with the actual folder name; US-eCTD4-504 checks sequence consistency within each application in a grouped Submission Unit; and US-eCTD4-558 checks the FDA regional message-header OID; US-eCTD4-510 checks the six-digit application number field; US-eCTD4-513, -514, -515, -524 and -559 have criterion-specific independent pre-checks. All remaining FDA-specific criteria in the register remain **not implemented** in the repository. Existing generic XML/schema utilities and ICH checks must not be counted as implementation of an FDA-specific criterion without an explicit handler and criterion-specific regression fixtures.
 
+## Current status (2026-12-24)
+
+The table below is current. 27 criteria have scoped independent pre-checks. US-eCTD4-563 is a declaration-level check only. US-eCTD4-560, -561 and -563 require a history admission manifest (desktop picker or `--history-manifest`). Narrative paragraphs above that list fewer criteria describe earlier snapshots.
+
 ## FDA-specific criteria inventory
 
 | FDA criterion | Official summary description | FDA severity | Repository status |
@@ -37,7 +41,7 @@ The FDA-specific rule IDs below are taken from Section 3, Summary of eCTD v4.0 V
 | US-eCTD4-508 | Submission-type is valid for application-type | High Error | implemented_independent_precheck |
 | US-eCTD4-561 | All submission-type values are the same for all sequences within a regulatory activity | High Error | implemented_independent_precheck |
 | US-eCTD4-562 | The submission identifier that starts a new regulatory activity must be unique in the application | High Error | not_implemented |
-| US-eCTD4-563 | All sequences within a regulatory activity should reference the same unique submission identifier | High Error | not_implemented |
+| US-eCTD4-563 | All sequences within a regulatory activity should reference the same unique submission identifier | High Error | implemented_independent_precheck |
 | US-eCTD4-509 | All grouped application type values must be the same | High Error | implemented_independent_precheck |
 | US-eCTD4-510 | Application number must contain 6 digits only | High Error | implemented_independent_precheck |
 | US-eCTD4-511 | Application number in the FDA form matches the application number in submissionunit.xml | High Error | not_implemented |
@@ -65,12 +69,12 @@ The FDA-specific rule IDs below are taken from Section 3, Summary of eCTD v4.0 V
 | US-eCTD4-529 | Failed to process PDF contents | Warning | implemented_independent_precheck |
 | US-eCTD4-530 | Non-standard font (not embedded) | Warning | implemented_independent_precheck |
 | US-eCTD4-531 | PDF security used | Warning | implemented_independent_precheck |
-| US-eCTD4-532 | PDF version of document is incorrect | Warning | not_implemented |
-| US-eCTD4-533 | PDF does not have Fast Web View enabled | Warning | not_implemented |
+| US-eCTD4-532 | PDF version of document is incorrect | Warning | implemented_independent_precheck |
+| US-eCTD4-533 | PDF does not have Fast Web View enabled | Warning | implemented_independent_precheck |
 | US-eCTD4-534 | PDF opening settings not optimal | Warning | not_implemented |
-| US-eCTD4-535 | Document has password protection | Warning | not_implemented |
+| US-eCTD4-535 | Document has password protection | Warning | implemented_independent_precheck |
 | US-eCTD4-536 | Document has annotations | Warning | not_implemented |
-| US-eCTD4-537 | Document is an image and contains no text | Warning | not_implemented |
+| US-eCTD4-537 | Document is an image and contains no text | Warning | implemented_independent_precheck |
 | US-eCTD4-538 | Broken bookmark | Warning | not_implemented |
 | US-eCTD4-539 | Corrupt bookmark | Warning | not_implemented |
 | US-eCTD4-540 | Bookmark has non-existent named destination or page | Warning | not_implemented |

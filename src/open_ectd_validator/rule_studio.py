@@ -5,6 +5,7 @@ an exportable patch; it never edits or activates a profile.
 """
 from __future__ import annotations
 
+from .resources import default_profile_directory
 from copy import deepcopy
 from datetime import datetime, timezone
 import difflib
@@ -121,7 +122,7 @@ def validate_rule_draft(draft: dict[str, Any], profile_directory: str | Path | N
         known = set(proposed_sources)
         try:
             from .profiles import load_profile
-            root = Path(profile_directory) if profile_directory else Path(__file__).resolve().parents[2] / "profiles"
+            root = Path(profile_directory) if profile_directory else default_profile_directory()
             profile = load_profile(root / str(draft["profile_path"]))
             if profile.profile_id != draft["profile_id"]:
                 errors.append("Selected profile ID does not match the profile file.")
@@ -219,7 +220,7 @@ def fork_rule_draft(studio: dict[str, Any], draft_id: str, author: str,
 def compare_rule_draft(draft: dict[str, Any],
                        profile_directory: str | Path | None = None) -> dict[str, Any]:
     from .profiles import load_profile
-    root = Path(profile_directory) if profile_directory else Path(__file__).resolve().parents[2] / "profiles"
+    root = Path(profile_directory) if profile_directory else default_profile_directory()
     profile = load_profile(root / draft["profile_path"])
     existing = next((r for r in profile.rules if r.rule_id == draft["rule_id"]), None)
     current = None if existing is None else {

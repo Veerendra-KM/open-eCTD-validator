@@ -17,6 +17,7 @@ from PySide6.QtWidgets import (
     QWidget,
 )
 
+from .diagnostic_coverage import build_diagnostic_coverage_report
 from .validation_error_database import (
     RegulatoryRuleReference,
     ValidationDiagnostic,
@@ -27,11 +28,12 @@ from .validation_error_database import (
 class ValidationErrorExplorerDialog(QDialog):
     """Browse diagnostic guidance and regulatory rule boundaries offline."""
 
-    def __init__(self, parent: QWidget | None = None) -> None:
+    def __init__(self, parent: QWidget | None = None, issue_records: list[dict] | None = None) -> None:
         super().__init__(parent)
         self.setWindowTitle("Validation Error Knowledge Base")
         self.resize(1120, 760)
         self.database = load_validation_error_database()
+        self.issue_records = list(issue_records or [])
         self._visible_diagnostics: list[ValidationDiagnostic] = []
         self._visible_rules: list[RegulatoryRuleReference] = []
 
@@ -109,6 +111,30 @@ class ValidationErrorExplorerDialog(QDialog):
         rules_layout.addWidget(self.rule_details)
         self.tabs.addTab(rules_tab, "Regulatory rule references")
 
+        coverage_tab = QWidget()
+        coverage_layout = QVBoxLayout(coverage_tab)
+        self.coverage_summary = QLabel()
+        self.coverage_summary.setWordWrap(True)
+        coverage_layout.addWidget(self.coverage_summary)
+        coverage_layout.addWidget(QLabel(
+            "Catalogue dimensions and implementation-state references. "
+            "These counts are not criterion pass rates or compliance scores."
+        ))
+        self.coverage_table = QTableWidget(0, 3)
+        self.coverage_table.setHorizontalHeaderLabels(
+            ["Coverage group", "Dimension", "Count"]
+        )
+        self.coverage_table.setEditTriggers(QTableWidget.EditTrigger.NoEditTriggers)
+        self.coverage_table.horizontalHeader().setStretchLastSection(True)
+        self.coverage_table.horizontalHeader().setSectionResizeMode(
+            1, QHeaderView.ResizeMode.Stretch
+        )
+        coverage_layout.addWidget(self.coverage_table)
+        self.coverage_observed_note = QLabel()
+        self.coverage_observed_note.setWordWrap(True)
+        coverage_layout.addWidget(self.coverage_observed_note)
+        self.tabs.addTab(coverage_tab, "Coverage summary")
+
         self.search_button.clicked.connect(self.refresh_diagnostics)
         self.search_input.returnPressed.connect(self.refresh_diagnostics)
         self.authority_filter.currentTextChanged.connect(self.refresh_diagnostics)
@@ -123,6 +149,50 @@ class ValidationErrorExplorerDialog(QDialog):
         root.addWidget(close_button)
         self.refresh_diagnostics()
         self.refresh_rules()
+        self.refresh_coverage()
+
+
+    def refresh_coverage(self) -> None:
+        """Render catalogue and rule-reference dimensions without implying compliance."""
+        report = build_diagnostic_coverage_report(self.issue_records, database=self.database)
+        catalogue = report["catalogue"]
+        observed = report["observed_issue_records"]
+        self.coverage_summary.setText(
+            f"Database v{report['database_version']} | "
+            f"{catalogue['diagnostic_count']} curated diagnostics | "
+            f"{catalogue['regulatory_rule_count']} regulatory references"
+        )
+        dimensions = (
+            ("Diagnostics", "By authority", catalogue["diagnostics_by_authority"], "authority"),
+            ("Diagnostics", "By eCTD version", catalogue["diagnostics_by_ectd_version"], "ectd_version"),
+            ("Diagnostics", "By status", catalogue["diagnostics_by_status"], "status"),
+            ("Diagnostics", "By severity", catalogue["diagnostics_by_severity"], "severity"),
+            ("Diagnostics", "By category", catalogue["diagnostics_by_category"], "category"),
+            ("Regulatory references", "By authority", catalogue["regulatory_rules_by_authority"], "authority"),
+            ("Regulatory references", "By eCTD version", catalogue["regulatory_rules_by_ectd_version"], "ectd_version"),
+            ("Regulatory references", "By implementation status", catalogue["regulatory_rules_by_implementation_status"], "implementation_status"),
+            ("Observed findings", "By enrichment status", observed["enrichment_by_status"], "status"),
+            ("Observed findings", "By diagnostic code", observed["records_by_code"], "code"),
+            ("Observed findings", "By authority", observed["records_by_authority"], "authority"),
+            ("Observed findings", "By eCTD version", observed["records_by_ectd_version"], "ectd_version"),
+            ("Observed findings", "Unmapped diagnostic code", observed["unmapped_codes"], "code"),
+        )
+        rows = [
+            (group, f"{dimension}: {item[key]}", str(item["count"]))
+            for group, dimension, items, key in dimensions
+            for item in items
+        ]
+        self.coverage_table.setRowCount(len(rows))
+        for row, values in enumerate(rows):
+            for column, value in enumerate(values):
+                self.coverage_table.setItem(row, column, QTableWidgetItem(value))
+        self.coverage_observed_note.setText(
+            f"Validation-session findings loaded: {observed['record_count']} | "
+            f"Unmapped records: {observed['unmapped_record_count']}. "
+            "Unmapped means no exact curated diagnostic entry was found. It does not "
+            "mean a regulatory criterion failed. Reopen this view after running validation "
+            "to inspect the latest findings."
+        )
 
     def refresh_diagnostics(self) -> None:
         authority = self.authority_filter.currentText()

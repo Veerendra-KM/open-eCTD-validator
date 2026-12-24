@@ -77,7 +77,7 @@ A release candidate should not be called FDA-ready until CI includes, at minimum
 
 ## Immediate implementation order
 
-1. Make history admission a mandatory dependency for 560/561 and test the actual FDA profile path.
+1. History admission now gates 560/561/563 in the FDA profile path and can be supplied from the desktop app or CLI; grouped and legacy-open activity end-to-end tests remain.
 2. Implement 562/563 on the admitted activity model, including legacy v3.2.2 continuation.
 3. Implement 564 over grouped-application history.
 4. Close high-impact FDA regional, application-form, study-data, and promotional-submission criteria.

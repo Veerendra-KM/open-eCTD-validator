@@ -70,15 +70,18 @@ def test_json_inventory_export_rejects_non_inspection_input(tmp_path):
 
 
 
-def test_inventory_enriches_archive_issues_by_exact_diagnostic_code(tmp_path):
+def test_inventory_exposes_exact_code_diagnostic_enrichment(tmp_path):
     archive = tmp_path / "malformed-sample.zip"
     with ZipFile(archive, "w", ZIP_DEFLATED) as output:
         output.writestr("sample-b/submissionunit.xml", b"<not-closed>")
 
     inspection = inspect_fda_sample_archive(archive)
     payload = inspection.to_dict()
+    issue = payload["issues"][0]
     enriched = payload["issue_diagnostics"]
 
+    assert issue["code"] == "MESSAGE_PARSE_FAILED"
+    assert issue["diagnostic_knowledge"]["status"] == "matched"
     assert len(enriched) == 1
     assert enriched[0]["issue_index"] == 0
     assert enriched[0]["issue_code"] == "MESSAGE_PARSE_FAILED"
@@ -88,7 +91,7 @@ def test_inventory_enriches_archive_issues_by_exact_diagnostic_code(tmp_path):
     assert enriched[0]["diagnostic"]["source_references"]
 
 
-def test_inventory_keeps_unknown_issue_codes_unmapped():
+def test_inventory_keeps_unknown_issue_codes_explicitly_unmapped():
     inspection = FDAArchiveInspection(
         archive_filename="sample.zip",
         archive_size_bytes=0,

@@ -6,6 +6,7 @@ confirmation of regulatory or full eCTD compliance.
 
 import hashlib
 import re
+from dataclasses import replace
 from pathlib import Path
 from uuid import UUID
 from urllib.parse import unquote, urlsplit
@@ -26,6 +27,12 @@ from .v4.fda_activity_rules import (
     evaluate_fda_forward_compatibility_legacy_alias,
 )
 from .v4.fda_pdf_security import validate_fda_v4_criterion_531
+from .v4.fda_pdf_checks import (
+    validate_fda_v4_criterion_533,
+    validate_fda_v4_criterion_535,
+    validate_fda_v4_criterion_537,
+)
+
 from .v4.package_validation import validate_pmda_jp_v4_package
 
 SEQUENCE_NAME = re.compile(r"^\d{4}$")
@@ -3620,6 +3627,103 @@ def validate_fda_v4_criterion_529(submission_root: str | Path):
 
 
 
+
+def validate_fda_v4_criterion_532(submission_root: str | Path):
+    """Warn when a package PDF uses a version outside FDA PDF Specifications v4.1."""
+    root = Path(submission_root).resolve()
+    if not root.is_dir():
+        return RuleHandlerOutcome(
+            "not_evaluable",
+            detail="The selected package root is not a directory; US-eCTD4-532 was not evaluated.",
+        )
+    try:
+        from pypdf import PdfReader
+    except ImportError as exc:
+        return RuleHandlerOutcome(
+            "not_evaluable",
+            detail=f"PDF version inspection dependency pypdf is unavailable: {exc}",
+        )
+
+    try:
+        pdf_files = sorted(
+            (
+                path for path in root.rglob("*")
+                if not path.is_symlink() and path.is_file()
+                and path.suffix.casefold() == ".pdf"
+            ),
+            key=lambda path: path.as_posix().casefold(),
+        )
+    except OSError as exc:
+        raise ValueError(f"Could not inspect US-eCTD4-532 PDF files: {exc}") from exc
+
+    if not pdf_files:
+        return RuleHandlerOutcome(
+            "not_applicable",
+            detail="No PDF files were found in the selected package.",
+        )
+
+    allowed_versions = {"1.4", "1.5", "1.6", "1.7"}
+    findings: list[Finding] = []
+    unevaluable: list[str] = []
+    for path in pdf_files:
+        relative = _relative_path(path, root)
+        try:
+            with path.open("rb") as stream:
+                reader = PdfReader(stream, strict=False)
+                if reader.is_encrypted:
+                    # Password-protected files belong to US-eCTD4-535.
+                    unevaluable.append(relative)
+                    continue
+                header = str(reader.pdf_header or "")
+                header_match = re.fullmatch(r"%PDF-(\d+\.\d+)", header.strip())
+                catalog = reader.trailer.get("/Root")
+                catalog_version = None
+                if catalog is not None:
+                    raw_version = catalog.get("/Version")
+                    if raw_version is not None:
+                        catalog_version = str(raw_version).lstrip("/")
+                effective_version = catalog_version or (
+                    header_match.group(1) if header_match else None
+                )
+                if effective_version is None or not re.fullmatch(r"\d+\.\d+", effective_version):
+                    unevaluable.append(relative)
+                    continue
+                if effective_version not in allowed_versions:
+                    findings.append(Finding(
+                        rule_id="US-eCTD4-532",
+                        severity="WARNING",
+                        message=(
+                            "FDA validation criterion US-eCTD4-532 (Warning): "
+                            f"PDF '{relative}' uses version {effective_version}, "
+                            "outside the accepted PDF 1.4 through 1.7 range."
+                        ),
+                        path=relative,
+                        recommendation=(
+                            "Create the document using PDF 1.4 through 1.7, or "
+                            "PDF/A-1 or PDF/A-2 as specified by FDA PDF Specifications v4.1."
+                        ),
+                        category="FDA eCTD v4.0 validation criterion",
+                        source="FDA Portable Document Format (PDF) Specifications v4.1, VERSION section",
+                        technical_detail=(
+                            f"Effective PDF version: {effective_version}; "
+                            "accepted base PDF versions: 1.4, 1.5, 1.6 and 1.7."
+                        ),
+                    ))
+        except Exception as exc:
+            unevaluable.append(f"{relative} ({type(exc).__name__})")
+
+    if unevaluable:
+        return RuleHandlerOutcome(
+            "not_evaluable",
+            findings=tuple(findings),
+            detail=(
+                "PDF version could not be determined for: " + ", ".join(unevaluable)
+                + ". Password-protected PDFs require the separate US-eCTD4-535 check."
+            ),
+        )
+    return findings
+
+
 def validate_fda_v4_criterion_530(submission_root: str | Path):
     """Warn when a used non-standard PDF font has no embedded font program."""
     root = Path(submission_root).resolve()
@@ -3781,6 +3885,38 @@ def validate_fda_v4_criterion_530(submission_root: str | Path):
             detail="Some PDF font resources could not be evaluated: " + " | ".join(unevaluable),
         )
     return findings
+
+
+_PMDA_DELEGATED_RULE_IDS = frozenset(
+    {"JP-ECTD4-CV-001"} | {f"JP-eCTD4-{number}" for number in range(143, 151)}
+)
+
+
+def _label_delegated_pmda_rules(engine_result):
+    """Show rules evaluated inside the PMDA CV pre-check as delegated, not unhandled.
+
+    "delegated" never means passed: the parent status and this rule's own
+    finding count are reported so a reviewer can inspect what happened.
+    """
+    parent = next(
+        (item for item in engine_result.executions if item.rule_id == "JP-ECTD4-CV-PRECHECK"),
+        None,
+    )
+    if parent is None:
+        return list(engine_result.executions)
+    labelled = []
+    for item in engine_result.executions:
+        if item.status == "skipped_no_handler" and item.rule_id in _PMDA_DELEGATED_RULE_IDS:
+            count = sum(f.rule_id == item.rule_id for f in engine_result.findings)
+            item = replace(
+                item, status="delegated", execution_mode="delegated", finding_count=count,
+                detail=(
+                    f"Evaluated within JP-ECTD4-CV-PRECHECK (status: {parent.status}). "
+                    "Zero findings is not a pass claim."
+                ),
+            )
+        labelled.append(item)
+    return labelled
 
 
 def validate_submission(
@@ -4159,6 +4295,10 @@ def validate_submission(
                 "US-eCTD4-530": lambda context: validate_fda_v4_criterion_530(context.submission_root),
                 "US-eCTD4-529": lambda context: validate_fda_v4_criterion_529(context.submission_root),
                 "US-eCTD4-531": lambda context: validate_fda_v4_criterion_531(context.submission_root),
+                "US-eCTD4-532": lambda context: validate_fda_v4_criterion_532(context.submission_root),
+                "US-eCTD4-533": lambda context: validate_fda_v4_criterion_533(context.submission_root),
+                "US-eCTD4-535": lambda context: validate_fda_v4_criterion_535(context.submission_root),
+                "US-eCTD4-537": lambda context: validate_fda_v4_criterion_537(context.submission_root),
                 "US-eCTD4-527": lambda context: validate_fda_v4_criterion_527(context.submission_root),
                 "US-eCTD4-528": lambda context: validate_fda_v4_criterion_528(context.submission_root),
                 "US-eCTD4-558": lambda context: validate_fda_v4_criterion_558(context.submission_root),
@@ -4213,7 +4353,9 @@ def validate_submission(
         )
         findings.extend(engine_result.findings)
         if execution_log is not None:
-            execution_log.extend(item.to_dict() for item in engine_result.executions)
+            execution_log.extend(
+                item.to_dict() for item in _label_delegated_pmda_rules(engine_result)
+            )
     if xsd_path is not None and xsd_target is None:
         findings.append(
             Finding(

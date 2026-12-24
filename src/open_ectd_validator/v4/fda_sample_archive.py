@@ -17,8 +17,9 @@ import stat
 
 from lxml import etree
 
-from ..validation_error_database import load_validation_error_database
 from .message_parser import parse_v4_message
+from ..diagnostic_enrichment import enrich_finding_record_with_knowledge
+from ..validation_error_database import load_validation_error_database
 
 
 @dataclass(frozen=True, slots=True)
@@ -83,17 +84,30 @@ class FDAArchiveInspection:
         }
 
     def to_dict(self) -> dict[str, Any]:
-        # Exact code matching only. Unknown issue codes remain explicitly unmapped.
-        database = load_validation_error_database()
-        issue_diagnostics = []
-        for index, issue in enumerate(self.issues):
-            diagnostic = database.get_diagnostic(issue.code)
-            issue_diagnostics.append({
+        diagnostic_database = load_validation_error_database()
+        enriched_issues = [
+            enrich_finding_record_with_knowledge(
+                asdict(item), database=diagnostic_database
+            )
+            for item in self.issues
+        ]
+        issue_diagnostics = [
+            {
                 "issue_index": index,
                 "issue_code": issue.code,
-                "match_status": "matched" if diagnostic is not None else "unmapped",
-                "diagnostic": asdict(diagnostic) if diagnostic is not None else None,
-            })
+                "match_status": (
+                    "matched"
+                    if item["diagnostic_knowledge"].get("status") == "matched"
+                    else "unmapped"
+                ),
+                "diagnostic": (
+                    item["diagnostic_knowledge"]
+                    if item["diagnostic_knowledge"].get("status") == "matched"
+                    else None
+                ),
+            }
+            for index, (issue, item) in enumerate(zip(self.issues, enriched_issues))
+        ]
         return {
             "archive_filename": self.archive_filename,
             "archive_size_bytes": self.archive_size_bytes,
@@ -101,7 +115,7 @@ class FDAArchiveInspection:
             "counts": self.counts,
             "members": [asdict(item) for item in self.members],
             "messages": [asdict(item) for item in self.messages],
-            "issues": [asdict(item) for item in self.issues],
+            "issues": enriched_issues,
             "issue_diagnostics": issue_diagnostics,
             "interpretation_boundary": {
                 "activity_start_classification": "not_evaluable",

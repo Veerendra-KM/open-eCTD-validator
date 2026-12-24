@@ -26,6 +26,7 @@ from open_ectd_validator.validator import (
     validate_fda_v4_criterion_529,
     validate_fda_v4_criterion_530,
     validate_fda_v4_criterion_531,
+    validate_fda_v4_criterion_532,
     validate_submission,
 )
 
@@ -2249,3 +2250,75 @@ def test_fda_activity_history_rules_fail_closed_without_admission_manifest(tmp_p
     execution = next(item for item in execution_log if item["rule_id"] == criterion)
     assert execution["status"] == "not_evaluable"
     assert "fda_history_manifest_path" in execution["detail"]
+
+
+def _write_pdf_with_version(path: Path, version: str) -> None:
+    writer = PdfWriter()
+    writer.add_blank_page(width=612, height=792)
+    writer.pdf_header = f"%PDF-{version}".encode("ascii")
+    with path.open("wb") as stream:
+        writer.write(stream)
+
+
+def test_fda_532_accepts_pdf_versions_14_through_17(tmp_path):
+    for version in ("1.4", "1.5", "1.6", "1.7"):
+        _write_pdf_with_version(tmp_path / f"accepted-{version}.pdf", version)
+
+    assert validate_fda_v4_criterion_532(tmp_path) == []
+
+
+def test_fda_532_warns_for_pdf_version_below_14(tmp_path):
+    _write_pdf_with_version(tmp_path / "legacy.pdf", "1.3")
+
+    findings = validate_fda_v4_criterion_532(tmp_path)
+
+    assert len(findings) == 1
+    assert findings[0].rule_id == "US-eCTD4-532"
+    assert findings[0].severity == "WARNING"
+    assert "1.3" in findings[0].message
+
+
+def test_fda_532_warns_for_pdf_20_catalog_version_override(tmp_path):
+    from pypdf.generic import NameObject
+
+    path = tmp_path / "pdf20.pdf"
+    _write_pdf_with_version(path, "1.7")
+    from pypdf import PdfReader, PdfWriter
+    reader = PdfReader(path)
+    writer = PdfWriter()
+    writer.clone_document_from_reader(reader)
+    writer._root_object[NameObject("/Version")] = NameObject("/2.0")
+    with path.open("wb") as stream:
+        writer.write(stream)
+
+    findings = validate_fda_v4_criterion_532(tmp_path)
+
+    assert len(findings) == 1
+    assert findings[0].rule_id == "US-eCTD4-532"
+    assert "2.0" in findings[0].message
+
+
+def test_fda_532_no_pdfs_is_not_applicable(tmp_path):
+    result = validate_fda_v4_criterion_532(tmp_path)
+
+    assert isinstance(result, RuleHandlerOutcome)
+    assert result.status == "not_applicable"
+
+
+def test_fda_532_is_wired_through_the_selected_fda_profile(tmp_path):
+    _write_pdf_with_version(tmp_path / "unsupported.pdf", "1.3")
+    profile = Path(__file__).resolve().parents[1] / "profiles" / "fda_ectd_4_0.yaml"
+    execution_log = []
+
+    findings = validate_submission(
+        tmp_path,
+        profile_path=profile,
+        execution_log=execution_log,
+    )
+
+    execution = next(
+        item for item in execution_log if item["rule_id"] == "US-eCTD4-532"
+    )
+    assert execution["status"] == "executed", execution
+    assert execution["finding_count"] == 1
+    assert any(item.rule_id == "US-eCTD4-532" for item in findings)

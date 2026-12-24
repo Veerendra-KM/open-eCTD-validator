@@ -1,6 +1,6 @@
 {
   "schema_version": "open-ectd-validation-error-database/1.0",
-  "database_version": "2026.12.23",
+  "database_version": "2026.12.23.3",
   "description": "Starter, evidence-scoped diagnostic knowledge base. Diagnostic entries document known application diagnostics; regulatory_rules are reference records and do not imply executable coverage.",
   "diagnostics": [
     {
@@ -262,6 +262,706 @@
       "implementation_refs": [
         "src/open_ectd_validator/v4/fda_sample_archive.py",
         "src/open_ectd_validator/v4/message_parser.py"
+      ]
+    },
+    {
+      "code": "SEQUENCE_INDEX_MISSING",
+      "title": "Sequence index is missing",
+      "description": "A four-digit sequence directory has no readable index.xml file, so its lifecycle history cannot be reconstructed.",
+      "category": "sequence_structure",
+      "severity": "high",
+      "status": "active",
+      "authorities": [
+        "GENERIC"
+      ],
+      "ectd_versions": [
+        "3.2.2"
+      ],
+      "detection_stage": "sequence_intake",
+      "remediation": [
+        "Provide the correct sequence index.xml from the source submission.",
+        "Do not infer document history for a sequence whose index is missing."
+      ],
+      "source_references": [
+        "Internal sequence-history engine diagnostic; not a regulatory criterion."
+      ],
+      "implementation_refs": [
+        "src/open_ectd_validator/sequence_history.py"
+      ]
+    },
+    {
+      "code": "SEQUENCE_INDEX_UNREADABLE",
+      "title": "Sequence index is unreadable",
+      "description": "The sequence index.xml could not be parsed safely as XML.",
+      "category": "xml_structure",
+      "severity": "high",
+      "status": "active",
+      "authorities": [
+        "GENERIC"
+      ],
+      "ectd_versions": [
+        "3.2.2"
+      ],
+      "detection_stage": "sequence_intake",
+      "remediation": [
+        "Check the original index.xml for well-formed XML and encoding issues.",
+        "Preserve the original file and rerun the inspection after correction."
+      ],
+      "source_references": [
+        "Internal sequence-history engine diagnostic; not a regulatory criterion."
+      ],
+      "implementation_refs": [
+        "src/open_ectd_validator/sequence_history.py"
+      ]
+    },
+    {
+      "code": "UNSUPPORTED_LIFECYCLE_OPERATION",
+      "title": "Unsupported lifecycle operation",
+      "description": "A leaf contains a lifecycle operation outside the supported New, Replace, Append and Delete set.",
+      "category": "lifecycle_metadata",
+      "severity": "high",
+      "status": "active",
+      "authorities": [
+        "GENERIC"
+      ],
+      "ectd_versions": [
+        "3.2.2"
+      ],
+      "detection_stage": "lifecycle_reconstruction",
+      "remediation": [
+        "Confirm the operation spelling and value against the applicable eCTD v3.2.2 specification.",
+        "Do not guess an alternative lifecycle operation."
+      ],
+      "source_references": [
+        "Internal sequence-history engine diagnostic; not a regulatory criterion."
+      ],
+      "implementation_refs": [
+        "src/open_ectd_validator/sequence_history.py"
+      ]
+    },
+    {
+      "code": "INVALID_OR_MISSING_HREF",
+      "title": "Invalid or missing document href",
+      "description": "A document-creating lifecycle operation has a missing, absolute or traversal-based href.",
+      "category": "file_reference",
+      "severity": "high",
+      "status": "active",
+      "authorities": [
+        "GENERIC"
+      ],
+      "ectd_versions": [
+        "3.2.2"
+      ],
+      "detection_stage": "lifecycle_reconstruction",
+      "remediation": [
+        "Provide a safe package-relative href for the document.",
+        "Check for absolute paths and parent-directory traversal components."
+      ],
+      "source_references": [
+        "Internal sequence-history engine diagnostic; not a regulatory criterion."
+      ],
+      "implementation_refs": [
+        "src/open_ectd_validator/sequence_history.py"
+      ]
+    },
+    {
+      "code": "DUPLICATE_ACTIVE_DOCUMENT_REFERENCE",
+      "title": "Duplicate active document reference",
+      "description": "A document-creating operation reuses a package path that is already active in the same sequence.",
+      "category": "lifecycle_metadata",
+      "severity": "medium",
+      "status": "active",
+      "authorities": [
+        "GENERIC"
+      ],
+      "ectd_versions": [
+        "3.2.2"
+      ],
+      "detection_stage": "lifecycle_reconstruction",
+      "remediation": [
+        "Review the duplicate leaf references and intended document paths.",
+        "Resolve the collision without silently replacing active history."
+      ],
+      "source_references": [
+        "Internal sequence-history engine diagnostic; not a regulatory criterion."
+      ],
+      "implementation_refs": [
+        "src/open_ectd_validator/sequence_history.py"
+      ]
+    },
+    {
+      "code": "MODIFIED_FILE_UNRESOLVED",
+      "title": "Modified-file reference unresolved",
+      "description": "A modified-file reference could not be resolved to one active document in an earlier sequence.",
+      "category": "lifecycle_metadata",
+      "severity": "medium",
+      "status": "active",
+      "authorities": [
+        "GENERIC"
+      ],
+      "ectd_versions": [
+        "3.2.2"
+      ],
+      "detection_stage": "lifecycle_reconstruction",
+      "remediation": [
+        "Check the modified-file reference against prior sequence indexes and active document paths.",
+        "Provide an unambiguous reference; the engine does not guess by basename."
+      ],
+      "source_references": [
+        "Internal sequence-history engine diagnostic; not a regulatory criterion."
+      ],
+      "implementation_refs": [
+        "src/open_ectd_validator/sequence_history.py"
+      ]
+    },
+    {
+      "code": "MODIFIED_FILE_AMBIGUOUS",
+      "title": "Modified-file reference ambiguous",
+      "description": "A modified-file reference matches multiple active documents and cannot safely identify one target.",
+      "category": "lifecycle_metadata",
+      "severity": "high",
+      "status": "active",
+      "authorities": [
+        "GENERIC"
+      ],
+      "ectd_versions": [
+        "3.2.2"
+      ],
+      "detection_stage": "lifecycle_reconstruction",
+      "remediation": [
+        "Use a reference that uniquely identifies the intended prior document.",
+        "Do not resolve ambiguity by selecting the first matching document."
+      ],
+      "source_references": [
+        "Internal sequence-history engine diagnostic; not a regulatory criterion."
+      ],
+      "implementation_refs": [
+        "src/open_ectd_validator/sequence_history.py"
+      ]
+    },
+    {
+      "code": "MODIFIED_FILE_MISSING_OR_UNSAFE",
+      "title": "Modified-file reference missing or unsafe",
+      "description": "A Replace, Append or Delete operation has no safe package-relative modified-file reference.",
+      "category": "lifecycle_metadata",
+      "severity": "high",
+      "status": "active",
+      "authorities": [
+        "GENERIC"
+      ],
+      "ectd_versions": [
+        "3.2.2"
+      ],
+      "detection_stage": "lifecycle_reconstruction",
+      "remediation": [
+        "Provide the correct modified-file reference to a prior document.",
+        "Remove absolute paths and traversal components."
+      ],
+      "source_references": [
+        "Internal sequence-history engine diagnostic; not a regulatory criterion."
+      ],
+      "implementation_refs": [
+        "src/open_ectd_validator/sequence_history.py"
+      ]
+    },
+    {
+      "code": "DOCUMENT_FILE_MISSING",
+      "title": "Referenced document file missing or unsafe",
+      "description": "A leaf href does not resolve to a regular file within its sequence folder.",
+      "category": "file_reference",
+      "severity": "medium",
+      "status": "active",
+      "authorities": [
+        "GENERIC"
+      ],
+      "ectd_versions": [
+        "3.2.2"
+      ],
+      "detection_stage": "document_reference_check",
+      "remediation": [
+        "Confirm the referenced file exists in the expected sequence folder.",
+        "Check path spelling and ensure no symlink or path escape is involved."
+      ],
+      "source_references": [
+        "Internal sequence-history engine diagnostic; not a regulatory criterion."
+      ],
+      "implementation_refs": [
+        "src/open_ectd_validator/sequence_history.py"
+      ]
+    },
+    {
+      "code": "ADMITTED_HISTORY_NOT_ATTESTED",
+      "title": "Application history is not attested complete",
+      "description": "Activity grouping was requested without an explicit upstream attestation that the supplied messages represent the complete admitted application history.",
+      "category": "history_completeness",
+      "severity": "high",
+      "status": "active",
+      "authorities": [
+        "FDA"
+      ],
+      "ectd_versions": [
+        "4.0"
+      ],
+      "detection_stage": "history_admission",
+      "remediation": [
+        "Provide and review a controlled inventory of all relevant application messages before treating the activity projection as evaluable."
+      ],
+      "source_references": [
+        "Internal eCTD v4.0 application-history/activity projection diagnostic; not an FDA validation criterion."
+      ],
+      "implementation_refs": [
+        "src/open_ectd_validator/v4/submission_activity.py",
+        "src/open_ectd_validator/v4/application_history.py"
+      ]
+    },
+    {
+      "code": "SUBMISSION_ELEMENT_MISSING",
+      "title": "Submission element is missing",
+      "description": "A Submission Unit contains no Submission element, so regulatory activity identity cannot be assigned from that message.",
+      "category": "activity_identity",
+      "severity": "high",
+      "status": "active",
+      "authorities": [
+        "FDA"
+      ],
+      "ectd_versions": [
+        "4.0"
+      ],
+      "detection_stage": "activity_projection",
+      "remediation": [
+        "Verify that the source message contains the expected Submission declaration and revalidate the parsed message."
+      ],
+      "source_references": [
+        "Internal eCTD v4.0 application-history/activity projection diagnostic; not an FDA validation criterion."
+      ],
+      "implementation_refs": [
+        "src/open_ectd_validator/v4/submission_activity.py",
+        "src/open_ectd_validator/v4/application_history.py"
+      ]
+    },
+    {
+      "code": "SUBMISSION_IDENTIFIER_MISSING",
+      "title": "Submission identifier is missing",
+      "description": "A Submission element contains no usable identifier root, so its activity cannot be inferred safely.",
+      "category": "activity_identity",
+      "severity": "high",
+      "status": "active",
+      "authorities": [
+        "FDA"
+      ],
+      "ectd_versions": [
+        "4.0"
+      ],
+      "detection_stage": "activity_projection",
+      "remediation": [
+        "Restore the correct identifier from the authoritative source message. Do not infer activity identity from sequence number or submission type."
+      ],
+      "source_references": [
+        "Internal eCTD v4.0 application-history/activity projection diagnostic; not an FDA validation criterion."
+      ],
+      "implementation_refs": [
+        "src/open_ectd_validator/v4/submission_activity.py",
+        "src/open_ectd_validator/v4/application_history.py"
+      ]
+    },
+    {
+      "code": "DUPLICATE_IDENTIFIER_WITHIN_SUBMISSION",
+      "title": "Duplicate identifier within Submission",
+      "description": "A Submission element repeats the same identifier item.",
+      "category": "activity_identity",
+      "severity": "medium",
+      "status": "active",
+      "authorities": [
+        "FDA"
+      ],
+      "ectd_versions": [
+        "4.0"
+      ],
+      "detection_stage": "activity_projection",
+      "remediation": [
+        "Review the source Submission declaration and remove unintended duplicate identifier items without changing the intended activity identity."
+      ],
+      "source_references": [
+        "Internal eCTD v4.0 application-history/activity projection diagnostic; not an FDA validation criterion."
+      ],
+      "implementation_refs": [
+        "src/open_ectd_validator/v4/submission_activity.py",
+        "src/open_ectd_validator/v4/application_history.py"
+      ]
+    },
+    {
+      "code": "DUPLICATE_ACTIVITY_DECLARATION",
+      "title": "Duplicate activity declaration",
+      "description": "The same activity identifier set is declared more than once in one message.",
+      "category": "activity_identity",
+      "severity": "high",
+      "status": "active",
+      "authorities": [
+        "FDA"
+      ],
+      "ectd_versions": [
+        "4.0"
+      ],
+      "detection_stage": "activity_projection",
+      "remediation": [
+        "Review grouped Submission declarations and retain only the intended declaration structure."
+      ],
+      "source_references": [
+        "Internal eCTD v4.0 application-history/activity projection diagnostic; not an FDA validation criterion."
+      ],
+      "implementation_refs": [
+        "src/open_ectd_validator/v4/submission_activity.py",
+        "src/open_ectd_validator/v4/application_history.py"
+      ]
+    },
+    {
+      "code": "IDENTIFIER_REUSED_WITHIN_MESSAGE",
+      "title": "Identifier reused across declarations",
+      "description": "A Submission identifier is shared by distinct Submission declarations in the same message, making activity grouping ambiguous.",
+      "category": "activity_identity",
+      "severity": "high",
+      "status": "active",
+      "authorities": [
+        "FDA"
+      ],
+      "ectd_versions": [
+        "4.0"
+      ],
+      "detection_stage": "activity_projection",
+      "remediation": [
+        "Confirm the intended identifiers for each grouped Submission declaration. Do not automatically merge declarations sharing an identifier."
+      ],
+      "source_references": [
+        "Internal eCTD v4.0 application-history/activity projection diagnostic; not an FDA validation criterion."
+      ],
+      "implementation_refs": [
+        "src/open_ectd_validator/v4/submission_activity.py",
+        "src/open_ectd_validator/v4/application_history.py"
+      ]
+    },
+    {
+      "code": "LEGACY_ALIAS_LINKS_MULTIPLE_UUIDS",
+      "title": "Legacy alias links multiple Submission UUIDs",
+      "description": "The same FDA legacy OID/sequence alias is linked to more than one v4 Submission UUID, making regulatory activity identity ambiguous.",
+      "category": "activity_identity",
+      "severity": "critical",
+      "status": "active",
+      "authorities": [
+        "FDA"
+      ],
+      "ectd_versions": [
+        "4.0"
+      ],
+      "detection_stage": "activity_projection",
+      "remediation": [
+        "Reconcile the alias against source-backed application history and applicable FDA regional guidance. Do not choose a UUID automatically."
+      ],
+      "source_references": [
+        "Internal eCTD v4.0 application-history/activity projection diagnostic; not an FDA validation criterion."
+      ],
+      "implementation_refs": [
+        "src/open_ectd_validator/v4/submission_activity.py",
+        "src/open_ectd_validator/v4/application_history.py"
+      ]
+    },
+    {
+      "code": "NO_SUBMISSION_ACTIVITY_IDENTITIES",
+      "title": "No Submission activity identities found",
+      "description": "No Submission activity could be projected from the supplied messages.",
+      "category": "activity_identity",
+      "severity": "high",
+      "status": "active",
+      "authorities": [
+        "FDA"
+      ],
+      "ectd_versions": [
+        "4.0"
+      ],
+      "detection_stage": "activity_projection",
+      "remediation": [
+        "Confirm that the admitted messages contain parseable Submission declarations with usable identifiers."
+      ],
+      "source_references": [
+        "Internal eCTD v4.0 application-history/activity projection diagnostic; not an FDA validation criterion."
+      ],
+      "implementation_refs": [
+        "src/open_ectd_validator/v4/submission_activity.py",
+        "src/open_ectd_validator/v4/application_history.py"
+      ]
+    },
+    {
+      "code": "MISSING_SEQUENCE_NUMBER",
+      "title": "History message has no sequence number",
+      "description": "An application-history message has no sequence number, preventing reliable ordering.",
+      "category": "history_integrity",
+      "severity": "high",
+      "status": "active",
+      "authorities": [
+        "FDA"
+      ],
+      "ectd_versions": [
+        "4.0"
+      ],
+      "detection_stage": "history_projection",
+      "remediation": [
+        "Verify the sequence number from the original message and correct the source-backed inventory."
+      ],
+      "source_references": [
+        "Internal eCTD v4.0 application-history/activity projection diagnostic; not an FDA validation criterion."
+      ],
+      "implementation_refs": [
+        "src/open_ectd_validator/v4/submission_activity.py",
+        "src/open_ectd_validator/v4/application_history.py"
+      ]
+    },
+    {
+      "code": "INVALID_SEQUENCE_NUMBER",
+      "title": "History message has an invalid sequence number",
+      "description": "An application-history message contains a sequence number outside the supported positive integer contract.",
+      "category": "history_integrity",
+      "severity": "high",
+      "status": "active",
+      "authorities": [
+        "FDA"
+      ],
+      "ectd_versions": [
+        "4.0"
+      ],
+      "detection_stage": "history_projection",
+      "remediation": [
+        "Check the original message and history inventory for a valid sequence number."
+      ],
+      "source_references": [
+        "Internal eCTD v4.0 application-history/activity projection diagnostic; not an FDA validation criterion."
+      ],
+      "implementation_refs": [
+        "src/open_ectd_validator/v4/submission_activity.py",
+        "src/open_ectd_validator/v4/application_history.py"
+      ]
+    },
+    {
+      "code": "DUPLICATE_SEQUENCE_NUMBER",
+      "title": "Duplicate sequence number in application history",
+      "description": "More than one message is assigned the same sequence number in the application history projection.",
+      "category": "history_integrity",
+      "severity": "critical",
+      "status": "active",
+      "authorities": [
+        "FDA"
+      ],
+      "ectd_versions": [
+        "4.0"
+      ],
+      "detection_stage": "history_projection",
+      "remediation": [
+        "Reconcile duplicate sequence entries against original message files and identities before activity evaluation."
+      ],
+      "source_references": [
+        "Internal eCTD v4.0 application-history/activity projection diagnostic; not an FDA validation criterion."
+      ],
+      "implementation_refs": [
+        "src/open_ectd_validator/v4/submission_activity.py",
+        "src/open_ectd_validator/v4/application_history.py"
+      ]
+    },
+    {
+      "code": "DUPLICATE_MESSAGE_ID",
+      "title": "Duplicate message identity in application history",
+      "description": "More than one message in the supplied history has the same message identifier.",
+      "category": "history_integrity",
+      "severity": "critical",
+      "status": "active",
+      "authorities": [
+        "FDA"
+      ],
+      "ectd_versions": [
+        "4.0"
+      ],
+      "detection_stage": "history_projection",
+      "remediation": [
+        "Compare source messages and their fingerprints; resolve the duplicate identity before activity evaluation."
+      ],
+      "source_references": [
+        "Internal eCTD v4.0 application-history/activity projection diagnostic; not an FDA validation criterion."
+      ],
+      "implementation_refs": [
+        "src/open_ectd_validator/v4/submission_activity.py",
+        "src/open_ectd_validator/v4/application_history.py"
+      ]
+    },
+    {
+      "code": "INITIAL_SEQUENCE_NOT_ONE",
+      "title": "Application history does not start at sequence one",
+      "description": "The supplied sequence history does not begin with the expected initial sequence number.",
+      "category": "history_completeness",
+      "severity": "high",
+      "status": "active",
+      "authorities": [
+        "FDA"
+      ],
+      "ectd_versions": [
+        "4.0"
+      ],
+      "detection_stage": "history_projection",
+      "remediation": [
+        "Obtain and admit the missing initial sequence or document the scope limitation. Do not assume the supplied history is complete."
+      ],
+      "source_references": [
+        "Internal eCTD v4.0 application-history/activity projection diagnostic; not an FDA validation criterion."
+      ],
+      "implementation_refs": [
+        "src/open_ectd_validator/v4/submission_activity.py",
+        "src/open_ectd_validator/v4/application_history.py"
+      ]
+    },
+    {
+      "code": "SEQUENCE_GAP",
+      "title": "Gap in application sequence history",
+      "description": "One or more sequence numbers are absent from the supplied application history.",
+      "category": "history_completeness",
+      "severity": "high",
+      "status": "active",
+      "authorities": [
+        "FDA"
+      ],
+      "ectd_versions": [
+        "4.0"
+      ],
+      "detection_stage": "history_projection",
+      "remediation": [
+        "Locate and admit missing sequence messages from the authoritative application history before evaluating activity continuity."
+      ],
+      "source_references": [
+        "Internal eCTD v4.0 application-history/activity projection diagnostic; not an FDA validation criterion."
+      ],
+      "implementation_refs": [
+        "src/open_ectd_validator/v4/submission_activity.py",
+        "src/open_ectd_validator/v4/application_history.py"
+      ]
+    },
+    {
+      "code": "DUPLICATE_DISCOVERED_SNAPSHOT_IDENTITY",
+      "title": "Duplicate discovered history snapshot identity",
+      "description": "The discovery set contains duplicate application, sequence and message identity records.",
+      "category": "history_integrity",
+      "severity": "high",
+      "status": "active",
+      "authorities": [
+        "FDA"
+      ],
+      "ectd_versions": [
+        "4.0"
+      ],
+      "detection_stage": "history_reconciliation",
+      "remediation": [
+        "Reconcile discovery results and remove duplicate records only after comparing source identities and fingerprints."
+      ],
+      "source_references": [
+        "Internal eCTD v4.0 application-history/activity projection diagnostic; not an FDA validation criterion."
+      ],
+      "implementation_refs": [
+        "src/open_ectd_validator/v4/submission_activity.py",
+        "src/open_ectd_validator/v4/application_history.py"
+      ]
+    },
+    {
+      "code": "DUPLICATE_STORED_SNAPSHOT_IDENTITY",
+      "title": "Duplicate stored history snapshot identity",
+      "description": "The supplied history store contains duplicate application, sequence and message identity records.",
+      "category": "history_integrity",
+      "severity": "high",
+      "status": "active",
+      "authorities": [
+        "FDA"
+      ],
+      "ectd_versions": [
+        "4.0"
+      ],
+      "detection_stage": "history_reconciliation",
+      "remediation": [
+        "Inspect the append-only history store and preserve its audit evidence while resolving duplicate records."
+      ],
+      "source_references": [
+        "Internal eCTD v4.0 application-history/activity projection diagnostic; not an FDA validation criterion."
+      ],
+      "implementation_refs": [
+        "src/open_ectd_validator/v4/submission_activity.py",
+        "src/open_ectd_validator/v4/application_history.py"
+      ]
+    },
+    {
+      "code": "STORED_NOT_IN_DISCOVERY",
+      "title": "Stored history snapshot is absent from current discovery",
+      "description": "A previously stored snapshot is not present in the current discovery set and is not automatically included in evaluator input.",
+      "category": "history_reconciliation",
+      "severity": "medium",
+      "status": "active",
+      "authorities": [
+        "FDA"
+      ],
+      "ectd_versions": [
+        "4.0"
+      ],
+      "detection_stage": "history_reconciliation",
+      "remediation": [
+        "Review the source location and discovery scope. Admit the snapshot only after source-backed verification and review."
+      ],
+      "source_references": [
+        "Internal eCTD v4.0 application-history/activity projection diagnostic; not an FDA validation criterion."
+      ],
+      "implementation_refs": [
+        "src/open_ectd_validator/v4/submission_activity.py",
+        "src/open_ectd_validator/v4/application_history.py"
+      ]
+    },
+    {
+      "code": "DISCOVERED_NOT_STORED",
+      "title": "Discovered history snapshot is not archived",
+      "description": "A currently discovered snapshot has no matching stored history record.",
+      "category": "history_reconciliation",
+      "severity": "low",
+      "status": "active",
+      "authorities": [
+        "FDA"
+      ],
+      "ectd_versions": [
+        "4.0"
+      ],
+      "detection_stage": "history_reconciliation",
+      "remediation": [
+        "Review whether the discovered message should be retained in the controlled history archive."
+      ],
+      "source_references": [
+        "Internal eCTD v4.0 application-history/activity projection diagnostic; not an FDA validation criterion."
+      ],
+      "implementation_refs": [
+        "src/open_ectd_validator/v4/submission_activity.py",
+        "src/open_ectd_validator/v4/application_history.py"
+      ]
+    },
+    {
+      "code": "SNAPSHOT_CONFLICT",
+      "title": "Discovered and stored history snapshots conflict",
+      "description": "The discovered and stored records share an identity but differ in content or provenance.",
+      "category": "history_integrity",
+      "severity": "critical",
+      "status": "active",
+      "authorities": [
+        "FDA"
+      ],
+      "ectd_versions": [
+        "4.0"
+      ],
+      "detection_stage": "history_reconciliation",
+      "remediation": [
+        "Stop replay and compare source bytes, normalized payloads and fingerprints. Resolve the conflict through the controlled review workflow."
+      ],
+      "source_references": [
+        "Internal eCTD v4.0 application-history/activity projection diagnostic; not an FDA validation criterion."
+      ],
+      "implementation_refs": [
+        "src/open_ectd_validator/v4/submission_activity.py",
+        "src/open_ectd_validator/v4/application_history.py"
       ]
     }
   ],

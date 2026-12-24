@@ -12,7 +12,7 @@ from open_ectd_validator.validation_error_database import (
 def test_bundled_database_loads_with_unique_diagnostics_and_rule_references():
     database = load_validation_error_database()
     assert database.schema_version == "open-ectd-validation-error-database/1.0"
-    assert database.database_version == "2026.12.23"
+    assert database.database_version == "2026.12.23.3"
     assert len({item.code for item in database.diagnostics}) == len(database.diagnostics)
     assert len({item.rule_id for item in database.regulatory_rules}) == len(database.regulatory_rules)
 

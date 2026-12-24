@@ -283,3 +283,24 @@ def test_same_relative_href_in_later_sequence_is_a_distinct_package_path(tmp_pat
         "0001/m3/report.pdf", "0002/m3/report.pdf"
     }
     assert len({item["document_id"] for item in result["active_documents"]}) == 2
+
+
+
+def test_sequence_history_issues_include_exact_diagnostic_knowledge(tmp_path):
+    _sequence(
+        tmp_path, "0001",
+        '<leaf operation="New" xlink:href="../outside.pdf"/>',
+    )
+
+    result = build_sequence_history(tmp_path)
+    issue = next(
+        item for item in result["issues"]
+        if item["code"] == "INVALID_OR_MISSING_HREF"
+    )
+
+    assert issue["severity"] == "ERROR"
+    assert issue["code"] == "INVALID_OR_MISSING_HREF"
+    assert issue["diagnostic_knowledge"]["status"] == "matched"
+    assert issue["diagnostic_knowledge"]["code"] == issue["code"]
+    assert issue["diagnostic_knowledge"]["remediation"]
+    assert "does not replace the finding severity" in issue["diagnostic_knowledge"]["severity_boundary"]

@@ -7,7 +7,7 @@ description: >
   Incremental FDA eCTD v4.0 profile. It executes scoped independent
   pre-checks for US-eCTD4-501, -502 and -508 (when the FDA Regional CV v1.2
   package is supplied), -503, -504, -505, -507, -510, -513, -514, -515, -524,
-  -558, -559, -560, -561, -563, -527, -528, -529, -530 and -531. Full v4.0 business validation,
+  -558, -559, -560, -561, -563, -527, -528, -529, -530, -531 and -532. Full v4.0 business validation,
   the remaining FDA Regional Module 1 checks, and complete FDA validation
   criteria remain unimplemented.
   It must not be used to imply complete regulatory validation coverage.
@@ -502,6 +502,51 @@ rules:
       marked not evaluable. This check does not remove or alter PDF security.
       FDA form recognition is based on explicit form identifiers in the file
       name or PDF metadata and is not an exhaustive FDA Forms catalogue.
+    source_ids: [fda_pdf_specification, fda_validation_criteria]
+
+  - rule_id: US-eCTD4-532
+    title: FDA PDF version is within the accepted range
+    status: implemented_independent_precheck
+    regulatory_criterion: true
+    regulatory_severity: Warning
+    effective_date: "2024-09-16"
+    description: >
+      Reads the effective PDF version from the PDF header, applying the
+      catalog /Version override when present. Accepts PDF 1.4 through 1.7,
+      the base versions for the FDA-accepted PDF/A-1 and PDF/A-2 formats.
+      Encrypted files or files with an unreadable/ambiguous version are
+      reported as not evaluable. This checks the declared PDF version only;
+      it does not certify PDF/A conformance or inspect all PDF features.
+    source_ids: [fda_pdf_specification, fda_validation_criteria]
+
+  - rule_id: US-eCTD4-533
+    title: FDA PDF has Fast Web View enabled
+    status: implemented_independent_precheck
+    regulatory_criterion: true
+    regulatory_severity: Warning
+    effective_date: "2024-09-16"
+    description: >
+      Checks for a linearization dictionary whose recorded length matches the file. It does not validate the hint tables.
+    source_ids: [fda_pdf_specification, fda_validation_criteria]
+
+  - rule_id: US-eCTD4-535
+    title: FDA document has no password protection
+    status: implemented_independent_precheck
+    regulatory_criterion: true
+    regulatory_severity: Warning
+    effective_date: "2024-09-16"
+    description: >
+      Flags PDFs that cannot be opened with an empty password. FDA Forms are recognised by file name only.
+    source_ids: [fda_pdf_specification, fda_validation_criteria]
+
+  - rule_id: US-eCTD4-537
+    title: FDA document is not image-only
+    status: implemented_independent_precheck
+    regulatory_criterion: true
+    regulatory_severity: Warning
+    effective_date: "2024-09-16"
+    description: >
+      Flags PDFs with image objects and no extractable text on any page. Pages drawn without text or image objects are not evaluable.
     source_ids: [fda_pdf_specification, fda_validation_criteria]
 
   - rule_id: US-eCTD4-558

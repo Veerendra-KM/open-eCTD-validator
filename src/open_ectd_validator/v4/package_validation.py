@@ -5,9 +5,11 @@ import hashlib
 import re
 from dataclasses import dataclass
 from pathlib import Path, PurePosixPath
-from typing import Iterable
+from typing import Any, Iterable
 
 from lxml import etree
+
+from ..diagnostic_enrichment import enrich_finding_record_with_knowledge
 
 
 @dataclass(frozen=True, slots=True)
@@ -17,6 +19,22 @@ class V4PackageFinding:
     category: str
     message: str
     path: str | None = None
+
+    @property
+    def issue_record(self) -> dict[str, Any]:
+        """Return a serializable diagnostic record enriched by exact rule-ID lookup.
+
+        Regulatory rule IDs are not assumed to be internal diagnostic codes.
+        Unmapped records remain explicitly marked as such, and the original
+        rule ID, severity, category, message and path are preserved.
+        """
+        return enrich_finding_record_with_knowledge({
+            "rule_id": self.rule_id,
+            "severity": self.severity,
+            "category": self.category,
+            "message": self.message,
+            "path": self.path,
+        })
 
 
 def _parser() -> etree.XMLParser:

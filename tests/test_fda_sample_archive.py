@@ -105,3 +105,19 @@ def test_archive_inspection_keeps_nested_archives_explicitly_uninspected(tmp_pat
 
     assert report.members[0].artifact_type == "nested_archive"
     assert report.members[0].parse_status == "not_inspected"
+
+
+
+def test_archive_issue_records_are_enriched_from_exact_diagnostic_codes(tmp_path):
+    archive = tmp_path / "unsafe-enriched.zip"
+    with ZipFile(archive, "w", ZIP_DEFLATED) as output:
+        output.writestr("../outside.txt", "not extracted")
+
+    report = inspect_fda_sample_archive(archive)
+    issue = report.to_dict()["issues"][0]
+
+    assert issue["code"] == "UNSAFE_ARCHIVE_PATH"
+    assert issue["diagnostic_knowledge"]["status"] == "matched"
+    assert issue["diagnostic_knowledge"]["code"] == "UNSAFE_ARCHIVE_PATH"
+    assert issue["diagnostic_knowledge"]["remediation"]
+    assert issue["message"].startswith("Archive member path")
