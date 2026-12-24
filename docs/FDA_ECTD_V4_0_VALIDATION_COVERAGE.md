@@ -73,7 +73,7 @@ The table below is current. 28 criteria have scoped independent pre-checks. US-e
 | US-eCTD4-533 | PDF does not have Fast Web View enabled | Warning | implemented_independent_precheck |
 | US-eCTD4-534 | PDF opening settings not optimal | Warning | implemented_independent_precheck |
 | US-eCTD4-535 | Document has password protection | Warning | implemented_independent_precheck |
-| US-eCTD4-536 | Document has annotations | Warning | implemented_independent_precheck |
+| US-eCTD4-536 | Document has annotations | Warning | partial |
 | US-eCTD4-537 | Document is an image and contains no text | Warning | implemented_independent_precheck |
 | US-eCTD4-538 | Broken bookmark | Warning | not_implemented |
 | US-eCTD4-539 | Corrupt bookmark | Warning | not_implemented |
@@ -596,26 +596,35 @@ and does not establish complete FDA PDF or regional validation.
 
 ## US-eCTD4-536 PDF annotation pre-check
 
-US-eCTD4-536 is implemented as a Warning-level independent pre-check for
-FDA eCTD v4.0. It inspects each regular, non-symlink PDF and reports a finding
-when any page contains one or more entries in its PDF annotation array.
-Password-protected files that cannot be opened with an empty password are
-reported as not evaluable under this check and remain separately covered by
-US-eCTD4-535.
+US-eCTD4-536 has a partial annotation detector for FDA eCTD v4.0. It
+inspects each regular, non-symlink PDF for page annotation-array entries.
+However, FDA permits annotations in Module 1 sections 1.14 and 1.15 and in
+Annotated Case Report Forms. Because the current pipeline does not resolve
+those package-placement exceptions, an annotated PDF is reported as
+not_evaluable rather than as a Warning finding. Password-protected files that
+cannot be opened with an empty password are also not evaluable and remain
+separately covered by US-eCTD4-535.
 
 Implementation:
 - Handler: `validate_fda_v4_criterion_536` in
   `src/open_ectd_validator/v4/fda_pdf_checks.py`.
 - Runtime dispatch: FDA eCTD v4.0 profile only.
-- Severity: Warning; source baseline FDA Specifications for eCTD v4.0
-  Validation Criteria v1.7.
+- Regulatory severity: Warning; evaluator status remains partial until
+  permitted placement exceptions can be resolved from package context.
+  Source baseline: FDA Specifications for eCTD v4.0 Validation Criteria v1.7.
 - Regression tests cover a plain PDF, a PDF containing a text annotation,
   password-protected not-evaluable handling and selected-profile execution.
 
-Scope boundary: this pre-check detects annotation entries only. It does not
-classify annotation subtypes, interpret annotation contents, determine
-whether an annotation is permitted by an exception, or establish complete
+Scope boundary: this detector does not classify annotation subtypes or
+infer document placement from filenames. The exception text is explicit in
+FDA criterion US-eCTD4-536 (FDA Validation Criteria v1.7, page 63):
+annotations are permitted only for Module 1 sections 1.14 and 1.15 and
+Annotated Case Report Forms. Until the submission pipeline can resolve those
+placements, detected annotations remain not_evaluable. This is not complete
 FDA PDF or regional validation.
+
+Source: [FDA Specifications for eCTD v4.0 Validation Criteria v1.7,
+US-eCTD4-536](https://www.fda.gov/media/194434/download#page=63).
 
 
 
