@@ -7,7 +7,7 @@ These are independent pre-checks and never modify the submitted documents.
 from __future__ import annotations
 
 import re
-from pathlib import Path
+from pathlib import Path, PureWindowsPath
 
 from pypdf import PdfReader
 
@@ -569,4 +569,108 @@ def validate_fda_v4_criterion_541(submission_root):
         "Bookmark contains multiple actions.",
         "Edit the bookmark so it performs only one action, removing any chained /Next actions.",
         _has_multiple_action_bookmark,
+    )
+
+def _external_bookmark_action(action, source_path: Path, submission_root: Path):
+    """Classify external bookmark actions without mistaking package-local GoToR files.
+
+    URI and Launch actions leave the submitted application. GoToR is external
+    only when its target is absolute, a URI, or resolves outside the package.
+    Missing relative targets remain the responsibility of US-eCTD4-538.
+    """
+    try:
+        if hasattr(action, "get_object"):
+            action = action.get_object()
+        if isinstance(action, (list, tuple)):
+            for item in action:
+                result = _external_bookmark_action(item, source_path, submission_root)
+                if result is not False:
+                    return result
+            return False
+        if not hasattr(action, "get"):
+            return "bookmark action is not an inspectable dictionary"
+
+        action_type = str(action.get("/S", ""))
+        if action_type in {"/URI", "/Launch"}:
+            return True
+        if action_type == "/GoToR":
+            file_spec = action.get("/F")
+            if hasattr(file_spec, "get_object"):
+                file_spec = file_spec.get_object()
+            if isinstance(file_spec, dict):
+                file_spec = file_spec.get("/UF") or file_spec.get("/F")
+            if file_spec is None:
+                return "remote bookmark has no interpretable file specification"
+            if isinstance(file_spec, bytes):
+                file_spec = file_spec.decode("utf-8")
+            target_text = str(file_spec).strip()
+            target_path = Path(target_text)
+            windows_path = PureWindowsPath(target_text)
+            if (target_path.is_absolute() or windows_path.is_absolute()
+                    or re.match(r"^[A-Za-z][A-Za-z0-9+.-]*:", target_text)
+                    or target_text.startswith(("\\\\", "//"))):
+                return True
+            target = (source_path.parent / target_path).resolve()
+            try:
+                target.relative_to(submission_root.resolve())
+            except ValueError:
+                return True
+            # A package-local relative GoToR is part of this application. A
+            # missing one is separately reported by criterion 538.
+            return False
+
+        next_action = action.get("/Next")
+        if next_action is not None:
+            return _external_bookmark_action(next_action, source_path, submission_root)
+        return False
+    except Exception as exc:
+        return f"bookmark action could not be interpreted: {type(exc).__name__}: {exc}"
+
+
+def _has_external_bookmark(path: Path, submission_root: Path):
+    """Detect PDF outline actions that leave the submitted application."""
+    with path.open("rb") as stream:
+        reader = PdfReader(stream, strict=False)
+        if reader.is_encrypted and not reader.decrypt(""):
+            return "password protected (see US-eCTD4-535)"
+        outline_root = reader.trailer["/Root"].get_object().get("/Outlines")
+        if outline_root is None:
+            return False
+        pending = [outline_root.get_object().get("/First")]
+        visited = set()
+        while pending:
+            reference = pending.pop()
+            if reference is None:
+                continue
+            try:
+                node = reference.get_object() if hasattr(reference, "get_object") else reference
+                identity = (getattr(reference, "idnum", None), getattr(reference, "generation", None))
+                if identity == (None, None):
+                    identity = id(node)
+                if identity in visited:
+                    continue
+                visited.add(identity)
+                if node.get("/First") is not None:
+                    pending.append(node.get("/First"))
+                if node.get("/Next") is not None:
+                    pending.append(node.get("/Next"))
+                action = node.get("/A")
+                if action is None:
+                    continue
+                result = _external_bookmark_action(action, path, submission_root)
+                if isinstance(result, str) or result:
+                    return result
+            except Exception as exc:
+                return f"bookmark tree could not be interpreted: {type(exc).__name__}: {exc}"
+    return False
+
+
+def validate_fda_v4_criterion_542(submission_root):
+    root = Path(submission_root).resolve()
+    return _run(
+        root,
+        "US-eCTD4-542",
+        "Bookmark references content external to the submission application.",
+        "Replace external URI, application-launch or out-of-package bookmark actions with references to content within the submitted application.",
+        lambda path: _has_external_bookmark(path, root),
     )
