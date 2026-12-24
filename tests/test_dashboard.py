@@ -134,3 +134,61 @@ def test_dashboard_separates_finding_deltas_knowledge_coverage_and_profile_execu
          "executed": 0, "not_evaluable": 1, "not_implemented": 1,
          "not_recorded": 0, "other": 0},
     ]
+
+
+def test_dashboard_tracks_recurring_matched_and_unmapped_diagnostic_codes():
+    reports = [
+        {
+            "generated_at": "2026-12-22T10:00:00+00:00",
+            "findings": [
+                {"finding_id": "F-1", "diagnostic_knowledge": {
+                    "status": "matched", "code": "ARCHIVE_UNREADABLE",
+                    "title": "Archive unreadable", "category": "archive",
+                    "knowledge_severity": "error",
+                }},
+                {"finding_id": "F-2", "diagnostic_knowledge": {
+                    "status": "unmapped", "requested_code": "UNKNOWN_ARCHIVE_CODE",
+                }},
+            ],
+        },
+        {
+            "generated_at": "2026-12-23T10:00:00+00:00",
+            "findings": [
+                {"finding_id": "F-3", "diagnostic_knowledge": {
+                    "status": "matched", "code": "ARCHIVE_UNREADABLE",
+                    "title": "Archive unreadable", "category": "archive",
+                    "knowledge_severity": "error",
+                }},
+                {"finding_id": "F-4", "diagnostic_knowledge": {
+                    "status": "matched", "code": "MESSAGE_PARSE_FAILED",
+                    "title": "Message parse failed", "category": "xml_structure",
+                    "knowledge_severity": "error",
+                }},
+                {"finding_id": "F-5", "diagnostic_knowledge": {
+                    "status": "unmapped", "requested_code": "UNKNOWN_ARCHIVE_CODE",
+                }},
+            ],
+        },
+    ]
+
+    result = build_dashboard_metrics(reports)
+
+    assert result["diagnostic_code_recurrence"] == [
+        {
+            "code": "ARCHIVE_UNREADABLE", "title": "Archive unreadable",
+            "category": "archive", "knowledge_severity": "error",
+            "occurrence_count": 2, "runs": [1, 2], "first_seen": "2026-12-22T10:00:00+00:00",
+            "last_seen": "2026-12-23T10:00:00+00:00", "run_count": 2,
+        },
+        {
+            "code": "MESSAGE_PARSE_FAILED", "title": "Message parse failed",
+            "category": "xml_structure", "knowledge_severity": "error",
+            "occurrence_count": 1, "runs": [2], "first_seen": "2026-12-23T10:00:00+00:00",
+            "last_seen": "2026-12-23T10:00:00+00:00", "run_count": 1,
+        },
+    ]
+    assert result["unmapped_code_recurrence"] == [{
+        "requested_code": "UNKNOWN_ARCHIVE_CODE", "occurrence_count": 2,
+        "runs": [1, 2], "first_seen": "2026-12-22T10:00:00+00:00",
+        "last_seen": "2026-12-23T10:00:00+00:00", "run_count": 2,
+    }]
