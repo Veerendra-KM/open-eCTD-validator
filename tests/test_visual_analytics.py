@@ -121,8 +121,8 @@ def test_portfolio_lifecycle_tab_filters_by_application_and_state():
     reports, store, _ = _metrics()
     dialog = VisualAnalyticsDialog(reports, store, portfolio_metrics=_portfolio_metrics())
     assert dialog.tabs.count() == 8
-    assert dialog.tabs.tabText(5) == "Application lifecycle"
-    assert dialog.tabs.tabText(6) == "Remediation effectiveness"
+    assert dialog.tabs.tabText(6) == "Application lifecycle"
+    assert dialog.tabs.tabText(7) == "Remediation effectiveness"
     assert dialog.remediation_table.rowCount() == 1
     assert dialog.remediation_table.item(0, 10).text() == "Not reproduced after action"
     assert dialog.lifecycle_table.rowCount() == 3
@@ -159,8 +159,8 @@ def test_document_history_visual_analytics_tab_renders_timelines_and_state_compa
     dialog = VisualAnalyticsDialog(
         reports, store, sequence_history_result=_sequence_history_result()
     )
-    assert dialog.tabs.count() == 6
-    assert dialog.tabs.tabText(5) == "Document history"
+    assert dialog.tabs.count() == 7
+    assert dialog.tabs.tabText(6) == "Document history"
     assert dialog.replacement_chain_table.rowCount() == 1
     assert dialog.document_state_table.rowCount() == 3
     assert dialog.document_history_filter.count() == 3
