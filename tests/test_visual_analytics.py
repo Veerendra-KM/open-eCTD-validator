@@ -211,3 +211,44 @@ def test_history_insights_tab_separates_findings_knowledge_and_execution():
     assert dialog.profile_execution_table.item(0, 2).text() == "1"
     assert dialog.profile_execution_table.item(1, 3).text() == "1"
     dialog.close()
+
+
+def test_history_insights_displays_recurring_and_unmapped_diagnostic_codes():
+    _app()
+    reports = [
+        {
+            "generated_at": "2026-12-22T10:00:00+00:00",
+            "findings": [
+                {"finding_id": "F-1", "diagnostic_knowledge": {
+                    "status": "matched", "code": "ARCHIVE_UNREADABLE",
+                    "title": "Archive unreadable", "category": "archive",
+                    "knowledge_severity": "error",
+                }},
+                {"finding_id": "F-2", "diagnostic_knowledge": {
+                    "status": "unmapped", "requested_code": "UNKNOWN_ARCHIVE_CODE",
+                }},
+            ],
+        },
+        {
+            "generated_at": "2026-12-23T10:00:00+00:00",
+            "findings": [
+                {"finding_id": "F-3", "diagnostic_knowledge": {
+                    "status": "matched", "code": "ARCHIVE_UNREADABLE",
+                    "title": "Archive unreadable", "category": "archive",
+                    "knowledge_severity": "error",
+                }},
+                {"finding_id": "F-4", "diagnostic_knowledge": {
+                    "status": "unmapped", "requested_code": "UNKNOWN_ARCHIVE_CODE",
+                }},
+            ],
+        },
+    ]
+    dialog = VisualAnalyticsDialog(reports, {"resolutions": {}})
+    assert dialog.diagnostic_recurrence_table.rowCount() == 1
+    assert dialog.diagnostic_recurrence_table.item(0, 0).text() == "ARCHIVE_UNREADABLE"
+    assert dialog.diagnostic_recurrence_table.item(0, 4).text() == "2"
+    assert dialog.diagnostic_recurrence_table.item(0, 5).text() == "2"
+    assert dialog.unmapped_diagnostic_table.rowCount() == 1
+    assert dialog.unmapped_diagnostic_table.item(0, 0).text() == "UNKNOWN_ARCHIVE_CODE"
+    assert dialog.unmapped_diagnostic_table.item(0, 1).text() == "2"
+    dialog.close()
