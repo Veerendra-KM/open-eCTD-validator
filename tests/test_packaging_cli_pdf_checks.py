@@ -3,12 +3,14 @@ import io
 import pytest
 from PIL import Image
 from pypdf import PdfWriter
+from pypdf.generic import Fit, NameObject
 
 from open_ectd_validator import cli
 from open_ectd_validator.resources import default_profile_directory
 from open_ectd_validator.validator import validate_submission
 from open_ectd_validator.v4.fda_pdf_checks import (
     validate_fda_v4_criterion_533 as check_533,
+    validate_fda_v4_criterion_534 as check_534,
     validate_fda_v4_criterion_535 as check_535,
     validate_fda_v4_criterion_536 as check_536,
     validate_fda_v4_criterion_537 as check_537,
@@ -34,7 +36,7 @@ def test_default_profile_directory_has_profiles():
     assert (default_profile_directory() / "fda_ectd_4_0.yaml").is_file()
 
 
-@pytest.mark.parametrize("check", [check_533, check_535, check_537])
+@pytest.mark.parametrize("check", [check_533, check_534, check_535, check_536, check_537])
 def test_pdf_checks_not_applicable_without_pdfs(tmp_path, check):
     assert check(tmp_path).status == "not_applicable"
 
@@ -133,3 +135,56 @@ def test_536_is_not_evaluable_for_password_protected_pdf(tmp_path):
 
     assert result.status == "not_evaluable"
     assert "US-eCTD4-535" in result.detail
+
+
+
+def _opening_settings_pdf(path, *, bookmarks=False, zoom=None, page_mode=None, link=False):
+    writer = PdfWriter()
+    page = writer.add_blank_page(width=72, height=72)
+    if bookmarks:
+        from pypdf.generic import Fit
+        writer.add_outline_item("Section", page, fit=Fit.xyz(0, 72, zoom))
+    if page_mode is not None:
+        writer._root_object[NameObject("/PageMode")] = NameObject(page_mode)
+    if link:
+        from pypdf.generic import ArrayObject, DictionaryObject, NumberObject
+        annotation = DictionaryObject()
+        annotation.update({
+            NameObject("/Type"): NameObject("/Annot"),
+            NameObject("/Subtype"): NameObject("/Link"),
+            NameObject("/Rect"): ArrayObject([NumberObject(0), NumberObject(0), NumberObject(20), NumberObject(20)]),
+            NameObject("/Dest"): ArrayObject([page.indirect_reference, NameObject("/XYZ"), NumberObject(0), NumberObject(72), NumberObject(zoom or 100)]),
+        })
+        page[NameObject("/Annots")] = ArrayObject([writer._add_object(annotation)])
+    with path.open("wb") as stream:
+        writer.write(stream)
+
+
+def test_534_accepts_pages_only_without_bookmarks(tmp_path):
+    _opening_settings_pdf(tmp_path / "pages.pdf", bookmarks=False)
+    assert check_534(tmp_path) == []
+
+
+def test_534_requires_bookmarks_navigation_when_bookmarks_exist(tmp_path):
+    _opening_settings_pdf(tmp_path / "bookmarks.pdf", bookmarks=True, zoom=None)
+    result = check_534(tmp_path)
+    assert [finding.path for finding in result] == ["bookmarks.pdf"]
+
+
+def test_534_accepts_bookmarks_mode_and_inherited_zoom(tmp_path):
+    _opening_settings_pdf(
+        tmp_path / "bookmarks.pdf", bookmarks=True, zoom=None, page_mode="/UseOutlines"
+    )
+    assert check_534(tmp_path) == []
+
+
+def test_534_flags_fixed_zoom_on_internal_link(tmp_path):
+    _opening_settings_pdf(tmp_path / "link.pdf", link=True, zoom=125)
+    result = check_534(tmp_path)
+    assert [finding.path for finding in result] == ["link.pdf"]
+
+
+def test_534_is_not_evaluable_for_password_protected_pdf(tmp_path):
+    _blank(tmp_path / "locked.pdf", password="secret")
+    result = check_534(tmp_path)
+    assert result.status == "not_evaluable"

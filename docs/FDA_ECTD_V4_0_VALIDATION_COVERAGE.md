@@ -71,7 +71,7 @@ The table below is current. 28 criteria have scoped independent pre-checks. US-e
 | US-eCTD4-531 | PDF security used | Warning | implemented_independent_precheck |
 | US-eCTD4-532 | PDF version of document is incorrect | Warning | implemented_independent_precheck |
 | US-eCTD4-533 | PDF does not have Fast Web View enabled | Warning | implemented_independent_precheck |
-| US-eCTD4-534 | PDF opening settings not optimal | Warning | not_implemented |
+| US-eCTD4-534 | PDF opening settings not optimal | Warning | implemented_independent_precheck |
 | US-eCTD4-535 | Document has password protection | Warning | implemented_independent_precheck |
 | US-eCTD4-536 | Document has annotations | Warning | implemented_independent_precheck |
 | US-eCTD4-537 | Document is an image and contains no text | Warning | implemented_independent_precheck |
@@ -616,3 +616,35 @@ Scope boundary: this pre-check detects annotation entries only. It does not
 classify annotation subtypes, interpret annotation contents, determine
 whether an annotation is permitted by an exception, or establish complete
 FDA PDF or regional validation.
+
+
+
+## US-eCTD4-534 PDF opening-settings pre-check
+
+US-eCTD4-534 is implemented as a Warning-level independent pre-check.
+The FDA v1.7 criterion calls for a Bookmarks and Pages navigation panel when
+bookmarks exist, Pages-only navigation otherwise, and inherited zoom for
+bookmarks and links.
+
+The implementation inspects the PDF catalog PageMode against bookmark
+presence and checks explicit internal bookmark, link and document-open
+destinations for an XYZ destination with a null zoom operand. A missing
+document OpenAction is treated as the reader's default initial view. An
+unresolved named destination, malformed bookmark tree, unsupported open
+action, or password-protected PDF is reported as not evaluable, not passed.
+
+Implementation:
+- Handler: `validate_fda_v4_criterion_534` in
+  `src/open_ectd_validator/v4/fda_pdf_checks.py`.
+- Runtime dispatch: FDA eCTD v4.0 profile only.
+- Severity: Warning; effective 2024-09-16.
+- Regression tests cover Pages-only mode, bookmark navigation, inherited
+  zoom, fixed-zoom internal links, password-protected PDFs and profile
+  execution.
+
+Scope boundary: this is a structural PDF dictionary pre-check. It does not
+render PDFs in Adobe Acrobat or prove identical behavior across PDF viewers.
+It does not modify submitted files or claim complete FDA PDF validation.
+
+Source: FDA Specifications for eCTD v4.0 Validation Criteria v1.7,
+US-eCTD4-534; FDA Portable Document Format Specifications.

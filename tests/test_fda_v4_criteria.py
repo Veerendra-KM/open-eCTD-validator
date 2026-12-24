@@ -2349,3 +2349,24 @@ def test_fda_536_is_wired_through_the_selected_fda_profile(tmp_path):
     assert execution["status"] == "executed", execution
     assert execution["finding_count"] == 1
     assert any(item.rule_id == "US-eCTD4-536" for item in findings)
+
+
+
+def test_fda_534_is_wired_through_the_selected_fda_profile(tmp_path):
+    from pypdf.generic import Fit, NameObject
+
+    writer = PdfWriter()
+    page = writer.add_blank_page(width=72, height=72)
+    writer.add_outline_item("Section", page, fit=Fit.xyz(0, 72, None))
+    writer._root_object[NameObject("/PageMode")] = NameObject("/UseOutlines")
+    with (tmp_path / "bookmarks.pdf").open("wb") as stream:
+        writer.write(stream)
+
+    profile = Path(__file__).resolve().parents[1] / "profiles" / "fda_ectd_4_0.yaml"
+    execution_log = []
+    findings = validate_submission(tmp_path, profile_path=profile, execution_log=execution_log)
+
+    execution = next(item for item in execution_log if item["rule_id"] == "US-eCTD4-534")
+    assert execution["status"] == "executed", execution
+    assert execution["finding_count"] == 0
+    assert not any(item.rule_id == "US-eCTD4-534" for item in findings)

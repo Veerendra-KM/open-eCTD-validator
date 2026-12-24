@@ -529,6 +529,18 @@ rules:
       Checks for a linearization dictionary whose recorded length matches the file. It does not validate the hint tables.
     source_ids: [fda_pdf_specification, fda_validation_criteria]
 
+  - rule_id: US-eCTD4-534
+    title: FDA PDF opening settings are optimal
+    status: implemented_independent_precheck
+    regulatory_criterion: true
+    regulatory_severity: Warning
+    effective_date: "2024-09-16"
+    description: >
+      Checks catalog navigation mode against bookmark presence and checks
+      inspectable internal bookmark/link/open destinations for inherited XYZ
+      zoom. Ambiguous destination structures are not evaluable.
+    source_ids: [fda_pdf_specification, fda_validation_criteria]
+
   - rule_id: US-eCTD4-535
     title: FDA document has no password protection
     status: implemented_independent_precheck
