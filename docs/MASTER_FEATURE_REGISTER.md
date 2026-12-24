@@ -78,7 +78,7 @@ row-by-row audit before a new percentage can be stated.
 
 ## Executive status
 
-### Current feature-inventory audit (2026-12-23)
+### Current feature-inventory audit (2026-12-24)
 
 A direct recount of the **10 primary capability tables** in this register finds **75 tracked product capabilities**. The latest added row is historical diagnostic recurrence intelligence, delivered by PR #156 (merge commit `a1b157c9c6072eb51f138a3a3dc311f5edd823ed`). Its PR-head CI [#51589098369](https://github.com/Veerendra-KM/open-eCTD-validator/actions/runs/51589098369) passed; post-merge main CI [#51589661430](https://github.com/Veerendra-KM/open-eCTD-validator/actions/runs/51589661430) is still running.
 
