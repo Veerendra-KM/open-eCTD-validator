@@ -9,7 +9,7 @@ if TYPE_CHECKING:
     from .fda_sample_archive import FDAArchiveInspection
 
 
-FDA_SAMPLE_INVENTORY_SCHEMA = "open-ectd-fda-sample-inventory/1.0"
+FDA_SAMPLE_INVENTORY_SCHEMA = "open-ectd-fda-sample-inventory/1.1"
 
 
 def export_fda_sample_inventory_json(
