@@ -28,11 +28,12 @@ from .validation_error_database import (
 class ValidationErrorExplorerDialog(QDialog):
     """Browse diagnostic guidance and regulatory rule boundaries offline."""
 
-    def __init__(self, parent: QWidget | None = None) -> None:
+    def __init__(self, parent: QWidget | None = None, issue_records: list[dict] | None = None) -> None:
         super().__init__(parent)
         self.setWindowTitle("Validation Error Knowledge Base")
         self.resize(1120, 760)
         self.database = load_validation_error_database()
+        self.issue_records = list(issue_records or [])
         self._visible_diagnostics: list[ValidationDiagnostic] = []
         self._visible_rules: list[RegulatoryRuleReference] = []
 
@@ -153,7 +154,7 @@ class ValidationErrorExplorerDialog(QDialog):
 
     def refresh_coverage(self) -> None:
         """Render catalogue and rule-reference dimensions without implying compliance."""
-        report = build_diagnostic_coverage_report(database=self.database)
+        report = build_diagnostic_coverage_report(self.issue_records, database=self.database)
         catalogue = report["catalogue"]
         observed = report["observed_issue_records"]
         self.coverage_summary.setText(
@@ -170,6 +171,11 @@ class ValidationErrorExplorerDialog(QDialog):
             ("Regulatory references", "By authority", catalogue["regulatory_rules_by_authority"], "authority"),
             ("Regulatory references", "By eCTD version", catalogue["regulatory_rules_by_ectd_version"], "ectd_version"),
             ("Regulatory references", "By implementation status", catalogue["regulatory_rules_by_implementation_status"], "implementation_status"),
+            ("Observed findings", "By enrichment status", observed["enrichment_by_status"], "status"),
+            ("Observed findings", "By diagnostic code", observed["records_by_code"], "code"),
+            ("Observed findings", "By authority", observed["records_by_authority"], "authority"),
+            ("Observed findings", "By eCTD version", observed["records_by_ectd_version"], "ectd_version"),
+            ("Observed findings", "Unmapped diagnostic code", observed["unmapped_codes"], "code"),
         )
         rows = [
             (group, f"{dimension}: {item[key]}", str(item["count"]))
@@ -181,9 +187,11 @@ class ValidationErrorExplorerDialog(QDialog):
             for column, value in enumerate(values):
                 self.coverage_table.setItem(row, column, QTableWidgetItem(value))
         self.coverage_observed_note.setText(
-            f"Observed issue records in this knowledge-base view: {observed['record_count']}. "
-            "No validation-session report is loaded here. Open a validation report to "
-            "inspect observed issue-record enrichment and unmapped records."
+            f"Validation-session findings loaded: {observed['record_count']} | "
+            f"Unmapped records: {observed['unmapped_record_count']}. "
+            "Unmapped means no exact curated diagnostic entry was found. It does not "
+            "mean a regulatory criterion failed. Reopen this view after running validation "
+            "to inspect the latest findings."
         )
 
     def refresh_diagnostics(self) -> None:
