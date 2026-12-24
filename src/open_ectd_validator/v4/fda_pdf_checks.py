@@ -428,3 +428,79 @@ def validate_fda_v4_criterion_539(submission_root):
         "Replace the referenced PDF with a readable file or correct/remove the corrupt bookmark.",
         lambda path: _corrupt_external_bookmark_file(path, root),
     )
+
+
+def _bookmark_destination_exists(reader, destination):
+    """Return whether a local bookmark destination resolves to a page."""
+    try:
+        if isinstance(destination, (str, bytes)):
+            name = destination.decode("utf-8") if isinstance(destination, bytes) else str(destination)
+            destination = reader.named_destinations.get(name)
+            if destination is None:
+                return False
+        if hasattr(destination, "dest_array"):
+            destination = destination.dest_array
+        if hasattr(destination, "get_object"):
+            destination = destination.get_object()
+        if not isinstance(destination, (list, tuple)) or len(destination) < 2:
+            return "internal bookmark destination is not an inspectable destination array"
+        page_ref = destination[0]
+        page_object = page_ref.get_object() if hasattr(page_ref, "get_object") else page_ref
+        return reader.get_page_number(page_object) >= 0
+    except Exception as exc:
+        return f"internal bookmark destination could not be resolved: {type(exc).__name__}: {exc}"
+
+
+def _has_missing_bookmark_destination(path: Path):
+    """Detect local PDF bookmarks whose named destination or page is absent."""
+    with path.open("rb") as stream:
+        reader = PdfReader(stream, strict=False)
+        if reader.is_encrypted and not reader.decrypt(""):
+            return "password protected (see US-eCTD4-535)"
+        outline_root = reader.trailer["/Root"].get_object().get("/Outlines")
+        if outline_root is None:
+            return False
+        pending = [outline_root.get_object().get("/First")]
+        visited = set()
+        while pending:
+            reference = pending.pop()
+            if reference is None:
+                continue
+            try:
+                node = reference.get_object() if hasattr(reference, "get_object") else reference
+                identity = (getattr(reference, "idnum", None), getattr(reference, "generation", None))
+                if identity == (None, None):
+                    identity = id(node)
+                if identity in visited:
+                    continue
+                visited.add(identity)
+                if node.get("/First") is not None:
+                    pending.append(node.get("/First"))
+                if node.get("/Next") is not None:
+                    pending.append(node.get("/Next"))
+                destination = node.get("/Dest")
+                action = node.get("/A")
+                if action is not None:
+                    action = action.get_object() if hasattr(action, "get_object") else action
+                    if str(action.get("/S", "")) == "/GoTo":
+                        destination = action.get("/D")
+                if destination is None:
+                    continue
+                result = _bookmark_destination_exists(reader, destination)
+                if isinstance(result, str):
+                    return result
+                if not result:
+                    return True
+            except Exception as exc:
+                return f"bookmark tree could not be interpreted: {type(exc).__name__}: {exc}"
+    return False
+
+
+def validate_fda_v4_criterion_540(submission_root):
+    return _run(
+        submission_root,
+        "US-eCTD4-540",
+        "Bookmark has a non-existent named destination or page.",
+        "Update or remove the bookmark so it points to an existing named destination or page in the PDF.",
+        _has_missing_bookmark_destination,
+    )
