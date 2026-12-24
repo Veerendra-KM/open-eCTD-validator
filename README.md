@@ -374,6 +374,35 @@ Regional requirements remain separate from the harmonized ICH message rules. The
 
 The profile catalogue intentionally does not yet include GCC or Thailand rules. We need their current authority-specific technical packages and validation criteria before creating defensible rule manifests; a generic regional placeholder would risk suggesting nonexistent coverage.
 
+## GitHub Packages container image
+
+The headless CLI runtime is published to GitHub Container Registry (GHCR):
+
+```bash
+docker pull ghcr.io/veerendra-km/open-ectd-validator:latest
+docker run --rm ghcr.io/veerendra-km/open-ectd-validator:latest --help
+docker run --rm ghcr.io/veerendra-km/open-ectd-validator:latest --list-profiles
+```
+
+To validate a local submission without copying it into the image, mount the
+folder read-only and mount a separate report directory:
+
+```bash
+mkdir -p reports
+docker run --rm \
+  -v "$PWD/submission:/submission:ro" \
+  -v "$PWD/reports:/reports" \
+  ghcr.io/veerendra-km/open-ectd-validator:latest \
+  /submission --profile FDA-ECTD-4.0 --output /reports/report.json
+```
+
+The GHCR workflow builds and smoke-tests the image for pull requests, then
+publishes `latest` and a commit-SHA tag from `main`; version tags matching
+`v*` publish versioned tags. GitHub Packages has no native PyPI registry, so
+this is a container distribution, not a `pip` index. See
+[GitHub Packages distribution](docs/GITHUB_PACKAGES.md) for details,
+permissions and package-visibility setup.
+
 ## Quick start
 
 ```bash
