@@ -343,6 +343,7 @@ class VisualAnalyticsDialog(QDialog):
         self._build_reviewers()
         self._build_rules()
         self._build_exports()
+        self._build_history_insights()
         if self.document_history_metrics is not None:
             self._build_document_history_workspace()
         if self.portfolio_metrics is not None:
@@ -498,6 +499,76 @@ class VisualAnalyticsDialog(QDialog):
         ))
         self.tabs.addTab(page, "Management exports")
 
+
+    def _build_history_insights(self):
+        """Show finding deltas separately from diagnostic coverage and profile execution."""
+        page = QWidget()
+        layout = QVBoxLayout(page)
+        layout.addWidget(QLabel(
+            "Historical run analytics. Finding identity, diagnostic knowledge enrichment, "
+            "and profile execution are separate measures."
+        ))
+
+        history_rows = self.metrics.get("history_trend", [])
+        history_columns = [
+            ("run", "Run"), ("generated_at", "Generated at"),
+            ("new_findings", "New"), ("persistent_findings", "Persistent"),
+            ("not_reproduced", "Not reproduced"),
+            ("diagnostic_enrichment_changes", "Knowledge changes"),
+            ("profile_execution_changes", "Execution changes"),
+        ]
+        history_table = QTableWidget(len(history_rows), len(history_columns))
+        history_table.setHorizontalHeaderLabels([label for _, label in history_columns])
+        for row_index, row in enumerate(history_rows):
+            for column_index, (key, _label) in enumerate(history_columns):
+                history_table.setItem(row_index, column_index, QTableWidgetItem(str(row.get(key, ""))))
+        history_table.resizeColumnsToContents()
+        self.history_comparison_table = history_table
+        layout.addWidget(QLabel("Adjacent-run finding and execution changes"))
+        layout.addWidget(history_table)
+
+        coverage_rows = self.metrics.get("diagnostic_coverage_trend", [])
+        coverage_columns = [
+            ("run", "Run"), ("generated_at", "Generated at"),
+            ("matched", "Matched"), ("unmapped", "Unmapped"),
+            ("not_recorded", "Not recorded"), ("other", "Other statuses"),
+        ]
+        coverage_table = QTableWidget(len(coverage_rows), len(coverage_columns))
+        coverage_table.setHorizontalHeaderLabels([label for _, label in coverage_columns])
+        for row_index, row in enumerate(coverage_rows):
+            for column_index, (key, _label) in enumerate(coverage_columns):
+                coverage_table.setItem(row_index, column_index, QTableWidgetItem(str(row.get(key, ""))))
+        coverage_table.resizeColumnsToContents()
+        self.diagnostic_coverage_table = coverage_table
+        layout.addWidget(QLabel("Diagnostic knowledge enrichment coverage by run"))
+        layout.addWidget(coverage_table)
+
+        execution_rows = self.metrics.get("profile_execution_trend", [])
+        execution_columns = [
+            ("run", "Run"), ("generated_at", "Generated at"),
+            ("executed", "Executed"), ("not_evaluable", "Not evaluable"),
+            ("not_implemented", "Not implemented"),
+            ("not_recorded", "Not recorded"), ("other", "Other statuses"),
+        ]
+        execution_table = QTableWidget(len(execution_rows), len(execution_columns))
+        execution_table.setHorizontalHeaderLabels([label for _, label in execution_columns])
+        for row_index, row in enumerate(execution_rows):
+            for column_index, (key, _label) in enumerate(execution_columns):
+                execution_table.setItem(row_index, column_index, QTableWidgetItem(str(row.get(key, ""))))
+        execution_table.resizeColumnsToContents()
+        self.profile_execution_table = execution_table
+        layout.addWidget(QLabel("Profile execution states by run"))
+        layout.addWidget(execution_table)
+
+        layout.addWidget(QLabel(
+            "Interpretation: a finding not reproduced is not proven remediated. "
+            "Knowledge matching does not change a finding or regulatory criterion outcome. "
+            "Execution counts describe only profile data recorded in each report."
+        ))
+        scroll = QScrollArea()
+        scroll.setWidgetResizable(True)
+        scroll.setWidget(page)
+        self.tabs.addTab(scroll, "Run history insights")
 
     def _build_lifecycle_workspace(self):
         """Interactive application comparisons and sequence-aware finding filters."""

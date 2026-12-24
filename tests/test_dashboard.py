@@ -80,3 +80,57 @@ def test_resolution_timestamp_is_recorded_and_cleared_on_reopen():
     assert resolved["resolutions"]["f1"]["resolved_at"] == stamp.isoformat()
     reopened = update_resolution(resolved, "f1", status="Open", updated_at=stamp)
     assert reopened["resolutions"]["f1"]["resolved_at"] is None
+
+
+def test_dashboard_separates_finding_deltas_knowledge_coverage_and_profile_execution():
+    before = {
+        "generated_at": "2026-12-23T10:00:00+00:00",
+        "findings": [
+            {"finding_id": "F-1", "rule_id": "R1", "path": "0001/m1/a.xml",
+             "diagnostic_knowledge": {"status": "unmapped", "code": "D-1"}},
+            {"finding_id": "F-2", "rule_id": "R2", "path": "0001/m3/b.xml"},
+        ],
+        "profile_execution": {"rules": [
+            {"rule_id": "P-1", "status": "executed"},
+            {"rule_id": "P-2", "status": "not_evaluable"},
+        ]},
+    }
+    after = {
+        "generated_at": "2026-12-24T10:00:00+00:00",
+        "findings": [
+            {"finding_id": "F-1", "rule_id": "R1", "path": "0001/m1/a.xml",
+             "diagnostic_knowledge": {"status": "matched", "code": "D-1"}},
+            {"finding_id": "F-3", "rule_id": "R3", "path": "0002/m5/c.xml",
+             "diagnostic_knowledge": {"status": "unmapped", "code": "D-3"}},
+        ],
+        "profile_execution": {"rules": [
+            {"rule_id": "P-1", "status": "not_evaluable"},
+            {"rule_id": "P-3", "status": "not_implemented"},
+        ]},
+    }
+
+    result = build_dashboard_metrics([after, before])
+
+    assert result["history_trend"] == [{
+        "run": 2,
+        "generated_at": "2026-12-24T10:00:00+00:00",
+        "new_findings": 1,
+        "persistent_findings": 1,
+        "not_reproduced": 1,
+        "diagnostic_enrichment_changes": 1,
+        "profile_execution_changes": 3,
+    }]
+    assert result["diagnostic_coverage_trend"] == [
+        {"run": 1, "generated_at": "2026-12-23T10:00:00+00:00",
+         "matched": 0, "unmapped": 1, "not_recorded": 1, "other": 0},
+        {"run": 2, "generated_at": "2026-12-24T10:00:00+00:00",
+         "matched": 1, "unmapped": 1, "not_recorded": 0, "other": 0},
+    ]
+    assert result["profile_execution_trend"] == [
+        {"run": 1, "generated_at": "2026-12-23T10:00:00+00:00",
+         "executed": 1, "not_evaluable": 1, "not_implemented": 0,
+         "not_recorded": 0, "other": 0},
+        {"run": 2, "generated_at": "2026-12-24T10:00:00+00:00",
+         "executed": 0, "not_evaluable": 1, "not_implemented": 1,
+         "not_recorded": 0, "other": 0},
+    ]
