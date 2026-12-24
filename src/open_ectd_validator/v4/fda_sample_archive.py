@@ -85,6 +85,29 @@ class FDAArchiveInspection:
 
     def to_dict(self) -> dict[str, Any]:
         diagnostic_database = load_validation_error_database()
+        enriched_issues = [
+            enrich_finding_record_with_knowledge(
+                asdict(item), database=diagnostic_database
+            )
+            for item in self.issues
+        ]
+        issue_diagnostics = [
+            {
+                "issue_index": index,
+                "issue_code": issue.code,
+                "match_status": (
+                    "matched"
+                    if item["diagnostic_knowledge"].get("status") == "matched"
+                    else "unmapped"
+                ),
+                "diagnostic": (
+                    item["diagnostic_knowledge"]
+                    if item["diagnostic_knowledge"].get("status") == "matched"
+                    else None
+                ),
+            }
+            for index, (issue, item) in enumerate(zip(self.issues, enriched_issues))
+        ]
         return {
             "archive_filename": self.archive_filename,
             "archive_size_bytes": self.archive_size_bytes,
@@ -92,12 +115,8 @@ class FDAArchiveInspection:
             "counts": self.counts,
             "members": [asdict(item) for item in self.members],
             "messages": [asdict(item) for item in self.messages],
-            "issues": [
-                enrich_finding_record_with_knowledge(
-                    asdict(item), database=diagnostic_database
-                )
-                for item in self.issues
-            ],
+            "issues": enriched_issues,
+            "issue_diagnostics": issue_diagnostics,
             "interpretation_boundary": {
                 "activity_start_classification": "not_evaluable",
                 "sample_content_is_normative": False,
