@@ -239,8 +239,9 @@ def test_539_flags_remote_bookmark_to_corrupt_pdf(tmp_path):
     (tmp_path / "corrupt.pdf").write_bytes(b"%PDF-1.7\nnot a valid PDF structure")
     _pdf_with_remote_bookmark(tmp_path / "bookmarks.pdf", "corrupt.pdf")
     result = check_539(tmp_path)
-    assert [finding.path for finding in result] == ["bookmarks.pdf"]
-    assert result[0].rule_id == "US-eCTD4-539"
+    assert result.status == "not_evaluable"
+    assert [finding.path for finding in result.findings] == ["bookmarks.pdf"]
+    assert result.findings[0].rule_id == "US-eCTD4-539"
 
 
 def test_539_accepts_remote_bookmark_to_readable_pdf(tmp_path):
