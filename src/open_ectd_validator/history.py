@@ -160,6 +160,11 @@ def load_report_history(submission_root):
         try:
             report = json.loads(path.read_text(encoding="utf-8"))
             if isinstance(report, dict) and isinstance(report.get("findings"), list):
+                # Keep the historical loader's report-only return contract. Snapshot
+                # envelope metadata remains on disk and is intentionally not injected
+                # into report objects consumed by existing analytics.
+                report.pop("snapshot_schema", None)
+                report.pop("snapshot_id", None)
                 reports.append(report)
         except (OSError, json.JSONDecodeError):
             continue
