@@ -82,7 +82,7 @@ The table below is current. 34 criteria have scoped independent pre-checks; US-e
 | US-eCTD4-542 | External bookmark | Warning | implemented_independent_precheck |
 | US-eCTD4-543 | Inactive bookmark | Warning | implemented_independent_precheck |
 | US-eCTD4-544 | Non-relative bookmark | Warning | implemented_independent_precheck |
-| US-eCTD4-545 | Bookmark does not inherit zoom | Warning | not_implemented |
+| US-eCTD4-545 | Bookmark does not inherit zoom | Warning | implemented_independent_precheck |
 | US-eCTD4-546 | Broken hyperlink | Warning | not_implemented |
 | US-eCTD4-547 | Corrupt link | Warning | not_implemented |
 | US-eCTD4-548 | Link has non-existent named destination or page | Warning | not_implemented |
@@ -808,3 +808,16 @@ flags rooted POSIX paths, drive-qualified Windows paths, and UNC paths. Relative
 file paths are accepted. URI and Launch actions remain in the US-eCTD4-542
 scope; missing relative targets remain in US-eCTD4-538. This is a structural
 pre-check and does not claim full PDF conformance.
+
+
+## US-eCTD4-545 implementation and evidence
+
+US-eCTD4-545 is a Warning-level FDA criterion (effective 2024-09-16).
+The pre-check traverses PDF outline entries and inspects explicit bookmark
+destinations. It accepts XYZ destinations only when the zoom operand is null
+or zero, which preserves the current viewer magnification. Fit, FitH, FitV,
+FitR and other destination modes are reported because they select a view
+instead of inheriting the current zoom. Named destinations are resolved
+through the PDF reader's name tree. Password-protected or malformed bookmark
+structures remain not evaluable. This is a scoped structural pre-check, not
+a complete assessment of PDF viewer behavior.
