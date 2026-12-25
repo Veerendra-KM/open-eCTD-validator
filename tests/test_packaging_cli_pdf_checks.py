@@ -28,6 +28,7 @@ from open_ectd_validator.v4.fda_pdf_checks import (
     validate_fda_v4_criterion_549 as check_549,
     validate_fda_v4_criterion_551 as check_551,
     validate_fda_v4_criterion_550 as check_550,
+    validate_fda_v4_criterion_552 as check_552,
 )
 
 
@@ -50,7 +51,7 @@ def test_default_profile_directory_has_profiles():
     assert (default_profile_directory() / "fda_ectd_4_0.yaml").is_file()
 
 
-@pytest.mark.parametrize("check", [check_533, check_534, check_535, check_536, check_537, check_538, check_539, check_540, check_541, check_542, check_543, check_544, check_545, check_546, check_547, check_548, check_549])
+@pytest.mark.parametrize("check", [check_533, check_534, check_535, check_536, check_537, check_538, check_539, check_540, check_541, check_542, check_543, check_544, check_545, check_546, check_547, check_548, check_549, check_550, check_551, check_552])
 def test_pdf_checks_not_applicable_without_pdfs(tmp_path, check):
     assert check(tmp_path).status == "not_applicable"
 
@@ -958,5 +959,36 @@ def test_551_does_not_duplicate_missing_destination_check(tmp_path):
 def test_551_marks_password_protected_pdf_not_evaluable(tmp_path):
     _blank(tmp_path / "locked.pdf", password="secret")
     result = check_551(tmp_path)
+    assert result.status == "not_evaluable"
+    assert "US-eCTD4-535" in result.detail
+
+
+def test_552_flags_absolute_posix_hyperlink(tmp_path):
+    _pdf_with_file_hyperlink(tmp_path / "absolute.pdf", "/opt/submission/target.pdf")
+    result = check_552(tmp_path)
+    assert [finding.path for finding in result] == ["absolute.pdf"]
+    assert result[0].rule_id == "US-eCTD4-552"
+
+
+def test_552_flags_absolute_windows_hyperlink(tmp_path):
+    _pdf_with_file_hyperlink(tmp_path / "drive.pdf", r"C:\\submission\\target.pdf")
+    assert [finding.path for finding in check_552(tmp_path)] == ["drive.pdf"]
+
+
+def test_552_accepts_relative_package_hyperlink(tmp_path):
+    (tmp_path / "appendix").mkdir()
+    _blank(tmp_path / "appendix" / "target.pdf")
+    _pdf_with_file_hyperlink(tmp_path / "relative.pdf", "appendix/target.pdf")
+    assert check_552(tmp_path) == []
+
+
+def test_552_does_not_classify_web_uri_as_non_relative_file_target(tmp_path):
+    _pdf_with_hyperlink_action(tmp_path / "web.pdf", "/URI", uri="https://example.invalid")
+    assert check_552(tmp_path) == []
+
+
+def test_552_marks_password_protected_pdf_not_evaluable(tmp_path):
+    _blank(tmp_path / "locked.pdf", password="secret")
+    result = check_552(tmp_path)
     assert result.status == "not_evaluable"
     assert "US-eCTD4-535" in result.detail

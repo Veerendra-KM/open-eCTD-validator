@@ -89,7 +89,7 @@ The table below is current. 36 criteria have scoped independent pre-checks; US-e
 | US-eCTD4-549 | Multiple action hyperlink | Warning | implemented_independent_precheck |
 | US-eCTD4-550 | External hyperlink | Warning | implemented_independent_precheck |
 | US-eCTD4-551 | Inactive hyperlink | Warning | implemented_independent_precheck |
-| US-eCTD4-552 | Non-relative hyperlink | Warning | not_implemented |
+| US-eCTD4-552 | Non-relative hyperlink | Warning | implemented_independent_precheck |
 | US-eCTD4-553 | Link does not inherit zoom | Warning | not_implemented |
 
 ## US-eCTD4-543 implementation and evidence
@@ -881,3 +881,17 @@ dictionary containing a chained `/Next` action. Direct destinations without
 an action dictionary are not treated as multiple actions. Password-protected
 or malformed structures may be not evaluable. This check is distinct from
 US-eCTD4-541, which inspects PDF outline bookmarks.
+
+
+## US-eCTD4-552 implementation and evidence
+
+US-eCTD4-552 is a Warning-level criterion effective 2024-09-16. The scoped
+pre-check inspects PDF Link annotation GoToR action dictionaries and flags
+absolute POSIX paths, absolute Windows paths and file:// targets, including
+those nested in /Next action chains. Relative package file targets are not
+flagged. Web and email URI actions remain within US-eCTD4-550.
+
+Boundary: this structural check does not test every PDF viewer's navigation
+behavior, resolve operating-system-specific paths on the reviewer's workstation,
+or establish complete FDA-equivalent PDF validation. Password-protected and
+malformed link structures may be not evaluable.

@@ -1258,6 +1258,78 @@ def _has_inactive_hyperlink(path: Path):
     return False
 
 
+def _absolute_hyperlink_action(action):
+    """Detect absolute file targets in GoToR actions, including chained actions."""
+    try:
+        if isinstance(action, (list, tuple)):
+            for item in action:
+                result = _absolute_hyperlink_action(item)
+                if isinstance(result, str) or result:
+                    return result
+            return False
+        if hasattr(action, "get_object"):
+            action = action.get_object()
+        if not hasattr(action, "get"):
+            return "hyperlink action is not an inspectable dictionary"
+        if str(action.get("/S", "")) == "/GoToR":
+            file_spec = action.get("/F")
+            if hasattr(file_spec, "get_object"):
+                file_spec = file_spec.get_object()
+            if isinstance(file_spec, dict):
+                file_spec = file_spec.get("/UF") or file_spec.get("/F")
+            if file_spec is None:
+                return "remote hyperlink has no interpretable file specification"
+            if isinstance(file_spec, bytes):
+                file_spec = file_spec.decode("utf-8")
+            target = str(file_spec).strip()
+            if target.casefold().startswith("file://"):
+                return True
+            if Path(target).is_absolute() or PureWindowsPath(target).is_absolute():
+                return True
+        next_action = action.get("/Next")
+        if next_action is not None:
+            return _absolute_hyperlink_action(next_action)
+        return False
+    except Exception as exc:
+        return f"hyperlink action could not be interpreted: {type(exc).__name__}: {exc}"
+
+
+def _has_non_relative_hyperlink(path: Path):
+    """Detect absolute file targets in PDF Link annotation actions."""
+    with path.open("rb") as stream:
+        reader = PdfReader(stream, strict=False)
+        if reader.is_encrypted and not reader.decrypt(""):
+            return "password protected (see US-eCTD4-535)"
+        for page in reader.pages:
+            annotations = page.get("/Annots")
+            if annotations is None:
+                continue
+            for reference in annotations.get_object():
+                try:
+                    annotation = reference.get_object() if hasattr(reference, "get_object") else reference
+                    if str(annotation.get("/Subtype", "")) != "/Link":
+                        continue
+                    action = annotation.get("/A")
+                    if action is None:
+                        continue
+                    result = _absolute_hyperlink_action(action)
+                    if isinstance(result, str) or result:
+                        return result
+                except Exception as exc:
+                    return f"hyperlink annotation could not be interpreted: {type(exc).__name__}: {exc}"
+    return False
+
+
+def validate_fda_v4_criterion_552(submission_root):
+    return _run(
+        submission_root,
+        "US-eCTD4-552",
+        "PDF hyperlink references an absolute file location rather than a relative target.",
+        "Replace absolute file targets with paths relative to the containing PDF and within the submission package.",
+        _has_non_relative_hyperlink,
+    )
+
+
 def validate_fda_v4_criterion_551(submission_root):
     return _run(
         submission_root,
