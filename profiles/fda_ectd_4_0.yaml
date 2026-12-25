@@ -655,6 +655,20 @@ rules:
       protected or malformed bookmark trees are not evaluable.
     source_ids: [fda_pdf_specification, fda_validation_criteria]
 
+  - rule_id: US-eCTD4-544
+    title: FDA bookmarks use relative file paths
+    status: implemented_independent_precheck
+    regulatory_criterion: true
+    regulatory_severity: Warning
+    effective_date: "2024-09-16"
+    description: >
+      Inspects PDF outline GoToR actions and reports rooted or drive-qualified
+      file paths. Relative paths are accepted. URI and Launch actions remain
+      covered by US-eCTD4-542; missing relative targets remain covered by
+      US-eCTD4-538. Password-protected or malformed bookmark structures are
+      not evaluable.
+    source_ids: [fda_pdf_specification, fda_validation_criteria]
+
   - rule_id: US-eCTD4-558
     title: FDA Regional Implementation Guide OID in message header
     status: implemented_independent_precheck

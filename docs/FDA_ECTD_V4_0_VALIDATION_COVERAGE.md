@@ -81,7 +81,7 @@ The table below is current. 34 criteria have scoped independent pre-checks; US-e
 | US-eCTD4-541 | Multiple action bookmark | Warning | implemented_independent_precheck |
 | US-eCTD4-542 | External bookmark | Warning | implemented_independent_precheck |
 | US-eCTD4-543 | Inactive bookmark | Warning | implemented_independent_precheck |
-| US-eCTD4-544 | Non-relative bookmark | Warning | not_implemented |
+| US-eCTD4-544 | Non-relative bookmark | Warning | implemented_independent_precheck |
 | US-eCTD4-545 | Bookmark does not inherit zoom | Warning | not_implemented |
 | US-eCTD4-546 | Broken hyperlink | Warning | not_implemented |
 | US-eCTD4-547 | Corrupt link | Warning | not_implemented |
@@ -798,3 +798,13 @@ all possible PDF action extensions are safe or fully interpreted.
 
 Source: [FDA Specifications for eCTD v4.0 Validation Criteria v1.7,
 US-eCTD4-542](https://www.fda.gov/media/194434/download).
+
+
+## US-eCTD4-544 implementation and evidence
+
+US-eCTD4-544 is a Warning-level FDA criterion (effective 2024-09-16).
+The independent pre-check inspects PDF outline GoToR file specifications and
+flags rooted POSIX paths, drive-qualified Windows paths, and UNC paths. Relative
+file paths are accepted. URI and Launch actions remain in the US-eCTD4-542
+scope; missing relative targets remain in US-eCTD4-538. This is a structural
+pre-check and does not claim full PDF conformance.
