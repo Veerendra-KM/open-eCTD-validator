@@ -1091,6 +1091,82 @@ def _has_corrupt_hyperlink(path: Path, submission_root: Path):
     return False
 
 
+
+def _link_destination_exists(reader, destination):
+    """Resolve a local hyperlink destination to a page or named destination."""
+    try:
+        if isinstance(destination, (str, bytes)):
+            name = destination.decode("utf-8") if isinstance(destination, bytes) else str(destination)
+            named = reader.named_destinations.get(name)
+            if named is None:
+                named = reader.named_destinations.get(name.lstrip("/"))
+            if named is None:
+                return False
+            destination = getattr(named, "dest_array", None)
+            if destination is None:
+                return "named hyperlink destination has no inspectable destination array"
+        if hasattr(destination, "dest_array"):
+            destination = destination.dest_array
+        if hasattr(destination, "get_object"):
+            destination = destination.get_object()
+        if not isinstance(destination, (list, tuple)) or len(destination) < 2:
+            return "hyperlink destination is not an inspectable destination array"
+        page_ref = destination[0]
+        page_object = page_ref.get_object() if hasattr(page_ref, "get_object") else page_ref
+        try:
+            reader.get_page_number(page_object)
+        except (ValueError, IndexError):
+            return False
+        return True
+    except Exception as exc:
+        return f"hyperlink destination could not be resolved: {type(exc).__name__}: {exc}"
+
+
+def _has_missing_link_destination(path: Path):
+    """Detect Link annotations with missing local named destinations or pages."""
+    with path.open("rb") as stream:
+        reader = PdfReader(stream, strict=False)
+        if reader.is_encrypted and not reader.decrypt(""):
+            return "password protected (see US-eCTD4-535)"
+        for page in reader.pages:
+            annotations = page.get("/Annots")
+            if annotations is None:
+                continue
+            for reference in annotations.get_object():
+                annotation = reference.get_object() if hasattr(reference, "get_object") else reference
+                if str(annotation.get("/Subtype", "")) != "/Link":
+                    continue
+                destination = annotation.get("/Dest")
+                if destination is None:
+                    action = annotation.get("/A")
+                    if action is None:
+                        continue
+                    action = action.get_object() if hasattr(action, "get_object") else action
+                    if not hasattr(action, "get"):
+                        return "hyperlink action is not an inspectable dictionary"
+                    # Remote-file and URI actions have separate FDA criteria.
+                    if str(action.get("/S", "")) != "/GoTo":
+                        continue
+                    destination = action.get("/D")
+                if destination is None:
+                    return "internal hyperlink action has no destination"
+                result = _link_destination_exists(reader, destination)
+                if isinstance(result, str) or not result:
+                    return result if isinstance(result, str) else True
+    return False
+
+
+def validate_fda_v4_criterion_548(submission_root):
+    return _run(
+        submission_root,
+        "US-eCTD4-548",
+        "PDF hyperlink points to a named destination or page that does not exist.",
+        "Update the hyperlink to reference an existing named destination or page, or remove the invalid link.",
+        _has_missing_link_destination,
+    )
+
+
+
 def validate_fda_v4_criterion_547(submission_root):
     root = Path(submission_root).resolve()
     return _run(
