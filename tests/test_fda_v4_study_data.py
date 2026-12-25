@@ -5,8 +5,8 @@ import pyreadstat
 from open_ectd_validator.v4.fda_study_data import validate_fda_v4_criterion_554
 from open_ectd_validator.rule_engine import RuleHandlerOutcome
 
-TYPE_OID = "2.16.840.1.113883.3.989.2.2.1.5.2"
-STUDY_OID = "2.16.840.1.113883.3.989.2.2.1.5.4"
+TYPE_OID = "2.16.840.1.113883.3.989.2.2.1.5.4"
+STUDY_OID = "1.2.3.4.5"
 
 def _xpt(path: Path, *, studyid=None, sprefid=None):
     frame = pd.DataFrame({

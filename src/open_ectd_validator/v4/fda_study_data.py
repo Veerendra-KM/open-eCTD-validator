@@ -7,7 +7,7 @@ from ..models import Finding
 from ..rule_engine import RuleHandlerOutcome
 
 _STUDY_KEYWORD_TYPE = "ich_keyword_type_8"
-_STUDY_KEYWORD_TYPE_OID = "2.16.840.1.113883.3.989.2.2.1.5.2"
+_STUDY_KEYWORD_TYPE_OID = "2.16.840.1.113883.3.989.2.2.1.5.4"
 
 def _parse_xml(path: Path):
     parser = etree.XMLParser(resolve_entities=False, no_network=True, load_dtd=False, recover=False, huge_tree=False)
