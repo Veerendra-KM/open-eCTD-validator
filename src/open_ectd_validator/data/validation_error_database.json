@@ -1,7 +1,7 @@
 {
   "schema_version": "open-ectd-validation-error-database/1.0",
-  "database_version": "2026.12.23.3",
-  "description": "Starter, evidence-scoped diagnostic knowledge base. Diagnostic entries document known application diagnostics; regulatory_rules are reference records and do not imply executable coverage.",
+  "database_version": "2026.12.25.1",
+  "description": "Curated, versioned offline diagnostic knowledge base. Diagnostic entries document application diagnostics; regulatory_rules are separate reference records and do not imply executable coverage.",
   "diagnostics": [
     {
       "code": "ARCHIVE_UNREADABLE",
@@ -962,6 +962,60 @@
       "implementation_refs": [
         "src/open_ectd_validator/v4/submission_activity.py",
         "src/open_ectd_validator/v4/application_history.py"
+      ]
+    },
+    {
+      "code": "PDF_LINK_TARGET_MISSING",
+      "title": "PDF hyperlink target is missing",
+      "description": "A PDF remote GoTo link references a package-relative file that is absent from the submission package.",
+      "category": "pdf_navigation",
+      "severity": "high",
+      "status": "active",
+      "authorities": [
+        "FDA"
+      ],
+      "ectd_versions": [
+        "4.0"
+      ],
+      "detection_stage": "pdf_link_inspection",
+      "remediation": [
+        "Restore the referenced file at the expected package-relative location, or correct/remove the hyperlink.",
+        "Confirm that the link target remains within the submission package."
+      ],
+      "source_references": [
+        "FDA Specifications for eCTD v4.0 Validation Criteria v1.7, US-eCTD4-546 (Broken hyperlink); implementation is a scoped package-relative PDF Link annotation pre-check."
+      ],
+      "implementation_refs": [
+        "src/open_ectd_validator/v4/fda_pdf_checks.py",
+        "src/open_ectd_validator/validator.py",
+        "profiles/fda_ectd_4_0.yaml"
+      ]
+    },
+    {
+      "code": "PDF_LINK_TARGET_UNREADABLE",
+      "title": "PDF hyperlink target exists but cannot be opened",
+      "description": "A PDF remote GoTo link references an existing package-relative file that cannot be opened by the validator's scoped target inspection.",
+      "category": "pdf_navigation",
+      "severity": "high",
+      "status": "active",
+      "authorities": [
+        "FDA"
+      ],
+      "ectd_versions": [
+        "4.0"
+      ],
+      "detection_stage": "pdf_link_inspection",
+      "remediation": [
+        "Replace or regenerate the unreadable linked file from an authoritative source.",
+        "Verify that the linked PDF has a valid header and readable page tree; remove or correct the link if the target is not intended."
+      ],
+      "source_references": [
+        "FDA Specifications for eCTD v4.0 Validation Criteria v1.7, US-eCTD4-547 (Corrupt link); implementation is a scoped package-relative PDF Link annotation pre-check."
+      ],
+      "implementation_refs": [
+        "src/open_ectd_validator/v4/fda_pdf_checks.py",
+        "src/open_ectd_validator/validator.py",
+        "profiles/fda_ectd_4_0.yaml"
       ]
     }
   ],
