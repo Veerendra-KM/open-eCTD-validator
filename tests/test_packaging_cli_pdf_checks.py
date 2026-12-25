@@ -20,6 +20,7 @@ from open_ectd_validator.v4.fda_pdf_checks import (
     validate_fda_v4_criterion_541 as check_541,
     validate_fda_v4_criterion_542 as check_542,
     validate_fda_v4_criterion_543 as check_543,
+    validate_fda_v4_criterion_544 as check_544,
 )
 
 
@@ -42,7 +43,7 @@ def test_default_profile_directory_has_profiles():
     assert (default_profile_directory() / "fda_ectd_4_0.yaml").is_file()
 
 
-@pytest.mark.parametrize("check", [check_533, check_534, check_535, check_536, check_537, check_538, check_539, check_540, check_541, check_542, check_543])
+@pytest.mark.parametrize("check", [check_533, check_534, check_535, check_536, check_537, check_538, check_539, check_540, check_541, check_542, check_543, check_544])
 def test_pdf_checks_not_applicable_without_pdfs(tmp_path, check):
     assert check(tmp_path).status == "not_applicable"
 
@@ -431,5 +432,49 @@ def test_543_accepts_section_heading_with_child_bookmark(tmp_path):
 def test_543_marks_password_protected_pdf_not_evaluable(tmp_path):
     _blank(tmp_path / "locked.pdf", password="secret")
     result = check_543(tmp_path)
+    assert result.status == "not_evaluable"
+    assert "US-eCTD4-535" in result.detail
+
+
+
+def _pdf_with_bookmark_file_target(path, target):
+    from pypdf.generic import DictionaryObject, NameObject, TextStringObject
+
+    writer = PdfWriter()
+    page = writer.add_blank_page(width=72, height=72)
+    bookmark = writer.add_outline_item("File bookmark", page)
+    item = bookmark.get_object()
+    item.pop("/A", None)
+    item.pop("/Dest", None)
+    action = DictionaryObject({
+        NameObject("/S"): NameObject("/GoToR"),
+        NameObject("/F"): TextStringObject(target),
+    })
+    item[NameObject("/A")] = writer._add_object(action)
+    with path.open("wb") as stream:
+        writer.write(stream)
+
+
+def test_544_flags_absolute_posix_bookmark_path(tmp_path):
+    _pdf_with_bookmark_file_target(tmp_path / "absolute.pdf", "/opt/submission/target.pdf")
+    result = check_544(tmp_path)
+    assert [finding.path for finding in result] == ["absolute.pdf"]
+    assert result[0].rule_id == "US-eCTD4-544"
+
+
+def test_544_flags_absolute_windows_bookmark_path(tmp_path):
+    _pdf_with_bookmark_file_target(tmp_path / "drive.pdf", r"C:\\submission\\target.pdf")
+    result = check_544(tmp_path)
+    assert [finding.path for finding in result] == ["drive.pdf"]
+
+
+def test_544_accepts_relative_bookmark_path(tmp_path):
+    _pdf_with_bookmark_file_target(tmp_path / "relative.pdf", "target.pdf")
+    assert check_544(tmp_path) == []
+
+
+def test_544_marks_password_protected_pdf_not_evaluable(tmp_path):
+    _blank(tmp_path / "locked.pdf", password="secret")
+    result = check_544(tmp_path)
     assert result.status == "not_evaluable"
     assert "US-eCTD4-535" in result.detail
