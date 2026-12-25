@@ -23,7 +23,7 @@ The FDA-specific rule IDs below are taken from Section 3, Summary of eCTD v4.0 V
 
 ## Current status (2026-12-24)
 
-The table below is current. 37 criteria have scoped independent pre-checks; US-eCTD4-536 remains partial. US-eCTD4-563 is a declaration-level check only. US-eCTD4-560, -561 and -563 require a history admission manifest (desktop picker or `--history-manifest`). US-eCTD4-534 checks PDF navigation mode and explicit internal-destination zoom; US-eCTD4-538 and -539 check package-local remote bookmark targets. These are scoped pre-checks, not full PDF or FDA regional validation.
+The table below is current. 38 criteria have scoped independent pre-checks; US-eCTD4-536 remains partial. US-eCTD4-563 is a declaration-level check only. US-eCTD4-560, -561 and -563 require a history admission manifest (desktop picker or `--history-manifest`). US-eCTD4-534 checks PDF navigation mode and explicit internal-destination zoom; US-eCTD4-538 and -539 check package-local remote bookmark targets. These are scoped pre-checks, not full PDF or FDA regional validation.
 
 ## FDA-specific criteria inventory
 
@@ -55,7 +55,7 @@ The table below is current. 37 criteria have scoped independent pre-checks; US-e
 | US-eCTD4-517 | Correct document type must be used for standardized datasets and corresponding define.xml files in specified headings | High Error | not_implemented |
 | US-eCTD4-518 | Required DM or ADSL datasets and define.xml must be submitted for SEND, SDTM or ADaM data in specified headings | High Error | not_implemented |
 | US-eCTD4-519 | For each study, no more than one dataset of the same file name and document title should be active | Warning | not_implemented |
-| US-eCTD4-554 | Study Id in the Study Id and Study Title Keyword Definition should match STUDYID or SPREFID in the referenced Trial Summary (ts.xpt) file | Warning | not_implemented |
+| US-eCTD4-554 | Study Id in the Study Id and Study Title Keyword Definition should match STUDYID or SPREFID in the referenced Trial Summary (ts.xpt) file | Warning | implemented_independent_precheck |
 | US-eCTD4-555 | Only one Study Id and Study Title Keyword code under the same eCTD heading should have the same Study Id | Warning | not_implemented |
 | US-eCTD4-520 | A 2253 submission includes the most current Product Labeling in section 1.14.6 | High Error | not_implemented |
 | US-eCTD4-521 | The only valid FDA Form to include in a Promotional Labeling Submission is a 2253 | High Error | not_implemented |
@@ -911,3 +911,30 @@ Boundary: this is a structural PDF dictionary check, not a rendering test or
 proof of identical behavior across PDF viewers. Password-protected or malformed
 structures may be not evaluable. It does not establish complete FDA PDF or
 regional validation.
+
+
+## US-eCTD4-554 Study Id to Trial Summary consistency pre-check
+
+The handler resolves the application-level ICH Study Id Study Title Keyword
+Definition (keyword type `ich_keyword_type_8`) and matches its exact
+code/codeSystem pair to Context of Use keywords. It follows the Context of Use
+Document Reference to the application Document and its package-relative file
+reference, selecting linked `ts.xpt` files. The XPORT reader compares the
+Study Id against available `STUDYID` and `SPREFID` values.
+
+Unreadable XPT files, missing or ambiguous links, unsafe paths, or absent
+identifier columns are reported as not evaluable, not as passing. Packages
+without a Study Id Study Title Keyword Definition are marked not applicable.
+
+Implementation:
+- Handler: `validate_fda_v4_criterion_554` in
+  `src/open_ectd_validator/v4/fda_study_data.py`.
+- Runtime dispatch: FDA eCTD v4.0 profile only.
+- SAS XPORT reader: `pyreadstat`.
+- Severity: Warning; effective 2024-09-16.
+- Regression fixtures cover exact STUDYID match, SPREFID-only match,
+  mismatch, missing link and unreadable XPT.
+
+Boundary: this is a scoped identifier cross-reference pre-check. It does not
+validate full Trial Summary structure, SDTM conformance, define.xml, study
+data standards applicability, or all FDA study-data requirements.
