@@ -916,3 +916,99 @@ def validate_fda_v4_criterion_545(submission_root):
         "Set each bookmark destination to inherit the current magnification, using an XYZ destination with a null or zero zoom operand.",
         _has_non_inherit_zoom_bookmark,
     )
+
+
+def _relative_link_file_target(file_spec, pdf_path: Path, submission_root: Path):
+    """Resolve a relative GoToR hyperlink file specification within the package."""
+    if hasattr(file_spec, "get_object"):
+        file_spec = file_spec.get_object()
+    if isinstance(file_spec, dict):
+        file_spec = file_spec.get("/UF") or file_spec.get("/F")
+    if file_spec is None:
+        return "remote hyperlink has no interpretable file specification"
+    if isinstance(file_spec, bytes):
+        try:
+            file_spec = file_spec.decode("utf-8")
+        except UnicodeDecodeError:
+            return "hyperlink file specification is not UTF-8 text"
+    target_text = str(file_spec).strip()
+    if not target_text:
+        return "remote hyperlink file specification is empty"
+    # Web/email URIs and rooted paths are handled by separate hyperlink criteria.
+    if re.match(r"^[A-Za-z][A-Za-z0-9+.-]*:", target_text) or target_text.startswith("//"):
+        return False
+    windows_path = PureWindowsPath(target_text)
+    if Path(target_text).is_absolute() or windows_path.is_absolute():
+        return "absolute hyperlink target is outside the relative-file check (see US-eCTD4-552)"
+    normalized = target_text.replace("\\", "/")
+    target = (pdf_path.parent / Path(normalized)).resolve()
+    try:
+        target.relative_to(submission_root.resolve())
+    except ValueError:
+        return "hyperlink target escapes the selected submission package"
+    return not target.is_file()
+
+
+def _broken_link_action(action, pdf_path: Path, submission_root: Path, visited=None):
+    """Inspect file-navigation actions without treating URI or internal links as files."""
+    if visited is None:
+        visited = set()
+    if hasattr(action, "get_object"):
+        action = action.get_object()
+    if isinstance(action, (list, tuple)):
+        for item in action:
+            result = _broken_link_action(item, pdf_path, submission_root, visited)
+            if isinstance(result, str) or result:
+                return result
+        return False
+    if not hasattr(action, "get"):
+        return "hyperlink action is not an inspectable dictionary"
+    identity = id(action)
+    if identity in visited:
+        return "hyperlink action chain contains a cycle"
+    visited.add(identity)
+    action_type = str(action.get("/S", ""))
+    result = False
+    if action_type == "/GoToR":
+        result = _relative_link_file_target(action.get("/F"), pdf_path, submission_root)
+    next_action = action.get("/Next")
+    if next_action is not None:
+        next_result = _broken_link_action(next_action, pdf_path, submission_root, visited)
+        if isinstance(next_result, str) or next_result:
+            return next_result
+    return result
+
+
+def _has_broken_hyperlink(path: Path, submission_root: Path):
+    """Detect package-relative PDF link annotations whose target file is absent."""
+    with path.open("rb") as stream:
+        reader = PdfReader(stream, strict=False)
+        if reader.is_encrypted and not reader.decrypt(""):
+            return "password protected (see US-eCTD4-535)"
+        for page in reader.pages:
+            annotations = page.get("/Annots")
+            if annotations is None:
+                continue
+            for reference in annotations.get_object():
+                annotation = reference.get_object() if hasattr(reference, "get_object") else reference
+                if str(annotation.get("/Subtype", "")) != "/Link":
+                    continue
+                action = annotation.get("/A")
+                if action is None:
+                    # /Dest is an internal page/name destination, not a file hyperlink.
+                    continue
+                result = _broken_link_action(action, path, submission_root)
+                if isinstance(result, str) or result:
+                    return result
+    return False
+
+
+def validate_fda_v4_criterion_546(submission_root):
+    root = Path(submission_root).resolve()
+    return _run(
+        root,
+        "US-eCTD4-546",
+        "PDF contains a hyperlink pointing to a file that does not exist.",
+        "Restore the referenced file within the submission package or correct/remove the broken hyperlink.",
+        lambda path: _has_broken_hyperlink(path, root),
+    )
