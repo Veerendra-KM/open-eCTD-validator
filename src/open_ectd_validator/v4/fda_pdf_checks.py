@@ -819,3 +819,100 @@ def validate_fda_v4_criterion_544(submission_root):
         "Replace rooted or drive-qualified bookmark file paths with relative paths that remain valid when the submission is moved to the Agency's network environment.",
         _has_non_relative_bookmark,
     )
+
+
+
+def _bookmark_destination(reader, value):
+    """Resolve an outline destination array, including named destinations."""
+    if hasattr(value, "get_object"):
+        value = value.get_object()
+    if isinstance(value, (str, bytes)):
+        key = value.decode("utf-8") if isinstance(value, bytes) else value
+        named = reader.named_destinations.get(key)
+        if named is None:
+            # PDF name objects stringify with a leading slash; try that form too.
+            named = reader.named_destinations.get(str(key).lstrip("/"))
+        if named is None:
+            return "named bookmark destination could not be resolved"
+        value = getattr(named, "dest_array", None)
+        if value is None:
+            return "named bookmark destination has no explicit destination array"
+    if hasattr(value, "get_object"):
+        value = value.get_object()
+    if not isinstance(value, (list, tuple)):
+        return "bookmark destination is not a PDF destination array"
+    if len(value) < 2:
+        return "bookmark destination array is incomplete"
+    mode = str(value[1])
+    if mode == "/XYZ":
+        if len(value) < 5:
+            return "XYZ bookmark destination has no zoom operand"
+        zoom = value[4]
+        if hasattr(zoom, "get_object"):
+            zoom = zoom.get_object()
+        if zoom is None or str(zoom) == "NullObject":
+            return False
+        try:
+            return float(zoom) != 0
+        except (TypeError, ValueError):
+            return "XYZ bookmark zoom operand is malformed"
+    # Fit, FitH, FitV, FitR and other destination modes choose a view
+    # rather than preserving the reviewer's current magnification.
+    return True
+
+
+def _has_non_inherit_zoom_bookmark(path: Path):
+    """Detect outline destinations that set a zoom instead of inheriting it."""
+    with path.open("rb") as stream:
+        reader = PdfReader(stream, strict=False)
+        if reader.is_encrypted and not reader.decrypt(""):
+            return "password protected (see US-eCTD4-535)"
+        outline_root = reader.trailer["/Root"].get_object().get("/Outlines")
+        if outline_root is None:
+            return False
+        pending = [outline_root.get_object().get("/First")]
+        visited = set()
+        while pending:
+            reference = pending.pop()
+            if reference is None:
+                continue
+            try:
+                node = reference.get_object() if hasattr(reference, "get_object") else reference
+                identity = (getattr(reference, "idnum", None), getattr(reference, "generation", None))
+                if identity == (None, None):
+                    identity = id(node)
+                if identity in visited:
+                    continue
+                visited.add(identity)
+                if node.get("/First") is not None:
+                    pending.append(node.get("/First"))
+                if node.get("/Next") is not None:
+                    pending.append(node.get("/Next"))
+                destination = node.get("/Dest")
+                action = node.get("/A")
+                if destination is None and action is not None:
+                    if hasattr(action, "get_object"):
+                        action = action.get_object()
+                    if not hasattr(action, "get"):
+                        return "bookmark action is not an inspectable dictionary"
+                    action_type = str(action.get("/S", ""))
+                    if action_type in {"/GoTo", "/GoToR"}:
+                        destination = action.get("/D")
+                if destination is None:
+                    continue
+                result = _bookmark_destination(reader, destination)
+                if isinstance(result, str) or result:
+                    return result
+            except Exception as exc:
+                return f"bookmark tree could not be interpreted: {type(exc).__name__}: {exc}"
+    return False
+
+
+def validate_fda_v4_criterion_545(submission_root):
+    return _run(
+        submission_root,
+        "US-eCTD4-545",
+        "PDF contains a bookmark that does not inherit the current zoom level.",
+        "Set each bookmark destination to inherit the current magnification, using an XYZ destination with a null or zero zoom operand.",
+        _has_non_inherit_zoom_bookmark,
+    )
