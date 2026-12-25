@@ -1,0 +1,46 @@
+name: Sync pinned FDA eCTD v3.2.2 validation criteria PDF
+
+on:
+  push:
+    branches:
+      - main
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  sync-reference:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Download and verify FDA version 4.7 PDF
+        shell: bash
+        run: |
+          set -euo pipefail
+          target="docs/regulatory-references/FDA-Specifications-for-eCTD-Validation-Criteria-v4.7-2026-10-16.pdf"
+          mkdir -p "$(dirname "$target")"
+          curl --fail --location --retry 3 --retry-delay 2 \
+            "https://www.fda.gov/media/87056/download" \
+            --output "$target"
+          expected="2b390199bebb1b7cde65926d027120ae576ca304f2628950cc51d2c9e4a3ab8c"
+          printf '%s  %s\n' "$expected" "$target" | sha256sum --check -
+          test "$(head -c 5 "$target")" = "%PDF-"
+
+      - name: Commit pinned source PDF
+        shell: bash
+        run: |
+          set -euo pipefail
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add docs/regulatory-references/FDA-Specifications-for-eCTD-Validation-Criteria-v4.7-2026-10-16.pdf
+          if git diff --cached --quiet; then
+            echo "The pinned FDA PDF is already present and unchanged."
+          else
+            git commit -m "Add FDA eCTD validation criteria v4.7 PDF"
+            git push
+          fi
