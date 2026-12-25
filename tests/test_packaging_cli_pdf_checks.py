@@ -405,7 +405,11 @@ def _pdf_with_inactive_bookmark(path, *, parent_with_child=False):
     writer = PdfWriter()
     page = writer.add_blank_page(width=72, height=72)
     bookmark = writer.add_outline_item("Inactive bookmark", page)
-    bookmark.get_object().pop("/Dest", None)
+    # pypdf creates a /GoTo action by default; remove both navigation
+    # mechanisms to construct a genuinely inactive leaf bookmark.
+    bookmark_item = bookmark.get_object()
+    bookmark_item.pop("/Dest", None)
+    bookmark_item.pop("/A", None)
     if parent_with_child:
         writer.add_outline_item("Child bookmark", page, parent=bookmark)
     with path.open("wb") as stream:
