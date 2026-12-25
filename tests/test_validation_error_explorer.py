@@ -41,7 +41,7 @@ def test_validation_error_explorer_filters_diagnostics():
 def test_validation_error_explorer_shows_catalogue_coverage_dimensions():
     app = QApplication.instance() or QApplication([])
     dialog = ValidationErrorExplorerDialog()
-    assert "43 curated diagnostics" in dialog.coverage_summary.text()
+    assert "44 curated diagnostics" in dialog.coverage_summary.text()
     assert "2 regulatory references" in dialog.coverage_summary.text()
     rows = [
         tuple(dialog.coverage_table.item(row, column).text() for column in range(3))
