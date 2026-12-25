@@ -86,7 +86,7 @@ The table below is current. 35 criteria have scoped independent pre-checks; US-e
 | US-eCTD4-546 | Broken hyperlink | Warning | implemented_independent_precheck |
 | US-eCTD4-547 | Corrupt link | Warning | implemented_independent_precheck |
 | US-eCTD4-548 | Link has non-existent named destination or page | Warning | implemented_independent_precheck |
-| US-eCTD4-549 | Multiple action hyperlink | Warning | not_implemented |
+| US-eCTD4-549 | Multiple action hyperlink | Warning | implemented_independent_precheck |
 | US-eCTD4-550 | External hyperlink | Warning | not_implemented |
 | US-eCTD4-551 | Inactive hyperlink | Warning | not_implemented |
 | US-eCTD4-552 | Non-relative hyperlink | Warning | not_implemented |
@@ -860,3 +860,13 @@ a Warning. URI and GoToR actions are excluded from this local-destination
 check. Password-protected and malformed structures are reported as not
 evaluable where their destination cannot be inspected. This is a scoped
 structural check, not a guarantee of identical behavior across PDF viewers.
+
+
+## US-eCTD4-549 multiple-action hyperlink pre-check
+
+US-eCTD4-549 is a Warning-level FDA criterion (effective 2024-09-16).
+The independent pre-check inspects PDF Link annotations for an action
+dictionary containing a chained `/Next` action. Direct destinations without
+an action dictionary are not treated as multiple actions. Password-protected
+or malformed structures may be not evaluable. This check is distinct from
+US-eCTD4-541, which inspects PDF outline bookmarks.
