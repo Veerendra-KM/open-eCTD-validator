@@ -2431,3 +2431,31 @@ def test_fda_539_is_wired_through_the_selected_fda_profile(tmp_path):
     assert execution["finding_count"] == 1
     assert "corrupt.pdf" in execution["detail"]
     assert any(item.rule_id == "US-eCTD4-539" for item in findings)
+
+
+def test_fda_550_is_wired_through_the_selected_fda_profile(tmp_path):
+    from pypdf.generic import ArrayObject, DictionaryObject, NameObject, NumberObject, TextStringObject
+
+    writer = PdfWriter()
+    page = writer.add_blank_page(width=72, height=72)
+    action = DictionaryObject({
+        NameObject("/S"): NameObject("/URI"),
+        NameObject("/URI"): TextStringObject("https://example.invalid"),
+    })
+    annotation = DictionaryObject({
+        NameObject("/Type"): NameObject("/Annot"),
+        NameObject("/Subtype"): NameObject("/Link"),
+        NameObject("/Rect"): ArrayObject([NumberObject(0), NumberObject(0), NumberObject(20), NumberObject(20)]),
+        NameObject("/A"): writer._add_object(action),
+    })
+    page[NameObject("/Annots")] = ArrayObject([writer._add_object(annotation)])
+    with (tmp_path / "external-link.pdf").open("wb") as stream:
+        writer.write(stream)
+
+    profile = Path(__file__).resolve().parents[1] / "profiles" / "fda_ectd_4_0.yaml"
+    execution_log = []
+    findings = validate_submission(tmp_path, profile_path=profile, execution_log=execution_log)
+
+    execution = next(item for item in execution_log if item["rule_id"] == "US-eCTD4-550")
+    assert execution["finding_count"] == 1
+    assert any(item.rule_id == "US-eCTD4-550" for item in findings)
