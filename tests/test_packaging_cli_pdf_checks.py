@@ -24,6 +24,7 @@ from open_ectd_validator.v4.fda_pdf_checks import (
     validate_fda_v4_criterion_545 as check_545,
     validate_fda_v4_criterion_546 as check_546,
     validate_fda_v4_criterion_547 as check_547,
+    validate_fda_v4_criterion_548 as check_548,
 )
 
 
@@ -46,7 +47,7 @@ def test_default_profile_directory_has_profiles():
     assert (default_profile_directory() / "fda_ectd_4_0.yaml").is_file()
 
 
-@pytest.mark.parametrize("check", [check_533, check_534, check_535, check_536, check_537, check_538, check_539, check_540, check_541, check_542, check_543, check_544, check_545, check_546, check_547])
+@pytest.mark.parametrize("check", [check_533, check_534, check_535, check_536, check_537, check_538, check_539, check_540, check_541, check_542, check_543, check_544, check_545, check_546, check_547, check_548])
 def test_pdf_checks_not_applicable_without_pdfs(tmp_path, check):
     assert check(tmp_path).status == "not_applicable"
 
@@ -658,3 +659,98 @@ def test_547_ignores_uri_and_internal_link_actions(tmp_path):
     with (tmp_path / "links.pdf").open("wb") as stream:
         writer.write(stream)
     assert check_547(tmp_path) == []
+
+
+def _pdf_with_link_destination(path, destination, *, action=False):
+    from pypdf.generic import ArrayObject, DictionaryObject, NameObject, NumberObject, TextStringObject
+
+    writer = PdfWriter()
+    page = writer.add_blank_page(width=72, height=72)
+    annotation = DictionaryObject({
+        NameObject("/Type"): NameObject("/Annot"),
+        NameObject("/Subtype"): NameObject("/Link"),
+        NameObject("/Rect"): ArrayObject([NumberObject(0), NumberObject(0), NumberObject(20), NumberObject(20)]),
+    })
+    if action:
+        link_action = DictionaryObject({
+            NameObject("/S"): NameObject("/GoTo"),
+            NameObject("/D"): destination,
+        })
+        annotation[NameObject("/A")] = writer._add_object(link_action)
+    else:
+        annotation[NameObject("/Dest")] = destination
+    page[NameObject("/Annots")] = ArrayObject([writer._add_object(annotation)])
+    with path.open("wb") as stream:
+        writer.write(stream)
+
+
+def test_548_accepts_link_to_existing_page_destination(tmp_path):
+    from pypdf.generic import ArrayObject, NameObject
+
+    writer = PdfWriter()
+    page = writer.add_blank_page(width=72, height=72)
+    annotation = writer.add_annotation(
+        page_number=0,
+        annotation={
+            "/Type": "/Annot", "/Subtype": "/Link", "/Rect": [0, 0, 20, 20],
+            "/Dest": [page.indirect_reference, NameObject("/Fit")],
+        },
+    )
+    with (tmp_path / "valid-page.pdf").open("wb") as stream:
+        writer.write(stream)
+    assert check_548(tmp_path) == []
+
+
+def test_548_flags_missing_named_destination(tmp_path):
+    from pypdf.generic import TextStringObject
+
+    _pdf_with_link_destination(tmp_path / "missing-name.pdf", TextStringObject("missing-destination"))
+    result = check_548(tmp_path)
+    assert [finding.path for finding in result] == ["missing-name.pdf"]
+    assert result[0].rule_id == "US-eCTD4-548"
+
+
+def test_548_accepts_valid_named_destination(tmp_path):
+    writer = PdfWriter()
+    page = writer.add_blank_page(width=72, height=72)
+    writer.add_named_destination("existing-destination", 0)
+    from pypdf.generic import TextStringObject
+    annotation = writer.add_annotation(
+        page_number=0,
+        annotation={
+            "/Type": "/Annot", "/Subtype": "/Link", "/Rect": [0, 0, 20, 20],
+            "/Dest": TextStringObject("existing-destination"),
+        },
+    )
+    with (tmp_path / "valid-name.pdf").open("wb") as stream:
+        writer.write(stream)
+    assert check_548(tmp_path) == []
+
+
+def test_548_ignores_uri_and_remote_gotor_links(tmp_path):
+    from pypdf.generic import ArrayObject, DictionaryObject, NameObject, NumberObject, TextStringObject
+
+    writer = PdfWriter()
+    page = writer.add_blank_page(width=72, height=72)
+    uri = DictionaryObject({NameObject("/S"): NameObject("/URI"), NameObject("/URI"): TextStringObject("https://example.invalid")})
+    remote = DictionaryObject({NameObject("/S"): NameObject("/GoToR"), NameObject("/F"): TextStringObject("remote.pdf"), NameObject("/D"): TextStringObject("missing")})
+    annotations = []
+    for action in (uri, remote):
+        item = DictionaryObject({
+            NameObject("/Type"): NameObject("/Annot"), NameObject("/Subtype"): NameObject("/Link"),
+            NameObject("/Rect"): ArrayObject([NumberObject(0), NumberObject(0), NumberObject(20), NumberObject(20)]),
+            NameObject("/A"): writer._add_object(action),
+        })
+        annotations.append(writer._add_object(item))
+    page[NameObject("/Annots")] = ArrayObject(annotations)
+    with (tmp_path / "external.pdf").open("wb") as stream:
+        writer.write(stream)
+    assert check_548(tmp_path) == []
+
+
+def test_548_marks_password_protected_pdf_not_evaluable(tmp_path):
+    _blank(tmp_path / "locked.pdf", password="secret")
+    result = check_548(tmp_path)
+    assert result.status == "not_evaluable"
+    assert "US-eCTD4-535" in result.detail
+
