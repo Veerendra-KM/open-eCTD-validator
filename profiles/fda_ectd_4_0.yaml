@@ -641,6 +641,20 @@ rules:
       structures are not evaluable.
     source_ids: [fda_pdf_specification, fda_validation_criteria]
 
+  - rule_id: US-eCTD4-543
+    title: FDA PDF bookmarks are active
+    status: implemented_independent_precheck
+    regulatory_criterion: true
+    regulatory_severity: Warning
+    effective_date: "2024-09-16"
+    description: >
+      Inspects PDF outline leaf entries and reports a leaf bookmark only when
+      it has neither a destination nor an action. Parent outline entries with
+      children may be used as section headings and are not classified as
+      inactive solely because they lack their own destination. Password-
+      protected or malformed bookmark trees are not evaluable.
+    source_ids: [fda_pdf_specification, fda_validation_criteria]
+
   - rule_id: US-eCTD4-558
     title: FDA Regional Implementation Guide OID in message header
     status: implemented_independent_precheck

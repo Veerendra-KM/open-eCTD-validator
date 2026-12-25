@@ -667,6 +667,59 @@ def _has_external_bookmark(path: Path, submission_root: Path):
     return False
 
 
+
+def _has_inactive_bookmark(path: Path):
+    """Detect leaf outline entries with neither a destination nor an action.
+
+    Parent outline nodes may intentionally act as section headings, so only
+    leaf entries are classified as inactive. Malformed trees remain
+    not-evaluable through the shared _run wrapper.
+    """
+    with path.open("rb") as stream:
+        reader = PdfReader(stream, strict=False)
+        if reader.is_encrypted and not reader.decrypt(""):
+            return "password protected (see US-eCTD4-535)"
+        outline_root = reader.trailer["/Root"].get_object().get("/Outlines")
+        if outline_root is None:
+            return False
+        pending = [outline_root.get_object().get("/First")]
+        visited = set()
+        while pending:
+            reference = pending.pop()
+            if reference is None:
+                continue
+            try:
+                node = reference.get_object() if hasattr(reference, "get_object") else reference
+                identity = (getattr(reference, "idnum", None), getattr(reference, "generation", None))
+                if identity == (None, None):
+                    identity = id(node)
+                if identity in visited:
+                    continue
+                visited.add(identity)
+                first_child = node.get("/First")
+                if first_child is not None:
+                    pending.append(first_child)
+                if node.get("/Next") is not None:
+                    pending.append(node.get("/Next"))
+                if first_child is None:
+                    destination = node.get("/Dest")
+                    action = node.get("/A")
+                    if destination is None and action is None:
+                        return True
+            except Exception as exc:
+                return f"bookmark tree could not be interpreted: {type(exc).__name__}: {exc}"
+    return False
+
+
+def validate_fda_v4_criterion_543(submission_root):
+    return _run(
+        submission_root,
+        "US-eCTD4-543",
+        "PDF contains an inactive leaf bookmark with no destination or action.",
+        "Assign the bookmark a valid internal destination or action, or remove the inactive bookmark.",
+        _has_inactive_bookmark,
+    )
+
 def validate_fda_v4_criterion_542(submission_root):
     root = Path(submission_root).resolve()
     return _run(
