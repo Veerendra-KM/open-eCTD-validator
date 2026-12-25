@@ -18,6 +18,7 @@ from open_ectd_validator.v4.fda_pdf_checks import (
     validate_fda_v4_criterion_539 as check_539,
     validate_fda_v4_criterion_540 as check_540,
     validate_fda_v4_criterion_541 as check_541,
+    validate_fda_v4_criterion_542 as check_542,
 )
 
 
@@ -40,7 +41,7 @@ def test_default_profile_directory_has_profiles():
     assert (default_profile_directory() / "fda_ectd_4_0.yaml").is_file()
 
 
-@pytest.mark.parametrize("check", [check_533, check_534, check_535, check_536, check_537, check_538, check_539, check_540, check_541])
+@pytest.mark.parametrize("check", [check_533, check_534, check_535, check_536, check_537, check_538, check_539, check_540, check_541, check_542])
 def test_pdf_checks_not_applicable_without_pdfs(tmp_path, check):
     assert check(tmp_path).status == "not_applicable"
 
@@ -329,3 +330,70 @@ def test_541_marks_password_protected_pdf_not_evaluable(tmp_path):
     result = check_541(tmp_path)
     assert result.status == "not_evaluable"
     assert "US-eCTD4-535" in result.detail
+
+
+def _pdf_with_bookmark_action(path, action_type, *, target=None, chained_uri=False):
+    from pypdf.generic import DictionaryObject, NameObject, TextStringObject
+
+    writer = PdfWriter()
+    page = writer.add_blank_page(width=72, height=72)
+    bookmark = writer.add_outline_item("Action bookmark", page)
+    item = bookmark.get_object()
+    item.pop("/Dest", None)
+    action = DictionaryObject({NameObject("/S"): NameObject(action_type)})
+    if action_type == "/URI":
+        action[NameObject("/URI")] = TextStringObject(target or "https://example.invalid")
+    elif action_type == "/GoToR":
+        action[NameObject("/F")] = TextStringObject(target or "remote.pdf")
+    if chained_uri:
+        next_action = DictionaryObject({
+            NameObject("/S"): NameObject("/URI"),
+            NameObject("/URI"): TextStringObject("https://example.invalid"),
+        })
+        action[NameObject("/Next")] = writer._add_object(next_action)
+    item[NameObject("/A")] = writer._add_object(action)
+    with path.open("wb") as stream:
+        writer.write(stream)
+
+
+def test_542_flags_uri_bookmark(tmp_path):
+    _pdf_with_bookmark_action(tmp_path / "external-uri.pdf", "/URI")
+    result = check_542(tmp_path)
+    assert [finding.path for finding in result] == ["external-uri.pdf"]
+    assert result[0].rule_id == "US-eCTD4-542"
+
+
+def test_542_flags_out_of_package_remote_bookmark(tmp_path):
+    _pdf_with_bookmark_action(tmp_path / "external-file.pdf", "/GoToR", target="../outside.pdf")
+    result = check_542(tmp_path)
+    assert [finding.path for finding in result] == ["external-file.pdf"]
+
+
+def test_542_accepts_package_local_remote_bookmark(tmp_path):
+    _blank(tmp_path / "target.pdf")
+    _pdf_with_bookmark_action(tmp_path / "internal-file.pdf", "/GoToR", target="target.pdf")
+    assert check_542(tmp_path) == []
+
+
+def test_542_does_not_duplicate_missing_relative_target_finding(tmp_path):
+    _pdf_with_bookmark_action(tmp_path / "missing-file.pdf", "/GoToR", target="missing.pdf")
+    assert check_542(tmp_path) == []
+    assert [finding.rule_id for finding in check_538(tmp_path)] == ["US-eCTD4-538"]
+
+
+def test_542_marks_password_protected_pdf_not_evaluable(tmp_path):
+    _blank(tmp_path / "locked.pdf", password="secret")
+    result = check_542(tmp_path)
+    assert result.status == "not_evaluable"
+    assert "US-eCTD4-535" in result.detail
+
+
+
+def test_542_detects_external_action_in_action_chain(tmp_path):
+    _pdf_with_bookmark_action(
+        tmp_path / "chained-external.pdf", "/GoToR",
+        target="package-local.pdf", chained_uri=True,
+    )
+    _blank(tmp_path / "package-local.pdf")
+    result = check_542(tmp_path)
+    assert [finding.path for finding in result] == ["chained-external.pdf"]

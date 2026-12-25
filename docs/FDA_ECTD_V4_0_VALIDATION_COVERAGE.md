@@ -23,7 +23,7 @@ The FDA-specific rule IDs below are taken from Section 3, Summary of eCTD v4.0 V
 
 ## Current status (2026-12-24)
 
-The table below is current. 32 criteria have scoped independent pre-checks; US-eCTD4-536 remains partial. US-eCTD4-563 is a declaration-level check only. US-eCTD4-560, -561 and -563 require a history admission manifest (desktop picker or `--history-manifest`). US-eCTD4-534 checks PDF navigation mode and explicit internal-destination zoom; US-eCTD4-538 and -539 check package-local remote bookmark targets. These are scoped pre-checks, not full PDF or FDA regional validation.
+The table below is current. 33 criteria have scoped independent pre-checks; US-eCTD4-536 remains partial. US-eCTD4-563 is a declaration-level check only. US-eCTD4-560, -561 and -563 require a history admission manifest (desktop picker or `--history-manifest`). US-eCTD4-534 checks PDF navigation mode and explicit internal-destination zoom; US-eCTD4-538 and -539 check package-local remote bookmark targets. These are scoped pre-checks, not full PDF or FDA regional validation.
 
 ## FDA-specific criteria inventory
 
@@ -78,7 +78,7 @@ The table below is current. 32 criteria have scoped independent pre-checks; US-e
 | US-eCTD4-538 | Broken bookmark | Warning | implemented_independent_precheck |
 | US-eCTD4-539 | Corrupt bookmark | Warning | implemented_independent_precheck |
 | US-eCTD4-540 | Bookmark has non-existent named destination or page | Warning | implemented_independent_precheck |
-| US-eCTD4-541 | Multiple action bookmark | Warning | implemented_independent_precheck |
+| US-eCTD4-541 | Multiple action bookmark | Warning | implemented_independent_precheck |\n| US-eCTD4-542 | External bookmark | Warning | implemented_independent_precheck |
 | US-eCTD4-542 | External bookmark | Warning | not_implemented |
 | US-eCTD4-543 | Inactive bookmark | Warning | not_implemented |
 | US-eCTD4-544 | Non-relative bookmark | Warning | not_implemented |
@@ -761,3 +761,30 @@ Implementation:
 
 Source: FDA Specifications for eCTD v4.0 Validation Criteria v1.7,
 US-eCTD4-541 (multiple action bookmark).
+
+## US-eCTD4-542 implementation and evidence
+
+US-eCTD4-542 is a Warning-level criterion for bookmarks that reference
+content external to the submitted application. The pre-check inspects PDF
+outline actions and flags URI and Launch actions, plus GoToR targets that
+are absolute, URI-based or resolve outside the selected package.
+
+Relative GoToR references that resolve inside the package are treated as
+application-local and are not flagged. Missing relative targets remain
+covered by US-eCTD4-538, avoiding duplicate external-bookmark findings.
+Password-protected and malformed bookmark structures are not evaluable.
+
+Implementation:
+- Handler: `validate_fda_v4_criterion_542` in
+  `src/open_ectd_validator/v4/fda_pdf_checks.py`.
+- Runtime dispatch: FDA eCTD v4.0 profile only.
+- Severity: Warning; effective date: 2024-09-16.
+- Regression fixtures cover URI actions, out-of-package remote targets,
+  package-local remote targets, missing-target separation and encryption.
+
+Boundary: this is a structural PDF bookmark pre-check. It does not dereference
+web resources or launch external applications, and it does not claim that
+all possible PDF action extensions are safe or fully interpreted.
+
+Source: [FDA Specifications for eCTD v4.0 Validation Criteria v1.7,
+US-eCTD4-542](https://www.fda.gov/media/194434/download).
