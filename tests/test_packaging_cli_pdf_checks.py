@@ -26,6 +26,7 @@ from open_ectd_validator.v4.fda_pdf_checks import (
     validate_fda_v4_criterion_547 as check_547,
     validate_fda_v4_criterion_548 as check_548,
     validate_fda_v4_criterion_549 as check_549,
+    validate_fda_v4_criterion_550 as check_550,
 )
 
 
@@ -826,3 +827,66 @@ def test_549_marks_password_protected_pdf_not_evaluable(tmp_path):
     assert result.status == "not_evaluable"
     assert "US-eCTD4-535" in result.detail
 
+
+
+def _pdf_with_hyperlink_action(path, action_type, *, uri=None, target=None, chained_uri=False):
+    from pypdf.generic import ArrayObject, DictionaryObject, NameObject, NumberObject, TextStringObject
+
+    writer = PdfWriter()
+    page = writer.add_blank_page(width=72, height=72)
+    action = DictionaryObject({NameObject("/S"): NameObject(action_type)})
+    if action_type == "/URI":
+        action[NameObject("/URI")] = TextStringObject(uri or "https://example.invalid")
+    elif action_type == "/GoTo":
+        action[NameObject("/D")] = ArrayObject([page.indirect_reference, NameObject("/Fit")])
+    elif action_type == "/GoToR":
+        action[NameObject("/F")] = TextStringObject(target or "target.pdf")
+        action[NameObject("/D")] = ArrayObject([NameObject("/Fit")])
+    if chained_uri:
+        next_action = DictionaryObject({
+            NameObject("/S"): NameObject("/URI"),
+            NameObject("/URI"): TextStringObject("mailto:regulatory@example.invalid"),
+        })
+        action[NameObject("/Next")] = writer._add_object(next_action)
+    annotation = DictionaryObject({
+        NameObject("/Type"): NameObject("/Annot"),
+        NameObject("/Subtype"): NameObject("/Link"),
+        NameObject("/Rect"): ArrayObject([NumberObject(0), NumberObject(0), NumberObject(20), NumberObject(20)]),
+        NameObject("/A"): writer._add_object(action),
+    })
+    page[NameObject("/Annots")] = ArrayObject([writer._add_object(annotation)])
+    with path.open("wb") as stream:
+        writer.write(stream)
+
+
+def test_550_flags_external_web_hyperlink(tmp_path):
+    _pdf_with_hyperlink_action(tmp_path / "external-web.pdf", "/URI", uri="https://example.invalid")
+    findings = check_550(tmp_path)
+    assert [finding.path for finding in findings] == ["external-web.pdf"]
+    assert findings[0].rule_id == "US-eCTD4-550"
+
+
+def test_550_flags_external_email_hyperlink(tmp_path):
+    _pdf_with_hyperlink_action(tmp_path / "external-email.pdf", "/URI", uri="mailto:regulatory@example.invalid")
+    findings = check_550(tmp_path)
+    assert [finding.path for finding in findings] == ["external-email.pdf"]
+
+
+def test_550_flags_uri_action_chained_after_internal_goto(tmp_path):
+    _pdf_with_hyperlink_action(tmp_path / "chained-uri.pdf", "/GoTo", chained_uri=True)
+    findings = check_550(tmp_path)
+    assert [finding.path for finding in findings] == ["chained-uri.pdf"]
+
+
+def test_550_accepts_internal_goto_and_package_relative_gotor(tmp_path):
+    _pdf_with_hyperlink_action(tmp_path / "internal-goto.pdf", "/GoTo")
+    _blank(tmp_path / "target.pdf")
+    _pdf_with_hyperlink_action(tmp_path / "package-local-gotor.pdf", "/GoToR", target="target.pdf")
+    assert check_550(tmp_path) == []
+
+
+def test_550_marks_password_protected_pdf_not_evaluable(tmp_path):
+    _blank(tmp_path / "locked.pdf", password="secret")
+    result = check_550(tmp_path)
+    assert result.status == "not_evaluable"
+    assert "US-eCTD4-535" in result.detail
