@@ -1185,6 +1185,65 @@ def _has_multiple_action_hyperlink(path: Path):
     return False
 
 
+def _external_hyperlink_action(action):
+    """Return True for a URI hyperlink action, False for internal/non-URI actions."""
+    try:
+        if hasattr(action, "get_object"):
+            action = action.get_object()
+        if isinstance(action, (list, tuple)):
+            for item in action:
+                result = _external_hyperlink_action(item)
+                if isinstance(result, str) or result:
+                    return result
+            return False
+        if not hasattr(action, "get"):
+            return "hyperlink action is not an inspectable dictionary"
+        if str(action.get("/S", "")) == "/URI":
+            return True
+        next_action = action.get("/Next")
+        if next_action is not None:
+            return _external_hyperlink_action(next_action)
+        return False
+    except Exception as exc:
+        return f"hyperlink action could not be interpreted: {type(exc).__name__}: {exc}"
+
+
+def _has_external_hyperlink(path: Path):
+    """Detect PDF Link annotations that reference external web or email URIs."""
+    with path.open("rb") as stream:
+        reader = PdfReader(stream, strict=False)
+        if reader.is_encrypted and not reader.decrypt(""):
+            return "password protected (see US-eCTD4-535)"
+        for page in reader.pages:
+            annotations = page.get("/Annots")
+            if annotations is None:
+                continue
+            for reference in annotations.get_object():
+                try:
+                    annotation = reference.get_object() if hasattr(reference, "get_object") else reference
+                    if str(annotation.get("/Subtype", "")) != "/Link":
+                        continue
+                    action = annotation.get("/A")
+                    if action is None:
+                        continue
+                    result = _external_hyperlink_action(action)
+                    if isinstance(result, str) or result:
+                        return result
+                except Exception as exc:
+                    return f"hyperlink annotation could not be interpreted: {type(exc).__name__}: {exc}"
+    return False
+
+
+def validate_fda_v4_criterion_550(submission_root):
+    return _run(
+        submission_root,
+        "US-eCTD4-550",
+        "PDF hyperlink references an external web or email URI.",
+        "Remove external web/email hyperlinks or replace them with references to content within the submitted application.",
+        _has_external_hyperlink,
+    )
+
+
 def validate_fda_v4_criterion_549(submission_root):
     return _run(
         submission_root,
