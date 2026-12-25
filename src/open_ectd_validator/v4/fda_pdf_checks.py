@@ -729,3 +729,93 @@ def validate_fda_v4_criterion_542(submission_root):
         "Replace external URI, application-launch or out-of-package bookmark actions with references to content within the submitted application.",
         lambda path: _has_external_bookmark(path, root),
     )
+
+
+def _non_relative_bookmark_action(action):
+    """Return True for an absolute GoToR file target, False for relative targets.
+
+    URI/Launch actions are handled by US-eCTD4-542. This rule is limited to
+    rooted or drive-qualified file paths, as described by FDA PDF guidance.
+    """
+    if hasattr(action, "get_object"):
+        action = action.get_object()
+    if isinstance(action, (list, tuple)):
+        for item in action:
+            result = _non_relative_bookmark_action(item)
+            if isinstance(result, str) or result:
+                return result
+        return False
+    if not hasattr(action, "get"):
+        return "bookmark action is not an inspectable dictionary"
+    action_type = str(action.get("/S", ""))
+    if action_type == "/GoToR":
+        file_spec = action.get("/F")
+        if hasattr(file_spec, "get_object"):
+            file_spec = file_spec.get_object()
+        if isinstance(file_spec, dict):
+            file_spec = file_spec.get("/UF") or file_spec.get("/F")
+        if file_spec is None:
+            return "remote bookmark has no interpretable file specification"
+        if isinstance(file_spec, bytes):
+            try:
+                file_spec = file_spec.decode("utf-8")
+            except UnicodeDecodeError:
+                return "remote bookmark file specification is not UTF-8 text"
+        target_text = str(file_spec).strip()
+        target_path = Path(target_text)
+        windows_path = PureWindowsPath(target_text)
+        if (target_path.is_absolute() or windows_path.is_absolute()
+                or re.match(r"^[A-Za-z]:[\\/]", target_text)
+                or target_text.startswith(("\\\\", "//"))):
+            return True
+    next_action = action.get("/Next")
+    if next_action is not None:
+        return _non_relative_bookmark_action(next_action)
+    return False
+
+
+def _has_non_relative_bookmark(path: Path):
+    """Detect bookmarks whose remote file target is an absolute/rooted path."""
+    with path.open("rb") as stream:
+        reader = PdfReader(stream, strict=False)
+        if reader.is_encrypted and not reader.decrypt(""):
+            return "password protected (see US-eCTD4-535)"
+        outline_root = reader.trailer["/Root"].get_object().get("/Outlines")
+        if outline_root is None:
+            return False
+        pending = [outline_root.get_object().get("/First")]
+        visited = set()
+        while pending:
+            reference = pending.pop()
+            if reference is None:
+                continue
+            try:
+                node = reference.get_object() if hasattr(reference, "get_object") else reference
+                identity = (getattr(reference, "idnum", None), getattr(reference, "generation", None))
+                if identity == (None, None):
+                    identity = id(node)
+                if identity in visited:
+                    continue
+                visited.add(identity)
+                if node.get("/First") is not None:
+                    pending.append(node.get("/First"))
+                if node.get("/Next") is not None:
+                    pending.append(node.get("/Next"))
+                action = node.get("/A")
+                if action is not None:
+                    result = _non_relative_bookmark_action(action)
+                    if isinstance(result, str) or result:
+                        return result
+            except Exception as exc:
+                return f"bookmark tree could not be interpreted: {type(exc).__name__}: {exc}"
+    return False
+
+
+def validate_fda_v4_criterion_544(submission_root):
+    return _run(
+        submission_root,
+        "US-eCTD4-544",
+        "PDF contains a bookmark with an absolute (non-relative) file path.",
+        "Replace rooted or drive-qualified bookmark file paths with relative paths that remain valid when the submission is moved to the Agency's network environment.",
+        _has_non_relative_bookmark,
+    )
