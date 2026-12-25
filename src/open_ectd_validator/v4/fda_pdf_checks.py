@@ -939,7 +939,7 @@ def _resolve_relative_link_file_target(file_spec, pdf_path: Path, submission_roo
         return "absolute hyperlink target is outside the relative-file check (see US-eCTD4-552)"
     if re.match(r"^[A-Za-z][A-Za-z0-9+.-]*:", target_text) or target_text.startswith("//"):
         return None
-    normalized = target_text.replace("\\\\", "/")
+    normalized = target_text.replace(chr(92), "/")
     target = (pdf_path.parent / Path(normalized)).resolve()
     try:
         target.relative_to(submission_root.resolve())
