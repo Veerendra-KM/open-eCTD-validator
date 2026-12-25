@@ -698,3 +698,19 @@ rules:
     source_ids: [fda_regional_implementation_guide, fda_validation_criteria]
     regulatory_severity: High Error
     effective_date: "2025-02-18"
+
+  - rule_id: US-eCTD4-546
+    title: FDA PDF hyperlinks do not reference missing files
+    status: implemented_independent_precheck
+    regulatory_criterion: true
+    regulatory_severity: Warning
+    effective_date: "2024-09-16"
+    description: >
+      Inspects PDF Link annotations with GoToR file actions and resolves
+      relative targets against the containing PDF directory, constrained to
+      the selected submission package. Missing targets produce a Warning.
+      Internal destinations and URI/email links are not treated as package
+      files. Absolute targets and package-escaping paths are not evaluable
+      here and remain distinct from this missing-relative-file check.
+      Password-protected or malformed link structures are not evaluable.
+    source_ids: [fda_validation_criteria]

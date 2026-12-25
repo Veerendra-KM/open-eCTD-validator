@@ -22,6 +22,7 @@ from open_ectd_validator.v4.fda_pdf_checks import (
     validate_fda_v4_criterion_543 as check_543,
     validate_fda_v4_criterion_544 as check_544,
     validate_fda_v4_criterion_545 as check_545,
+    validate_fda_v4_criterion_546 as check_546,
 )
 
 
@@ -44,7 +45,7 @@ def test_default_profile_directory_has_profiles():
     assert (default_profile_directory() / "fda_ectd_4_0.yaml").is_file()
 
 
-@pytest.mark.parametrize("check", [check_533, check_534, check_535, check_536, check_537, check_538, check_539, check_540, check_541, check_542, check_543, check_544, check_545])
+@pytest.mark.parametrize("check", [check_533, check_534, check_535, check_536, check_537, check_538, check_539, check_540, check_541, check_542, check_543, check_544, check_545, check_546])
 def test_pdf_checks_not_applicable_without_pdfs(tmp_path, check):
     assert check(tmp_path).status == "not_applicable"
 
@@ -523,3 +524,95 @@ def test_545_marks_password_protected_pdf_not_evaluable(tmp_path):
     result = check_545(tmp_path)
     assert result.status == "not_evaluable"
     assert "US-eCTD4-535" in result.detail
+
+
+def _pdf_with_file_hyperlink(path, target):
+    from pypdf.generic import ArrayObject, DictionaryObject, NumberObject, TextStringObject
+
+    writer = PdfWriter()
+    page = writer.add_blank_page(width=72, height=72)
+    action = DictionaryObject({
+        NameObject("/S"): NameObject("/GoToR"),
+        NameObject("/F"): TextStringObject(target),
+    })
+    annotation = DictionaryObject({
+        NameObject("/Type"): NameObject("/Annot"),
+        NameObject("/Subtype"): NameObject("/Link"),
+        NameObject("/Rect"): ArrayObject([
+            NumberObject(0), NumberObject(0), NumberObject(20), NumberObject(20)
+        ]),
+        NameObject("/A"): writer._add_object(action),
+    })
+    page[NameObject("/Annots")] = ArrayObject([writer._add_object(annotation)])
+    with path.open("wb") as stream:
+        writer.write(stream)
+
+
+def test_546_flags_hyperlink_to_missing_relative_file(tmp_path):
+    _pdf_with_file_hyperlink(tmp_path / "source.pdf", "appendix/target.pdf")
+    result = check_546(tmp_path)
+    assert [finding.path for finding in result] == ["source.pdf"]
+    assert result[0].rule_id == "US-eCTD4-546"
+
+
+def test_546_accepts_hyperlink_to_existing_relative_file(tmp_path):
+    (tmp_path / "appendix").mkdir()
+    _blank(tmp_path / "appendix" / "target.pdf")
+    _pdf_with_file_hyperlink(tmp_path / "source.pdf", "appendix/target.pdf")
+    assert check_546(tmp_path) == []
+
+
+def test_546_does_not_treat_internal_or_uri_links_as_missing_files(tmp_path):
+    from pypdf.generic import ArrayObject, DictionaryObject, NumberObject, TextStringObject
+
+    writer = PdfWriter()
+    page = writer.add_blank_page(width=72, height=72)
+    internal = DictionaryObject({
+        NameObject("/Type"): NameObject("/Annot"),
+        NameObject("/Subtype"): NameObject("/Link"),
+        NameObject("/Rect"): ArrayObject([NumberObject(0), NumberObject(0), NumberObject(20), NumberObject(20)]),
+        NameObject("/Dest"): ArrayObject([page.indirect_reference, NameObject("/Fit")]),
+    })
+    uri_action = DictionaryObject({
+        NameObject("/S"): NameObject("/URI"),
+        NameObject("/URI"): TextStringObject("https://example.invalid"),
+    })
+    external = DictionaryObject({
+        NameObject("/Type"): NameObject("/Annot"),
+        NameObject("/Subtype"): NameObject("/Link"),
+        NameObject("/Rect"): ArrayObject([NumberObject(0), NumberObject(0), NumberObject(20), NumberObject(20)]),
+        NameObject("/A"): writer._add_object(uri_action),
+    })
+    page[NameObject("/Annots")] = ArrayObject([
+        writer._add_object(internal), writer._add_object(external)
+    ])
+    with (tmp_path / "links.pdf").open("wb") as stream:
+        writer.write(stream)
+    assert check_546(tmp_path) == []
+
+
+def test_546_marks_absolute_or_package_escaping_target_not_evaluable(tmp_path):
+    _pdf_with_file_hyperlink(tmp_path / "absolute.pdf", "/opt/target.pdf")
+    result = check_546(tmp_path)
+    assert result.status == "not_evaluable"
+    assert "absolute hyperlink target" in result.detail
+
+
+def test_546_marks_password_protected_pdf_not_evaluable(tmp_path):
+    _blank(tmp_path / "locked.pdf", password="secret")
+    result = check_546(tmp_path)
+    assert result.status == "not_evaluable"
+    assert "US-eCTD4-535" in result.detail
+
+
+def test_546_does_not_resolve_absolute_windows_or_package_escaping_paths(tmp_path):
+    _pdf_with_file_hyperlink(tmp_path / "windows.pdf", r"C:\\submission\\target.pdf")
+    windows_result = check_546(tmp_path)
+    assert windows_result.status == "not_evaluable"
+    assert "absolute hyperlink target" in windows_result.detail
+
+    (tmp_path / "outside.pdf").write_bytes(b"not part of the package")
+    _pdf_with_file_hyperlink(tmp_path / "escape.pdf", "../outside.pdf")
+    escape_result = check_546(tmp_path)
+    assert escape_result.status == "not_evaluable"
+    assert "escapes" in escape_result.detail
