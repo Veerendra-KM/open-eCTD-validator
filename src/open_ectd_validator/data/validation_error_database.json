@@ -1,6 +1,6 @@
 {
   "schema_version": "open-ectd-validation-error-database/1.0",
-  "database_version": "2026.12.25.5",
+  "database_version": "2026.12.25.6",
   "description": "Curated, versioned offline diagnostic knowledge base. Diagnostic entries document application diagnostics; regulatory_rules are separate reference records and do not imply executable coverage.",
   "diagnostics": [
     {
@@ -1124,6 +1124,34 @@
       ],
       "implementation_refs": [
         "src/open_ectd_validator/v4/fda_pdf_checks.py:validate_fda_v4_criterion_551",
+        "src/open_ectd_validator/validator.py",
+        "profiles/fda_ectd_4_0.yaml",
+        "tests/test_packaging_cli_pdf_checks.py"
+      ]
+    },
+    {
+      "code": "PDF_NON_RELATIVE_HYPERLINK",
+      "title": "PDF hyperlink references an absolute file location",
+      "description": "A PDF Link annotation uses a GoToR action whose file specification is an absolute POSIX path, absolute Windows path or file URI. This is a scoped structural diagnostic for FDA US-eCTD4-552; relative package targets and web/email URI actions are excluded.",
+      "category": "pdf_navigation",
+      "severity": "high",
+      "status": "active",
+      "authorities": [
+        "FDA"
+      ],
+      "ectd_versions": [
+        "4.0"
+      ],
+      "detection_stage": "pdf_link_inspection",
+      "remediation": [
+        "Replace absolute file targets with paths relative to the containing PDF and within the submission package.",
+        "Reopen the corrected PDF and confirm that package-local navigation resolves as intended."
+      ],
+      "source_references": [
+        "FDA Specifications for eCTD v4.0 Validation Criteria v1.7, US-eCTD4-552 (Warning; effective 2024-09-16): Non-relative (absolute) hyperlink."
+      ],
+      "implementation_refs": [
+        "src/open_ectd_validator/v4/fda_pdf_checks.py:validate_fda_v4_criterion_552",
         "src/open_ectd_validator/validator.py",
         "profiles/fda_ectd_4_0.yaml",
         "tests/test_packaging_cli_pdf_checks.py"
