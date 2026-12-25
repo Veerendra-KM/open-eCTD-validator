@@ -710,6 +710,14 @@ def test_548_flags_missing_named_destination(tmp_path):
     assert result[0].rule_id == "US-eCTD4-548"
 
 
+def test_548_flags_missing_named_destination_in_goto_action(tmp_path):
+    from pypdf.generic import TextStringObject
+
+    _pdf_with_link_destination(tmp_path / "missing-action-name.pdf", TextStringObject("missing-destination"), action=True)
+    result = check_548(tmp_path)
+    assert [finding.path for finding in result] == ["missing-action-name.pdf"]
+
+
 def test_548_accepts_valid_named_destination(tmp_path):
     writer = PdfWriter()
     page = writer.add_blank_page(width=72, height=72)
