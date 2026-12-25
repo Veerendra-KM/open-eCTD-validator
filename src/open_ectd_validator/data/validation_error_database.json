@@ -1,6 +1,6 @@
 {
   "schema_version": "open-ectd-validation-error-database/1.0",
-  "database_version": "2026.12.25.2",
+  "database_version": "2026.12.25.3",
   "description": "Curated, versioned offline diagnostic knowledge base. Diagnostic entries document application diagnostics; regulatory_rules are separate reference records and do not imply executable coverage.",
   "diagnostics": [
     {
@@ -1042,6 +1042,33 @@
       ],
       "implementation_refs": [
         "src/open_ectd_validator/v4/fda_pdf_checks.py:validate_fda_v4_criterion_548",
+        "tests/test_packaging_cli_pdf_checks.py"
+      ]
+    },
+    {
+      "code": "PDF_LINK_MULTIPLE_ACTIONS",
+      "title": "PDF hyperlink contains multiple chained actions",
+      "description": "A PDF Link annotation has an action dictionary with a chained /Next action, indicating that activating the hyperlink may trigger multiple actions. This is the scoped diagnostic for FDA US-eCTD4-549.",
+      "category": "pdf_navigation",
+      "severity": "high",
+      "status": "active",
+      "authorities": [
+        "FDA"
+      ],
+      "ectd_versions": [
+        "4.0"
+      ],
+      "detection_stage": "pdf_navigation",
+      "remediation": [
+        "Edit the hyperlink so that it performs only the intended single action.",
+        "Remove the chained /Next action from the PDF link action dictionary.",
+        "Reopen the corrected PDF and confirm the link behavior."
+      ],
+      "source_references": [
+        "FDA Specifications for eCTD v4.0 Validation Criteria v1.7, US-eCTD4-549 (Warning; effective 2024-09-16): Multiple action hyperlink."
+      ],
+      "implementation_refs": [
+        "src/open_ectd_validator/v4/fda_pdf_checks.py:validate_fda_v4_criterion_549",
         "tests/test_packaging_cli_pdf_checks.py"
       ]
     }
