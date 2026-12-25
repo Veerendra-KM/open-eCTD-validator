@@ -895,3 +895,19 @@ Boundary: this structural check does not test every PDF viewer's navigation
 behavior, resolve operating-system-specific paths on the reviewer's workstation,
 or establish complete FDA-equivalent PDF validation. Password-protected and
 malformed link structures may be not evaluable.
+
+
+## US-eCTD4-553 implementation and evidence
+
+US-eCTD4-553 is a Warning-level criterion effective 2024-09-16. The scoped
+pre-check inspects PDF Link annotations with direct destinations and GoTo or
+GoToR action destinations. It reuses the destination evaluator used for the
+bookmark zoom rule: an XYZ destination with a null or zero zoom operand
+inherits the current magnification; explicit non-zero zoom and Fit-style
+destination modes select a different view and are flagged. URI actions without
+PDF destinations are outside this rule.
+
+Boundary: this is a structural PDF dictionary check, not a rendering test or
+proof of identical behavior across PDF viewers. Password-protected or malformed
+structures may be not evaluable. It does not establish complete FDA PDF or
+regional validation.
