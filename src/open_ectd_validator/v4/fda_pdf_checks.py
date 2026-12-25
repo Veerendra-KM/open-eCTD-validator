@@ -1017,13 +1017,17 @@ def _target_file_open_error(target: Path):
     try:
         with target.open("rb") as stream:
             if target.suffix.casefold() == ".pdf":
+                head = stream.read(1024)
+                if b"%PDF-" not in head:
+                    return True
+                stream.seek(0)
                 reader = PdfReader(stream, strict=False)
                 if reader.is_encrypted and not reader.decrypt(""):
                     return "linked PDF is encrypted and cannot be opened without a password"
-                # Force page-tree resolution so truncated or malformed PDFs are not
-                # accepted merely because their header can be read.
-                for _page in reader.pages:
-                    pass
+                # Force page-tree resolution. An empty or unreadable page tree is
+                # a corrupt target, not a successful open.
+                if len(reader.pages) < 1:
+                    return True
             else:
                 stream.read(1)
     except Exception as exc:
