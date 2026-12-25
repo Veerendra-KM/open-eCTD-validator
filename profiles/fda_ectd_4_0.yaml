@@ -715,6 +715,21 @@ rules:
       Password-protected or malformed link structures are not evaluable.
     source_ids: [fda_validation_criteria]
 
+  - rule_id: US-eCTD4-548
+    title: FDA PDF hyperlinks point to existing named destinations or pages
+    status: implemented_independent_precheck
+    regulatory_criterion: true
+    regulatory_severity: Warning
+    effective_date: "2024-09-16"
+    description: >
+      Inspects PDF Link annotations using direct destinations or GoTo actions.
+      Local named destinations are resolved through the PDF name-destination
+      map and page destinations are checked against the document page tree.
+      Missing local destinations produce a Warning. URI and GoToR actions are
+      excluded because they are not local destinations for this criterion.
+      Password-protected or malformed structures may be not evaluable.
+    source_ids: [fda_validation_criteria]
+
   - rule_id: US-eCTD4-547
     title: FDA PDF hyperlinks do not point to corrupt files
     status: implemented_independent_precheck
