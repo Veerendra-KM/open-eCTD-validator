@@ -1,6 +1,6 @@
 {
   "schema_version": "open-ectd-validation-error-database/1.0",
-  "database_version": "2026.12.25.4",
+  "database_version": "2026.12.25.5",
   "description": "Curated, versioned offline diagnostic knowledge base. Diagnostic entries document application diagnostics; regulatory_rules are separate reference records and do not imply executable coverage.",
   "diagnostics": [
     {
@@ -1096,6 +1096,34 @@
       ],
       "implementation_refs": [
         "src/open_ectd_validator/v4/fda_pdf_checks.py:validate_fda_v4_criterion_550",
+        "src/open_ectd_validator/validator.py",
+        "profiles/fda_ectd_4_0.yaml",
+        "tests/test_packaging_cli_pdf_checks.py"
+      ]
+    },
+    {
+      "code": "PDF_INACTIVE_HYPERLINK",
+      "title": "PDF hyperlink annotation has no destination or action",
+      "description": "A PDF Link annotation contains neither a direct destination nor an action dictionary. This is a scoped structural diagnostic for FDA US-eCTD4-551; unresolved destinations with an explicit destination remain in the separate destination check.",
+      "category": "pdf_navigation",
+      "severity": "high",
+      "status": "active",
+      "authorities": [
+        "FDA"
+      ],
+      "ectd_versions": [
+        "4.0"
+      ],
+      "detection_stage": "pdf_link_inspection",
+      "remediation": [
+        "Add a valid destination or action to the link annotation, or remove the inactive annotation.",
+        "Reopen the corrected PDF and verify that each remaining hyperlink performs its intended navigation."
+      ],
+      "source_references": [
+        "FDA Specifications for eCTD v4.0 Validation Criteria v1.7, US-eCTD4-551 (Warning; effective 2024-09-16): Inactive hyperlink. Problem: one or more inactive hyperlinks; guidance source: general good practice to ensure reviewability."
+      ],
+      "implementation_refs": [
+        "src/open_ectd_validator/v4/fda_pdf_checks.py:validate_fda_v4_criterion_551",
         "src/open_ectd_validator/validator.py",
         "profiles/fda_ectd_4_0.yaml",
         "tests/test_packaging_cli_pdf_checks.py"

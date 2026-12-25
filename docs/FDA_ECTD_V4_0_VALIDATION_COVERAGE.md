@@ -881,3 +881,14 @@ dictionary containing a chained `/Next` action. Direct destinations without
 an action dictionary are not treated as multiple actions. Password-protected
 or malformed structures may be not evaluable. This check is distinct from
 US-eCTD4-541, which inspects PDF outline bookmarks.
+
+
+## US-eCTD4-551 inactive hyperlink pre-check
+
+US-eCTD4-551 is a Warning-level FDA criterion (effective 2024-09-16).
+The independent pre-check identifies PDF Link annotations that contain
+neither a direct destination nor an action dictionary. It does not classify
+links with explicit but unresolved destinations as inactive; those remain
+within US-eCTD4-548. Password-protected or malformed structures may be not
+evaluable. This is a narrow structural indicator and does not prove that
+every link with a destination is functional in every PDF viewer.

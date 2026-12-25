@@ -7,7 +7,7 @@ from open_ectd_validator.validation_error_explorer import ValidationErrorExplore
 def test_validation_error_explorer_loads_offline_catalogue_and_rule_boundaries():
     app = QApplication.instance() or QApplication([])
     dialog = ValidationErrorExplorerDialog()
-    assert dialog.diagnostic_table.rowCount() == 43
+    assert dialog.diagnostic_table.rowCount() == 44
     assert dialog.rule_table.rowCount() == 2
 
     # The initial selection follows catalogue order. Verify that its detail

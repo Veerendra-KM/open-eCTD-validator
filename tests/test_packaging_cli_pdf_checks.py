@@ -26,6 +26,7 @@ from open_ectd_validator.v4.fda_pdf_checks import (
     validate_fda_v4_criterion_547 as check_547,
     validate_fda_v4_criterion_548 as check_548,
     validate_fda_v4_criterion_549 as check_549,
+    validate_fda_v4_criterion_551 as check_551,
     validate_fda_v4_criterion_550 as check_550,
 )
 
@@ -888,5 +889,74 @@ def test_550_accepts_internal_goto_and_package_relative_gotor(tmp_path):
 def test_550_marks_password_protected_pdf_not_evaluable(tmp_path):
     _blank(tmp_path / "locked.pdf", password="secret")
     result = check_550(tmp_path)
+    assert result.status == "not_evaluable"
+    assert "US-eCTD4-535" in result.detail
+
+
+
+def test_551_flags_link_annotation_without_destination_or_action(tmp_path):
+    from pypdf.generic import ArrayObject, DictionaryObject, NameObject, NumberObject
+
+    writer = PdfWriter()
+    page = writer.add_blank_page(width=72, height=72)
+    annotation = DictionaryObject({
+        NameObject("/Type"): NameObject("/Annot"),
+        NameObject("/Subtype"): NameObject("/Link"),
+        NameObject("/Rect"): ArrayObject([NumberObject(0), NumberObject(0), NumberObject(20), NumberObject(20)]),
+    })
+    page[NameObject("/Annots")] = ArrayObject([writer._add_object(annotation)])
+    with (tmp_path / "inactive-link.pdf").open("wb") as stream:
+        writer.write(stream)
+    findings = check_551(tmp_path)
+    assert [finding.path for finding in findings] == ["inactive-link.pdf"]
+    assert findings[0].rule_id == "US-eCTD4-551"
+
+
+def test_551_accepts_link_with_destination_or_action(tmp_path):
+    from pypdf.generic import ArrayObject, DictionaryObject, NameObject, NumberObject, TextStringObject
+
+    writer = PdfWriter()
+    page = writer.add_blank_page(width=72, height=72)
+    direct = DictionaryObject({
+        NameObject("/Type"): NameObject("/Annot"),
+        NameObject("/Subtype"): NameObject("/Link"),
+        NameObject("/Rect"): ArrayObject([NumberObject(0), NumberObject(0), NumberObject(20), NumberObject(20)]),
+        NameObject("/Dest"): ArrayObject([page.indirect_reference, NameObject("/Fit")]),
+    })
+    action = DictionaryObject({
+        NameObject("/Type"): NameObject("/Annot"),
+        NameObject("/Subtype"): NameObject("/Link"),
+        NameObject("/Rect"): ArrayObject([NumberObject(0), NumberObject(0), NumberObject(20), NumberObject(20)]),
+        NameObject("/A"): writer._add_object(DictionaryObject({
+            NameObject("/S"): NameObject("/URI"),
+            NameObject("/URI"): TextStringObject("https://example.invalid"),
+        })),
+    })
+    page[NameObject("/Annots")] = ArrayObject([writer._add_object(direct), writer._add_object(action)])
+    with (tmp_path / "active-links.pdf").open("wb") as stream:
+        writer.write(stream)
+    assert check_551(tmp_path) == []
+
+
+def test_551_does_not_duplicate_missing_destination_check(tmp_path):
+    from pypdf.generic import ArrayObject, DictionaryObject, NameObject, NumberObject, TextStringObject
+
+    writer = PdfWriter()
+    page = writer.add_blank_page(width=72, height=72)
+    annotation = DictionaryObject({
+        NameObject("/Type"): NameObject("/Annot"),
+        NameObject("/Subtype"): NameObject("/Link"),
+        NameObject("/Rect"): ArrayObject([NumberObject(0), NumberObject(0), NumberObject(20), NumberObject(20)]),
+        NameObject("/Dest"): TextStringObject("missing-destination"),
+    })
+    page[NameObject("/Annots")] = ArrayObject([writer._add_object(annotation)])
+    with (tmp_path / "unresolved-link.pdf").open("wb") as stream:
+        writer.write(stream)
+    assert check_551(tmp_path) == []
+
+
+def test_551_marks_password_protected_pdf_not_evaluable(tmp_path):
+    _blank(tmp_path / "locked.pdf", password="secret")
+    result = check_551(tmp_path)
     assert result.status == "not_evaluable"
     assert "US-eCTD4-535" in result.detail
