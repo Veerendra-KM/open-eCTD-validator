@@ -1,6 +1,6 @@
 {
   "schema_version": "open-ectd-validation-error-database/1.0",
-  "database_version": "2026.12.25.1",
+  "database_version": "2026.12.25.2",
   "description": "Curated, versioned offline diagnostic knowledge base. Diagnostic entries document application diagnostics; regulatory_rules are separate reference records and do not imply executable coverage.",
   "diagnostics": [
     {
@@ -1016,6 +1016,33 @@
         "src/open_ectd_validator/v4/fda_pdf_checks.py",
         "src/open_ectd_validator/validator.py",
         "profiles/fda_ectd_4_0.yaml"
+      ]
+    },
+    {
+      "code": "PDF_LINK_DESTINATION_UNRESOLVED",
+      "title": "PDF hyperlink destination does not exist",
+      "description": "A PDF Link annotation uses a local named destination or page destination that cannot be resolved in the source PDF. This diagnostic is emitted by the scoped FDA US-eCTD4-548 pre-check.",
+      "category": "pdf_navigation",
+      "severity": "high",
+      "status": "active",
+      "authorities": [
+        "FDA"
+      ],
+      "ectd_versions": [
+        "4.0"
+      ],
+      "detection_stage": "pdf_navigation",
+      "remediation": [
+        "Update the hyperlink to reference an existing named destination or page in the same PDF.",
+        "Remove the hyperlink if its intended destination no longer exists.",
+        "Recheck the saved PDF in a PDF reader after correcting the destination."
+      ],
+      "source_references": [
+        "FDA Specifications for eCTD v4.0 Validation Criteria v1.7, US-eCTD4-548 (Warning; effective 2024-09-16): Link has non-existent named destination or page."
+      ],
+      "implementation_refs": [
+        "src/open_ectd_validator/v4/fda_pdf_checks.py:validate_fda_v4_criterion_548",
+        "tests/test_packaging_cli_pdf_checks.py"
       ]
     }
   ],
