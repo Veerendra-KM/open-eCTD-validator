@@ -54,7 +54,7 @@ matching. No network access is required.
 - Treat remediation text as operator guidance, not an automatic dossier edit.
 
 The catalogue is an evolving curated database, not an exhaustive catalogue of
-all FDA, EMA, Health Canada, TGA, PMDA or ICH errors. Version 2026.12.25.4 contains 43 curated diagnostic entries. PDF navigation
+all FDA, EMA, Health Canada, TGA, PMDA or ICH errors. Version 2026.12.25.6 contains 45 curated diagnostic entries. PDF navigation
 diagnostics now separately document missing package-relative targets, unreadable
 targets, unresolved local destinations, chained multiple actions and external
 web/email URI hyperlinks. These entries document scoped pre-checks for FDA
@@ -141,3 +141,6 @@ The catalogue also includes `PDF_EXTERNAL_HYPERLINK` for the scoped FDA US-eCTD4
 
 
 The catalogue also includes `PDF_INACTIVE_HYPERLINK` for the scoped FDA US-eCTD4-551 check. It identifies Link annotations with neither a direct destination nor an action dictionary; unresolved destinations are left to US-eCTD4-548.
+
+
+The catalogue also includes `PDF_NON_RELATIVE_HYPERLINK` for the scoped FDA US-eCTD4-552 absolute GoToR file-target check. It distinguishes absolute file locations from package-relative remote targets and external web/email URI actions.
