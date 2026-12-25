@@ -130,3 +130,6 @@ a compact index with the issue's original array index and code. Knowledge-base
 severity remains descriptive diagnostic metadata, not regulatory criterion
 severity. This enrichment does not execute additional rules or alter archive
 inspection outcomes.
+
+
+The catalogue includes `PDF_LINK_DESTINATION_UNRESOLVED` for the scoped FDA US-eCTD4-548 local hyperlink destination check. This knowledge-base entry documents the emitted diagnostic and does not imply that all PDF viewer navigation behavior is tested.
