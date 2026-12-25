@@ -7,7 +7,7 @@ from open_ectd_validator.validation_error_explorer import ValidationErrorExplore
 def test_validation_error_explorer_loads_offline_catalogue_and_rule_boundaries():
     app = QApplication.instance() or QApplication([])
     dialog = ValidationErrorExplorerDialog()
-    assert dialog.diagnostic_table.rowCount() == 40
+    assert dialog.diagnostic_table.rowCount() == 41
     assert dialog.rule_table.rowCount() == 2
 
     # The initial selection follows catalogue order. Verify that its detail
@@ -41,7 +41,7 @@ def test_validation_error_explorer_filters_diagnostics():
 def test_validation_error_explorer_shows_catalogue_coverage_dimensions():
     app = QApplication.instance() or QApplication([])
     dialog = ValidationErrorExplorerDialog()
-    assert "40 curated diagnostics" in dialog.coverage_summary.text()
+    assert "41 curated diagnostics" in dialog.coverage_summary.text()
     assert "2 regulatory references" in dialog.coverage_summary.text()
     rows = [
         tuple(dialog.coverage_table.item(row, column).text() for column in range(3))
