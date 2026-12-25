@@ -33,6 +33,18 @@ The PDF page 3 defines the FDA severity meanings:
 
 The same page states that an effective date is when FDA begins validating a criterion; a value of **TBD** means the criterion is not validated until an effective date is assigned. It also notes that criteria 2–7 are not validated by a commercial off-the-shelf product.
 
+## Criteria changed by the 4.7 effective-date update
+
+PDF page 47 shows that criteria **2024, 2025 and 2026** all have an effective date of **16 January 2027** (printed as 01/16/2027). The criteria themselves are:
+
+| FDA criterion | Severity | Requirement / validation intent | Corrective action stated by FDA |
+|---|---|---|---|
+| 2024 | High | Across all sequences for one regulatory activity, the submission type must remain consistent with the parent regulatory activity. | Resubmit with a submission type matching the parent regulatory activity type. |
+| 2025 | High | For a submission subtype that starts a new regulatory activity, the eCTD sequence number and `submission-id` must match. | Resubmit so the eCTD sequence number matches the `submission-id` for the new regulatory activity. |
+| 2026 | Medium | The `submission-id` must reference the eCTD sequence number of the parent regulatory activity. | FDA may contact the applicant if corrective action is necessary; SOPs should ensure the `submission-id` references the sequence number that begins the regulatory activity. |
+
+These are v3.2.2 / US Regional M1 rules, not the similarly numbered FDA eCTD v4.0 rule identifiers. Their effective date is prospective relative to this repository reference date (25 December 2026), so the catalogue should retain the date and avoid presenting these checks as already effective before 16 January 2027.
+
 ## Implementation policy
 
 1. Treat the PDF as the source of truth for v3.2.2 criterion descriptions, severity, effective dates, problem statements, corrective actions and guidance references.
