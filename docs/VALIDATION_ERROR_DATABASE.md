@@ -138,3 +138,6 @@ The catalogue includes `PDF_LINK_DESTINATION_UNRESOLVED` for the scoped FDA US-e
 The catalogue also includes `PDF_LINK_MULTIPLE_ACTIONS` for the scoped FDA US-eCTD4-549 PDF hyperlink action-chain check.
 
 The catalogue also includes `PDF_EXTERNAL_HYPERLINK` for the scoped FDA US-eCTD4-550 URI-action check. It documents external web/email URI links, including URI actions nested in `/Next` chains; internal navigation and package-relative remote-file actions are excluded.
+
+
+The catalogue also includes `PDF_INACTIVE_HYPERLINK` for the scoped FDA US-eCTD4-551 check. It identifies Link annotations with neither a direct destination nor an action dictionary; unresolved destinations are left to US-eCTD4-548.

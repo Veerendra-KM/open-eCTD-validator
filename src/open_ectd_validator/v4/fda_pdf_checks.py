@@ -1234,6 +1234,40 @@ def _has_external_hyperlink(path: Path):
     return False
 
 
+def _has_inactive_hyperlink(path: Path):
+    """Detect Link annotations with neither a direct destination nor an action."""
+    with path.open("rb") as stream:
+        reader = PdfReader(stream, strict=False)
+        if reader.is_encrypted and not reader.decrypt(""):
+            return "password protected (see US-eCTD4-535)"
+        for page in reader.pages:
+            annotations = page.get("/Annots")
+            if annotations is None:
+                continue
+            for reference in annotations.get_object():
+                try:
+                    annotation = reference.get_object() if hasattr(reference, "get_object") else reference
+                    if str(annotation.get("/Subtype", "")) != "/Link":
+                        continue
+                    # A link annotation with neither destination form is inactive.
+                    # Existing but unresolved destinations are handled by US-eCTD4-548.
+                    if annotation.get("/Dest") is None and annotation.get("/A") is None:
+                        return True
+                except Exception as exc:
+                    return f"hyperlink annotation could not be interpreted: {type(exc).__name__}: {exc}"
+    return False
+
+
+def validate_fda_v4_criterion_551(submission_root):
+    return _run(
+        submission_root,
+        "US-eCTD4-551",
+        "PDF contains a link annotation with no destination or action.",
+        "Add a valid internal destination or action to the hyperlink, or remove the inactive link annotation.",
+        _has_inactive_hyperlink,
+    )
+
+
 def validate_fda_v4_criterion_550(submission_root):
     return _run(
         submission_root,

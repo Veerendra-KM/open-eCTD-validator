@@ -88,7 +88,7 @@ The table below is current. 36 criteria have scoped independent pre-checks; US-e
 | US-eCTD4-548 | Link has non-existent named destination or page | Warning | implemented_independent_precheck |
 | US-eCTD4-549 | Multiple action hyperlink | Warning | implemented_independent_precheck |
 | US-eCTD4-550 | External hyperlink | Warning | implemented_independent_precheck |
-| US-eCTD4-551 | Inactive hyperlink | Warning | not_implemented |
+| US-eCTD4-551 | Inactive hyperlink | Warning | implemented_independent_precheck |
 | US-eCTD4-552 | Non-relative hyperlink | Warning | not_implemented |
 | US-eCTD4-553 | Link does not inherit zoom | Warning | not_implemented |
 
