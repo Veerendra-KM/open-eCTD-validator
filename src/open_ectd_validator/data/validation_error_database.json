@@ -1,6 +1,6 @@
 {
   "schema_version": "open-ectd-validation-error-database/1.0",
-  "database_version": "2026.12.25.6",
+  "database_version": "2026.12.25.7",
   "description": "Curated, versioned offline diagnostic knowledge base. Diagnostic entries document application diagnostics; regulatory_rules are separate reference records and do not imply executable coverage.",
   "diagnostics": [
     {
@@ -1152,6 +1152,34 @@
       ],
       "implementation_refs": [
         "src/open_ectd_validator/v4/fda_pdf_checks.py:validate_fda_v4_criterion_552",
+        "src/open_ectd_validator/validator.py",
+        "profiles/fda_ectd_4_0.yaml",
+        "tests/test_packaging_cli_pdf_checks.py"
+      ]
+    },
+    {
+      "code": "PDF_LINK_ZOOM_NOT_INHERITED",
+      "title": "PDF hyperlink destination changes the current zoom level",
+      "description": "A PDF Link annotation has a direct destination or GoTo/GoToR action whose destination explicitly selects a zoom level or fit mode rather than inheriting the current zoom. This is a scoped structural diagnostic for FDA US-eCTD4-553.",
+      "category": "pdf_navigation",
+      "severity": "high",
+      "status": "active",
+      "authorities": [
+        "FDA"
+      ],
+      "ectd_versions": [
+        "4.0"
+      ],
+      "detection_stage": "pdf_link_inspection",
+      "remediation": [
+        "Set the link destination to an XYZ destination with a null or zero zoom operand so the current magnification is inherited.",
+        "Reopen the PDF and verify link navigation preserves the reviewer's current zoom."
+      ],
+      "source_references": [
+        "FDA Specifications for eCTD v4.0 Validation Criteria v1.7, US-eCTD4-553 (Warning; effective 2024-09-16): Link does not Inherit Zoom."
+      ],
+      "implementation_refs": [
+        "src/open_ectd_validator/v4/fda_pdf_checks.py:validate_fda_v4_criterion_553",
         "src/open_ectd_validator/validator.py",
         "profiles/fda_ectd_4_0.yaml",
         "tests/test_packaging_cli_pdf_checks.py"
