@@ -9,10 +9,12 @@ TYPE_OID = "2.16.840.1.113883.3.989.2.2.1.5.4"
 STUDY_OID = "1.2.3.4.5"
 
 def _xpt(path: Path, *, studyid=None, sprefid=None):
-    frame = pd.DataFrame({
-        "STUDYID": studyid if studyid is not None else [None],
-        "SPREFID": sprefid if sprefid is not None else [None],
-    })
+    columns = {}
+    if studyid is not None:
+        columns["STUDYID"] = studyid
+    if sprefid is not None:
+        columns["SPREFID"] = sprefid
+    frame = pd.DataFrame(columns)
     pyreadstat.write_xport(frame, str(path), table_name="TS")
 
 def _message(study_id="STUDY-001", *, include_context=True, ts_path="m5/study/ts.xpt"):
