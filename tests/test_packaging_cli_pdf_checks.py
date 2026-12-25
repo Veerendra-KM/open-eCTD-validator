@@ -794,8 +794,8 @@ def _pdf_with_link_action_chain(path, *, chain=True):
 def test_549_flags_link_with_chained_next_action(tmp_path):
     _pdf_with_link_action_chain(tmp_path / "multiple-actions.pdf", chain=True)
     result = check_549(tmp_path)
-    assert [finding.path for finding in result] == ["multiple-actions.pdf"]
-    assert result[0].rule_id == "US-eCTD4-549"
+    assert [finding.path for finding in result.findings] == ["multiple-actions.pdf"]
+    assert result.findings[0].rule_id == "US-eCTD4-549"
 
 
 def test_549_accepts_single_action_link(tmp_path):
