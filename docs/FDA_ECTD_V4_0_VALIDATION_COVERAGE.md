@@ -88,7 +88,7 @@ The table below is current. 36 criteria have scoped independent pre-checks; US-e
 | US-eCTD4-548 | Link has non-existent named destination or page | Warning | implemented_independent_precheck |
 | US-eCTD4-549 | Multiple action hyperlink | Warning | implemented_independent_precheck |
 | US-eCTD4-550 | External hyperlink | Warning | implemented_independent_precheck |
-| US-eCTD4-551 | Inactive hyperlink | Warning | not_implemented |
+| US-eCTD4-551 | Inactive hyperlink | Warning | implemented_independent_precheck |
 | US-eCTD4-552 | Non-relative hyperlink | Warning | not_implemented |
 | US-eCTD4-553 | Link does not inherit zoom | Warning | not_implemented |
 
@@ -881,14 +881,3 @@ dictionary containing a chained `/Next` action. Direct destinations without
 an action dictionary are not treated as multiple actions. Password-protected
 or malformed structures may be not evaluable. This check is distinct from
 US-eCTD4-541, which inspects PDF outline bookmarks.
-
-
-## US-eCTD4-551 inactive hyperlink pre-check
-
-US-eCTD4-551 is a Warning-level FDA criterion (effective 2024-09-16).
-The independent pre-check identifies PDF Link annotations that contain
-neither a direct destination nor an action dictionary. It does not classify
-links with explicit but unresolved destinations as inactive; those remain
-within US-eCTD4-548. Password-protected or malformed structures may be not
-evaluable. This is a narrow structural indicator and does not prove that
-every link with a destination is functional in every PDF viewer.
