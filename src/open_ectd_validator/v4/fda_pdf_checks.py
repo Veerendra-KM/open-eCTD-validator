@@ -1320,6 +1320,74 @@ def _has_non_relative_hyperlink(path: Path):
     return False
 
 
+def _link_zoom_action(reader, action):
+    """Inspect local or remote navigation actions for explicit zoom settings."""
+    try:
+        if hasattr(action, "get_object"):
+            action = action.get_object()
+        if isinstance(action, (list, tuple)):
+            for item in action:
+                result = _link_zoom_action(reader, item)
+                if isinstance(result, str) or result:
+                    return result
+            return False
+        if not hasattr(action, "get"):
+            return "hyperlink action is not an inspectable dictionary"
+        action_type = str(action.get("/S", ""))
+        if action_type in {"/GoTo", "/GoToR"}:
+            destination = action.get("/D")
+            if destination is not None:
+                result = _bookmark_destination(reader, destination)
+                if isinstance(result, str) or result:
+                    return result
+        next_action = action.get("/Next")
+        if next_action is not None:
+            return _link_zoom_action(reader, next_action)
+        return False
+    except Exception as exc:
+        return f"hyperlink zoom action could not be interpreted: {type(exc).__name__}: {exc}"
+
+
+def _has_non_inherit_zoom_hyperlink(path: Path):
+    """Detect PDF Link annotations whose explicit destination changes zoom."""
+    with path.open("rb") as stream:
+        reader = PdfReader(stream, strict=False)
+        if reader.is_encrypted and not reader.decrypt(""):
+            return "password protected (see US-eCTD4-535)"
+        for page in reader.pages:
+            annotations = page.get("/Annots")
+            if annotations is None:
+                continue
+            for reference in annotations.get_object():
+                try:
+                    annotation = reference.get_object() if hasattr(reference, "get_object") else reference
+                    if str(annotation.get("/Subtype", "")) != "/Link":
+                        continue
+                    destination = annotation.get("/Dest")
+                    if destination is not None:
+                        result = _bookmark_destination(reader, destination)
+                        if isinstance(result, str) or result:
+                            return result
+                    action = annotation.get("/A")
+                    if action is not None:
+                        result = _link_zoom_action(reader, action)
+                        if isinstance(result, str) or result:
+                            return result
+                except Exception as exc:
+                    return f"hyperlink annotation could not be interpreted: {type(exc).__name__}: {exc}"
+    return False
+
+
+def validate_fda_v4_criterion_553(submission_root):
+    return _run(
+        submission_root,
+        "US-eCTD4-553",
+        "PDF contains a hyperlink destination that does not inherit the current zoom level.",
+        "Set each hyperlink destination to inherit the current magnification, using an XYZ destination with a null or zero zoom operand.",
+        _has_non_inherit_zoom_hyperlink,
+    )
+
+
 def validate_fda_v4_criterion_552(submission_root):
     return _run(
         submission_root,

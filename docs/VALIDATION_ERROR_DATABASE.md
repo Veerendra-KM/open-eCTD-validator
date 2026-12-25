@@ -144,3 +144,6 @@ The catalogue also includes `PDF_INACTIVE_HYPERLINK` for the scoped FDA US-eCTD4
 
 
 The catalogue also includes `PDF_NON_RELATIVE_HYPERLINK` for the scoped FDA US-eCTD4-552 absolute GoToR file-target check. It distinguishes absolute file locations from package-relative remote targets and external web/email URI actions.
+
+
+The catalogue includes `PDF_LINK_ZOOM_NOT_INHERITED` for the scoped FDA US-eCTD4-553 PDF link destination zoom check.
