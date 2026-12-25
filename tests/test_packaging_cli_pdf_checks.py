@@ -21,6 +21,7 @@ from open_ectd_validator.v4.fda_pdf_checks import (
     validate_fda_v4_criterion_542 as check_542,
     validate_fda_v4_criterion_543 as check_543,
     validate_fda_v4_criterion_544 as check_544,
+    validate_fda_v4_criterion_545 as check_545,
 )
 
 
@@ -43,7 +44,7 @@ def test_default_profile_directory_has_profiles():
     assert (default_profile_directory() / "fda_ectd_4_0.yaml").is_file()
 
 
-@pytest.mark.parametrize("check", [check_533, check_534, check_535, check_536, check_537, check_538, check_539, check_540, check_541, check_542, check_543, check_544])
+@pytest.mark.parametrize("check", [check_533, check_534, check_535, check_536, check_537, check_538, check_539, check_540, check_541, check_542, check_543, check_544, check_545])
 def test_pdf_checks_not_applicable_without_pdfs(tmp_path, check):
     assert check(tmp_path).status == "not_applicable"
 
@@ -476,5 +477,49 @@ def test_544_accepts_relative_bookmark_path(tmp_path):
 def test_544_marks_password_protected_pdf_not_evaluable(tmp_path):
     _blank(tmp_path / "locked.pdf", password="secret")
     result = check_544(tmp_path)
+    assert result.status == "not_evaluable"
+    assert "US-eCTD4-535" in result.detail
+
+
+
+def _pdf_with_bookmark_zoom(path, zoom):
+    from pypdf.generic import ArrayObject, NullObject, NumberObject
+
+    writer = PdfWriter()
+    page = writer.add_blank_page(width=72, height=72)
+    bookmark = writer.add_outline_item("Zoom bookmark", page)
+    item = bookmark.get_object()
+    destination = ArrayObject([
+        page.indirect_reference,
+        NameObject("/XYZ"),
+        NullObject(),
+        NullObject(),
+        NullObject() if zoom is None else NumberObject(zoom),
+    ])
+    item[NameObject("/Dest")] = destination
+    with path.open("wb") as stream:
+        writer.write(stream)
+
+
+def test_545_accepts_xyz_null_zoom(tmp_path):
+    _pdf_with_bookmark_zoom(tmp_path / "inherit.pdf", None)
+    assert check_545(tmp_path) == []
+
+
+def test_545_accepts_xyz_zero_zoom(tmp_path):
+    _pdf_with_bookmark_zoom(tmp_path / "inherit-zero.pdf", 0)
+    assert check_545(tmp_path) == []
+
+
+def test_545_flags_xyz_fixed_zoom(tmp_path):
+    _pdf_with_bookmark_zoom(tmp_path / "fixed-zoom.pdf", 1.5)
+    result = check_545(tmp_path)
+    assert [finding.path for finding in result] == ["fixed-zoom.pdf"]
+    assert result[0].rule_id == "US-eCTD4-545"
+
+
+def test_545_marks_password_protected_pdf_not_evaluable(tmp_path):
+    _blank(tmp_path / "locked.pdf", password="secret")
+    result = check_545(tmp_path)
     assert result.status == "not_evaluable"
     assert "US-eCTD4-535" in result.detail
