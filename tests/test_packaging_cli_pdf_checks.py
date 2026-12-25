@@ -603,3 +603,16 @@ def test_546_marks_password_protected_pdf_not_evaluable(tmp_path):
     result = check_546(tmp_path)
     assert result.status == "not_evaluable"
     assert "US-eCTD4-535" in result.detail
+
+
+def test_546_does_not_resolve_absolute_windows_or_package_escaping_paths(tmp_path):
+    _pdf_with_file_hyperlink(tmp_path / "windows.pdf", r"C:\\submission\\target.pdf")
+    windows_result = check_546(tmp_path)
+    assert windows_result.status == "not_evaluable"
+    assert "absolute hyperlink target" in windows_result.detail
+
+    (tmp_path / "outside.pdf").write_bytes(b"not part of the package")
+    _pdf_with_file_hyperlink(tmp_path / "escape.pdf", "../outside.pdf")
+    escape_result = check_546(tmp_path)
+    assert escape_result.status == "not_evaluable"
+    assert "escapes" in escape_result.detail
