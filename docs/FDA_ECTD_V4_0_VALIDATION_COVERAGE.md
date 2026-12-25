@@ -23,7 +23,7 @@ The FDA-specific rule IDs below are taken from Section 3, Summary of eCTD v4.0 V
 
 ## Current status (2026-12-24)
 
-The table below is current. 33 criteria have scoped independent pre-checks; US-eCTD4-536 remains partial. US-eCTD4-563 is a declaration-level check only. US-eCTD4-560, -561 and -563 require a history admission manifest (desktop picker or `--history-manifest`). US-eCTD4-534 checks PDF navigation mode and explicit internal-destination zoom; US-eCTD4-538 and -539 check package-local remote bookmark targets. These are scoped pre-checks, not full PDF or FDA regional validation.
+The table below is current. 34 criteria have scoped independent pre-checks; US-eCTD4-536 remains partial. US-eCTD4-563 is a declaration-level check only. US-eCTD4-560, -561 and -563 require a history admission manifest (desktop picker or `--history-manifest`). US-eCTD4-534 checks PDF navigation mode and explicit internal-destination zoom; US-eCTD4-538 and -539 check package-local remote bookmark targets. These are scoped pre-checks, not full PDF or FDA regional validation.
 
 ## FDA-specific criteria inventory
 
@@ -78,9 +78,9 @@ The table below is current. 33 criteria have scoped independent pre-checks; US-e
 | US-eCTD4-538 | Broken bookmark | Warning | implemented_independent_precheck |
 | US-eCTD4-539 | Corrupt bookmark | Warning | implemented_independent_precheck |
 | US-eCTD4-540 | Bookmark has non-existent named destination or page | Warning | implemented_independent_precheck |
-| US-eCTD4-541 | Multiple action bookmark | Warning | implemented_independent_precheck |\n| US-eCTD4-542 | External bookmark | Warning | implemented_independent_precheck |
-| US-eCTD4-542 | External bookmark | Warning | not_implemented |
-| US-eCTD4-543 | Inactive bookmark | Warning | not_implemented |
+| US-eCTD4-541 | Multiple action bookmark | Warning | implemented_independent_precheck |
+| US-eCTD4-542 | External bookmark | Warning | implemented_independent_precheck |
+| US-eCTD4-543 | Inactive bookmark | Warning | implemented_independent_precheck |
 | US-eCTD4-544 | Non-relative bookmark | Warning | not_implemented |
 | US-eCTD4-545 | Bookmark does not inherit zoom | Warning | not_implemented |
 | US-eCTD4-546 | Broken hyperlink | Warning | not_implemented |
@@ -91,6 +91,16 @@ The table below is current. 33 criteria have scoped independent pre-checks; US-e
 | US-eCTD4-551 | Inactive hyperlink | Warning | not_implemented |
 | US-eCTD4-552 | Non-relative hyperlink | Warning | not_implemented |
 | US-eCTD4-553 | Link does not inherit zoom | Warning | not_implemented |
+
+## US-eCTD4-543 implementation and evidence
+
+US-eCTD4-543 is a Warning-level FDA criterion (effective 2024-09-16).
+The pre-check traverses PDF outline entries and reports a leaf bookmark only
+when it has neither a destination nor an action. Outline parents with child
+entries are allowed to function as section headings and are not flagged solely
+for lacking their own destination. Password-protected or malformed bookmark
+trees remain not evaluable. This structural pre-check does not claim to assess
+whether a valid destination is useful to a human reviewer.
 
 ## US-eCTD4-527 implementation and evidence
 
