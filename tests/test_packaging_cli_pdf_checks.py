@@ -29,6 +29,7 @@ from open_ectd_validator.v4.fda_pdf_checks import (
     validate_fda_v4_criterion_551 as check_551,
     validate_fda_v4_criterion_550 as check_550,
     validate_fda_v4_criterion_552 as check_552,
+    validate_fda_v4_criterion_553 as check_553,
 )
 
 
@@ -990,5 +991,52 @@ def test_552_does_not_classify_web_uri_as_non_relative_file_target(tmp_path):
 def test_552_marks_password_protected_pdf_not_evaluable(tmp_path):
     _blank(tmp_path / "locked.pdf", password="secret")
     result = check_552(tmp_path)
+    assert result.status == "not_evaluable"
+    assert "US-eCTD4-535" in result.detail
+
+
+def _pdf_with_link_zoom(path, zoom):
+    from pypdf.generic import ArrayObject, DictionaryObject, NullObject, NumberObject
+
+    writer = PdfWriter()
+    page = writer.add_blank_page(width=72, height=72)
+    zoom_value = NullObject() if zoom is None else NumberObject(zoom)
+    destination = ArrayObject([
+        page.indirect_reference, NameObject("/XYZ"),
+        NullObject(), NullObject(), zoom_value,
+    ])
+    annotation = DictionaryObject({
+        NameObject("/Type"): NameObject("/Annot"),
+        NameObject("/Subtype"): NameObject("/Link"),
+        NameObject("/Rect"): ArrayObject([
+            NumberObject(0), NumberObject(0), NumberObject(20), NumberObject(20)
+        ]),
+        NameObject("/Dest"): destination,
+    })
+    page[NameObject("/Annots")] = ArrayObject([writer._add_object(annotation)])
+    with path.open("wb") as stream:
+        writer.write(stream)
+
+
+def test_553_accepts_link_with_null_xyz_zoom(tmp_path):
+    _pdf_with_link_zoom(tmp_path / "inherit.pdf", None)
+    assert check_553(tmp_path) == []
+
+
+def test_553_accepts_link_with_zero_xyz_zoom(tmp_path):
+    _pdf_with_link_zoom(tmp_path / "inherit-zero.pdf", 0)
+    assert check_553(tmp_path) == []
+
+
+def test_553_flags_link_with_fixed_xyz_zoom(tmp_path):
+    _pdf_with_link_zoom(tmp_path / "fixed.pdf", 2)
+    result = check_553(tmp_path)
+    assert [finding.path for finding in result] == ["fixed.pdf"]
+    assert result[0].rule_id == "US-eCTD4-553"
+
+
+def test_553_marks_password_protected_pdf_not_evaluable(tmp_path):
+    _blank(tmp_path / "locked.pdf", password="secret")
+    result = check_553(tmp_path)
     assert result.status == "not_evaluable"
     assert "US-eCTD4-535" in result.detail
