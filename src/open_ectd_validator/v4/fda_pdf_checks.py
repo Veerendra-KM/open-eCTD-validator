@@ -1156,6 +1156,46 @@ def _has_missing_link_destination(path: Path):
     return False
 
 
+
+def _has_multiple_action_hyperlink(path: Path):
+    """Detect PDF Link annotations whose action chains trigger multiple actions."""
+    with path.open("rb") as stream:
+        reader = PdfReader(stream, strict=False)
+        if reader.is_encrypted and not reader.decrypt(""):
+            return "password protected (see US-eCTD4-535)"
+        for page in reader.pages:
+            annotations = page.get("/Annots")
+            if annotations is None:
+                continue
+            for reference in annotations.get_object():
+                try:
+                    annotation = reference.get_object() if hasattr(reference, "get_object") else reference
+                    if str(annotation.get("/Subtype", "")) != "/Link":
+                        continue
+                    action = annotation.get("/A")
+                    if action is None:
+                        continue
+                    result = _bookmark_has_multiple_actions(action)
+                    if isinstance(result, str):
+                        return result.replace("bookmark", "hyperlink")
+                    if result:
+                        return True
+                except Exception as exc:
+                    return f"hyperlink annotation could not be interpreted: {type(exc).__name__}: {exc}"
+    return False
+
+
+def validate_fda_v4_criterion_549(submission_root):
+    return _run(
+        submission_root,
+        "US-eCTD4-549",
+        "PDF hyperlink contains multiple chained actions.",
+        "Edit the hyperlink so it performs only one action and remove any chained /Next actions.",
+        _has_multiple_action_hyperlink,
+    )
+
+
+
 def validate_fda_v4_criterion_548(submission_root):
     return _run(
         submission_root,
