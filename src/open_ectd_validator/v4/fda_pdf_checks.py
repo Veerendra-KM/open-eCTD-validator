@@ -934,12 +934,13 @@ def _relative_link_file_target(file_spec, pdf_path: Path, submission_root: Path)
     target_text = str(file_spec).strip()
     if not target_text:
         return "remote hyperlink file specification is empty"
-    # Web/email URIs and rooted paths are handled by separate hyperlink criteria.
-    if re.match(r"^[A-Za-z][A-Za-z0-9+.-]*:", target_text) or target_text.startswith("//"):
-        return False
+    # Rooted and drive-qualified paths belong to the separate absolute-link rule.
     windows_path = PureWindowsPath(target_text)
     if Path(target_text).is_absolute() or windows_path.is_absolute():
         return "absolute hyperlink target is outside the relative-file check (see US-eCTD4-552)"
+    # Web/email URIs are not package file references.
+    if re.match(r"^[A-Za-z][A-Za-z0-9+.-]*:", target_text) or target_text.startswith("//"):
+        return False
     normalized = target_text.replace("\\", "/")
     target = (pdf_path.parent / Path(normalized)).resolve()
     try:
