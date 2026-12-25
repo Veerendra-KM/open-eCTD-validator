@@ -623,20 +623,20 @@ def test_547_flags_existing_but_corrupt_pdf_target(tmp_path):
     (tmp_path / "target.pdf").write_bytes(b"this is not a valid PDF")
     _pdf_with_file_hyperlink(tmp_path / "source.pdf", "target.pdf")
     result = check_547(tmp_path)
-    assert [finding.path for finding in result.findings] == ["source.pdf"]
-    assert result.findings[0].rule_id == "US-eCTD4-547"
+    assert [finding.path for finding in result] == ["source.pdf"]
+    assert result[0].rule_id == "US-eCTD4-547"
 
 
 def test_547_accepts_existing_readable_pdf_target(tmp_path):
     _blank(tmp_path / "target.pdf")
     _pdf_with_file_hyperlink(tmp_path / "source.pdf", "target.pdf")
-    assert check_547(tmp_path).findings == ()
+    assert check_547(tmp_path) == []
 
 
 def test_547_does_not_duplicate_missing_target_finding(tmp_path):
     _pdf_with_file_hyperlink(tmp_path / "source.pdf", "missing.pdf")
     assert check_547(tmp_path) == []
-    assert len(check_546(tmp_path).findings) == 1
+    assert len(check_546(tmp_path)) == 1
 
 
 def test_547_ignores_uri_and_internal_link_actions(tmp_path):
