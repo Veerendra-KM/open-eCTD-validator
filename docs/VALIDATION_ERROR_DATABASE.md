@@ -133,3 +133,6 @@ inspection outcomes.
 
 
 The catalogue includes `PDF_LINK_DESTINATION_UNRESOLVED` for the scoped FDA US-eCTD4-548 local hyperlink destination check. This knowledge-base entry documents the emitted diagnostic and does not imply that all PDF viewer navigation behavior is tested.
+
+
+The catalogue also includes `PDF_LINK_MULTIPLE_ACTIONS` for the scoped FDA US-eCTD4-549 PDF hyperlink action-chain check.
