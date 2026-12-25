@@ -45,6 +45,7 @@ from .v4.fda_pdf_checks import (
     validate_fda_v4_criterion_547,
     validate_fda_v4_criterion_548,
     validate_fda_v4_criterion_549,
+    validate_fda_v4_criterion_550,
 )
 
 from .v4.package_validation import validate_pmda_jp_v4_package
@@ -4327,6 +4328,7 @@ def validate_submission(
                 "US-eCTD4-547": lambda context: validate_fda_v4_criterion_547(context.submission_root),
                 "US-eCTD4-548": lambda context: validate_fda_v4_criterion_548(context.submission_root),
                 "US-eCTD4-549": lambda context: validate_fda_v4_criterion_549(context.submission_root),
+                "US-eCTD4-550": lambda context: validate_fda_v4_criterion_550(context.submission_root),
                 "US-eCTD4-527": lambda context: validate_fda_v4_criterion_527(context.submission_root),
                 "US-eCTD4-528": lambda context: validate_fda_v4_criterion_528(context.submission_root),
                 "US-eCTD4-558": lambda context: validate_fda_v4_criterion_558(context.submission_root),
