@@ -44,6 +44,7 @@ def test_fda_v4_profile_loads_with_incremental_implemented_prechecks() -> None:
     assert statuses["FDA-ECTD4-VAL-001"] == "not_implemented"
     assert statuses["US-eCTD4-501"] == "implemented_independent_precheck"
     assert statuses["US-eCTD4-558"] == "implemented_independent_precheck"
+    assert statuses["US-eCTD4-554"] == "implemented_independent_precheck"
     # Internal supporting checks may be implemented without being FDA-numbered
     # regulatory criteria. Keep this exception explicit so it cannot inflate
     # the profile's regulatory-criterion coverage.

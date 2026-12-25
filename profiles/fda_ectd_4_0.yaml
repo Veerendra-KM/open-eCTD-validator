@@ -715,6 +715,22 @@ rules:
       Password-protected or malformed link structures are not evaluable.
     source_ids: [fda_validation_criteria]
 
+  - rule_id: US-eCTD4-554
+    title: FDA Study Id matches the linked Trial Summary dataset
+    status: implemented_independent_precheck
+    regulatory_criterion: true
+    regulatory_severity: Warning
+    effective_date: "2024-09-16"
+    description: >
+      Resolves the ICH Study Id Study Title Keyword Definition by its type
+      code and code-system OID, matches its exact code/codeSystem pair to
+      Context of Use keywords, follows the linked Document Reference to the
+      package-relative ts.xpt, and compares the Study Id against STUDYID or
+      SPREFID values using a SAS XPORT reader. Ambiguous, unsafe, missing or
+      unreadable relationships are not evaluable. This is a scoped pre-check,
+      not full FDA study-data validation.
+    source_ids: [fda_validation_criteria, fda_standards]
+
   - rule_id: US-eCTD4-553
     title: FDA PDF hyperlinks inherit the current zoom level
     status: implemented_independent_precheck

@@ -54,7 +54,7 @@ matching. No network access is required.
 - Treat remediation text as operator guidance, not an automatic dossier edit.
 
 The catalogue is an evolving curated database, not an exhaustive catalogue of
-all FDA, EMA, Health Canada, TGA, PMDA or ICH errors. Version 2026.12.25.6 contains 45 curated diagnostic entries. PDF navigation
+all FDA, EMA, Health Canada, TGA, PMDA or ICH errors. Version 2026.12.25.8 contains 47 curated diagnostic entries. PDF navigation
 diagnostics now separately document missing package-relative targets, unreadable
 targets, unresolved local destinations, chained multiple actions and external
 web/email URI hyperlinks. These entries document scoped pre-checks for FDA
