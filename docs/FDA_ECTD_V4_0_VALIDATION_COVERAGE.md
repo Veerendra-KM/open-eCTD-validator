@@ -85,7 +85,7 @@ The table below is current. 34 criteria have scoped independent pre-checks; US-e
 | US-eCTD4-545 | Bookmark does not inherit zoom | Warning | implemented_independent_precheck |
 | US-eCTD4-546 | Broken hyperlink | Warning | implemented_independent_precheck |
 | US-eCTD4-547 | Corrupt link | Warning | implemented_independent_precheck |
-| US-eCTD4-548 | Link has non-existent named destination or page | Warning | not_implemented |
+| US-eCTD4-548 | Link has non-existent named destination or page | Warning | implemented_independent_precheck |
 | US-eCTD4-549 | Multiple action hyperlink | Warning | not_implemented |
 | US-eCTD4-550 | External hyperlink | Warning | not_implemented |
 | US-eCTD4-551 | Inactive hyperlink | Warning | not_implemented |
@@ -847,3 +847,16 @@ targets remain exclusively in US-eCTD4-546. Internal destinations and URI
 links are excluded. Absolute paths and package-escaping paths are not
 evaluated by this relative-file check. This is a scoped openability pre-check,
 not a guarantee that every operating system or PDF viewer can open the file.
+
+
+## US-eCTD4-548 implementation and evidence
+
+US-eCTD4-548 is a Warning-level FDA criterion (effective 2024-09-16).
+The independent pre-check inspects PDF Link annotations with direct local
+Destinations or GoTo actions. Named destinations are resolved against the
+PDF's named-destination map, and page destinations are checked against the
+source PDF page tree. Missing named destinations or page references produce
+a Warning. URI and GoToR actions are excluded from this local-destination
+check. Password-protected and malformed structures are reported as not
+evaluable where their destination cannot be inspected. This is a scoped
+structural check, not a guarantee of identical behavior across PDF viewers.
