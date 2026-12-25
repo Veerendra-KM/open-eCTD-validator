@@ -23,7 +23,7 @@ The FDA-specific rule IDs below are taken from Section 3, Summary of eCTD v4.0 V
 
 ## Current status (2026-12-24)
 
-The table below is current. 36 criteria have scoped independent pre-checks; US-eCTD4-536 remains partial. US-eCTD4-563 is a declaration-level check only. US-eCTD4-560, -561 and -563 require a history admission manifest (desktop picker or `--history-manifest`). US-eCTD4-534 checks PDF navigation mode and explicit internal-destination zoom; US-eCTD4-538 and -539 check package-local remote bookmark targets. These are scoped pre-checks, not full PDF or FDA regional validation.
+The table below is current. 37 criteria have scoped independent pre-checks; US-eCTD4-536 remains partial. US-eCTD4-563 is a declaration-level check only. US-eCTD4-560, -561 and -563 require a history admission manifest (desktop picker or `--history-manifest`). US-eCTD4-534 checks PDF navigation mode and explicit internal-destination zoom; US-eCTD4-538 and -539 check package-local remote bookmark targets. These are scoped pre-checks, not full PDF or FDA regional validation.
 
 ## FDA-specific criteria inventory
 
@@ -90,7 +90,7 @@ The table below is current. 36 criteria have scoped independent pre-checks; US-e
 | US-eCTD4-550 | External hyperlink | Warning | implemented_independent_precheck |
 | US-eCTD4-551 | Inactive hyperlink | Warning | implemented_independent_precheck |
 | US-eCTD4-552 | Non-relative hyperlink | Warning | implemented_independent_precheck |
-| US-eCTD4-553 | Link does not inherit zoom | Warning | not_implemented |
+| US-eCTD4-553 | Link does not inherit zoom | Warning | implemented_independent_precheck |
 
 ## US-eCTD4-543 implementation and evidence
 
