@@ -714,3 +714,18 @@ rules:
       here and remain distinct from this missing-relative-file check.
       Password-protected or malformed link structures are not evaluable.
     source_ids: [fda_validation_criteria]
+
+  - rule_id: US-eCTD4-547
+    title: FDA PDF hyperlinks do not point to corrupt files
+    status: implemented_independent_precheck
+    regulatory_criterion: true
+    regulatory_severity: Warning
+    effective_date: "2024-09-16"
+    description: >
+      Inspects package-relative GoToR file actions. When the referenced file
+      exists, attempts to open it; PDF targets are parsed and their page tree
+      is resolved. Existing targets that cannot be opened produce a Warning.
+      Missing targets remain in US-eCTD4-546. Internal destinations and URI
+      links are excluded. Absolute paths and package-escaping paths are not
+      evaluated by this relative-file check.
+    source_ids: [fda_validation_criteria]

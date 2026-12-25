@@ -53,9 +53,14 @@ matching. No network access is required.
 - Add positive, negative and boundary tests for every new diagnostic mapping.
 - Treat remediation text as operator guidance, not an automatic dossier edit.
 
-This is the first curated database increment, not an exhaustive catalogue of
-all FDA, EMA, Health Canada, TGA, PMDA or ICH errors. Future entries should be
-added only when their source and implementation mapping are traceable.
+The catalogue is an evolving curated database, not an exhaustive catalogue of
+all FDA, EMA, Health Canada, TGA, PMDA or ICH errors. Version 2026.12.25.1
+contains 40 diagnostic entries, including distinct PDF hyperlink diagnostics
+for missing package-relative targets and existing but unreadable targets.
+These entries document the scoped pre-checks for FDA US-eCTD4-546 and -547;
+they do not claim full PDF viewer interoperability or replace the FDA
+criterion source. Future entries should be added only when their source and
+implementation mapping are traceable.
 
 
 ## Desktop application explorer

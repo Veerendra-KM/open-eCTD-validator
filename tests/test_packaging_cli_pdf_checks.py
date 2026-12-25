@@ -23,6 +23,7 @@ from open_ectd_validator.v4.fda_pdf_checks import (
     validate_fda_v4_criterion_544 as check_544,
     validate_fda_v4_criterion_545 as check_545,
     validate_fda_v4_criterion_546 as check_546,
+    validate_fda_v4_criterion_547 as check_547,
 )
 
 
@@ -45,7 +46,7 @@ def test_default_profile_directory_has_profiles():
     assert (default_profile_directory() / "fda_ectd_4_0.yaml").is_file()
 
 
-@pytest.mark.parametrize("check", [check_533, check_534, check_535, check_536, check_537, check_538, check_539, check_540, check_541, check_542, check_543, check_544, check_545, check_546])
+@pytest.mark.parametrize("check", [check_533, check_534, check_535, check_536, check_537, check_538, check_539, check_540, check_541, check_542, check_543, check_544, check_545, check_546, check_547])
 def test_pdf_checks_not_applicable_without_pdfs(tmp_path, check):
     assert check(tmp_path).status == "not_applicable"
 
@@ -616,3 +617,44 @@ def test_546_does_not_resolve_absolute_windows_or_package_escaping_paths(tmp_pat
     escape_result = check_546(tmp_path)
     assert escape_result.status == "not_evaluable"
     assert "escapes" in escape_result.detail
+
+
+def test_547_flags_existing_but_corrupt_pdf_target(tmp_path):
+    (tmp_path / "target.pdf").write_bytes(b"this is not a valid PDF")
+    _pdf_with_file_hyperlink(tmp_path / "source.pdf", "target.pdf")
+    result = check_547(tmp_path)
+    assert [finding.path for finding in result.findings] == ["source.pdf"]
+    assert result.findings[0].rule_id == "US-eCTD4-547"
+
+
+def test_547_accepts_existing_readable_pdf_target(tmp_path):
+    _blank(tmp_path / "target.pdf")
+    _pdf_with_file_hyperlink(tmp_path / "source.pdf", "target.pdf")
+    assert check_547(tmp_path) == []
+
+
+def test_547_does_not_duplicate_missing_target_finding(tmp_path):
+    _pdf_with_file_hyperlink(tmp_path / "source.pdf", "missing.pdf")
+    assert check_547(tmp_path) == []
+    assert len(check_546(tmp_path)) == 1
+
+
+def test_547_ignores_uri_and_internal_link_actions(tmp_path):
+    from pypdf.generic import ArrayObject, DictionaryObject, NumberObject, TextStringObject
+
+    writer = PdfWriter()
+    page = writer.add_blank_page(width=72, height=72)
+    uri_action = DictionaryObject({
+        NameObject("/S"): NameObject("/URI"),
+        NameObject("/URI"): TextStringObject("https://example.invalid"),
+    })
+    annotation = DictionaryObject({
+        NameObject("/Type"): NameObject("/Annot"),
+        NameObject("/Subtype"): NameObject("/Link"),
+        NameObject("/Rect"): ArrayObject([NumberObject(0), NumberObject(0), NumberObject(20), NumberObject(20)]),
+        NameObject("/A"): writer._add_object(uri_action),
+    })
+    page[NameObject("/Annots")] = ArrayObject([writer._add_object(annotation)])
+    with (tmp_path / "links.pdf").open("wb") as stream:
+        writer.write(stream)
+    assert check_547(tmp_path) == []

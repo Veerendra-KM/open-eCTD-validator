@@ -918,8 +918,8 @@ def validate_fda_v4_criterion_545(submission_root):
     )
 
 
-def _relative_link_file_target(file_spec, pdf_path: Path, submission_root: Path):
-    """Resolve a relative GoToR hyperlink file specification within the package."""
+def _resolve_relative_link_file_target(file_spec, pdf_path: Path, submission_root: Path):
+    """Resolve a package-relative GoToR file specification without opening it."""
     if hasattr(file_spec, "get_object"):
         file_spec = file_spec.get_object()
     if isinstance(file_spec, dict):
@@ -934,19 +934,27 @@ def _relative_link_file_target(file_spec, pdf_path: Path, submission_root: Path)
     target_text = str(file_spec).strip()
     if not target_text:
         return "remote hyperlink file specification is empty"
-    # Rooted and drive-qualified paths belong to the separate absolute-link rule.
     windows_path = PureWindowsPath(target_text)
     if Path(target_text).is_absolute() or windows_path.is_absolute():
         return "absolute hyperlink target is outside the relative-file check (see US-eCTD4-552)"
-    # Web/email URIs are not package file references.
     if re.match(r"^[A-Za-z][A-Za-z0-9+.-]*:", target_text) or target_text.startswith("//"):
-        return False
-    normalized = target_text.replace("\\", "/")
+        return None
+    normalized = target_text.replace(chr(92), "/")
     target = (pdf_path.parent / Path(normalized)).resolve()
     try:
         target.relative_to(submission_root.resolve())
     except ValueError:
         return "hyperlink target escapes the selected submission package"
+    return target
+
+
+def _relative_link_file_target(file_spec, pdf_path: Path, submission_root: Path):
+    """Return whether a package-relative file target is absent."""
+    target = _resolve_relative_link_file_target(file_spec, pdf_path, submission_root)
+    if isinstance(target, str):
+        return target
+    if target is None:
+        return False
     return not target.is_file()
 
 
@@ -1002,6 +1010,96 @@ def _has_broken_hyperlink(path: Path, submission_root: Path):
                 if isinstance(result, str) or result:
                     return result
     return False
+
+
+def _target_file_open_error(target: Path):
+    """Return a diagnostic only when an existing linked file cannot be opened."""
+    try:
+        with target.open("rb") as stream:
+            if target.suffix.casefold() == ".pdf":
+                head = stream.read(1024)
+                if b"%PDF-" not in head:
+                    return True
+                stream.seek(0)
+                reader = PdfReader(stream, strict=False)
+                if reader.is_encrypted and not reader.decrypt(""):
+                    return "linked PDF is encrypted and cannot be opened without a password"
+                # Force page-tree resolution. An empty or unreadable page tree is
+                # a corrupt target, not a successful open.
+                if len(reader.pages) < 1:
+                    return True
+            else:
+                stream.read(1)
+    except Exception as exc:
+        return f"linked file cannot be opened ({type(exc).__name__}: {exc})"
+    return False
+
+
+def _corrupt_link_action(action, pdf_path: Path, submission_root: Path, visited=None):
+    """Inspect package-relative file actions for existing but unreadable targets."""
+    if visited is None:
+        visited = set()
+    if hasattr(action, "get_object"):
+        action = action.get_object()
+    if isinstance(action, (list, tuple)):
+        for item in action:
+            result = _corrupt_link_action(item, pdf_path, submission_root, visited)
+            if isinstance(result, str) or result:
+                return result
+        return False
+    if not hasattr(action, "get"):
+        return "hyperlink action is not an inspectable dictionary"
+    identity = id(action)
+    if identity in visited:
+        return "hyperlink action chain contains a cycle"
+    visited.add(identity)
+    result = False
+    if str(action.get("/S", "")) == "/GoToR":
+        target = _resolve_relative_link_file_target(action.get("/F"), pdf_path, submission_root)
+        if isinstance(target, str):
+            return target
+        if target is not None and target.is_file():
+            result = _target_file_open_error(target)
+    next_action = action.get("/Next")
+    if next_action is not None:
+        next_result = _corrupt_link_action(next_action, pdf_path, submission_root, visited)
+        if isinstance(next_result, str) or next_result:
+            return next_result
+    return result
+
+
+def _has_corrupt_hyperlink(path: Path, submission_root: Path):
+    """Detect links to existing package files that cannot be opened."""
+    with path.open("rb") as stream:
+        reader = PdfReader(stream, strict=False)
+        if reader.is_encrypted and not reader.decrypt(""):
+            return "password protected (see US-eCTD4-535)"
+        for page in reader.pages:
+            annotations = page.get("/Annots")
+            if annotations is None:
+                continue
+            for reference in annotations.get_object():
+                annotation = reference.get_object() if hasattr(reference, "get_object") else reference
+                if str(annotation.get("/Subtype", "")) != "/Link":
+                    continue
+                action = annotation.get("/A")
+                if action is None:
+                    continue
+                result = _corrupt_link_action(action, path, submission_root)
+                if isinstance(result, str) or result:
+                    return result
+    return False
+
+
+def validate_fda_v4_criterion_547(submission_root):
+    root = Path(submission_root).resolve()
+    return _run(
+        root,
+        "US-eCTD4-547",
+        "PDF contains a hyperlink to a file that exists but cannot be opened.",
+        "Replace the unreadable linked file or correct/remove the hyperlink.",
+        lambda path: _has_corrupt_hyperlink(path, root),
+    )
 
 
 def validate_fda_v4_criterion_546(submission_root):

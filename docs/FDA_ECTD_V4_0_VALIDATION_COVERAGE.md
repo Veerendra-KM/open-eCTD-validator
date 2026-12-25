@@ -84,7 +84,7 @@ The table below is current. 34 criteria have scoped independent pre-checks; US-e
 | US-eCTD4-544 | Non-relative bookmark | Warning | implemented_independent_precheck |
 | US-eCTD4-545 | Bookmark does not inherit zoom | Warning | implemented_independent_precheck |
 | US-eCTD4-546 | Broken hyperlink | Warning | implemented_independent_precheck |
-| US-eCTD4-547 | Corrupt link | Warning | not_implemented |
+| US-eCTD4-547 | Corrupt link | Warning | implemented_independent_precheck |
 | US-eCTD4-548 | Link has non-existent named destination or page | Warning | not_implemented |
 | US-eCTD4-549 | Multiple action hyperlink | Warning | not_implemented |
 | US-eCTD4-550 | External hyperlink | Warning | not_implemented |
@@ -835,3 +835,15 @@ reported as not evaluable by this check, rather than mislabeled as missing.
 Password-protected or malformed link structures remain not evaluable. This
 is a scoped structural pre-check and does not claim full PDF hyperlink
 conformance or operating-system launch behavior.
+
+
+## US-eCTD4-547 implementation and evidence
+
+US-eCTD4-547 is a Warning-level FDA criterion (effective 2024-09-16).
+The pre-check inspects package-relative GoToR file actions. When a referenced
+file exists, it attempts to open the target; PDF targets are parsed and their
+page trees resolved to expose malformed or truncated documents. Missing
+targets remain exclusively in US-eCTD4-546. Internal destinations and URI
+links are excluded. Absolute paths and package-escaping paths are not
+evaluated by this relative-file check. This is a scoped openability pre-check,
+not a guarantee that every operating system or PDF viewer can open the file.
