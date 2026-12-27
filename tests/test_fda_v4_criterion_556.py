@@ -74,7 +74,8 @@ def test_556_accepts_referenced_fda_form_356h(tmp_path):
 
 def test_556_does_not_apply_to_single_submission(tmp_path):
     root, _ = _package(tmp_path, submissions=[_submission("sub-1")])
-    assert validate_fda_v4_criterion_556(root) == []
+    result = validate_fda_v4_criterion_556(root)
+    assert result.status == "not_applicable"
 
 
 def test_556_marks_opaque_document_metadata_not_evaluable(tmp_path):
