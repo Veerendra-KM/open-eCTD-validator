@@ -234,8 +234,9 @@ def test_516_does_not_assume_clinical_report_alone_requires_ts_for_all_dates(tmp
         report_type=True,
     )
     result = fda_study_data.validate_fda_v4_criterion_516(root, "official-ich-cv.zip")
-    assert result.status == "not_applicable"
+    assert result.status == "not_evaluable"
     assert result.findings == ()
+    assert "application type" in result.detail
 
 
 
