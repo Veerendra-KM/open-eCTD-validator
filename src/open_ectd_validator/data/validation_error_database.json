@@ -1324,7 +1324,7 @@
       ],
       "source_references": [
         "FDA Specifications for eCTD v4.0 Validation Criteria v1.7, US-eCTD4-516 (High Error; effective 2024-09-16).",
-        "FDA Study Data Technical Conformance Guide v6.2.1, Trial Summary and study start-date parameter guidance."
+        "FDA Study Data Technical Conformance Guide v6.3, Trial Summary and study start-date parameter guidance."
       ],
       "implementation_refs": [
         "src/open_ectd_validator/v4/fda_study_data.py:validate_fda_v4_criterion_516",
