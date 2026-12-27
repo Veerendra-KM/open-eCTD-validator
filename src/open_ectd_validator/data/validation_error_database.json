@@ -1,6 +1,6 @@
 {
   "schema_version": "open-ectd-validation-error-database/1.0",
-  "database_version": "2026.12.25.7",
+  "database_version": "2026.12.27.1",
   "description": "Curated, versioned offline diagnostic knowledge base. Diagnostic entries document application diagnostics; regulatory_rules are separate reference records and do not imply executable coverage.",
   "diagnostics": [
     {
@@ -1183,6 +1183,35 @@
         "src/open_ectd_validator/validator.py",
         "profiles/fda_ectd_4_0.yaml",
         "tests/test_packaging_cli_pdf_checks.py"
+      ]
+    },
+    {
+      "code": "FDA_STUDY_ID_MISMATCH_TS",
+      "title": "Study Id does not match the Trial Summary dataset",
+      "description": "The Study Id and Study Title Keyword Definition value does not exactly match a STUDYID or SPREFID value read from the referenced ts.xpt Trial Summary dataset. This is a scoped FDA US-eCTD4-554 diagnostic.",
+      "category": "study_data",
+      "severity": "high",
+      "status": "active",
+      "authorities": [
+        "FDA"
+      ],
+      "ectd_versions": [
+        "4.0"
+      ],
+      "detection_stage": "study_data_validation",
+      "remediation": [
+        "Verify that the referenced ts.xpt belongs to the intended study.",
+        "Correct the Study Id and Study Title Keyword Definition or the STUDYID/SPREFID values in ts.xpt so that the identifiers match exactly."
+      ],
+      "source_references": [
+        "FDA Specifications for eCTD v4.0 Validation Criteria v1.7, US-eCTD4-554 (Warning; effective 2024-09-16).",
+        "FDA Study Data Technical Conformance Guide v6.2.1, Appendix F."
+      ],
+      "implementation_refs": [
+        "src/open_ectd_validator/v4/fda_study_data.py:validate_fda_v4_criterion_554",
+        "src/open_ectd_validator/validator.py",
+        "profiles/fda_ectd_4_0.yaml",
+        "tests/test_fda_v4_study_data.py"
       ]
     }
   ],
