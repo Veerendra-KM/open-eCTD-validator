@@ -143,3 +143,102 @@ def validate_fda_v4_criterion_554(submission_root: str | Path, ich_cv_package_pa
     if evaluated == 0:
         return RuleHandlerOutcome("not_evaluable", detail="No package-local ts.xpt document with a resolvable Study Id and Study Title keyword was found. US-eCTD4-554 was not treated as passed.")
     return findings
+
+
+def validate_fda_v4_criterion_555(
+    submission_root: str | Path,
+    ich_cv_package_path: str | Path | None,
+) -> list[Finding] | RuleHandlerOutcome:
+    """Detect repeated Study Id values within the same active eCTD heading."""
+    root = Path(submission_root).expanduser().resolve()
+    if ich_cv_package_path is None:
+        return RuleHandlerOutcome(
+            "not_evaluable",
+            detail="US-eCTD4-555 requires the official ICH eCTD v4.0 CV package to resolve sender-defined Study Id and Study Title keywords.",
+        )
+    try:
+        ich_package = load_ich_cv_package(ich_cv_package_path)
+    except (OSError, ValueError, zipfile.BadZipFile) as exc:
+        return RuleHandlerOutcome(
+            "not_evaluable",
+            detail=f"The selected ICH CV package could not be loaded for US-eCTD4-555: {exc}",
+        )
+
+    message_files = _sequence_messages(root)
+    if not message_files:
+        return RuleHandlerOutcome(
+            "not_evaluable",
+            detail="No regular submissionunit.xml was found in a numeric sequence folder.",
+        )
+
+    findings: list[Finding] = []
+    unevaluable: list[str] = []
+    evaluated = 0
+    for message_file in message_files:
+        try:
+            message = parse_v4_message(message_file, implementation_guide_version="1.7")
+            sender_types = _sender_defined_keyword_types(_xml_root(message_file), ich_package)
+        except (OSError, ValueError, etree.XMLSyntaxError) as exc:
+            unevaluable.append(f"{message_file.name}: message could not be parsed ({exc}).")
+            continue
+
+        # A CTD heading is the Context of Use code plus its code-system OID.
+        # The Study Id keyword is sender-defined, so resolve its value pair
+        # through the application Keyword Definitions and official ICH CV.
+        by_heading_and_study: dict[tuple[str, str, str], list[str]] = {}
+        for context in message.submission_unit.context_of_use:
+            study_ids = [
+                code
+                for code, code_system in context.keyword_pairs
+                if sender_types.get((code, code_system)) == "ich_keyword_type_8"
+            ]
+            if not study_ids:
+                continue
+            if context.status_code != "active":
+                continue
+            if not context.code or not context.code_system:
+                unevaluable.append(
+                    f"{message_file.name}: Study Id keyword is present on Context of Use "
+                    f"{context.context_of_use_id!r}, but its CTD heading code or code system is missing."
+                )
+                continue
+            evaluated += len(study_ids)
+            heading = (context.code, context.code_system)
+            for study_id in study_ids:
+                key = (*heading, study_id)
+                by_heading_and_study.setdefault(key, []).append(context.context_of_use_id)
+
+        for (heading_code, heading_system, study_id), context_ids in by_heading_and_study.items():
+            if len(context_ids) < 2:
+                continue
+            findings.append(Finding(
+                rule_id="US-eCTD4-555",
+                severity="WARNING",
+                message=(
+                    f"Study Id {study_id!r} is used by {len(context_ids)} Study Id and Study Title "
+                    f"keywords under the same eCTD heading {heading_code!r}."
+                ),
+                path=message_file.relative_to(root).as_posix(),
+                recommendation=(
+                    "Use a unique Study Id and Study Title keyword value for each study under "
+                    "the same eCTD heading, or correct the Context of Use heading assignment."
+                ),
+                category="FDA eCTD v4.0 study-data validation",
+                source="FDA Specifications for eCTD v4.0 Validation Criteria v1.7, US-eCTD4-555; ICH eCTD v4.0 Support Documentation.",
+                technical_detail=(
+                    f"heading_code={heading_code}; heading_code_system={heading_system}; "
+                    f"study_id={study_id}; context_of_use_ids={', '.join(context_ids)}"
+                ),
+            ))
+
+    if unevaluable:
+        detail = " ".join(unevaluable[:12])
+        if len(unevaluable) > 12:
+            detail += f" Additional unevaluable items: {len(unevaluable) - 12}."
+        return RuleHandlerOutcome("not_evaluable", findings=tuple(findings), detail=detail)
+    if evaluated == 0:
+        return RuleHandlerOutcome(
+            "not_evaluable",
+            detail="No active Context of Use with a resolvable Study Id and Study Title keyword was found. US-eCTD4-555 was not treated as passed.",
+        )
+    return findings

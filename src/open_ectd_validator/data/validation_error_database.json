@@ -1,6 +1,6 @@
 {
   "schema_version": "open-ectd-validation-error-database/1.0",
-  "database_version": "2026.12.27.1",
+  "database_version": "2026.12.27.2",
   "description": "Curated, versioned offline diagnostic knowledge base. Diagnostic entries document application diagnostics; regulatory_rules are separate reference records and do not imply executable coverage.",
   "diagnostics": [
     {
@@ -1212,6 +1212,35 @@
         "src/open_ectd_validator/validator.py",
         "profiles/fda_ectd_4_0.yaml",
         "tests/test_fda_v4_study_data.py"
+      ]
+    },
+    {
+      "code": "FDA_DUPLICATE_STUDY_ID_HEADING",
+      "title": "Study Id is duplicated under the same eCTD heading",
+      "description": "More than one active Study Id and Study Title keyword uses the same Study Id under the same Context of Use heading. This is a scoped FDA US-eCTD4-555 diagnostic.",
+      "category": "study_data",
+      "severity": "high",
+      "status": "active",
+      "authorities": [
+        "FDA"
+      ],
+      "ectd_versions": [
+        "4.0"
+      ],
+      "detection_stage": "study_data_validation",
+      "remediation": [
+        "Review the Context of Use heading and Study Id and Study Title keyword definitions for each affected study.",
+        "Use a unique Study Id for each study under the same eCTD heading, or correct an incorrectly assigned heading."
+      ],
+      "source_references": [
+        "FDA Specifications for eCTD v4.0 Validation Criteria v1.7, US-eCTD4-555 (Warning; effective 2024-09-16).",
+        "ICH eCTD v4.0 Support Documentation, Context of Use: the CTD heading is defined by the Context of Use code and code system."
+      ],
+      "implementation_refs": [
+        "src/open_ectd_validator/v4/fda_study_data.py:validate_fda_v4_criterion_555",
+        "src/open_ectd_validator/validator.py",
+        "profiles/fda_ectd_4_0.yaml",
+        "tests/test_fda_v4_study_data_555.py"
       ]
     }
   ],

@@ -815,6 +815,23 @@ rules:
       evaluated by this relative-file check.
     source_ids: [fda_validation_criteria]
 
+  - rule_id: US-eCTD4-555
+    title: FDA Study Id uniqueness within an eCTD heading
+    status: implemented_independent_precheck
+    regulatory_criterion: true
+    regulatory_severity: Warning
+    effective_date: "2024-09-16"
+    description: >
+      Resolves Study Id and Study Title sender-defined keywords using the
+      operator-supplied ICH CV package and checks active Context of Use
+      records for repeated Study Id values under the same CTD heading,
+      identified by Context of Use code and code-system OID. Different
+      headings are evaluated independently. Missing or ambiguous keyword
+      type evidence and missing heading identifiers are not evaluable.
+      This is a scoped uniqueness pre-check, not complete FDA study-data
+      validation.
+    source_ids: [fda_validation_criteria, ich_controlled_vocabulary]
+
   - rule_id: US-eCTD4-554
     title: FDA Study Id matches the referenced Trial Summary dataset
     status: implemented_independent_precheck
