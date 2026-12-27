@@ -52,7 +52,7 @@ The table below is current. 39 criteria have scoped independent pre-checks; US-e
 | US-eCTD4-524 | A regulatory contact should be provided for new regulatory activities | Warning | implemented_independent_precheck |
 | US-eCTD4-559 | Contact Party type is unique for each Contact Person | Warning | implemented_independent_precheck |
 | US-eCTD4-516 | A dataset named ts.xpt with information on study start date must be present for each study in specified Module 4 and Module 5 headings | High Error | partial |
-| US-eCTD4-517 | Correct document type must be used for standardized datasets and corresponding define.xml files in specified headings | High Error | not_implemented |
+| US-eCTD4-517 | Correct document type must be used for standardized datasets and corresponding define.xml files in specified headings | High Error | partial |
 | US-eCTD4-518 | Required DM or ADSL datasets and define.xml must be submitted for SEND, SDTM or ADaM data in specified headings | High Error | not_implemented |
 | US-eCTD4-519 | For each study, no more than one dataset of the same file name and document title should be active | Warning | partial |
 | US-eCTD4-554 | Study Id in the Study Id and Study Title Keyword Definition should match STUDYID or SPREFID in the referenced Trial Summary (ts.xpt) file | Warning | implemented_independent_precheck |
