@@ -849,6 +849,24 @@ rules:
       validation.
     source_ids: [fda_validation_criteria, ich_controlled_vocabulary]
 
+  - rule_id: US-eCTD4-516
+    title: FDA study start-date Trial Summary dataset is present
+    status: partial
+    regulatory_criterion: true
+    regulatory_severity: High Error
+    effective_date: "2024-09-16"
+    description: >
+      Uses the official ICH Context of Use vocabulary and sender-defined Study
+      Id keywords to identify studies under FDA-specified Module 4 and Module 5
+      headings. For each identified study, checks for an active package-local
+      ts.xpt and the applicable Trial Summary start-date parameter: STSTDTC for
+      Module 4 nonclinical headings and SSTDTC for Module 5 clinical headings.
+      A non-empty TSVAL or an explicit TSVALNF=NA is accepted as start-date
+      information. This remains a partial pre-check because only the supplied
+      submissionunit.xml messages are evaluated; prior-sequence active Context
+      of Use state is not reconstructed.
+    source_ids: [fda_validation_criteria, ich_controlled_vocabulary, fda_study_data_technical_conformance_guide]
+
   - rule_id: US-eCTD4-519
     title: FDA active duplicate study datasets by filename and title
     status: partial
