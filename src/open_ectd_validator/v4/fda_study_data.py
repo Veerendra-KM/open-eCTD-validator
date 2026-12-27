@@ -54,8 +54,8 @@ def _read_trial_summary_ids(path: Path) -> set[str]:
         import pyreadstat
     except ImportError as exc:
         raise RuntimeError("The pyreadstat XPT reader is unavailable; install the package dependencies.") from exc
-    frame, _metadata = pyreadstat.read_xport(str(path))
-    columns = {str(name).upper(): name for name in frame.columns}
+    data, _metadata = pyreadstat.read_xport(str(path), output_format="dict")
+    columns = {str(name).upper(): name for name in data}
     values: set[str] = set()
     def add_value(value) -> None:
         if value is None:
@@ -65,11 +65,11 @@ def _read_trial_summary_ids(path: Path) -> set[str]:
             values.add(text)
     study_column = columns.get("STUDYID")
     if study_column is not None:
-        for value in frame[study_column].tolist():
+        for value in data[study_column]:
             add_value(value)
     parameter_column, value_column = columns.get("TSPARMCD"), columns.get("TSVAL")
     if parameter_column is not None and value_column is not None:
-        for parameter, value in zip(frame[parameter_column].tolist(), frame[value_column].tolist()):
+        for parameter, value in zip(data[parameter_column], data[value_column]):
             if str(parameter).strip().upper() == "SPREFID":
                 add_value(value)
     return values
