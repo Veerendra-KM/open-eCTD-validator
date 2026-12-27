@@ -1,5 +1,6 @@
 """FDA US-eCTD4-554 study identifier to Trial Summary XPT pre-check."""
 from __future__ import annotations
+import re
 import zipfile
 from pathlib import Path
 from lxml import etree
@@ -523,11 +524,12 @@ def validate_fda_v4_criterion_516(
 
             label = context_vocabulary.labels.get(context.code, "")
             heading_text = f"{context.code} {label}"
+            heading_values = set(re.findall(r"(?<!\\d)([45]\\.\\d+(?:\\.\\d+)+)(?!\\d)", heading_text))
             requirement = next(
                 (
                     (heading, parameter)
                     for heading, parameter in STUDY_START_DATE_HEADINGS.items()
-                    if heading in heading_text
+                    if heading in heading_values
                 ),
                 None,
             )
