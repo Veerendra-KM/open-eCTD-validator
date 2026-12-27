@@ -685,3 +685,210 @@ def validate_fda_v4_criterion_516(
     if evaluated_studies == 0:
         detail += " No active Study Id contexts with FDA Technical Conformance Guide applicability triggers in the specified Module 4/5 headings were evaluable."
     return RuleHandlerOutcome("not_evaluable", findings=tuple(findings), detail=detail)
+
+
+def _standardized_dataset_document_type(path: Path, heading: str) -> tuple[str | None, str | None]:
+    parts = [part.casefold() for part in path.parts]
+    if "analysis" in parts and "adam" in parts and (
+        "datasets" in parts or "split" in parts
+    ):
+        return "analysis-dataset-adam", "analysis"
+    if "tabulations" in parts and "send" in parts:
+        return "data-tabulation-dataset-send", "tabulation"
+    if "tabulations" in parts and "sdtm" in parts:
+        return "data-tabulation-dataset-sdtm", "tabulation"
+    if "tabulations" in parts and "split" in parts:
+        if heading.startswith("4"):
+            return "data-tabulation-dataset-send", "tabulation"
+        return "data-tabulation-dataset-sdtm", "tabulation"
+    return None, None
+
+
+def _expected_define_document_type(path: Path, heading: str) -> str | None:
+    parts = [part.casefold() for part in path.parts]
+    if "analysis" in parts and "adam" in parts:
+        return "analysis-data-definition"
+    if "tabulations" in parts and any(value in parts for value in ("send", "sdtm", "split")):
+        return "data-tabulation-data-definition"
+    return None
+
+
+def validate_fda_v4_criterion_517(
+    submission_root: str | Path,
+    ich_cv_package_path: str | Path | None,
+) -> RuleHandlerOutcome:
+    """Partially validate document type keywords for standardized XPT and define.xml."""
+    root = Path(submission_root).expanduser().resolve()
+    if ich_cv_package_path is None:
+        return RuleHandlerOutcome(
+            "not_evaluable",
+            detail="US-eCTD4-517 requires the official ICH CV package to resolve CTD headings and document type vocabulary.",
+        )
+    try:
+        ich_package = load_ich_cv_package(ich_cv_package_path)
+    except (OSError, ValueError, zipfile.BadZipFile) as exc:
+        return RuleHandlerOutcome(
+            "not_evaluable",
+            detail=f"The selected ICH CV package could not be loaded for US-eCTD4-517: {exc}",
+        )
+
+    context_vocabulary = next(
+        (item for item in ich_package.vocabularies if item.vocabulary_id == "ich-context-of-use"),
+        None,
+    )
+    document_type_vocabulary = next(
+        (
+            item for item in ich_package.vocabularies
+            if "document-type" in item.vocabulary_id.casefold()
+            or "document_type" in item.vocabulary_id.casefold()
+        ),
+        None,
+    )
+    expected_codes = {
+        "data-tabulation-dataset-sdtm",
+        "data-tabulation-dataset-send",
+        "analysis-dataset-adam",
+        "data-tabulation-data-definition",
+        "analysis-data-definition",
+    }
+    if (
+        context_vocabulary is None
+        or not context_vocabulary.code_system_oid
+        or document_type_vocabulary is None
+        or not document_type_vocabulary.code_system_oid
+        or not expected_codes.issubset(document_type_vocabulary.codes)
+    ):
+        return RuleHandlerOutcome(
+            "not_evaluable",
+            detail="The selected ICH CV package does not contain the required Context of Use and FDA study-data document type codes.",
+        )
+
+    message_files = _sequence_messages(root)
+    if not message_files:
+        return RuleHandlerOutcome(
+            "not_evaluable",
+            detail="No regular submissionunit.xml was found in a numeric sequence folder.",
+        )
+
+    findings: list[Finding] = []
+    unevaluable: list[str] = []
+    checked_files = 0
+
+    for message_file in message_files:
+        sequence_root = message_file.parent.resolve()
+        try:
+            message = parse_v4_message(message_file, implementation_guide_version="1.7")
+            sender_types = _sender_defined_keyword_types(_xml_root(message_file), ich_package)
+        except (OSError, ValueError, etree.XMLSyntaxError) as exc:
+            unevaluable.append(f"{message_file.name}: message could not be parsed ({exc}).")
+            continue
+
+        documents = {item.document_id: item for item in message.submission_unit.document_references}
+        study_families: dict[str, set[str]] = {}
+        candidates: list[tuple[str, str, str | None, Path, str]] = []
+
+        for context in message.submission_unit.context_of_use:
+            if context.status_code != "active":
+                continue
+            study_ids = _study_keyword_values(context, ich_package, sender_types)
+            if len(study_ids) != 1:
+                continue
+            if context.code_system != context_vocabulary.code_system_oid or not context.code:
+                continue
+            if context.code not in context_vocabulary.codes:
+                unevaluable.append(
+                    f"{message_file.name}: Context of Use code {context.code!r} is not present in the selected ICH Context of Use vocabulary."
+                )
+                continue
+            label = context_vocabulary.labels.get(context.code, "")
+            heading_text = f"{context.code} {label}"
+            heading_values = set(re.findall(r"(?<!\d)([45]\.\d+(?:\.\d+)+)(?!\d)", heading_text))
+            heading = next((value for value in STUDY_START_DATE_HEADINGS if value in heading_values), None)
+            if heading is None:
+                continue
+
+            document = documents.get(context.document_reference_id or "")
+            if document is None or document.file_path is None:
+                continue
+            filename = document.file_path.name.casefold()
+            if filename != "define.xml" and document.file_path.suffix.casefold() != ".xpt":
+                continue
+            if filename == "ts.xpt":
+                continue
+            target = _safe_document_path(sequence_root, root, document.file_path)
+            if target is None:
+                unevaluable.append(
+                    f"{message_file.name}: standardized dataset path {str(document.file_path)!r} is missing, unsafe, or outside the package."
+                )
+                continue
+
+            actual_codes = [
+                code for code, code_system in context.keyword_pairs
+                if code_system == document_type_vocabulary.code_system_oid
+            ]
+            if filename == "define.xml":
+                expected = _expected_define_document_type(document.file_path, heading)
+                candidates.append((
+                    study_ids[0], document.document_id, expected, target, heading,
+                    context.context_of_use_id, actual_codes,
+                ))
+                continue
+
+            expected, family = _standardized_dataset_document_type(document.file_path, heading)
+            if expected is None or family is None:
+                continue
+            study_families.setdefault(study_ids[0], set()).add(family)
+            candidates.append((
+                study_ids[0], document.document_id, expected, target, heading,
+                context.context_of_use_id, actual_codes,
+            ))
+
+        checked = set()
+        for study_id, document_id, expected, target, heading, context_id, actual_codes in candidates:
+            if expected is None:
+                families = study_families.get(study_id, set())
+                if families == {"analysis"}:
+                    expected = "analysis-data-definition"
+                elif families == {"tabulation"}:
+                    expected = "data-tabulation-data-definition"
+                else:
+                    unevaluable.append(
+                        f"{message_file.name}: define.xml for Study Id {study_id!r} cannot be associated unambiguously with one standardized dataset family."
+                    )
+                    continue
+            key = (study_id, document_id, context_id, expected)
+            if key in checked:
+                continue
+            checked.add(key)
+            checked_files += 1
+            if len(actual_codes) != 1 or actual_codes[0] != expected:
+                findings.append(Finding(
+                    rule_id="US-eCTD4-517",
+                    severity="ERROR",
+                    message=(
+                        f"Standardized study-data document {target.name!r} for Study Id "
+                        f"{study_id!r} uses document type {actual_codes!r}; expected {expected!r}."
+                    ),
+                    path=target.relative_to(root).as_posix(),
+                    recommendation=f"Use the document type keyword {expected!r} for this standardized dataset or define.xml.",
+                    category="FDA eCTD v4.0 study-data validation",
+                    source="FDA Specifications for eCTD v4.0 Validation Criteria v1.7, US-eCTD4-517; FDA Study Data Technical Conformance Guide v6.3.",
+                    technical_detail=f"study_id={study_id}; ctd_heading={heading}; actual_document_types={actual_codes}; expected_document_type={expected}",
+                ))
+
+    detail = (
+        "This partial pre-check examines standardized XPT files and define.xml files "
+        "whose folder structure identifies SEND, SDTM or ADaM. It evaluates only the "
+        "supplied submissionunit.xml messages and does not reconstruct prior-sequence "
+        "active Context of Use state or validate all possible standardized folder layouts."
+    )
+    if unevaluable:
+        detail += " " + " ".join(unevaluable[:10])
+        if len(unevaluable) > 10:
+            detail += f" Additional unevaluable items: {len(unevaluable) - 10}."
+    if checked_files == 0 and not findings:
+        return RuleHandlerOutcome(
+            "not_applicable",
+            detail="No standardized SEND, SDTM or ADaM dataset/define.xml references in the specified Module 4/5 headings were evaluable.",
+        )
+    return RuleHandlerOutcome("not_evaluable", findings=tuple(findings), detail=detail)

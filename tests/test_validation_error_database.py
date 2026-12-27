@@ -12,8 +12,8 @@ from open_ectd_validator.validation_error_database import (
 def test_bundled_database_loads_with_unique_diagnostics_and_rule_references():
     database = load_validation_error_database()
     assert database.schema_version == "open-ectd-validation-error-database/1.0"
-    assert database.database_version == "2026.12.27.5"
-    assert len(database.diagnostics) == 51
+    assert database.database_version == "2026.12.27.6"
+    assert len(database.diagnostics) == 52
     assert database.get_diagnostic("PDF_LINK_MULTIPLE_ACTIONS") is not None
     assert database.get_diagnostic("PDF_EXTERNAL_HYPERLINK") is not None
     assert database.get_diagnostic("PDF_INACTIVE_HYPERLINK") is not None
@@ -24,6 +24,7 @@ def test_bundled_database_loads_with_unique_diagnostics_and_rule_references():
     assert database.get_diagnostic("FDA_GROUPED_PRIMARY_APPLICATION_FILE_MISSING") is not None
     assert database.get_diagnostic("FDA_DUPLICATE_ACTIVE_STUDY_DATASET") is not None
     assert database.get_diagnostic("FDA_STUDY_START_DATE_TS_MISSING") is not None
+    assert database.get_diagnostic("FDA_STUDY_DATA_DOCUMENT_TYPE_INVALID") is not None
     assert database.get_diagnostic("PDF_LINK_DESTINATION_UNRESOLVED") is not None
     assert database.get_diagnostic("PDF_LINK_TARGET_MISSING") is not None
     assert database.get_diagnostic("PDF_LINK_TARGET_UNREADABLE") is not None

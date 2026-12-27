@@ -23,7 +23,7 @@ The FDA-specific rule IDs below are taken from Section 3, Summary of eCTD v4.0 V
 
 ## Current status (2026-12-24)
 
-The table below is current. 39 criteria have scoped independent pre-checks; US-eCTD4-516, US-eCTD4-519, US-eCTD4-536 and US-eCTD4-556 are partial. US-eCTD4-563 is a declaration-level check only. US-eCTD4-560, -561 and -563 require a history admission manifest (desktop picker or `--history-manifest`). US-eCTD4-534 checks PDF navigation mode and explicit internal-destination zoom; US-eCTD4-538 and -539 check package-local remote bookmark targets. These are scoped pre-checks, not full PDF or FDA regional validation.
+The table below is current. 39 criteria have scoped independent pre-checks; US-eCTD4-516, US-eCTD4-517, US-eCTD4-519, US-eCTD4-536 and US-eCTD4-556 are partial. US-eCTD4-563 is a declaration-level check only. US-eCTD4-560, -561 and -563 require a history admission manifest (desktop picker or `--history-manifest`). US-eCTD4-534 checks PDF navigation mode and explicit internal-destination zoom; US-eCTD4-538 and -539 check package-local remote bookmark targets. These are scoped pre-checks, not full PDF or FDA regional validation.
 
 ## FDA-specific criteria inventory
 
@@ -52,7 +52,7 @@ The table below is current. 39 criteria have scoped independent pre-checks; US-e
 | US-eCTD4-524 | A regulatory contact should be provided for new regulatory activities | Warning | implemented_independent_precheck |
 | US-eCTD4-559 | Contact Party type is unique for each Contact Person | Warning | implemented_independent_precheck |
 | US-eCTD4-516 | A dataset named ts.xpt with information on study start date must be present for each study in specified Module 4 and Module 5 headings | High Error | partial |
-| US-eCTD4-517 | Correct document type must be used for standardized datasets and corresponding define.xml files in specified headings | High Error | not_implemented |
+| US-eCTD4-517 | Correct document type must be used for standardized datasets and corresponding define.xml files in specified headings | High Error | partial |
 | US-eCTD4-518 | Required DM or ADSL datasets and define.xml must be submitted for SEND, SDTM or ADaM data in specified headings | High Error | not_implemented |
 | US-eCTD4-519 | For each study, no more than one dataset of the same file name and document title should be active | Warning | partial |
 | US-eCTD4-554 | Study Id in the Study Id and Study Title Keyword Definition should match STUDYID or SPREFID in the referenced Trial Summary (ts.xpt) file | Warning | implemented_independent_precheck |
@@ -1031,3 +1031,30 @@ full FDA regional validation.
 
 Source: FDA Specifications for eCTD v4.0 Validation Criteria v1.7,
 US-eCTD4-516; FDA Study Data Technical Conformance Guide v6.3.
+
+
+## US-eCTD4-517 standardized dataset document type pre-check
+
+US-eCTD4-517 is partially implemented as a High Error pre-check
+(effective 2024-09-16). It resolves ICH Context of Use and Document Type
+vocabularies from the operator-supplied ICH CV package and checks active
+standardized files in recognized SEND, SDTM and ADaM folder layouts:
+
+- SEND XPT: `data-tabulation-dataset-send`
+- SDTM XPT: `data-tabulation-dataset-sdtm`
+- ADaM XPT: `analysis-dataset-adam`
+- SEND/SDTM define.xml: `data-tabulation-data-definition`
+- ADaM define.xml: `analysis-data-definition`
+
+A root-level define.xml is associated with a dataset family only when that
+study has one unambiguous family. Mixed-family root definitions, unrecognized
+folder layouts, missing/unsafe paths and unresolved CV evidence are
+not-evaluable. Legacy dataset folders are not treated as standardized data.
+
+Boundary: this pre-check evaluates only supplied submission-unit messages and
+recognized folder layouts. It does not reconstruct active Context of Use state
+across prior sequences, inspect the contents of XPT datasets, or claim complete
+FDA study-data validation.
+
+Source: FDA Specifications for eCTD v4.0 Validation Criteria v1.7,
+US-eCTD4-517; FDA Study Data Technical Conformance Guide v6.3.
