@@ -422,7 +422,13 @@ pytest
 ```bash
 open-ectd-validator-cli --list-profiles
 open-ectd-validator-cli path/to/submission --profile FDA-ECTD-4.0 --format html --output report.html
+open-ectd-validator-cli path/to/submission --profile FDA-ECTD-4.0 --ich-cv path/to/ich-cv.zip --application-type NDA --output report.json
 ```
+
+For FDA study-data checks, provide the official ICH CV package with `--ich-cv`.
+The Module 5 US-eCTD4-516 pre-check also accepts `--application-type NDA`,
+`BLA`, `ANDA`, or `Commercial IND`. If the clinical application type is
+unknown, that check remains not-evaluable rather than assuming applicability.
 
 Exit code 0 means no finding reached the `--fail-on` threshold (default `error`), 1 means one did or a rule failed, and 2 means a usage or input error. Exit code 0 is not proof of compliance: rules can be skipped or not evaluable.
 
