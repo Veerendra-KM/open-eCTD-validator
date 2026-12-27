@@ -199,9 +199,7 @@ def execute_profile(
 
         if rule.status == "implemented_generic":
             if handler is not None:
-                if rule.status == "partial":
-            mode = "partial_precheck"
-        _execute_handler(rule, handler, context, loaded, findings, executions, mode)
+                _execute_handler(rule, handler, context, loaded, findings, executions, mode)
             elif rule.rule_id in generic_rule_ids:
                 executions.append(RuleExecution(
                     rule.rule_id, rule.title, "executed", "generic_pipeline", 0,
@@ -227,6 +225,8 @@ def execute_profile(
                 "No executable handler is registered for this rule.",
             ))
             continue
+        if rule.status == "partial":
+            mode = "partial_precheck"
         _execute_handler(rule, handler, context, loaded, findings, executions, mode)
 
     return RuleEngineResult(
