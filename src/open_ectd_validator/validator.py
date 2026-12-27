@@ -27,7 +27,11 @@ from .v4.fda_activity_rules import (
     evaluate_fda_forward_compatibility_legacy_alias,
 )
 from .v4.fda_pdf_security import validate_fda_v4_criterion_531
-from .v4.fda_study_data import validate_fda_v4_criterion_554, validate_fda_v4_criterion_555
+from .v4.fda_study_data import (
+    validate_fda_v4_criterion_554,
+    validate_fda_v4_criterion_555,
+    validate_fda_v4_criterion_519,
+)
 from .v4.fda_grouped_submission import validate_fda_v4_criterion_556
 from .v4.fda_pdf_checks import (
     validate_fda_v4_criterion_533,
@@ -4340,6 +4344,7 @@ def validate_submission(
                 "US-eCTD4-554": lambda context: validate_fda_v4_criterion_554(context.submission_root, context.options.get("ich_cv_package_path")),
                 "US-eCTD4-555": lambda context: validate_fda_v4_criterion_555(context.submission_root, context.options.get("ich_cv_package_path")),
                 "US-eCTD4-556": lambda context: validate_fda_v4_criterion_556(context.submission_root),
+                "US-eCTD4-519": lambda context: validate_fda_v4_criterion_519(context.submission_root, context.options.get("ich_cv_package_path")),
                 "US-eCTD4-527": lambda context: validate_fda_v4_criterion_527(context.submission_root),
                 "US-eCTD4-528": lambda context: validate_fda_v4_criterion_528(context.submission_root),
                 "US-eCTD4-558": lambda context: validate_fda_v4_criterion_558(context.submission_root),

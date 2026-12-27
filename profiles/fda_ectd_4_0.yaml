@@ -849,6 +849,22 @@ rules:
       validation.
     source_ids: [fda_validation_criteria, ich_controlled_vocabulary]
 
+  - rule_id: US-eCTD4-519
+    title: FDA active duplicate study datasets by filename and title
+    status: partial
+    regulatory_criterion: true
+    regulatory_severity: Warning
+    effective_date: "2024-09-16"
+    description: >
+      Resolves active Study Id and Study Title keyword values using the
+      operator-supplied ICH CV package and detects duplicate package-local
+      XPT references with the same filename and document title for the same
+      Study Id within each supplied submissionunit.xml. Repeated references
+      to the same Document identifier are counted once. This remains a
+      partial pre-check because complete active Context of Use state across
+      prior sequences requires an admitted application-history projection.
+    source_ids: [fda_validation_criteria, ich_controlled_vocabulary]
+
   - rule_id: US-eCTD4-554
     title: FDA Study Id matches the referenced Trial Summary dataset
     status: implemented_independent_precheck

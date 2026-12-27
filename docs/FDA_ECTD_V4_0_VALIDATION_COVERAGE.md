@@ -23,7 +23,7 @@ The FDA-specific rule IDs below are taken from Section 3, Summary of eCTD v4.0 V
 
 ## Current status (2026-12-24)
 
-The table below is current. 39 criteria have scoped independent pre-checks; US-eCTD4-556 is partial; US-eCTD4-536 remains partial. US-eCTD4-563 is a declaration-level check only. US-eCTD4-560, -561 and -563 require a history admission manifest (desktop picker or `--history-manifest`). US-eCTD4-534 checks PDF navigation mode and explicit internal-destination zoom; US-eCTD4-538 and -539 check package-local remote bookmark targets. These are scoped pre-checks, not full PDF or FDA regional validation.
+The table below is current. 39 criteria have scoped independent pre-checks; US-eCTD4-519, US-eCTD4-536 and US-eCTD4-556 are partial. US-eCTD4-563 is a declaration-level check only. US-eCTD4-560, -561 and -563 require a history admission manifest (desktop picker or `--history-manifest`). US-eCTD4-534 checks PDF navigation mode and explicit internal-destination zoom; US-eCTD4-538 and -539 check package-local remote bookmark targets. These are scoped pre-checks, not full PDF or FDA regional validation.
 
 ## FDA-specific criteria inventory
 
@@ -54,7 +54,7 @@ The table below is current. 39 criteria have scoped independent pre-checks; US-e
 | US-eCTD4-516 | A dataset named ts.xpt with information on study start date must be present for each study in specified Module 4 and Module 5 headings | High Error | not_implemented |
 | US-eCTD4-517 | Correct document type must be used for standardized datasets and corresponding define.xml files in specified headings | High Error | not_implemented |
 | US-eCTD4-518 | Required DM or ADSL datasets and define.xml must be submitted for SEND, SDTM or ADaM data in specified headings | High Error | not_implemented |
-| US-eCTD4-519 | For each study, no more than one dataset of the same file name and document title should be active | Warning | not_implemented |
+| US-eCTD4-519 | For each study, no more than one dataset of the same file name and document title should be active | Warning | partial |
 | US-eCTD4-554 | Study Id in the Study Id and Study Title Keyword Definition should match STUDYID or SPREFID in the referenced Trial Summary (ts.xpt) file | Warning | implemented_independent_precheck |
 | US-eCTD4-555 | Only one Study Id and Study Title Keyword code under the same eCTD heading should have the same Study Id | Warning | implemented_independent_precheck |
 | US-eCTD4-520 | A 2253 submission includes the most current Product Labeling in section 1.14.6 | High Error | not_implemented |
@@ -975,3 +975,24 @@ placements using the official regional vocabulary and sample package.
 
 Source: FDA Specifications for eCTD v4.0 Validation Criteria v1.7,
 US-eCTD4-556; FDA Module 1 Implementation Guide v1.9, Sections 4.1 and 8.3.
+
+
+## US-eCTD4-519 active duplicate study dataset pre-check
+
+US-eCTD4-519 is partially implemented as a Warning-level pre-check
+(effective 2024-09-16). It resolves Study Id and Study Title keyword values
+through the operator-supplied ICH CV package and inspects active Context of
+Use records in each supplied `submissionunit.xml`. For package-local XPT
+documents, it reports multiple distinct Document identifiers when the same
+Study Id is associated with the same filename and document title. Repeated
+references to one Document identifier are counted once.
+
+Boundary: this check does not claim the complete active Context of Use state
+across prior application sequences. That requires an admitted application
+history projection and lifecycle resolution. It also scopes dataset detection
+to XPT files; the check is not a complete study-data validator. When no
+unambiguous active Study Id/XPT evidence is available, the result is
+not-evaluable rather than passed.
+
+Source: FDA Specifications for eCTD v4.0 Validation Criteria v1.7,
+US-eCTD4-519, effective 2024-09-16.
