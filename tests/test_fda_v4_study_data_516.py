@@ -76,7 +76,8 @@ def _package(tmp_path, monkeypatch, *, heading="ich_4.2.3.1", module="m4", start
         codes=frozenset({"ich_4.2.3.1", "ich_4.2.3.10", "ich_5.3.1.1"}),
         labels={
             "ich_4.2.3.1": "4.2.3.1 Single dose toxicity",
-            "ich_5.3.1.1": "5.3.1.1 Biopharmaceutic studies",\n            "ich_4.2.3.10": "4.2.3.10 Other toxicity studies",
+            "ich_5.3.1.1": "5.3.1.1 Biopharmaceutic studies",
+            "ich_4.2.3.10": "4.2.3.10 Other toxicity studies",
         },
     )
     ich_package = SimpleNamespace(
