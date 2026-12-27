@@ -1013,8 +1013,8 @@ The FDA Technical Conformance Guide applicability trigger is applied
 when a non-`ts.xpt` XPT dataset is referenced, or one of the recognized study
 report document types is used in Module 4. For each triggered study, the
 pre-check looks for an active package-local `ts.xpt` and reads the relevant
-Trial Summary row. A non-empty `TSVAL` or an explicit `TSVALNF=NA` is treated
-as start-date information. Missing datasets or missing parameter values
+Trial Summary row. An ISO 8601 `TSVAL` with year, month and day, or an explicit
+`TSVALNF=NA`, is treated as start-date information. Missing datasets or missing parameter values
 produce a High Error finding. Unreadable XPT, ambiguous references, and
 unresolved vocabulary evidence are not evaluable.
 
