@@ -983,10 +983,14 @@ def validate_fda_v4_criterion_518(
                 continue
 
             if filename == "define.xml":
-                expected = _expected_define_document_type(document.file_path, heading)
-                if expected == "analysis-data-definition":
+                path_parts = [part.casefold() for part in document.file_path.parts]
+                if "analysis" in path_parts and "adam" in path_parts:
                     family = "adam"
-                elif expected == "data-tabulation-data-definition":
+                elif "tabulations" in path_parts and "send" in path_parts:
+                    family = "send"
+                elif "tabulations" in path_parts and "sdtm" in path_parts:
+                    family = "sdtm"
+                elif "tabulations" in path_parts and "split" in path_parts:
                     family = "send" if heading.startswith("4") else "sdtm"
                 else:
                     root_defines.setdefault(study_id, set()).add(target)
