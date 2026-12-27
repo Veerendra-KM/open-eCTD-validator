@@ -129,7 +129,7 @@ def test_516_accepts_nonclinical_study_start_date(tmp_path, monkeypatch):
 
 def test_516_accepts_clinical_study_start_date(tmp_path, monkeypatch):
     root = _package(tmp_path, monkeypatch, heading="ich_5.3.1.1", start_parameter="SSTDTC")
-    result = fda_study_data.validate_fda_v4_criterion_516(root, "official-ich-cv.zip")
+    result = fda_study_data.validate_fda_v4_criterion_516(root, "official-ich-cv.zip", application_type="NDA")
     assert result.status == "not_evaluable"
     assert result.findings == ()
 
@@ -236,3 +236,37 @@ def test_516_does_not_assume_clinical_report_alone_requires_ts_for_all_dates(tmp
     result = fda_study_data.validate_fda_v4_criterion_516(root, "official-ich-cv.zip")
     assert result.status == "not_evaluable"
     assert result.findings == ()
+
+
+
+def test_516_skips_clinical_commercial_ind_applicability(tmp_path, monkeypatch):
+    root = _package(
+        tmp_path,
+        monkeypatch,
+        heading="ich_5.3.1.1",
+        module="m5",
+        include_ts=False,
+        application_type="unused",
+    )
+    result = fda_study_data.validate_fda_v4_criterion_516(
+        root, "official-ich-cv.zip", application_type="Commercial IND"
+    )
+    assert result.status == "not_evaluable"
+    assert result.findings == ()
+
+
+def test_516_requires_ts_for_clinical_nda_when_dataset_is_submitted(tmp_path, monkeypatch):
+    root = _package(
+        tmp_path,
+        monkeypatch,
+        heading="ich_5.3.1.1",
+        module="m5",
+        include_ts=False,
+        include_dataset=True,
+    )
+    result = fda_study_data.validate_fda_v4_criterion_516(
+        root, "official-ich-cv.zip", application_type="NDA"
+    )
+    assert result.status == "not_evaluable"
+    assert len(result.findings) == 1
+    assert "no active" in result.findings[0].message
