@@ -514,6 +514,7 @@ def validate_fda_v4_criterion_516(
     findings: list[Finding] = []
     unevaluable: list[str] = []
     evaluated_studies = 0
+    excluded_commercial_ind = False
 
     for message_file in message_files:
         sequence_root = message_file.parent.resolve()
@@ -592,6 +593,7 @@ def validate_fda_v4_criterion_516(
                 study_data_triggers.add(study_id)
             if heading.startswith("5"):
                 if normalized_application_type == "commercialind":
+                    excluded_commercial_ind = True
                     continue
                 if normalized_application_type not in {"nda", "bla", "anda"}:
                     unevaluable.append(
@@ -670,6 +672,16 @@ def validate_fda_v4_criterion_516(
         detail += " " + " ".join(unevaluable[:10])
         if len(unevaluable) > 10:
             detail += f" Additional unevaluable items: {len(unevaluable) - 10}."
+    if evaluated_studies == 0 and not unevaluable and not findings:
+        if excluded_commercial_ind:
+            return RuleHandlerOutcome(
+                "not_applicable",
+                detail="FDA Study Data Technical Conformance Guide Table 6 excludes clinical commercial IND study-data rejection criteria.",
+            )
+        return RuleHandlerOutcome(
+            "not_applicable",
+            detail="No active Study Id contexts with FDA Technical Conformance Guide applicability triggers were found in the specified Module 4/5 headings.",
+        )
     if evaluated_studies == 0:
         detail += " No active Study Id contexts with FDA Technical Conformance Guide applicability triggers in the specified Module 4/5 headings were evaluable."
     return RuleHandlerOutcome("not_evaluable", findings=tuple(findings), detail=detail)
