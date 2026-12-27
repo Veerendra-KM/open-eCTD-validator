@@ -462,9 +462,14 @@ def _study_report_document_type_codes(ich_package) -> tuple[str | None, set[str]
 def validate_fda_v4_criterion_516(
     submission_root: str | Path,
     ich_cv_package_path: str | Path | None,
+    application_type: str | None = None,
 ) -> RuleHandlerOutcome:
     """Partially check study start-date Trial Summary data for FDA M4/M5 headings."""
     root = Path(submission_root).expanduser().resolve()
+    normalized_application_type = "".join(
+        character for character in (application_type or "").casefold()
+        if character.isalnum()
+    )
     if ich_cv_package_path is None:
         return RuleHandlerOutcome(
             "not_evaluable",
@@ -575,6 +580,14 @@ def validate_fda_v4_criterion_516(
             heading, parameter_code = requirement
             if heading.startswith("4") and has_study_report_document_type:
                 study_data_triggers.add(study_id)
+            if heading.startswith("5"):
+                if normalized_application_type == "commercialind":
+                    continue
+                if normalized_application_type not in {"nda", "bla", "anda"}:
+                    unevaluable.append(
+                        f"{message_file.name}: clinical Study Id {study_id!r} applicability cannot be resolved without an explicit NDA, BLA or ANDA application type; commercial IND is excluded by FDA TCG Table 6."
+                    )
+                    continue
             key = (study_id, heading)
             study_requirements[key] = parameter_code
 
