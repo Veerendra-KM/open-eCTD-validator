@@ -1,6 +1,6 @@
 {
   "schema_version": "open-ectd-validation-error-database/1.0",
-  "database_version": "2026.12.27.5",
+  "database_version": "2026.12.27.6",
   "description": "Curated, versioned offline diagnostic knowledge base. Diagnostic entries document application diagnostics; regulatory_rules are separate reference records and do not imply executable coverage.",
   "diagnostics": [
     {
@@ -1331,6 +1331,38 @@
         "src/open_ectd_validator/validator.py",
         "profiles/fda_ectd_4_0.yaml",
         "tests/test_fda_v4_study_data_516.py"
+      ]
+    },
+    {
+      "code": "FDA_STUDY_DATA_DOCUMENT_TYPE_INVALID",
+      "title": "Standardized study-data document type is missing or incorrect",
+      "description": "An active standardized XPT dataset or corresponding define.xml in an FDA-specified Module 4 or Module 5 CTD heading does not use the required eCTD v4.0 document type keyword. This is a partial US-eCTD4-517 pre-check limited to recognized SEND, SDTM and ADaM folder layouts.",
+      "category": "study_data",
+      "severity": "high",
+      "status": "active",
+      "authorities": [
+        "FDA"
+      ],
+      "ectd_versions": [
+        "4.0"
+      ],
+      "detection_stage": "study_data_validation",
+      "remediation": [
+        "Use data-tabulation-dataset-send for standardized SEND XPT datasets.",
+        "Use data-tabulation-dataset-sdtm for standardized SDTM XPT datasets.",
+        "Use analysis-dataset-adam for standardized ADaM XPT datasets.",
+        "Use data-tabulation-data-definition for SEND/SDTM define.xml and analysis-data-definition for ADaM define.xml.",
+        "Verify that the Context of Use document type keyword uses the official ICH CV code system and that the complete application history is consistent."
+      ],
+      "source_references": [
+        "FDA Specifications for eCTD v4.0 Validation Criteria v1.7, US-eCTD4-517 (High Error; effective 2024-09-16).",
+        "FDA Study Data Technical Conformance Guide v6.3, Section 4.1.4.5 and Section 8."
+      ],
+      "implementation_refs": [
+        "src/open_ectd_validator/v4/fda_study_data.py:validate_fda_v4_criterion_517",
+        "src/open_ectd_validator/validator.py",
+        "profiles/fda_ectd_4_0.yaml",
+        "tests/test_fda_v4_study_data_517.py"
       ]
     }
   ],
