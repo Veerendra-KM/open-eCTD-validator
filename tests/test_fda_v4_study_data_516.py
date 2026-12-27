@@ -73,10 +73,10 @@ def _package(tmp_path, monkeypatch, *, heading="ich_4.2.3.1", module="m4", start
     vocabulary = SimpleNamespace(
         vocabulary_id="ich-context-of-use",
         code_system_oid=CONTEXT_OID,
-        codes=frozenset({"ich_4.2.3.1", "ich_5.3.1.1"}),
+        codes=frozenset({"ich_4.2.3.1", "ich_4.2.3.10", "ich_5.3.1.1"}),
         labels={
             "ich_4.2.3.1": "4.2.3.1 Single dose toxicity",
-            "ich_5.3.1.1": "5.3.1.1 Biopharmaceutic studies",
+            "ich_5.3.1.1": "5.3.1.1 Biopharmaceutic studies",\n            "ich_4.2.3.10": "4.2.3.10 Other toxicity studies",
         },
     )
     ich_package = SimpleNamespace(
@@ -144,3 +144,29 @@ def test_516_requires_ich_cv_package(tmp_path):
     result = fda_study_data.validate_fda_v4_criterion_516(tmp_path, None)
     assert result.status == "not_evaluable"
     assert "ICH CV package" in result.detail
+
+
+
+def test_516_accepts_start_date_when_study_id_matches_sprefid(tmp_path, monkeypatch):
+    root = _package(
+        tmp_path,
+        monkeypatch,
+        heading="ich_4.2.3.1",
+        ts_rows={
+            "STUDYID": ["ACTUAL-STUDY", "ACTUAL-STUDY"],
+            "TSPARMCD": ["SPREFID", "STSTDTC"],
+            "TSVAL": [STUDY_ID, "2024-01-15"],
+            "TSVALNF": ["", ""],
+        },
+    )
+    result = fda_study_data.validate_fda_v4_criterion_516(root, "official-ich-cv.zip")
+    assert result.status == "not_evaluable"
+    assert result.findings == ()
+
+
+def test_516_does_not_match_a_longer_neighboring_heading_number(tmp_path, monkeypatch):
+    root = _package(tmp_path, monkeypatch, heading="ich_4.2.3.10", start_parameter="STSTDTC")
+    result = fda_study_data.validate_fda_v4_criterion_516(root, "official-ich-cv.zip")
+    assert result.status == "not_evaluable"
+    assert result.findings == ()
+    assert "No active Study Id contexts" in result.detail
