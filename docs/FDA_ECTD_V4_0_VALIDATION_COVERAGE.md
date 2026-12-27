@@ -1018,11 +1018,16 @@ as start-date information. Missing datasets or missing parameter values
 produce a High Error finding. Unreadable XPT, ambiguous references, and
 unresolved vocabulary evidence are not evaluable.
 
+For Module 5, the pre-check evaluates only when an explicit NDA, BLA or ANDA
+application type is supplied. Commercial IND is excluded; an unknown
+application type is not-evaluable. This prevents the clinical commercial-IND
+exception from being treated as a High Error.
+
 Boundary: the check evaluates only the supplied submission-unit messages. It
 does not reconstruct active study Context of Use state across prior sequences
-or infer all application-type and study-date applicability conditions in FDA
-Technical Conformance Guide Table 6. In particular, it does not claim complete
-study-data technical conformance or full FDA regional validation.
+or infer all study-date conditions in FDA Technical Conformance Guide Table 6.
+In particular, it does not claim complete study-data technical conformance or
+full FDA regional validation.
 
 Source: FDA Specifications for eCTD v4.0 Validation Criteria v1.7,
 US-eCTD4-516; FDA Study Data Technical Conformance Guide v6.3.
