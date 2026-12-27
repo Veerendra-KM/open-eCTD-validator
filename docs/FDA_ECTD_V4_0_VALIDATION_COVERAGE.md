@@ -1009,16 +1009,20 @@ specified CTD headings:
 - Module 5: 5.3.1.1, 5.3.1.2, 5.3.3.1, 5.3.3.2, 5.3.3.3, 5.3.3.4, 5.3.4,
   5.3.5.1 and 5.3.5.2, requiring `SSTDTC`.
 
-For each identified study, the pre-check looks for an active package-local
-`ts.xpt` and reads the relevant Trial Summary row. A non-empty `TSVAL` or an
-explicit `TSVALNF=NA` is treated as start-date information. Missing datasets
-or missing parameter values produce a High Error finding. Unreadable XPT,
-ambiguous references, and unresolved vocabulary evidence are not evaluable.
+The FDA Technical Conformance Guide applicability trigger is applied
+when a non-`ts.xpt` XPT dataset is referenced, or one of the recognized study
+report document types is used in Module 4. For each triggered study, the
+pre-check looks for an active package-local `ts.xpt` and reads the relevant
+Trial Summary row. A non-empty `TSVAL` or an explicit `TSVALNF=NA` is treated
+as start-date information. Missing datasets or missing parameter values
+produce a High Error finding. Unreadable XPT, ambiguous references, and
+unresolved vocabulary evidence are not evaluable.
 
 Boundary: the check evaluates only the supplied submission-unit messages. It
-does not reconstruct active study Context of Use state across prior sequences,
-nor does it claim complete study-data technical conformance or full FDA
-regional validation.
+does not reconstruct active study Context of Use state across prior sequences
+or infer all application-type and study-date applicability conditions in FDA
+Technical Conformance Guide Table 6. In particular, it does not claim complete
+study-data technical conformance or full FDA regional validation.
 
 Source: FDA Specifications for eCTD v4.0 Validation Criteria v1.7,
 US-eCTD4-516; FDA Study Data Technical Conformance Guide v6.3.
