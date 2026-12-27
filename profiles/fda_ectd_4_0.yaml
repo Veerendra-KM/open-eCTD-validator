@@ -9,7 +9,7 @@ description: >
   package is supplied), -503, -504, -505, -507, -510, -513, -514, -515, -524,
   -558, -559, -560, -561, -563, -527, -528, -529, -530, -531 and -532.
   Explicitly partial study-data and document pre-checks are available for
-  US-eCTD4-516, -519, -536 and -556. Full v4.0 business validation, the
+  US-eCTD4-516, -517, -519, -536 and -556. Full v4.0 business validation, the
   remaining FDA Regional Module 1 checks, and complete FDA validation
   criteria remain unimplemented. It must not be used to imply complete
   regulatory validation coverage.
@@ -854,6 +854,24 @@ rules:
       This is a scoped uniqueness pre-check, not complete FDA study-data
       validation.
     source_ids: [fda_validation_criteria, ich_controlled_vocabulary]
+
+  - rule_id: US-eCTD4-517
+    title: FDA standardized dataset and define.xml document types are correct
+    status: partial
+    regulatory_criterion: true
+    regulatory_severity: High Error
+    effective_date: "2024-09-16"
+    description: >
+      Uses the official ICH Context of Use and Document Type vocabularies and
+      Study Id keywords to inspect active XPT files in recognized SEND, SDTM
+      and ADaM folder structures, plus corresponding define.xml files. It
+      checks the exact document type keyword expected for each standardized
+      dataset family and definition file. A root-level define.xml is associated
+      only when the study has one unambiguous dataset family. This remains a
+      partial pre-check because it does not resolve all FDA folder layouts,
+      prior-sequence active Context of Use state, or all mixed/legacy dataset
+      patterns.
+    source_ids: [fda_validation_criteria, ich_controlled_vocabulary, fda_study_data_technical_conformance_guide]
 
   - rule_id: US-eCTD4-516
     title: FDA study start-date Trial Summary dataset is present
