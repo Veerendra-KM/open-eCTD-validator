@@ -1,6 +1,6 @@
 {
   "schema_version": "open-ectd-validation-error-database/1.0",
-  "database_version": "2026.12.27.3",
+  "database_version": "2026.12.27.4",
   "description": "Curated, versioned offline diagnostic knowledge base. Diagnostic entries document application diagnostics; regulatory_rules are separate reference records and do not imply executable coverage.",
   "diagnostics": [
     {
@@ -1271,6 +1271,35 @@
         "src/open_ectd_validator/validator.py",
         "profiles/fda_ectd_4_0.yaml",
         "tests/test_fda_v4_criterion_556.py"
+      ]
+    },
+    {
+      "code": "FDA_DUPLICATE_ACTIVE_STUDY_DATASET",
+      "title": "Duplicate active study dataset filename and title",
+      "description": "The same Study Id has multiple active XPT document references with the same filename and document title in a supplied submissionunit.xml. This is a partial FDA US-eCTD4-519 pre-check and does not establish complete active Context of Use state across prior sequences.",
+      "category": "study_data",
+      "severity": "medium",
+      "status": "active",
+      "authorities": [
+        "FDA"
+      ],
+      "ectd_versions": [
+        "4.0"
+      ],
+      "detection_stage": "study_data_validation",
+      "remediation": [
+        "Review all active Context of Use references for the affected Study Id.",
+        "Ensure no more than one dataset with the same filename and document title is active for the study.",
+        "Replace or suspend the duplicate Context of Use as appropriate, and verify the complete application history."
+      ],
+      "source_references": [
+        "FDA Specifications for eCTD v4.0 Validation Criteria v1.7, US-eCTD4-519 (Warning; effective 2024-09-16)."
+      ],
+      "implementation_refs": [
+        "src/open_ectd_validator/v4/fda_study_data.py:validate_fda_v4_criterion_519",
+        "src/open_ectd_validator/validator.py",
+        "profiles/fda_ectd_4_0.yaml",
+        "tests/test_fda_v4_study_data_519.py"
       ]
     }
   ],
