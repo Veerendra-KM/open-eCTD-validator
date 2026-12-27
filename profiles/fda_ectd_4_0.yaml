@@ -814,3 +814,19 @@ rules:
       links are excluded. Absolute paths and package-escaping paths are not
       evaluated by this relative-file check.
     source_ids: [fda_validation_criteria]
+
+  - rule_id: US-eCTD4-554
+    title: FDA Study Id matches the referenced Trial Summary dataset
+    status: implemented_independent_precheck
+    regulatory_criterion: true
+    regulatory_severity: Warning
+    effective_date: "2024-09-16"
+    description: >
+      Resolves the Study Id and Study Title Keyword Definition using the
+      operator-supplied ICH CV package, follows the Context of Use Document
+      Reference to a package-local ts.xpt file, and compares the keyword value
+      exactly against STUDYID or the SPREFID parameter value in TSVAL. Missing,
+      ambiguous, unsafe, unreadable or unsupported XPT evidence is not
+      evaluable. This is a scoped study-data pre-check, not complete FDA
+      study-data validation.
+    source_ids: [fda_validation_criteria, ich_controlled_vocabulary]
