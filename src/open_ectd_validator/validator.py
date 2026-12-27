@@ -3965,6 +3965,7 @@ def validate_submission(
     ich_v4_schema_package_root: str | Path | None = None,
     as_of_date: str | None = None,
     fda_history_manifest_path: str | Path | None = None,
+    application_type: str | None = None,
 ) -> list[Finding]:
     """Run implemented checks on a submission folder.
 
@@ -4401,6 +4402,7 @@ def validate_submission(
                 "ich_v4_schema_package_root": ich_v4_schema_package_root,
                 "as_of_date": as_of_date,
                 "fda_history_manifest_path": fda_history_manifest_path,
+                "application_type": application_type,
             },
         )
         findings.extend(engine_result.findings)
