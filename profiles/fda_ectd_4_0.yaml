@@ -33,6 +33,10 @@ sources:
     title: eCTD v4.0 Technical Conformance Guide
     version: "1.5 (support begins 2026-07-09)"
     url: https://www.fda.gov/media/179700/download
+  fda_study_data_technical_conformance_guide:
+    title: FDA Study Data Technical Conformance Guide
+    version: "6.3 (October 2026)"
+    url: https://www.fda.gov/media/153632/download
   fda_validation_criteria:
     title: Specifications for eCTD v4.0 Validation Criteria
     version: "1.7 (support begins 2026-10-16)"
