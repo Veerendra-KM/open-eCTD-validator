@@ -433,6 +433,32 @@ def _read_trial_summary_start_date(
     )
 
 
+def _study_report_document_type_codes(ich_package) -> tuple[str | None, set[str]]:
+    """Resolve the three FDA study-report trigger document types from ICH CV."""
+    vocabulary = next(
+        (
+            item for item in ich_package.vocabularies
+            if "document-type" in item.vocabulary_id.casefold()
+            or "document_type" in item.vocabulary_id.casefold()
+        ),
+        None,
+    )
+    if vocabulary is None:
+        return None, set()
+    accepted_labels = {
+        "pre clinical study report",
+        "preclinical study report",
+        "legacy clinical study report",
+        "study report body",
+    }
+    codes = set()
+    for code, label in vocabulary.labels.items():
+        normalized = " ".join(label.casefold().replace("-", " ").split())
+        if normalized in accepted_labels:
+            codes.add(code)
+    return vocabulary.code_system_oid, codes
+
+
 def validate_fda_v4_criterion_516(
     submission_root: str | Path,
     ich_cv_package_path: str | Path | None,
@@ -456,6 +482,7 @@ def validate_fda_v4_criterion_516(
         (item for item in ich_package.vocabularies if item.vocabulary_id == "ich-context-of-use"),
         None,
     )
+    document_type_oid, study_report_document_type_codes = _study_report_document_type_codes(ich_package)
     if context_vocabulary is None or not context_vocabulary.code_system_oid:
         return RuleHandlerOutcome(
             "not_evaluable",
@@ -485,6 +512,7 @@ def validate_fda_v4_criterion_516(
         documents = {item.document_id: item for item in message.submission_unit.document_references}
         study_requirements: dict[tuple[str, str], str] = {}
         study_ts_documents: dict[str, list[Path]] = {}
+        study_data_triggers: set[str] = set()
 
         for context in message.submission_unit.context_of_use:
             if context.status_code != "active":
@@ -501,7 +529,10 @@ def validate_fda_v4_criterion_516(
             study_id = study_ids[0]
             document = documents.get(context.document_reference_id or "")
             if document is not None and document.file_path is not None:
-                if document.file_path.name.casefold() == "ts.xpt":
+                filename = document.file_path.name.casefold()
+                if document.file_path.suffix.casefold() == ".xpt" and filename != "ts.xpt":
+                    study_data_triggers.add(study_id)
+                if filename == "ts.xpt":
                     target = _safe_document_path(sequence_root, root, document.file_path)
                     if target is None:
                         unevaluable.append(
@@ -509,6 +540,11 @@ def validate_fda_v4_criterion_516(
                         )
                     else:
                         study_ts_documents.setdefault(study_id, []).append(target)
+            if document_type_oid and any(
+                code_system == document_type_oid and code in study_report_document_type_codes
+                for code, code_system in context.keyword_pairs
+            ):
+                study_data_triggers.add(study_id)
             if not context.code or not context.code_system:
                 unevaluable.append(
                     f"{message_file.name}: Study Id {study_ids[0]!r} has no CTD heading code or code system."
@@ -540,6 +576,8 @@ def validate_fda_v4_criterion_516(
             study_requirements[key] = parameter_code
 
         for (study_id, heading), parameter_code in study_requirements.items():
+            if study_id not in study_data_triggers:
+                continue
             ts_files = sorted(
                 {path.resolve() for path in study_ts_documents.get(study_id, [])},
                 key=lambda path: path.as_posix(),
@@ -597,7 +635,10 @@ def validate_fda_v4_criterion_516(
 
     detail = (
         "This partial pre-check evaluates the supplied submissionunit.xml messages only. "
-        "It does not reconstruct active study Context of Use state across prior sequences."
+        "It does not reconstruct active study Context of Use state across prior sequences. "
+        "It applies the FDA TCG trigger when a non-ts.xpt XPT dataset or one of the "
+        "three recognized study-report document types is referenced; full application "
+        "type and study-date applicability is not inferred."
     )
     if unevaluable:
         detail += " " + " ".join(unevaluable[:10])
