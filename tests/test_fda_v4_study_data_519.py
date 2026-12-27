@@ -121,3 +121,22 @@ def test_519_requires_official_ich_cv_package(tmp_path):
     result = fda_study_data.validate_fda_v4_criterion_519(tmp_path, None)
     assert result.status == "not_evaluable"
     assert "ICH CV package" in result.detail
+
+
+
+def test_519_does_not_duplicate_one_file_with_distinct_document_identifiers(tmp_path, monkeypatch):
+    root = _package(
+        tmp_path,
+        monkeypatch,
+        contexts=[
+            ("cou-a", "active", "doc-a"),
+            ("cou-b", "active", "doc-b"),
+        ],
+        documents=[
+            ("doc-a", "Demographic dataset", "m5/study-a/dm.xpt"),
+            ("doc-b", "Demographic dataset", "m5/study-a/dm.xpt"),
+        ],
+    )
+    result = fda_study_data.validate_fda_v4_criterion_519(root, "official-ich-cv.zip")
+    assert result.status == "not_evaluable"
+    assert result.findings == ()
