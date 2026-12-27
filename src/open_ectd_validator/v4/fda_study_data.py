@@ -483,7 +483,7 @@ def validate_fda_v4_criterion_516(
 
         documents = {item.document_id: item for item in message.submission_unit.document_references}
         study_requirements: dict[tuple[str, str], str] = {}
-        study_ts_documents: dict[tuple[str, str], list[Path]] = {}
+        study_ts_documents: dict[str, list[Path]] = {}
 
         for context in message.submission_unit.context_of_use:
             if context.status_code != "active":
@@ -497,6 +497,17 @@ def validate_fda_v4_criterion_516(
                     f"has {len(study_ids)} Study Id values; exactly one is required."
                 )
                 continue
+            study_id = study_ids[0]
+            document = documents.get(context.document_reference_id or "")
+            if document is not None and document.file_path is not None:
+                if document.file_path.name.casefold() == "ts.xpt":
+                    target = _safe_document_path(sequence_root, root, document.file_path)
+                    if target is None:
+                        unevaluable.append(
+                            f"{message_file.name}: ts.xpt for Study Id {study_id!r} is missing, unsafe, or outside the package."
+                        )
+                    else:
+                        study_ts_documents.setdefault(study_id, []).append(target)
             if not context.code or not context.code_system:
                 unevaluable.append(
                     f"{message_file.name}: Study Id {study_ids[0]!r} has no CTD heading code or code system."
@@ -523,23 +534,12 @@ def validate_fda_v4_criterion_516(
             if requirement is None:
                 continue
             heading, parameter_code = requirement
-            key = (study_ids[0], heading)
+            key = (study_id, heading)
             study_requirements[key] = parameter_code
-
-            document = documents.get(context.document_reference_id or "")
-            if document is not None and document.file_path is not None:
-                if document.file_path.name.casefold() == "ts.xpt":
-                    target = _safe_document_path(sequence_root, root, document.file_path)
-                    if target is None:
-                        unevaluable.append(
-                            f"{message_file.name}: ts.xpt for Study Id {study_ids[0]!r} is missing, unsafe, or outside the package."
-                        )
-                    else:
-                        study_ts_documents.setdefault(key, []).append(target)
 
         for (study_id, heading), parameter_code in study_requirements.items():
             ts_files = sorted(
-                {path.resolve() for path in study_ts_documents.get((study_id, heading), [])},
+                {path.resolve() for path in study_ts_documents.get(study_id, [])},
                 key=lambda path: path.as_posix(),
             )
             if not ts_files:
