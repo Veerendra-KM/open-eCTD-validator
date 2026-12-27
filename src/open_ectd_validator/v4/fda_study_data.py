@@ -325,8 +325,8 @@ def validate_fda_v4_criterion_519(
 
         for (study_id, filename, title), references in grouped.items():
             distinct = {}
-            for document_id, target in references:
-                distinct.setdefault(document_id, target)
+            for _document_id, target in references:
+                distinct.setdefault(target.resolve().as_posix(), target)
             if len(distinct) < 2:
                 continue
             paths = sorted(target.relative_to(root).as_posix() for target in distinct.values())
