@@ -196,7 +196,7 @@ def test_516_accepts_start_date_when_study_id_matches_sprefid(tmp_path, monkeypa
 def test_516_does_not_match_a_longer_neighboring_heading_number(tmp_path, monkeypatch):
     root = _package(tmp_path, monkeypatch, heading="ich_4.2.3.10", start_parameter="STSTDTC")
     result = fda_study_data.validate_fda_v4_criterion_516(root, "official-ich-cv.zip")
-    assert result.status == "not_evaluable"
+    assert result.status == "not_applicable"
     assert result.findings == ()
     assert "No active Study Id contexts" in result.detail
 
@@ -207,7 +207,7 @@ def test_516_does_not_apply_without_study_report_type_or_non_ts_xpt(tmp_path, mo
         tmp_path, monkeypatch, include_ts=False, include_dataset=False, report_type=False
     )
     result = fda_study_data.validate_fda_v4_criterion_516(root, "official-ich-cv.zip")
-    assert result.status == "not_evaluable"
+    assert result.status == "not_applicable"
     assert result.findings == ()
     assert "No active Study Id contexts" in result.detail
 
@@ -234,7 +234,7 @@ def test_516_does_not_assume_clinical_report_alone_requires_ts_for_all_dates(tmp
         report_type=True,
     )
     result = fda_study_data.validate_fda_v4_criterion_516(root, "official-ich-cv.zip")
-    assert result.status == "not_evaluable"
+    assert result.status == "not_applicable"
     assert result.findings == ()
 
 
@@ -250,7 +250,7 @@ def test_516_skips_clinical_commercial_ind_applicability(tmp_path, monkeypatch):
     result = fda_study_data.validate_fda_v4_criterion_516(
         root, "official-ich-cv.zip", application_type="Commercial IND"
     )
-    assert result.status == "not_evaluable"
+    assert result.status == "not_applicable"
     assert result.findings == ()
 
 
