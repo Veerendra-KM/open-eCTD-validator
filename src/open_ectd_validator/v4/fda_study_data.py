@@ -886,7 +886,7 @@ def validate_fda_v4_criterion_517(
         detail += " " + " ".join(unevaluable[:10])
         if len(unevaluable) > 10:
             detail += f" Additional unevaluable items: {len(unevaluable) - 10}."
-    if checked_files == 0 and not findings:
+    if checked_files == 0 and not findings and not unevaluable:
         return RuleHandlerOutcome(
             "not_applicable",
             detail="No standardized SEND, SDTM or ADaM dataset/define.xml references in the specified Module 4/5 headings were evaluable.",
@@ -1059,7 +1059,7 @@ def validate_fda_v4_criterion_518(
         detail += " " + " ".join(unevaluable[:10])
         if len(unevaluable) > 10:
             detail += f" Additional unevaluable items: {len(unevaluable) - 10}."
-    if evaluated_families == 0 and not findings:
+    if evaluated_families == 0 and not findings and not unevaluable:
         return RuleHandlerOutcome(
             "not_applicable",
             detail="No active standardized SEND, SDTM or ADaM dataset folders were evaluable in the specified Module 4/5 headings.",
