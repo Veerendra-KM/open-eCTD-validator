@@ -869,7 +869,7 @@ rules:
       is used in Module 4. For each triggered study, checks for an active
       package-local ts.xpt and the applicable parameter: STSTDTC for Module 4
       nonclinical headings and SSTDTC for Module 5 clinical headings. A
-      non-empty TSVAL or explicit TSVALNF=NA is accepted. Module 5 findings
+      ISO 8601 TSVAL with year, month and day or explicit TSVALNF=NA is accepted. Module 5 findings
       require an explicit NDA, BLA or ANDA application type; commercial IND is
       excluded and unknown types are not-evaluable. This remains partial:
       prior-sequence active Context of Use state and all study-date conditions
