@@ -27,7 +27,7 @@ from .v4.fda_activity_rules import (
     evaluate_fda_forward_compatibility_legacy_alias,
 )
 from .v4.fda_pdf_security import validate_fda_v4_criterion_531
-from .v4.fda_study_data import validate_fda_v4_criterion_554
+from .v4.fda_study_data import validate_fda_v4_criterion_554, validate_fda_v4_criterion_555
 from .v4.fda_pdf_checks import (
     validate_fda_v4_criterion_533,
     validate_fda_v4_criterion_534,
@@ -4337,6 +4337,7 @@ def validate_submission(
                 "US-eCTD4-552": lambda context: validate_fda_v4_criterion_552(context.submission_root),
                 "US-eCTD4-553": lambda context: validate_fda_v4_criterion_553(context.submission_root),
                 "US-eCTD4-554": lambda context: validate_fda_v4_criterion_554(context.submission_root, context.options.get("ich_cv_package_path")),
+                "US-eCTD4-555": lambda context: validate_fda_v4_criterion_555(context.submission_root, context.options.get("ich_cv_package_path")),
                 "US-eCTD4-527": lambda context: validate_fda_v4_criterion_527(context.submission_root),
                 "US-eCTD4-528": lambda context: validate_fda_v4_criterion_528(context.submission_root),
                 "US-eCTD4-558": lambda context: validate_fda_v4_criterion_558(context.submission_root),
