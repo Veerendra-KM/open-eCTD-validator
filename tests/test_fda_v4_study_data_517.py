@@ -129,7 +129,7 @@ def test_517_reports_missing_dataset_document_type(tmp_path, monkeypatch):
 
 def test_517_accepts_sdtm_and_adam_document_types(tmp_path, monkeypatch):
     sdtm_root = _package(
-        tmp_path, monkeypatch,
+        tmp_path / "sdtm", monkeypatch,
         [("doc-sdtm", "m5/datasets/study-517/tabulations/sdtm/dm.xpt", "data-tabulation-dataset-sdtm")],
         heading="ich_5.3.1.1",
     )
@@ -137,7 +137,7 @@ def test_517_accepts_sdtm_and_adam_document_types(tmp_path, monkeypatch):
     assert sdtm.findings == ()
 
     adam_root = _package(
-        tmp_path, monkeypatch,
+        tmp_path / "adam", monkeypatch,
         [("doc-adam", "m5/datasets/study-517/analysis/adam/datasets/adsl.xpt", "analysis-dataset-adam")],
         heading="ich_5.3.1.1",
     )
