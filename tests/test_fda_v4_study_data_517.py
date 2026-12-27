@@ -150,7 +150,7 @@ def test_517_accepts_define_xml_document_type_for_tabulation(tmp_path, monkeypat
         tmp_path, monkeypatch,
         [
             ("doc-send", "m4/datasets/study-517/tabulations/send/dm.xpt", "data-tabulation-dataset-send"),
-            ("doc-define", "m4/datasets/study-517/define.xml", "data-tabulation-data-definition"),
+            ("doc-define", "m4/datasets/study-517/tabulations/send/define.xml", "data-tabulation-data-definition"),
         ],
     )
     result = fda_study_data.validate_fda_v4_criterion_517(root, "official-ich-cv.zip")
