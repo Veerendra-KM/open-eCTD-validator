@@ -540,11 +540,12 @@ def validate_fda_v4_criterion_516(
                         )
                     else:
                         study_ts_documents.setdefault(study_id, []).append(target)
-            if document_type_oid and any(
-                code_system == document_type_oid and code in study_report_document_type_codes
-                for code, code_system in context.keyword_pairs
-            ):
-                study_data_triggers.add(study_id)
+            has_study_report_document_type = bool(
+                document_type_oid and any(
+                    code_system == document_type_oid and code in study_report_document_type_codes
+                    for code, code_system in context.keyword_pairs
+                )
+            )
             if not context.code or not context.code_system:
                 unevaluable.append(
                     f"{message_file.name}: Study Id {study_ids[0]!r} has no CTD heading code or code system."
@@ -572,6 +573,8 @@ def validate_fda_v4_criterion_516(
             if requirement is None:
                 continue
             heading, parameter_code = requirement
+            if heading.startswith("4") and has_study_report_document_type:
+                study_data_triggers.add(study_id)
             key = (study_id, heading)
             study_requirements[key] = parameter_code
 
@@ -645,5 +648,5 @@ def validate_fda_v4_criterion_516(
         if len(unevaluable) > 10:
             detail += f" Additional unevaluable items: {len(unevaluable) - 10}."
     if evaluated_studies == 0:
-        detail += " No active Study Id contexts in the specified Module 4/5 headings were evaluable."
+        detail += " No active Study Id contexts with FDA Technical Conformance Guide applicability triggers in the specified Module 4/5 headings were evaluable."
     return RuleHandlerOutcome("not_evaluable", findings=tuple(findings), detail=detail)
