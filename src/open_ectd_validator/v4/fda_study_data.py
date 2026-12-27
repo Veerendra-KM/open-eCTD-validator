@@ -524,7 +524,7 @@ def validate_fda_v4_criterion_516(
 
             label = context_vocabulary.labels.get(context.code, "")
             heading_text = f"{context.code} {label}"
-            heading_values = set(re.findall(r"(?<!\\d)([45]\\.\\d+(?:\\.\\d+)+)(?!\\d)", heading_text))
+            heading_values = set(re.findall(r"(?<!\d)([45]\.\d+(?:\.\d+)+)(?!\d)", heading_text))
             requirement = next(
                 (
                     (heading, parameter)
