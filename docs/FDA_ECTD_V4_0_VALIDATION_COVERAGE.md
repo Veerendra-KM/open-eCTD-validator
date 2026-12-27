@@ -935,7 +935,7 @@ study-data technical conformance requirements, or complete FDA regional
 validation.
 
 Source: FDA Specifications for eCTD v4.0 Validation Criteria v1.7,
-US-eCTD4-554; FDA Study Data Technical Conformance Guide v6.2.1,
+US-eCTD4-554; FDA Study Data Technical Conformance Guide v6.3,
 Appendix F.
 
 
@@ -1021,4 +1021,4 @@ nor does it claim complete study-data technical conformance or full FDA
 regional validation.
 
 Source: FDA Specifications for eCTD v4.0 Validation Criteria v1.7,
-US-eCTD4-516; FDA Study Data Technical Conformance Guide v6.2.1.
+US-eCTD4-516; FDA Study Data Technical Conformance Guide v6.3.
