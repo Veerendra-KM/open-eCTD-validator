@@ -1,6 +1,8 @@
 """FDA US-eCTD4-554 study identifier to Trial Summary XPT pre-check."""
 from __future__ import annotations
+import re
 import zipfile
+from datetime import date
 from pathlib import Path
 from lxml import etree
 from ..models import Finding
@@ -358,4 +360,328 @@ def validate_fda_v4_criterion_519(
             detail += f" Additional unevaluable items: {len(unevaluable) - 10}."
     if evaluated_datasets == 0:
         detail += " No active XPT documents with an unambiguous Study Id and title were evaluable."
+    return RuleHandlerOutcome("not_evaluable", findings=tuple(findings), detail=detail)
+
+
+STUDY_START_DATE_HEADINGS = {
+    "4.2.3.1": "STSTDTC",
+    "4.2.3.2": "STSTDTC",
+    "4.2.3.4": "STSTDTC",
+    "5.3.1.1": "SSTDTC",
+    "5.3.1.2": "SSTDTC",
+    "5.3.3.1": "SSTDTC",
+    "5.3.3.2": "SSTDTC",
+    "5.3.3.3": "SSTDTC",
+    "5.3.3.4": "SSTDTC",
+    "5.3.4": "SSTDTC",
+    "5.3.5.1": "SSTDTC",
+    "5.3.5.2": "SSTDTC",
+}
+
+
+def _read_trial_summary_start_date(
+    path: Path,
+    study_id: str,
+    parameter_code: str,
+) -> bool:
+    """Return whether the Trial Summary carries a start date or explicit NA."""
+    try:
+        import pyreadstat
+    except ImportError as exc:
+        raise RuntimeError("The pyreadstat XPT reader is unavailable; install the package dependencies.") from exc
+    data, _metadata = pyreadstat.read_xport(str(path), output_format="dict")
+    columns = {str(name).upper(): name for name in data}
+    study_column = columns.get("STUDYID")
+    parameter_column = columns.get("TSPARMCD")
+    value_column = columns.get("TSVAL")
+    missing_reason_column = columns.get("TSVALNF")
+    if study_column is None or parameter_column is None or value_column is None:
+        raise ValueError("ts.xpt must contain STUDYID, TSPARMCD and TSVAL variables.")
+
+    def clean(value) -> str:
+        if value is None:
+            return ""
+        text = str(value).strip()
+        return "" if text.casefold() in {"nan", "none", "<na>"} else text
+
+    study_values = [clean(value) for value in data[study_column]]
+    parameter_values = [clean(value).upper() for value in data[parameter_column]]
+    trial_values = [clean(value) for value in data[value_column]]
+    missing_reasons = (
+        [clean(value).upper() for value in data[missing_reason_column]]
+        if missing_reason_column is not None
+        else [""] * len(study_values)
+    )
+
+    matched_study_ids = {
+        current_study
+        for current_study, parameter, value in zip(study_values, parameter_values, trial_values)
+        if current_study and (
+            current_study == study_id
+            or (parameter == "SPREFID" and value == study_id)
+        )
+    }
+    if not matched_study_ids:
+        return False
+
+    def valid_iso_start_date(value: str) -> bool:
+        if len(value) < 10 or value[4:5] != "-" or value[7:8] != "-":
+            return False
+        try:
+            date.fromisoformat(value[:10])
+        except ValueError:
+            return False
+        return len(value) == 10 or value[10:11] == "T"
+
+    return any(
+        current_study in matched_study_ids
+        and parameter == parameter_code
+        and (valid_iso_start_date(value) or (not value and missing_reason == "NA"))
+        for current_study, parameter, value, missing_reason in zip(
+            study_values, parameter_values, trial_values, missing_reasons
+        )
+    )
+
+
+def _study_report_document_type_codes(ich_package) -> tuple[str | None, set[str]]:
+    """Resolve the three FDA study-report trigger document types from ICH CV."""
+    vocabulary = next(
+        (
+            item for item in ich_package.vocabularies
+            if "document-type" in item.vocabulary_id.casefold()
+            or "document_type" in item.vocabulary_id.casefold()
+        ),
+        None,
+    )
+    if vocabulary is None:
+        return None, set()
+    accepted_labels = {
+        "pre clinical study report",
+        "preclinical study report",
+        "legacy clinical study report",
+        "study report body",
+    }
+    codes = set()
+    for code, label in vocabulary.labels.items():
+        normalized = " ".join(label.casefold().replace("-", " ").split())
+        if normalized in accepted_labels:
+            codes.add(code)
+    return vocabulary.code_system_oid, codes
+
+
+def validate_fda_v4_criterion_516(
+    submission_root: str | Path,
+    ich_cv_package_path: str | Path | None,
+    application_type: str | None = None,
+) -> RuleHandlerOutcome:
+    """Partially check study start-date Trial Summary data for FDA M4/M5 headings."""
+    root = Path(submission_root).expanduser().resolve()
+    normalized_application_type = "".join(
+        character for character in (application_type or "").casefold()
+        if character.isalnum()
+    )
+    if ich_cv_package_path is None:
+        return RuleHandlerOutcome(
+            "not_evaluable",
+            detail="US-eCTD4-516 requires the official ICH CV package to resolve Study Id keywords and CTD heading codes.",
+        )
+    try:
+        ich_package = load_ich_cv_package(ich_cv_package_path)
+    except (OSError, ValueError, zipfile.BadZipFile) as exc:
+        return RuleHandlerOutcome(
+            "not_evaluable",
+            detail=f"The selected ICH CV package could not be loaded for US-eCTD4-516: {exc}",
+        )
+
+    context_vocabulary = next(
+        (item for item in ich_package.vocabularies if item.vocabulary_id == "ich-context-of-use"),
+        None,
+    )
+    document_type_oid, study_report_document_type_codes = _study_report_document_type_codes(ich_package)
+    if context_vocabulary is None or not context_vocabulary.code_system_oid:
+        return RuleHandlerOutcome(
+            "not_evaluable",
+            detail="The selected ICH CV package does not expose the ICH Context of Use vocabulary OID.",
+        )
+
+    message_files = _sequence_messages(root)
+    if not message_files:
+        return RuleHandlerOutcome(
+            "not_evaluable",
+            detail="No regular submissionunit.xml was found in a numeric sequence folder.",
+        )
+
+    findings: list[Finding] = []
+    unevaluable: list[str] = []
+    evaluated_studies = 0
+    excluded_commercial_ind = False
+
+    for message_file in message_files:
+        sequence_root = message_file.parent.resolve()
+        try:
+            message = parse_v4_message(message_file, implementation_guide_version="1.7")
+            sender_types = _sender_defined_keyword_types(_xml_root(message_file), ich_package)
+        except (OSError, ValueError, etree.XMLSyntaxError) as exc:
+            unevaluable.append(f"{message_file.name}: message could not be parsed ({exc}).")
+            continue
+
+        documents = {item.document_id: item for item in message.submission_unit.document_references}
+        study_requirements: dict[tuple[str, str], str] = {}
+        study_ts_documents: dict[str, list[Path]] = {}
+        study_data_triggers: set[str] = set()
+
+        for context in message.submission_unit.context_of_use:
+            if context.status_code != "active":
+                continue
+            study_ids = _study_keyword_values(context, ich_package, sender_types)
+            if not study_ids:
+                continue
+            if len(study_ids) != 1:
+                unevaluable.append(
+                    f"{message_file.name}: active Context of Use {context.context_of_use_id!r} "
+                    f"has {len(study_ids)} Study Id values; exactly one is required."
+                )
+                continue
+            study_id = study_ids[0]
+            document = documents.get(context.document_reference_id or "")
+            if document is not None and document.file_path is not None:
+                filename = document.file_path.name.casefold()
+                if document.file_path.suffix.casefold() == ".xpt" and filename != "ts.xpt":
+                    study_data_triggers.add(study_id)
+                if filename == "ts.xpt":
+                    target = _safe_document_path(sequence_root, root, document.file_path)
+                    if target is None:
+                        unevaluable.append(
+                            f"{message_file.name}: ts.xpt for Study Id {study_id!r} is missing, unsafe, or outside the package."
+                        )
+                    else:
+                        study_ts_documents.setdefault(study_id, []).append(target)
+            has_study_report_document_type = bool(
+                document_type_oid and any(
+                    code_system == document_type_oid and code in study_report_document_type_codes
+                    for code, code_system in context.keyword_pairs
+                )
+            )
+            if not context.code or not context.code_system:
+                unevaluable.append(
+                    f"{message_file.name}: Study Id {study_ids[0]!r} has no CTD heading code or code system."
+                )
+                continue
+            if context.code_system != context_vocabulary.code_system_oid:
+                continue
+            if context.code not in context_vocabulary.codes:
+                unevaluable.append(
+                    f"{message_file.name}: Context of Use code {context.code!r} is not present in the selected ICH Context of Use vocabulary."
+                )
+                continue
+
+            label = context_vocabulary.labels.get(context.code, "")
+            heading_text = f"{context.code} {label}"
+            heading_values = set(re.findall(r"(?<!\d)([45]\.\d+(?:\.\d+)+)(?!\d)", heading_text))
+            requirement = next(
+                (
+                    (heading, parameter)
+                    for heading, parameter in STUDY_START_DATE_HEADINGS.items()
+                    if heading in heading_values
+                ),
+                None,
+            )
+            if requirement is None:
+                continue
+            heading, parameter_code = requirement
+            if heading.startswith("4") and has_study_report_document_type:
+                study_data_triggers.add(study_id)
+            if heading.startswith("5"):
+                if normalized_application_type == "commercialind":
+                    excluded_commercial_ind = True
+                    continue
+                if normalized_application_type not in {"nda", "bla", "anda"}:
+                    unevaluable.append(
+                        f"{message_file.name}: clinical Study Id {study_id!r} applicability cannot be resolved without an explicit NDA, BLA or ANDA application type; commercial IND is excluded by FDA TCG Table 6."
+                    )
+                    continue
+            key = (study_id, heading)
+            study_requirements[key] = parameter_code
+
+        for (study_id, heading), parameter_code in study_requirements.items():
+            if study_id not in study_data_triggers:
+                continue
+            ts_files = sorted(
+                {path.resolve() for path in study_ts_documents.get(study_id, [])},
+                key=lambda path: path.as_posix(),
+            )
+            if not ts_files:
+                findings.append(Finding(
+                    rule_id="US-eCTD4-516",
+                    severity="ERROR",
+                    message=(
+                        f"Study {study_id!r} in CTD section {heading} has no active, "
+                        "package-local ts.xpt Trial Summary dataset."
+                    ),
+                    path=message_file.relative_to(root).as_posix(),
+                    recommendation=(
+                        "Submit an active ts.xpt dataset for the study and include the applicable "
+                        f"{parameter_code} study start-date parameter."
+                    ),
+                    category="FDA eCTD v4.0 study-data validation",
+                    source="FDA Specifications for eCTD v4.0 Validation Criteria v1.7, US-eCTD4-516.",
+                    technical_detail=f"study_id={study_id}; ctd_heading={heading}; required_parameter={parameter_code}",
+                ))
+                evaluated_studies += 1
+                continue
+            if len(ts_files) > 1:
+                unevaluable.append(
+                    f"{message_file.name}: Study Id {study_id!r} in section {heading} has multiple active ts.xpt references."
+                )
+                continue
+            target = ts_files[0]
+            try:
+                has_start_date = _read_trial_summary_start_date(target, study_id, parameter_code)
+            except Exception as exc:
+                unevaluable.append(
+                    f"{message_file.name}: ts.xpt for Study Id {study_id!r} could not be read ({type(exc).__name__}: {exc})."
+                )
+                continue
+            evaluated_studies += 1
+            if not has_start_date:
+                findings.append(Finding(
+                    rule_id="US-eCTD4-516",
+                    severity="ERROR",
+                    message=(
+                        f"Study {study_id!r} in CTD section {heading} has no usable "
+                        f"{parameter_code} study start-date information in ts.xpt."
+                    ),
+                    path=target.relative_to(root).as_posix(),
+                    recommendation=(
+                        f"Add the applicable {parameter_code} row to ts.xpt for the study, "
+                        "with a study start date in TSVAL or an explicit TSVALNF='NA' reason."
+                    ),
+                    category="FDA eCTD v4.0 study-data validation",
+                    source="FDA Specifications for eCTD v4.0 Validation Criteria v1.7, US-eCTD4-516; FDA Study Data Technical Conformance Guide v6.3.",
+                    technical_detail=f"study_id={study_id}; ctd_heading={heading}; required_parameter={parameter_code}",
+                ))
+
+    detail = (
+        "This partial pre-check evaluates the supplied submissionunit.xml messages only. "
+        "It does not reconstruct active study Context of Use state across prior sequences. "
+        "It applies the FDA TCG trigger when a non-ts.xpt XPT dataset or one of the "
+        "three recognized study-report document types is referenced; full application "
+        "type and study-date applicability is not inferred."
+    )
+    if unevaluable:
+        detail += " " + " ".join(unevaluable[:10])
+        if len(unevaluable) > 10:
+            detail += f" Additional unevaluable items: {len(unevaluable) - 10}."
+    if evaluated_studies == 0 and not unevaluable and not findings:
+        if excluded_commercial_ind:
+            return RuleHandlerOutcome(
+                "not_applicable",
+                detail="FDA Study Data Technical Conformance Guide Table 6 excludes clinical commercial IND study-data rejection criteria.",
+            )
+        return RuleHandlerOutcome(
+            "not_applicable",
+            detail="No active Study Id contexts with FDA Technical Conformance Guide applicability triggers were found in the specified Module 4/5 headings.",
+        )
+    if evaluated_studies == 0:
+        detail += " No active Study Id contexts with FDA Technical Conformance Guide applicability triggers in the specified Module 4/5 headings were evaluable."
     return RuleHandlerOutcome("not_evaluable", findings=tuple(findings), detail=detail)

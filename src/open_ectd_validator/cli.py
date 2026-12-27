@@ -34,6 +34,7 @@ def _parser() -> argparse.ArgumentParser:
     parser.add_argument("--output", help="report file (required to write a report)")
     parser.add_argument("--fail-on", choices=("error", "warning", "never"), default="error")
     parser.add_argument("--jp-ectd-type", choices=("a", "b", "c"))
+    parser.add_argument("--application-type", choices=("NDA", "BLA", "ANDA", "Commercial IND"))
     parser.add_argument("--as-of", help="effective-date clock, YYYY-MM-DD")
     for flag, destination in _PATH_OPTIONS:
         parser.add_argument(flag, dest=destination)
@@ -61,6 +62,7 @@ def main(argv: list[str] | None = None) -> int:
         findings = validate_submission(
             args.submission, profile_path=profile_path, execution_log=execution_log,
             jp_ectd_type=args.jp_ectd_type, as_of_date=args.as_of,
+            application_type=args.application_type,
             **{name: getattr(args, name) for _, name in _PATH_OPTIONS},
         )
         report = build_report(findings, args.submission)

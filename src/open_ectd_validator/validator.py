@@ -31,6 +31,7 @@ from .v4.fda_study_data import (
     validate_fda_v4_criterion_554,
     validate_fda_v4_criterion_555,
     validate_fda_v4_criterion_519,
+    validate_fda_v4_criterion_516,
 )
 from .v4.fda_grouped_submission import validate_fda_v4_criterion_556
 from .v4.fda_pdf_checks import (
@@ -3964,6 +3965,7 @@ def validate_submission(
     ich_v4_schema_package_root: str | Path | None = None,
     as_of_date: str | None = None,
     fda_history_manifest_path: str | Path | None = None,
+    application_type: str | None = None,
 ) -> list[Finding]:
     """Run implemented checks on a submission folder.
 
@@ -4345,6 +4347,11 @@ def validate_submission(
                 "US-eCTD4-555": lambda context: validate_fda_v4_criterion_555(context.submission_root, context.options.get("ich_cv_package_path")),
                 "US-eCTD4-556": lambda context: validate_fda_v4_criterion_556(context.submission_root),
                 "US-eCTD4-519": lambda context: validate_fda_v4_criterion_519(context.submission_root, context.options.get("ich_cv_package_path")),
+                "US-eCTD4-516": lambda context: validate_fda_v4_criterion_516(
+                    context.submission_root,
+                    context.options.get("ich_cv_package_path"),
+                    context.options.get("application_type"),
+                ),
                 "US-eCTD4-527": lambda context: validate_fda_v4_criterion_527(context.submission_root),
                 "US-eCTD4-528": lambda context: validate_fda_v4_criterion_528(context.submission_root),
                 "US-eCTD4-558": lambda context: validate_fda_v4_criterion_558(context.submission_root),
@@ -4395,6 +4402,7 @@ def validate_submission(
                 "ich_v4_schema_package_root": ich_v4_schema_package_root,
                 "as_of_date": as_of_date,
                 "fda_history_manifest_path": fda_history_manifest_path,
+                "application_type": application_type,
             },
         )
         findings.extend(engine_result.findings)

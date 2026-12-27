@@ -7,10 +7,12 @@ description: >
   Incremental FDA eCTD v4.0 profile. It executes scoped independent
   pre-checks for US-eCTD4-501, -502 and -508 (when the FDA Regional CV v1.2
   package is supplied), -503, -504, -505, -507, -510, -513, -514, -515, -524,
-  -558, -559, -560, -561, -563, -527, -528, -529, -530, -531 and -532. Full v4.0 business validation,
-  the remaining FDA Regional Module 1 checks, and complete FDA validation
-  criteria remain unimplemented.
-  It must not be used to imply complete regulatory validation coverage.
+  -558, -559, -560, -561, -563, -527, -528, -529, -530, -531 and -532.
+  Explicitly partial study-data and document pre-checks are available for
+  US-eCTD4-516, -519, -536 and -556. Full v4.0 business validation, the
+  remaining FDA Regional Module 1 checks, and complete FDA validation
+  criteria remain unimplemented. It must not be used to imply complete
+  regulatory validation coverage.
 
 sources:
   ich_implementation_guide:
@@ -33,6 +35,10 @@ sources:
     title: eCTD v4.0 Technical Conformance Guide
     version: "1.5 (support begins 2026-07-09)"
     url: https://www.fda.gov/media/179700/download
+  fda_study_data_technical_conformance_guide:
+    title: FDA Study Data Technical Conformance Guide
+    version: "6.3 (October 2026)"
+    url: https://www.fda.gov/media/153632/download
   fda_validation_criteria:
     title: Specifications for eCTD v4.0 Validation Criteria
     version: "1.7 (support begins 2026-10-16)"
@@ -848,6 +854,27 @@ rules:
       This is a scoped uniqueness pre-check, not complete FDA study-data
       validation.
     source_ids: [fda_validation_criteria, ich_controlled_vocabulary]
+
+  - rule_id: US-eCTD4-516
+    title: FDA study start-date Trial Summary dataset is present
+    status: partial
+    regulatory_criterion: true
+    regulatory_severity: High Error
+    effective_date: "2024-09-16"
+    description: >
+      Uses the official ICH Context of Use and Document Type vocabularies and
+      sender-defined Study Id keywords to identify studies under FDA-specified
+      Module 4 and Module 5 headings. Applies the FDA study-data trigger when a
+      non-ts.xpt XPT dataset is referenced, or a recognized study-report type
+      is used in Module 4. For each triggered study, checks for an active
+      package-local ts.xpt and the applicable parameter: STSTDTC for Module 4
+      nonclinical headings and SSTDTC for Module 5 clinical headings. A
+      ISO 8601 TSVAL with year, month and day or explicit TSVALNF=NA is accepted. Module 5 findings
+      require an explicit NDA, BLA or ANDA application type; commercial IND is
+      excluded and unknown types are not-evaluable. This remains partial:
+      prior-sequence active Context of Use state and all study-date conditions
+      are not reconstructed.
+    source_ids: [fda_validation_criteria, ich_controlled_vocabulary, fda_study_data_technical_conformance_guide]
 
   - rule_id: US-eCTD4-519
     title: FDA active duplicate study datasets by filename and title

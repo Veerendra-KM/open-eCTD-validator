@@ -1040,3 +1040,16 @@ def test_553_marks_password_protected_pdf_not_evaluable(tmp_path):
     result = check_553(tmp_path)
     assert result.status == "not_evaluable"
     assert "US-eCTD4-535" in result.detail
+
+
+
+def test_cli_passes_application_type_to_validator(tmp_path, monkeypatch):
+    captured = {}
+
+    def fake_validate_submission(*args, **kwargs):
+        captured.update(kwargs)
+        return []
+
+    monkeypatch.setattr(cli, "validate_submission", fake_validate_submission)
+    assert cli.main([str(tmp_path), "--application-type", "NDA"]) == 0
+    assert captured["application_type"] == "NDA"
