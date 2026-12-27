@@ -246,7 +246,6 @@ def test_516_skips_clinical_commercial_ind_applicability(tmp_path, monkeypatch):
         heading="ich_5.3.1.1",
         module="m5",
         include_ts=False,
-        application_type="unused",
     )
     result = fda_study_data.validate_fda_v4_criterion_516(
         root, "official-ich-cv.zip", application_type="Commercial IND"
