@@ -154,17 +154,14 @@ def validate_fda_v4_criterion_556(
             continue
 
         applications = _descendants(unit, "application")
-        applications_with_documents = [
-            app for app in applications if _descendants(app, "document")
-        ]
-        if len(applications_with_documents) != 1:
+        if len(applications) != 1:
             unevaluable.append(
                 f"{message_file.name}: could not identify exactly one primary application "
                 "element containing the grouped submission documents."
             )
             continue
 
-        primary_application = applications_with_documents[0]
+        primary_application = applications[0]
         records = [
             _document_record(item)
             for item in _descendants(primary_application, "document")
@@ -245,7 +242,7 @@ def validate_fda_v4_criterion_556(
         return RuleHandlerOutcome("not_evaluable", findings=tuple(findings), detail=detail)
     if evaluated == 0:
         return RuleHandlerOutcome(
-            "not_evaluable",
-            detail="No grouped submission was found in the selected package; US-eCTD4-556 is not applicable.",
+            "not_applicable",
+            detail="No grouped submission was found in the selected package; US-eCTD4-556 does not apply.",
         )
     return findings
