@@ -1,4 +1,3 @@
-from pathlib import Path
 from types import SimpleNamespace
 
 from open_ectd_validator.v4 import fda_study_data
