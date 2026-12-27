@@ -937,3 +937,21 @@ validation.
 Source: FDA Specifications for eCTD v4.0 Validation Criteria v1.7,
 US-eCTD4-554; FDA Study Data Technical Conformance Guide v6.2.1,
 Appendix F.
+
+
+## US-eCTD4-555 Study Id uniqueness within an eCTD heading
+
+US-eCTD4-555 is implemented as a scoped Warning-level independent
+pre-check. The evaluator resolves sender-defined Study Id and Study Title
+keyword values through the selected ICH CV package, then groups active
+Context of Use records by the CTD heading identity (Context of Use code plus
+code-system OID). A repeated Study Id under the same heading produces a
+Warning; the same Study Id under a different heading is not flagged.
+
+Missing keyword-type resolution or missing heading identity is reported as
+not evaluable. Suspended or obsolete contexts are not treated as active
+duplicates. This is a scoped uniqueness pre-check, not complete FDA study-data
+validation.
+
+Source: FDA Specifications for eCTD v4.0 Validation Criteria v1.7,
+US-eCTD4-555; ICH eCTD v4.0 Support Documentation, Context of Use.
