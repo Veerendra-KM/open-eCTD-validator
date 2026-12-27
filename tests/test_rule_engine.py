@@ -153,3 +153,24 @@ def test_fda_lifecycle_xpath_prechecks_run_across_all_sequence_indexes(tmp_path)
                     "FDA-CRIT-1085", "FDA-CRIT-1102", "FDA-CRIT-1289"):
         assert statuses[rule_id] == "executed"
         assert rule_id in findings
+
+
+
+def test_engine_executes_registered_partial_rule_as_partial_precheck(tmp_path):
+    from dataclasses import replace
+
+    profile = load_profile(ROOT / "profiles" / "fda_ectd_3_2_2.yaml")
+    rules = tuple(
+        replace(rule, status="partial")
+        if rule.rule_id == "FDA-CRIT-0002" else rule
+        for rule in profile.rules
+    )
+    profile = replace(profile, rules=rules)
+    result = execute_profile(
+        profile,
+        tmp_path,
+        handlers={"FDA-CRIT-0002": lambda context: []},
+    )
+    execution = next(x for x in result.executions if x.rule_id == "FDA-CRIT-0002")
+    assert execution.status == "executed"
+    assert execution.execution_mode == "partial_precheck"
