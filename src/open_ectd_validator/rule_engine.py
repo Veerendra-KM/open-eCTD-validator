@@ -212,7 +212,7 @@ def execute_profile(
                 ))
             continue
 
-        if rule.status != "implemented_independent_precheck":
+        if rule.status not in {"implemented_independent_precheck", "partial"}:
             executions.append(RuleExecution(
                 rule.rule_id, rule.title, "skipped_not_implemented", "none", 0,
                 f"Profile status is {rule.status}; no validation result is claimed.",
@@ -225,6 +225,8 @@ def execute_profile(
                 "No executable handler is registered for this rule.",
             ))
             continue
+        if rule.status == "partial":
+            mode = "partial_precheck"
         _execute_handler(rule, handler, context, loaded, findings, executions, mode)
 
     return RuleEngineResult(

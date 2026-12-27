@@ -48,7 +48,7 @@ class ValidationProfile:
     package_inventory: PackageInventoryConfig
 
 
-_ALLOWED_STATUSES = {"implemented_generic", "implemented_independent_precheck", "partial_infrastructure", "planned", "not_implemented", "reference_only"}
+_ALLOWED_STATUSES = {"implemented_generic", "implemented_independent_precheck", "partial_infrastructure", "partial", "planned", "not_implemented", "reference_only"}
 
 
 @dataclass(frozen=True, slots=True)

@@ -23,7 +23,7 @@ The FDA-specific rule IDs below are taken from Section 3, Summary of eCTD v4.0 V
 
 ## Current status (2026-12-24)
 
-The table below is current. 39 criteria have scoped independent pre-checks; US-eCTD4-536 remains partial. US-eCTD4-563 is a declaration-level check only. US-eCTD4-560, -561 and -563 require a history admission manifest (desktop picker or `--history-manifest`). US-eCTD4-534 checks PDF navigation mode and explicit internal-destination zoom; US-eCTD4-538 and -539 check package-local remote bookmark targets. These are scoped pre-checks, not full PDF or FDA regional validation.
+The table below is current. 39 criteria have scoped independent pre-checks; US-eCTD4-556 is partial; US-eCTD4-536 remains partial. US-eCTD4-563 is a declaration-level check only. US-eCTD4-560, -561 and -563 require a history admission manifest (desktop picker or `--history-manifest`). US-eCTD4-534 checks PDF navigation mode and explicit internal-destination zoom; US-eCTD4-538 and -539 check package-local remote bookmark targets. These are scoped pre-checks, not full PDF or FDA regional validation.
 
 ## FDA-specific criteria inventory
 
@@ -65,7 +65,7 @@ The table below is current. 39 criteria have scoped independent pre-checks; US-e
 | US-eCTD4-526 | Fillable form not included | High Error | not_implemented |
 | US-eCTD4-527 | File does not contain a valid file extension | Warning | implemented_independent_precheck |
 | US-eCTD4-528 | Folder contains no files or sub folders | Warning | implemented_independent_precheck |
-| US-eCTD4-556 | Grouped submission contains at least one file to identify the primary application | High Error | not_implemented |
+| US-eCTD4-556 | Grouped submission contains at least one file to identify the primary application | High Error | partial |
 | US-eCTD4-529 | Failed to process PDF contents | Warning | implemented_independent_precheck |
 | US-eCTD4-530 | Non-standard font (not embedded) | Warning | implemented_independent_precheck |
 | US-eCTD4-531 | PDF security used | Warning | implemented_independent_precheck |
@@ -955,3 +955,23 @@ validation.
 
 Source: FDA Specifications for eCTD v4.0 Validation Criteria v1.7,
 US-eCTD4-555; ICH eCTD v4.0 Support Documentation, Context of Use.
+
+
+## US-eCTD4-556 grouped-submission primary-application file pre-check
+
+US-eCTD4-556 is partially implemented. The evaluator detects messages with
+more than one Submission element, identifies the unique Application element
+containing document records, follows Context of Use references to those
+documents, and looks for a package-local file whose title or filename
+identifies a cover letter or FDA form (including common FDA form numbers).
+
+A grouped message with no referenced documents under its primary Application
+produces a High Error. Ambiguous application structure, missing identifiers,
+opaque document metadata, or an unsafe/missing file path is not evaluable.
+The implementation deliberately does not infer document purpose from
+unverified file contents or filenames. This remains partial until it can
+reliably classify all FDA-accepted identifying forms and cover-letter
+placements using the official regional vocabulary and sample package.
+
+Source: FDA Specifications for eCTD v4.0 Validation Criteria v1.7,
+US-eCTD4-556; FDA Module 1 Implementation Guide v1.9, Sections 4.1 and 8.3.

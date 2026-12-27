@@ -815,6 +815,23 @@ rules:
       evaluated by this relative-file check.
     source_ids: [fda_validation_criteria]
 
+  - rule_id: US-eCTD4-556
+    title: FDA grouped submission primary-application identifying file
+    status: partial
+    regulatory_criterion: true
+    regulatory_severity: High Error
+    effective_date: "2024-09-16"
+    description: >
+      For grouped submission messages with multiple Submission elements,
+      identifies the single Application element containing the documents and
+      checks for a referenced package-local document whose title or filename
+      identifies a cover letter or FDA form (for example 356h, 1571 or 2253).
+      Missing document references produce a High Error. Opaque filenames,
+      incomplete message metadata, and ambiguous primary Application records
+      are not evaluable. This remains a partial pre-check because identifying
+      files cannot be reliably classified when publishers use opaque metadata.
+    source_ids: [fda_validation_criteria, fda_regional_implementation_guide]
+
   - rule_id: US-eCTD4-555
     title: FDA Study Id uniqueness within an eCTD heading
     status: implemented_independent_precheck
