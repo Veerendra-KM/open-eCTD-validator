@@ -1,6 +1,6 @@
 {
   "schema_version": "open-ectd-validation-error-database/1.0",
-  "database_version": "2026.12.27.4",
+  "database_version": "2026.12.27.5",
   "description": "Curated, versioned offline diagnostic knowledge base. Diagnostic entries document application diagnostics; regulatory_rules are separate reference records and do not imply executable coverage.",
   "diagnostics": [
     {
@@ -1300,6 +1300,37 @@
         "src/open_ectd_validator/validator.py",
         "profiles/fda_ectd_4_0.yaml",
         "tests/test_fda_v4_study_data_519.py"
+      ]
+    },
+    {
+      "code": "FDA_STUDY_START_DATE_TS_MISSING",
+      "title": "Study Trial Summary lacks required start-date information",
+      "description": "An active study in an FDA-specified Module 4 or Module 5 CTD heading has no usable package-local ts.xpt Trial Summary or lacks the applicable STSTDTC (Module 4) or SSTDTC (Module 5) start-date parameter. This is a partial US-eCTD4-516 pre-check and does not reconstruct prior-sequence active Context of Use state.",
+      "category": "study_data",
+      "severity": "high",
+      "status": "active",
+      "authorities": [
+        "FDA"
+      ],
+      "ectd_versions": [
+        "4.0"
+      ],
+      "detection_stage": "study_data_validation",
+      "remediation": [
+        "Submit an active package-local ts.xpt Trial Summary dataset for the study.",
+        "For Module 4 nonclinical studies, include the STSTDTC parameter; for Module 5 clinical studies, include SSTDTC.",
+        "Provide a start-date value in TSVAL or an explicit TSVALNF=NA reason when applicable.",
+        "Verify the study and Trial Summary associations against the complete application history."
+      ],
+      "source_references": [
+        "FDA Specifications for eCTD v4.0 Validation Criteria v1.7, US-eCTD4-516 (High Error; effective 2024-09-16).",
+        "FDA Study Data Technical Conformance Guide v6.2.1, Trial Summary and study start-date parameter guidance."
+      ],
+      "implementation_refs": [
+        "src/open_ectd_validator/v4/fda_study_data.py:validate_fda_v4_criterion_516",
+        "src/open_ectd_validator/validator.py",
+        "profiles/fda_ectd_4_0.yaml",
+        "tests/test_fda_v4_study_data_516.py"
       ]
     }
   ],
