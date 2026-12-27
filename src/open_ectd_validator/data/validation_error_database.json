@@ -1305,7 +1305,7 @@
     {
       "code": "FDA_STUDY_START_DATE_TS_MISSING",
       "title": "Study Trial Summary lacks required start-date information",
-      "description": "An active study in an FDA-specified Module 4 or Module 5 CTD heading has no usable package-local ts.xpt Trial Summary or lacks the applicable STSTDTC (Module 4) or SSTDTC (Module 5) start-date parameter. This is a partial US-eCTD4-516 pre-check and does not reconstruct prior-sequence active Context of Use state.",
+      "description": "An active study in an FDA-specified Module 4 or Module 5 CTD heading that meets the FDA study-data applicability trigger has no usable package-local ts.xpt Trial Summary or lacks the applicable STSTDTC (Module 4) or SSTDTC (Module 5) start-date parameter. This is a partial US-eCTD4-516 pre-check and does not reconstruct prior-sequence active Context of Use state or all application-type/date applicability conditions.",
       "category": "study_data",
       "severity": "high",
       "status": "active",
