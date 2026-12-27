@@ -27,7 +27,11 @@ from .v4.fda_activity_rules import (
     evaluate_fda_forward_compatibility_legacy_alias,
 )
 from .v4.fda_pdf_security import validate_fda_v4_criterion_531
-from .v4.fda_study_data import (\n    validate_fda_v4_criterion_554,\n    validate_fda_v4_criterion_555,\n    validate_fda_v4_criterion_519,\n)
+from .v4.fda_study_data import (
+    validate_fda_v4_criterion_554,
+    validate_fda_v4_criterion_555,
+    validate_fda_v4_criterion_519,
+)
 from .v4.fda_grouped_submission import validate_fda_v4_criterion_556
 from .v4.fda_pdf_checks import (
     validate_fda_v4_criterion_533,
