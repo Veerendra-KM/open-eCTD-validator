@@ -10,19 +10,25 @@ STUDY_ID = "STUDY-516"
 VALUE_OID = "1.2.3.4"
 KEYWORD_OID = "1.2.3.5"
 CONTEXT_OID = "1.2.3.6"
+DOC_TYPE_OID = "1.2.3.7"
 
 
-def _package(tmp_path, monkeypatch, *, heading="ich_4.2.3.1", module="m4", start_parameter="STSTDTC", ts_rows=None, include_ts=True):
+def _package(tmp_path, monkeypatch, *, heading="ich_4.2.3.1", module="m4", start_parameter="STSTDTC", ts_rows=None, include_ts=True, include_dataset=True, report_type=False):
     root = tmp_path / "package"
     sequence = root / "1"
     sequence.mkdir(parents=True)
-    ts_reference = "m5/datasets/study-516/ts.xpt"
+    ts_reference = f"{module}/datasets/study-516/ts.xpt"
+    dataset_reference = f"{module}/datasets/study-516/dm.xpt"
+    report_type_keyword = (
+        '<keyword><code code="ich_document_type_1" codeSystem="' + DOC_TYPE_OID + '"/></keyword>'
+        if report_type else ""
+    )
     contexts = f"""
       <component><contextOfUse><id root="cou-report"/>
         <code code="{heading}" codeSystem="{CONTEXT_OID}"/>
         <statusCode code="active"/>
         <derivedFrom><documentReference><id root="doc-report"/></documentReference></derivedFrom>
-        <referencedBy><keyword><code code="{STUDY_ID}" codeSystem="{VALUE_OID}"/></keyword></referencedBy>
+        <referencedBy><keyword><code code="{STUDY_ID}" codeSystem="{VALUE_OID}"/></keyword>{report_type_keyword}</referencedBy>
       </contextOfUse></component>
     """
     documents = """
@@ -32,6 +38,22 @@ def _package(tmp_path, monkeypatch, *, heading="ich_4.2.3.1", module="m4", start
     report = sequence / "m4/study/report.pdf"
     report.parent.mkdir(parents=True, exist_ok=True)
     report.write_bytes(b"%PDF-1.4 test")
+    if include_dataset:
+        contexts += f"""
+          <component><contextOfUse><id root="cou-dataset"/>
+            <code code="{heading}" codeSystem="{CONTEXT_OID}"/>
+            <statusCode code="active"/>
+            <derivedFrom><documentReference><id root="doc-dataset"/></documentReference></derivedFrom>
+            <referencedBy><keyword><code code="{STUDY_ID}" codeSystem="{VALUE_OID}"/></keyword></referencedBy>
+          </contextOfUse></component>
+        """
+        documents += f"""
+          <component><document><id root="doc-dataset"/><title value="Demographic dataset"/>
+            <text><reference value="{dataset_reference}"/></text></document></component>
+        """
+        dataset_path = sequence / dataset_reference
+        dataset_path.parent.mkdir(parents=True, exist_ok=True)
+        dataset_path.write_bytes(b"dataset placeholder")
     if include_ts:
         contexts += f"""
           <component><contextOfUse><id root="cou-ts"/>
@@ -80,8 +102,14 @@ def _package(tmp_path, monkeypatch, *, heading="ich_4.2.3.1", module="m4", start
             "ich_4.2.3.10": "4.2.3.10 Other toxicity studies",
         },
     )
+    document_type_vocabulary = SimpleNamespace(
+        vocabulary_id="ich-document-type",
+        code_system_oid=DOC_TYPE_OID,
+        codes=frozenset({"ich_document_type_1"}),
+        labels={"ich_document_type_1": "pre-clinical study report"},
+    )
     ich_package = SimpleNamespace(
-        vocabularies=(vocabulary,),
+        vocabularies=(vocabulary, document_type_vocabulary),
         keyword_type_by_oid={},
     )
     monkeypatch.setattr(fda_study_data, "load_ich_cv_package", lambda _path: ich_package)
@@ -171,3 +199,24 @@ def test_516_does_not_match_a_longer_neighboring_heading_number(tmp_path, monkey
     assert result.status == "not_evaluable"
     assert result.findings == ()
     assert "No active Study Id contexts" in result.detail
+
+
+
+def test_516_does_not_apply_without_study_report_type_or_non_ts_xpt(tmp_path, monkeypatch):
+    root = _package(
+        tmp_path, monkeypatch, include_ts=False, include_dataset=False, report_type=False
+    )
+    result = fda_study_data.validate_fda_v4_criterion_516(root, "official-ich-cv.zip")
+    assert result.status == "not_evaluable"
+    assert result.findings == ()
+    assert "No active Study Id contexts" in result.detail
+
+
+def test_516_applies_to_recognized_study_report_document_type(tmp_path, monkeypatch):
+    root = _package(
+        tmp_path, monkeypatch, include_ts=False, include_dataset=False, report_type=True
+    )
+    result = fda_study_data.validate_fda_v4_criterion_516(root, "official-ich-cv.zip")
+    assert result.status == "not_evaluable"
+    assert len(result.findings) == 1
+    assert result.findings[0].rule_id == "US-eCTD4-516"
