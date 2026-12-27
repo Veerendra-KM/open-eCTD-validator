@@ -2,6 +2,7 @@
 from __future__ import annotations
 import re
 import zipfile
+from datetime import date
 from pathlib import Path
 from lxml import etree
 from ..models import Finding
@@ -423,10 +424,19 @@ def _read_trial_summary_start_date(
     if not matched_study_ids:
         return False
 
+    def valid_iso_start_date(value: str) -> bool:
+        if len(value) < 10 or value[4:5] != "-" or value[7:8] != "-":
+            return False
+        try:
+            date.fromisoformat(value[:10])
+        except ValueError:
+            return False
+        return len(value) == 10 or value[10:11] == "T"
+
     return any(
         current_study in matched_study_ids
         and parameter == parameter_code
-        and (bool(value) or missing_reason == "NA")
+        and (valid_iso_start_date(value) or (not value and missing_reason == "NA"))
         for current_study, parameter, value, missing_reason in zip(
             study_values, parameter_values, trial_values, missing_reasons
         )
