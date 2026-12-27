@@ -822,19 +822,29 @@ def validate_fda_v4_criterion_517(
                 )
                 continue
 
+            actual_codes = [
+                code for code, code_system in context.keyword_pairs
+                if code_system == document_type_vocabulary.code_system_oid
+            ]
             if filename == "define.xml":
                 expected = _expected_define_document_type(document.file_path, heading)
-                candidates.append((study_ids[0], document.document_id, expected, target, heading))
+                candidates.append((
+                    study_ids[0], document.document_id, expected, target, heading,
+                    context.context_of_use_id, actual_codes,
+                ))
                 continue
 
             expected, family = _standardized_dataset_document_type(document.file_path, heading)
             if expected is None or family is None:
                 continue
             study_families.setdefault(study_ids[0], set()).add(family)
-            candidates.append((study_ids[0], document.document_id, expected, target, heading))
+            candidates.append((
+                study_ids[0], document.document_id, expected, target, heading,
+                context.context_of_use_id, actual_codes,
+            ))
 
-        resolved_candidates = []
-        for study_id, document_id, expected, target, heading in candidates:
+        checked = set()
+        for study_id, document_id, expected, target, heading, context_id, actual_codes in candidates:
             if expected is None:
                 families = study_families.get(study_id, set())
                 if families == {"analysis"}:
@@ -846,47 +856,25 @@ def validate_fda_v4_criterion_517(
                         f"{message_file.name}: define.xml for Study Id {study_id!r} cannot be associated unambiguously with one standardized dataset family."
                     )
                     continue
-            resolved_candidates.append((study_id, document_id, expected, target, heading))
-
-        checked = set()
-        for context in message.submission_unit.context_of_use:
-            if context.status_code != "active":
+            key = (study_id, document_id, context_id, expected)
+            if key in checked:
                 continue
-            study_ids = _study_keyword_values(context, ich_package, sender_types)
-            if len(study_ids) != 1:
-                continue
-            document = documents.get(context.document_reference_id or "")
-            if document is None or document.file_path is None:
-                continue
-            target = _safe_document_path(sequence_root, root, document.file_path)
-            if target is None:
-                continue
-            for study_id, document_id, expected, candidate_path, heading in resolved_candidates:
-                if study_id != study_ids[0] or document_id != document.document_id or candidate_path != target:
-                    continue
-                key = (study_id, document_id, expected)
-                if key in checked:
-                    continue
-                checked.add(key)
-                actual_codes = [
-                    code for code, code_system in context.keyword_pairs
-                    if code_system == document_type_vocabulary.code_system_oid
-                ]
-                checked_files += 1
-                if len(actual_codes) != 1 or actual_codes[0] != expected:
-                    findings.append(Finding(
-                        rule_id="US-eCTD4-517",
-                        severity="ERROR",
-                        message=(
-                            f"Standardized study-data document {target.name!r} for Study Id "
-                            f"{study_id!r} uses document type {actual_codes!r}; expected {expected!r}."
-                        ),
-                        path=target.relative_to(root).as_posix(),
-                        recommendation=f"Use the document type keyword {expected!r} for this standardized dataset or define.xml.",
-                        category="FDA eCTD v4.0 study-data validation",
-                        source="FDA Specifications for eCTD v4.0 Validation Criteria v1.7, US-eCTD4-517; FDA Study Data Technical Conformance Guide v6.3.",
-                        technical_detail=f"study_id={study_id}; ctd_heading={heading}; actual_document_types={actual_codes}; expected_document_type={expected}",
-                    ))
+            checked.add(key)
+            checked_files += 1
+            if len(actual_codes) != 1 or actual_codes[0] != expected:
+                findings.append(Finding(
+                    rule_id="US-eCTD4-517",
+                    severity="ERROR",
+                    message=(
+                        f"Standardized study-data document {target.name!r} for Study Id "
+                        f"{study_id!r} uses document type {actual_codes!r}; expected {expected!r}."
+                    ),
+                    path=target.relative_to(root).as_posix(),
+                    recommendation=f"Use the document type keyword {expected!r} for this standardized dataset or define.xml.",
+                    category="FDA eCTD v4.0 study-data validation",
+                    source="FDA Specifications for eCTD v4.0 Validation Criteria v1.7, US-eCTD4-517; FDA Study Data Technical Conformance Guide v6.3.",
+                    technical_detail=f"study_id={study_id}; ctd_heading={heading}; actual_document_types={actual_codes}; expected_document_type={expected}",
+                ))
 
     detail = (
         "This partial pre-check examines standardized XPT files and define.xml files "
