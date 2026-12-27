@@ -4346,7 +4346,11 @@ def validate_submission(
                 "US-eCTD4-555": lambda context: validate_fda_v4_criterion_555(context.submission_root, context.options.get("ich_cv_package_path")),
                 "US-eCTD4-556": lambda context: validate_fda_v4_criterion_556(context.submission_root),
                 "US-eCTD4-519": lambda context: validate_fda_v4_criterion_519(context.submission_root, context.options.get("ich_cv_package_path")),
-                "US-eCTD4-516": lambda context: validate_fda_v4_criterion_516(context.submission_root, context.options.get("ich_cv_package_path")),
+                "US-eCTD4-516": lambda context: validate_fda_v4_criterion_516(
+                    context.submission_root,
+                    context.options.get("ich_cv_package_path"),
+                    context.options.get("application_type"),
+                ),
                 "US-eCTD4-527": lambda context: validate_fda_v4_criterion_527(context.submission_root),
                 "US-eCTD4-528": lambda context: validate_fda_v4_criterion_528(context.submission_root),
                 "US-eCTD4-558": lambda context: validate_fda_v4_criterion_558(context.submission_root),
