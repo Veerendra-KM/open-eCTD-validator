@@ -269,3 +269,38 @@ def test_516_requires_ts_for_clinical_nda_when_dataset_is_submitted(tmp_path, mo
     assert result.status == "not_evaluable"
     assert len(result.findings) == 1
     assert "no active" in result.findings[0].message
+
+
+
+def test_516_accepts_iso8601_date_time_value(tmp_path, monkeypatch):
+    root = _package(
+        tmp_path,
+        monkeypatch,
+        heading="ich_4.2.3.1",
+        ts_rows={
+            "STUDYID": [STUDY_ID],
+            "TSPARMCD": ["STSTDTC"],
+            "TSVAL": ["2024-01-15T13:45:00"],
+            "TSVALNF": [""],
+        },
+    )
+    result = fda_study_data.validate_fda_v4_criterion_516(root, "official-ich-cv.zip")
+    assert result.status == "not_evaluable"
+    assert result.findings == ()
+
+
+def test_516_rejects_non_iso8601_start_date_value(tmp_path, monkeypatch):
+    root = _package(
+        tmp_path,
+        monkeypatch,
+        heading="ich_4.2.3.1",
+        ts_rows={
+            "STUDYID": [STUDY_ID],
+            "TSPARMCD": ["STSTDTC"],
+            "TSVAL": ["2024/01/15"],
+            "TSVALNF": [""],
+        },
+    )
+    result = fda_study_data.validate_fda_v4_criterion_516(root, "official-ich-cv.zip")
+    assert result.status == "not_evaluable"
+    assert len(result.findings) == 1
