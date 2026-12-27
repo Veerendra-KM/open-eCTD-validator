@@ -591,7 +591,7 @@ def validate_fda_v4_criterion_516(
                         "with a study start date in TSVAL or an explicit TSVALNF='NA' reason."
                     ),
                     category="FDA eCTD v4.0 study-data validation",
-                    source="FDA Specifications for eCTD v4.0 Validation Criteria v1.7, US-eCTD4-516; FDA Study Data Technical Conformance Guide v6.2.1.",
+                    source="FDA Specifications for eCTD v4.0 Validation Criteria v1.7, US-eCTD4-516; FDA Study Data Technical Conformance Guide v6.3.",
                     technical_detail=f"study_id={study_id}; ctd_heading={heading}; required_parameter={parameter_code}",
                 ))
 
