@@ -220,3 +220,19 @@ def test_516_applies_to_recognized_study_report_document_type(tmp_path, monkeypa
     assert result.status == "not_evaluable"
     assert len(result.findings) == 1
     assert result.findings[0].rule_id == "US-eCTD4-516"
+
+
+
+def test_516_does_not_assume_clinical_report_alone_requires_ts_for_all_dates(tmp_path, monkeypatch):
+    root = _package(
+        tmp_path,
+        monkeypatch,
+        heading="ich_5.3.1.1",
+        module="m5",
+        include_ts=False,
+        include_dataset=False,
+        report_type=True,
+    )
+    result = fda_study_data.validate_fda_v4_criterion_516(root, "official-ich-cv.zip")
+    assert result.status == "not_evaluable"
+    assert result.findings == ()
