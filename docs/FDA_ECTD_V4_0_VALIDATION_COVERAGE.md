@@ -23,7 +23,7 @@ The FDA-specific rule IDs below are taken from Section 3, Summary of eCTD v4.0 V
 
 ## Current status (2026-12-24)
 
-The table below is current. 37 criteria have scoped independent pre-checks; US-eCTD4-536 remains partial. US-eCTD4-563 is a declaration-level check only. US-eCTD4-560, -561 and -563 require a history admission manifest (desktop picker or `--history-manifest`). US-eCTD4-534 checks PDF navigation mode and explicit internal-destination zoom; US-eCTD4-538 and -539 check package-local remote bookmark targets. These are scoped pre-checks, not full PDF or FDA regional validation.
+The table below is current. 38 criteria have scoped independent pre-checks; US-eCTD4-536 remains partial. US-eCTD4-563 is a declaration-level check only. US-eCTD4-560, -561 and -563 require a history admission manifest (desktop picker or `--history-manifest`). US-eCTD4-534 checks PDF navigation mode and explicit internal-destination zoom; US-eCTD4-538 and -539 check package-local remote bookmark targets. These are scoped pre-checks, not full PDF or FDA regional validation.
 
 ## FDA-specific criteria inventory
 
@@ -91,6 +91,7 @@ The table below is current. 37 criteria have scoped independent pre-checks; US-e
 | US-eCTD4-551 | Inactive hyperlink | Warning | implemented_independent_precheck |
 | US-eCTD4-552 | Non-relative hyperlink | Warning | implemented_independent_precheck |
 | US-eCTD4-553 | Link does not inherit zoom | Warning | implemented_independent_precheck |
+| US-eCTD4-554 | Study Id matches STUDYID or SPREFID in referenced Trial Summary | Warning | implemented_independent_precheck |
 
 ## US-eCTD4-543 implementation and evidence
 
@@ -911,3 +912,28 @@ Boundary: this is a structural PDF dictionary check, not a rendering test or
 proof of identical behavior across PDF viewers. Password-protected or malformed
 structures may be not evaluable. It does not establish complete FDA PDF or
 regional validation.
+
+
+## US-eCTD4-554 Study Id and Trial Summary pre-check
+
+US-eCTD4-554 is implemented as a scoped Warning-level independent
+pre-check. The evaluator resolves the ICH Study Id and Study Title keyword
+type using the operator-supplied ICH CV package, follows the Context of Use
+Document Reference to the referenced package-local `ts.xpt`, and reads the
+SAS transport file with the XPT reader. It compares the keyword's study ID
+exactly and case-sensitively against the dataset's `STUDYID` values or the
+`TSVAL` values for rows whose `TSPARMCD` is `SPREFID`.
+
+Missing or ambiguous Study Id keywords, missing or unsafe document paths,
+unreadable XPT data, and absent identifier variables are reported as
+not-evaluable rather than passed. The ICH CV package is required to resolve
+keyword types; the standard CLI option is `--ich-cv`.
+
+Boundary: this is a focused cross-reference pre-check. It does not validate
+the complete SDTM Trial Summary structure, study start-date content, all
+study-data technical conformance requirements, or complete FDA regional
+validation.
+
+Source: FDA Specifications for eCTD v4.0 Validation Criteria v1.7,
+US-eCTD4-554; FDA Study Data Technical Conformance Guide v6.2.1,
+Appendix F.

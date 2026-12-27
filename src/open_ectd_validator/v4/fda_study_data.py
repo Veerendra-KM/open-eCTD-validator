@@ -1,0 +1,145 @@
+"""FDA US-eCTD4-554 study identifier to Trial Summary XPT pre-check."""
+from __future__ import annotations
+import zipfile
+from pathlib import Path
+from lxml import etree
+from ..models import Finding
+from ..rule_engine import RuleHandlerOutcome
+from .ich_cv_package import load_ich_cv_package, _sender_defined_keyword_types
+from .message_parser import parse_v4_message
+
+def _xml_root(path: Path) -> etree._Element:
+    parser = etree.XMLParser(resolve_entities=False, no_network=True, load_dtd=False, recover=False, huge_tree=False)
+    return etree.parse(str(path), parser).getroot()
+
+def _sequence_messages(root: Path) -> list[Path]:
+    if not root.is_dir():
+        return []
+    children = sorted((item for item in root.iterdir() if item.is_dir() and not item.is_symlink() and item.name.isdigit()), key=lambda item: int(item.name))
+    if not children and root.name.isdigit():
+        children = [root]
+    return [folder / "submissionunit.xml" for folder in children if (folder / "submissionunit.xml").is_file() and not (folder / "submissionunit.xml").is_symlink()]
+
+def _safe_document_path(sequence_root: Path, package_root: Path, reference: Path) -> Path | None:
+    if reference.is_absolute():
+        return None
+    try:
+        resolved = (sequence_root / reference).resolve(strict=True)
+        resolved.relative_to(package_root.resolve())
+    except (OSError, ValueError):
+        return None
+    current = sequence_root
+    for part in reference.parts:
+        if part in {"", "."}:
+            continue
+        if part == "..":
+            return None
+        current = current / part
+        if current.is_symlink():
+            return None
+    return resolved if resolved.is_file() else None
+
+def _study_keyword_values(context, ich_package, sender_types) -> list[str]:
+    matches = []
+    for code, code_system in context.keyword_pairs:
+        keyword_type = ich_package.keyword_type_by_oid.get(code_system)
+        if keyword_type is None:
+            keyword_type = sender_types.get((code, code_system))
+        if keyword_type == "ich_keyword_type_8":
+            matches.append(code)
+    return matches
+
+def _read_trial_summary_ids(path: Path) -> set[str]:
+    try:
+        import pyreadstat
+    except ImportError as exc:
+        raise RuntimeError("The pyreadstat XPT reader is unavailable; install the package dependencies.") from exc
+    data, _metadata = pyreadstat.read_xport(str(path), output_format="dict")
+    columns = {str(name).upper(): name for name in data}
+    values: set[str] = set()
+    def add_value(value) -> None:
+        if value is None:
+            return
+        text = str(value).strip()
+        if text and text.casefold() not in {"nan", "none", "<na>"}:
+            values.add(text)
+    study_column = columns.get("STUDYID")
+    if study_column is not None:
+        for value in data[study_column]:
+            add_value(value)
+    parameter_column, value_column = columns.get("TSPARMCD"), columns.get("TSVAL")
+    if parameter_column is not None and value_column is not None:
+        for parameter, value in zip(data[parameter_column], data[value_column]):
+            if str(parameter).strip().upper() == "SPREFID":
+                add_value(value)
+    return values
+
+def validate_fda_v4_criterion_554(submission_root: str | Path, ich_cv_package_path: str | Path | None) -> list[Finding] | RuleHandlerOutcome:
+    """Compare Study Id keyword values with STUDYID or TS SPREFID in ts.xpt."""
+    root = Path(submission_root).expanduser().resolve()
+    if ich_cv_package_path is None:
+        return RuleHandlerOutcome("not_evaluable", detail="US-eCTD4-554 requires the official ICH eCTD v4.0 CV package to resolve the Study Id and Study Title keyword type.")
+    try:
+        ich_package = load_ich_cv_package(ich_cv_package_path)
+    except (OSError, ValueError, zipfile.BadZipFile) as exc:
+        return RuleHandlerOutcome("not_evaluable", detail=f"The selected ICH CV package could not be loaded for US-eCTD4-554: {exc}")
+    message_files = _sequence_messages(root)
+    if not message_files:
+        return RuleHandlerOutcome("not_evaluable", detail="No regular submissionunit.xml was found in a numeric sequence folder.")
+    findings: list[Finding] = []
+    unevaluable: list[str] = []
+    evaluated = 0
+    seen: set[tuple[str, str]] = set()
+    for message_file in message_files:
+        sequence_root = message_file.parent.resolve()
+        try:
+            message = parse_v4_message(message_file, implementation_guide_version="1.7")
+            sender_types = _sender_defined_keyword_types(_xml_root(message_file), ich_package)
+        except (OSError, ValueError, etree.XMLSyntaxError) as exc:
+            unevaluable.append(f"{message_file.name}: message could not be parsed ({exc}).")
+            continue
+        documents = {item.document_id: item for item in message.submission_unit.document_references}
+        for context in message.submission_unit.context_of_use:
+            document = documents.get(context.document_reference_id or "")
+            if document is None or document.file_path is None or document.file_path.name.casefold() != "ts.xpt":
+                continue
+            study_ids = _study_keyword_values(context, ich_package, sender_types)
+            if len(study_ids) != 1:
+                unevaluable.append(f"{message_file.name}: referenced ts.xpt has {len(study_ids)} Study Id keyword values; exactly one is required.")
+                continue
+            study_id = study_ids[0]
+            target = _safe_document_path(sequence_root, root, document.file_path)
+            if target is None:
+                unevaluable.append(f"{message_file.name}: referenced ts.xpt path {str(document.file_path)!r} is missing, unsafe, or outside the package.")
+                continue
+            identity = (target.as_posix(), study_id)
+            if identity in seen:
+                continue
+            seen.add(identity)
+            try:
+                trial_summary_ids = _read_trial_summary_ids(target)
+            except Exception as exc:
+                unevaluable.append(f"{message_file.name}: ts.xpt could not be read ({type(exc).__name__}: {exc}).")
+                continue
+            if not trial_summary_ids:
+                unevaluable.append(f"{message_file.name}: ts.xpt contains neither a usable STUDYID value nor a TSPARMCD=SPREFID / TSVAL value.")
+                continue
+            evaluated += 1
+            if study_id not in trial_summary_ids:
+                findings.append(Finding(
+                    rule_id="US-eCTD4-554", severity="WARNING",
+                    message=f"Study Id keyword value {study_id!r} does not exactly match any STUDYID or SPREFID value in the referenced Trial Summary.",
+                    path=target.relative_to(root).as_posix(),
+                    recommendation="Ensure the Study Id and Study Title Keyword Definition value matches STUDYID or the SPREFID value in the referenced ts.xpt.",
+                    category="FDA eCTD v4.0 study-data validation",
+                    source="FDA Specifications for eCTD v4.0 Validation Criteria v1.7, US-eCTD4-554; Study Data Technical Conformance Guide v6.2.1.",
+                    technical_detail="Exact, case-sensitive comparison; accepted Trial Summary values: " + ", ".join(sorted(trial_summary_ids)),
+                ))
+    if unevaluable:
+        detail = " ".join(unevaluable[:12])
+        if len(unevaluable) > 12:
+            detail += f" Additional unevaluable items: {len(unevaluable) - 12}."
+        return RuleHandlerOutcome("not_evaluable", findings=tuple(findings), detail=detail)
+    if evaluated == 0:
+        return RuleHandlerOutcome("not_evaluable", detail="No package-local ts.xpt document with a resolvable Study Id and Study Title keyword was found. US-eCTD4-554 was not treated as passed.")
+    return findings
