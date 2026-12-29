@@ -61,9 +61,8 @@ The table below is current. 39 criteria have scoped independent pre-checks; US-e
 | US-eCTD4-521 | The only valid FDA Form to include in a Promotional Labeling Submission is a 2253 | High Error | partial |
 | US-eCTD4-522 | The Keyword code for issue-date is missing | Warning | partial |
 | US-eCTD4-523 | Promotional Material Issue Date Format is incorrect | Warning | partial |
-| US-eCTD4-525 | Submission is not an eCTD | High Error | not_implemented |
+| US-eCTD4-525 | Submission is not an eCTD | High Error | implemented_independent_precheck |
 | US-eCTD4-526 | Fillable form not included | High Error | partial |
-| US-eCTD4-526 | Fillable form not included | High Error | not_implemented |
 | US-eCTD4-527 | File does not contain a valid file extension | Warning | implemented_independent_precheck |
 | US-eCTD4-528 | Folder contains no files or sub folders | Warning | implemented_independent_precheck |
 | US-eCTD4-556 | Grouped submission contains at least one file to identify the primary application | High Error | partial |
@@ -1190,3 +1189,24 @@ This is a partial implementation, not a complete FDA form validation engine.
 It does not validate required field values, application-number agreement,
 signatures, form revision/expiration dates, or form provenance. PDF text
 extraction and AcroForm field inspection are used as structural evidence only.
+
+
+## US-eCTD4-525 eCTD package-format recognition
+
+US-eCTD4-525 is a High Error effective 2024-09-16. The criterion states that
+the submission must be in eCTD format and directs sponsors to resubmit using
+eCTD when the package is not in that format.
+
+The independent pre-check recognizes:
+- eCTD v3.2.2 sequence folders containing `index.xml` with an `ectd` document root.
+- eCTD v4.0 sequence folders containing `submissionunit.xml` with a
+  `controlActProcess` root and a descendant `submissionUnit` element.
+
+A package with no candidate backbone receives a High Error. A malformed,
+unreadable, symlinked or structurally unrecognized candidate is reported as
+not evaluable rather than being mislabeled as a non-eCTD submission. This
+check does not validate DTD/XSD conformance, FDA regional semantics, package
+completeness, supported-version eligibility, or authority acceptance. FDA's
+published guidance currently identifies v3.2.2 and v4.0 as supported formats;
+the separate version and regional checks remain responsible for those
+requirements.

@@ -502,3 +502,15 @@ metrics are not criterion pass rates, compliance scores or a proxy for
 regulatory validation coverage. This extends the existing reporting workflow;
 it is not counted as a new top-level product capability until the feature
 register receives a complete evidence-based recount.
+
+
+## FDA US-eCTD4-525 package-format recognition (PR pending)
+
+The new criterion-specific handler recognizes the eCTD v3.2.2 `index.xml`
+backbone and the eCTD v4.0 `submissionunit.xml` / `controlActProcess`
+message shape in numeric sequence folders. A package with no candidate
+backbone produces the FDA High Error. Malformed, unreadable, symlinked or
+unrecognized candidate files remain not-evaluable to avoid false non-eCTD
+classification. This is a format-identification pre-check only, not schema,
+regional, package-completeness or FDA-acceptance validation. Capability
+status remains pending CI verification.

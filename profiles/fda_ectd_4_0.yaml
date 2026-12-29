@@ -447,6 +447,22 @@ rules:
       establish completeness of omitted application history.
     source_ids: [fda_validation_criteria, ich_implementation_guide]
 
+  - rule_id: US-eCTD4-525
+    title: FDA submission uses a recognizable eCTD package structure
+    status: implemented_independent_precheck
+    regulatory_criterion: true
+    regulatory_severity: High Error
+    effective_date: "2024-09-16"
+    description: >
+      Recognizes the eCTD v3.2.2 sequence index.xml root and the eCTD v4.0
+      submissionunit.xml controlActProcess/Submission Unit structure in
+      numeric sequence folders. A package with no candidate eCTD backbone
+      receives a High Error. Malformed, unreadable, symlinked or ambiguous
+      candidate backbone files are not mislabeled as non-eCTD and return
+      not-evaluable. This is format recognition only; DTD/XSD, regional
+      validation, package completeness and FDA acceptance remain separate.
+    source_ids: [fda_validation_criteria, fda_ectd_guidance]
+
   - rule_id: US-eCTD4-526
     title: FDA appropriate fillable form is present
     status: partial

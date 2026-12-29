@@ -37,6 +37,7 @@ from .v4.fda_study_data import (
 )
 from .v4.fda_grouped_submission import validate_fda_v4_criterion_556
 from .v4.fda_fillable_form import validate_fda_v4_criterion_526
+from .v4.fda_package_format import validate_fda_v4_criterion_525
 from .v4.fda_promotional import validate_fda_v4_criterion_520, validate_fda_v4_criterion_521, validate_fda_v4_criterion_522, validate_fda_v4_criterion_523
 from .v4.fda_pdf_checks import (
     validate_fda_v4_criterion_533,
@@ -4356,6 +4357,7 @@ def validate_submission(
                 "US-eCTD4-519": lambda context: validate_fda_v4_criterion_519(context.submission_root, context.options.get("ich_cv_package_path"), context.options.get("fda_history_manifest_path")),
                 "US-eCTD4-520": lambda context: validate_fda_v4_criterion_520(context.submission_root, context.options.get("fda_cv_package_path"), context.options.get("fda_history_manifest_path"), context.options.get("fda_approved_label_baseline_path")),
                 "US-eCTD4-521": lambda context: validate_fda_v4_criterion_521(context.submission_root, context.options.get("fda_cv_package_path")),
+                "US-eCTD4-525": lambda context: validate_fda_v4_criterion_525(context.submission_root),
                 "US-eCTD4-526": lambda context: validate_fda_v4_criterion_526(context.submission_root, context.options.get("application_type"), context.options.get("fda_submission_purpose"), context.options.get("fda_center")),
                 "US-eCTD4-522": lambda context: validate_fda_v4_criterion_522(context.submission_root, context.options.get("fda_cv_package_path")),
                 "US-eCTD4-523": lambda context: validate_fda_v4_criterion_523(context.submission_root, context.options.get("fda_cv_package_path")),
