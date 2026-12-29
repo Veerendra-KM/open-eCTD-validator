@@ -470,7 +470,7 @@ def test_pmda151_retains_evidence_when_csr_context_has_duplicate_study_id():
 
 
 
-def test_pmda151_ignores_replaced_csr_context_in_application_history():
+def test_pmda151_rejects_replacement_that_changes_csr_context_group():
     from dataclasses import replace
 
     data = _pmda151_message(1)
@@ -495,9 +495,8 @@ def test_pmda151_ignores_replaced_csr_context_in_application_history():
         ectd_type="c",
         history_complete=True,
     )
-    assert result.status == "fail"
-    assert result.matching_csr_contexts == 0
-    assert "unmatched=cou-1" in result.evidence
+    assert result.status == "not_evaluable"
+    assert "changes the coded context group" in result.message
 
 
 def test_pmda151_excludes_suspended_csr_context_from_current_population():
