@@ -302,3 +302,20 @@ def test_imported_history_baseline_rejects_start_mismatch():
 
     assert not history.complete
     assert any(issue.code == "BASELINE_START_MISMATCH" for issue in history.issues)
+
+
+def test_imported_history_baseline_is_retained_on_history_result():
+    history = build_application_history(
+        [_message(5), _message(6)],
+        baseline_start_sequence=5,
+        baseline_evidence="reviewed-import:case-2026-017",
+    )
+
+    assert history.baseline is not None
+    assert history.baseline.start_sequence == 5
+    assert history.baseline.evidence_reference == "reviewed-import:case-2026-017"
+
+
+def test_unscoped_history_has_no_imported_baseline_metadata():
+    history = build_application_history([_message(1), _message(2)])
+    assert history.baseline is None
