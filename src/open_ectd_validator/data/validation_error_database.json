@@ -1401,7 +1401,7 @@
       "title": "Promotional material issue-date keyword is missing",
       "description": "An active Material Context of Use in a promotional 2253 submission has no resolvable FDA issue-date keyword.",
       "category": "fda_promotional_material",
-      "severity": "warning",
+      "severity": "medium",
       "status": "active",
       "authorities": [
         "FDA"
