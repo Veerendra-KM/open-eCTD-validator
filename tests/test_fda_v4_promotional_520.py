@@ -124,7 +124,7 @@ def _run(tmp_path, monkeypatch, message_specs, *, cv=True, manifest=True):
             label_path=label_path,
             submission_label=submission_label,
         )
-        if with_label and label_path:
+        if with_label and label_path and not label_path.startswith("missing-"):
             (folder / label_path).parent.mkdir(parents=True, exist_ok=True)
             (folder / label_path).write_bytes(b"%PDF-1.7 product labeling test")
 
