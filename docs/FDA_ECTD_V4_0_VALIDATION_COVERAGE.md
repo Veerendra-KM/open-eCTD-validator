@@ -1009,11 +1009,20 @@ Context of Use code from the regional CV. It then checks that the latest
 promotional submission contains an active Product Labeling Context with a
 Document Reference that resolves to a safe, package-local file.
 
-Boundary: this checks placement and reference resolution, not the content's
-approval status or whether it is the latest approved labeling version. An
-authoritative approved-label baseline and product/version comparison are
-still required for a complete US-eCTD4-520 implementation. Missing or
-inconsistent history and ambiguous CV evidence are not-evaluable.
+An optional approved-label baseline JSON can be supplied through
+`fda_approved_label_baseline_path`. Schema version 1 requires the admitted
+application ID, approved label version, approval date, controlled source
+reference, operator attestation identity and timestamp, plus document base
+names and SHA-256 digests. The evaluator checks application identity and
+compares each referenced Product Labeling file's digest with the baseline.
+Missing entries, mismatched digests, or baseline identity conflicts are
+surfaced rather than silently accepted.
+
+Boundary: the baseline is operator-attested evidence. The validator verifies
+its structure, application identity and file hashes, but does not independently
+authenticate the approval authority or source record. The rule therefore
+remains partial. Missing or inconsistent history and ambiguous CV evidence are
+not-evaluable.
 
 Source: FDA Specifications for eCTD v4.0 Validation Criteria v1.7,
 US-eCTD4-520, and FDA eCTD v4.0 Technical Conformance Guide v1.5.
