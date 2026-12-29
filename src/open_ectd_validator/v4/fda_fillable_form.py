@@ -17,10 +17,10 @@ from ..rule_engine import RuleHandlerOutcome
 
 _SOURCE = "FDA Specifications for eCTD v4.0 Validation Criteria v1.7, US-eCTD4-526"
 _FORM_PATTERNS = {
-    "356h": re.compile(r"\b(?:FDA\s*)?356\s*h\b", re.IGNORECASE),
-    "2252": re.compile(r"\b(?:FDA\s*)?2252\b", re.IGNORECASE),
-    "1571": re.compile(r"\b(?:FDA\s*)?1571\b", re.IGNORECASE),
-    "2253": re.compile(r"\b(?:FDA\s*)?2253\b", re.IGNORECASE),
+    "356h": re.compile(r"\b(?:FORM\s*(?:FDA\s*)?|FDA\s+FORM\s*)356\s*h\b", re.IGNORECASE),
+    "2252": re.compile(r"\b(?:FORM\s*(?:FDA\s*)?|FDA\s+FORM\s*)2252\b", re.IGNORECASE),
+    "1571": re.compile(r"\b(?:FORM\s*(?:FDA\s*)?|FDA\s+FORM\s*)1571\b", re.IGNORECASE),
+    "2253": re.compile(r"\b(?:FORM\s*(?:FDA\s*)?|FDA\s+FORM\s*)2253\b", re.IGNORECASE),
 }
 
 
@@ -70,7 +70,7 @@ def _pdf_form_evidence(path: Path) -> tuple[set[str], bool, str | None]:
     name = path.name
     detected = {
         form for form, pattern in _FORM_PATTERNS.items()
-        if pattern.search(text) or pattern.search(name)
+        if pattern.search(text) or re.search(rf"(?<![0-9]){re.escape(form)}(?![0-9])", name, re.IGNORECASE)
     }
     try:
         fields = reader.get_fields() or {}
