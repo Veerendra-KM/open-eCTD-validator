@@ -13,7 +13,7 @@ class FakeReader:
     pages = [FakePage()]
 
     def __init__(self, path, strict=False):
-        self.path = path
+        self.path = Path(path)
 
     def get_fields(self):
         return {"applicant": object()} if "fillable" in self.path.name else {}
