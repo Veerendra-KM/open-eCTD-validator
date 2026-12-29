@@ -949,12 +949,16 @@ class VisualAnalyticsDialog(QDialog):
             "Absence from a later report means only 'not reproduced' in that snapshot."
         ))
         summary = portfolio.get("remediation_effectiveness", {})
+        non_recurrence = summary.get("observed_non_recurrence_rate_percent")
+        verification_rate = summary.get("verification_pass_rate_percent")
         layout.addWidget(QLabel(
             f"Plans: {summary.get('plans', 0)}  |  Approved: {summary.get('approved', 0)}  |  "
             f"Verified: {summary.get('verified', 0)}  |  Reproduced after action: "
             f"{summary.get('reproduced_after_action', 0)}  |  Not reproduced: "
             f"{summary.get('not_reproduced_after_action', 0)}  |  Awaiting snapshot: "
-            f"{summary.get('awaiting_post_action_snapshot', 0)}"
+            f"{summary.get('awaiting_post_action_snapshot', 0)}  |  "
+            f"Observed non-recurrence: {non_recurrence if non_recurrence is not None else 'n/a'}%  |  "
+            f"Verification pass rate: {verification_rate if verification_rate is not None else 'n/a'}%"
         ))
         application_filter = QComboBox()
         application_filter.addItem("All applications")
