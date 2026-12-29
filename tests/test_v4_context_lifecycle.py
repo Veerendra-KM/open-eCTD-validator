@@ -95,7 +95,7 @@ def test_projection_is_not_evaluable_for_unresolved_replacement_reference():
     ])
 
     assert result.status == "not_evaluable"
-    assert any("unknown CoU" in error for error in result.errors)
+    assert any("unknown or non-prior CoU" in error for error in result.errors)
 
 
 def test_projection_is_not_evaluable_for_unknown_status():
