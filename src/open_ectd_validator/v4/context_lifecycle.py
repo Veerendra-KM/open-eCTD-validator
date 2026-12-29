@@ -121,22 +121,6 @@ def project_current_contexts(
             errors=("Application-history completeness was not explicitly attested by the caller.",),
         )
 
-    sequence_numbers = sorted(by_sequence)
-    if any(
-        current != previous + 1
-        for previous, current in zip(sequence_numbers, sequence_numbers[1:])
-    ):
-        missing = [
-            number
-            for number in range(sequence_numbers[0], sequence_numbers[-1] + 1)
-            if number not in by_sequence
-        ]
-        return V4ContextLifecycleProjection(
-            status="not_evaluable",
-            application_id=application_id,
-            errors=("Application history contains sequence gaps: " + ", ".join(map(str, missing)) + ".",),
-        )
-
     # Preserve sequence order independently of the order supplied by the caller.
     ordered_messages = tuple(by_sequence[number] for number in sequence_numbers)
     latest_by_id: dict[str, V4ContextEvent] = {}
