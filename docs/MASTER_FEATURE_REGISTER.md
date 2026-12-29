@@ -2,7 +2,7 @@
 
 **Repository:** [open-ectd-validator](https://github.com/Veerendra-KM/open-ectd-validator)  
 **Branch reviewed:** `main`  
-**Review snapshot:** 2026-12-24  
+**Review snapshot:** 2026-12-29  
 **Implementation base:** main including PR #94 merge (`9854292f180e6b7fd92e87848eecf9026006c82b`)
 
 This register is the project-level index of capabilities, implementation boundaries and remaining work. It is an engineering inventory, not a regulatory compliance declaration. A module or UI screen existing in the repository does not by itself prove that its workflow is complete, that every rule is implemented, or that an authority would accept the result.
@@ -78,22 +78,22 @@ row-by-row audit before a new percentage can be stated.
 
 ## Executive status
 
-### Current feature-inventory audit (2026-12-24)
+### Current feature-inventory audit (2026-12-29)
 
-A direct recount of the **10 primary capability tables** in this register finds **75 tracked product capabilities**. The latest added row is historical diagnostic recurrence intelligence, delivered by PR #156 (merge commit `a1b157c9c6072eb51f138a3a3dc311f5edd823ed`). Its PR-head CI [#51589098369](https://github.com/Veerendra-KM/open-eCTD-validator/actions/runs/51589098369) passed; post-merge main CI [#51589661430](https://github.com/Veerendra-KM/open-eCTD-validator/actions/runs/51589661430) passed **1,093 tests, 1 skipped, 0 failed**.
+A direct recount of the **10 primary capability tables** in this register finds **76 tracked product capabilities**. The newest separately tracked capability is FDA US-eCTD4-525 package-format recognition, merged in PR #201 as `57e448e22e78721774bf7d41d00269056d850f0b`. PR-head Python CI and container build passed; post-merge main workflows were still running at this review snapshot. Historical diagnostic recurrence intelligence was delivered earlier by PR #156 and its post-merge CI passed **1,093 tests, 1 skipped, 0 failed**.
 
 | Status group | Capabilities | Share |
 |---|---:|---:|
-| Implemented (code present) | 43 | 57.3% |
-| Partial or partial-foundation labels | 28 | 37.3% |
-| Pending labels | 2 | 2.7% |
+| Implemented (code present) | 44 | 57.9% |
+| Partial or partial-foundation labels | 28 | 36.8% |
+| Pending labels | 2 | 2.6% |
 | Verified (CI baseline) | 1 | 1.3% |
 | Verification required | 1 | 1.3% |
-| **Total** | **75** | **100%** |
+| **Total** | **76** | **100%** |
 
-**Current code-present share: 43/75 (57.3%).** This is a register-label measure, not a strict verified-completion percentage. The label "Implemented (code present)" means that a corresponding independently usable module, UI or profile exists; it does not prove every workflow, criterion, authority package or end-to-end path is complete. The separate historical evidence sections later in this document are supporting workstream records and are not added again to the 75-capability denominator.
+**Current code-present share: 44/76 (57.9%).** This is a register-label measure, not a strict verified-completion percentage. The label "Implemented (code present)" means that a corresponding independently usable module, UI or profile exists; it does not prove every workflow, criterion, authority package or end-to-end path is complete. The separate historical evidence sections later in this document are supporting workstream records and are not added again to the 76-capability denominator.
 
-**Strict verified completion: not yet assigned.** A CI run with 948 passed and 1 skipped establishes repository regression status for that revision, but does not independently verify each of the 75 capability rows. PR #156 adds one independently usable dashboard capability and its PR-head CI passed, but its post-merge main CI is still pending. A defensible strict percentage requires a row-by-row evidence mapping to implementation, targeted tests, merged main commit and applicable main-branch CI. Until that audit is complete, do not present 57.3% as verified completion.
+**Strict verified completion: not yet assigned.** A green PR-head CI establishes regression status for that pull request, but does not independently verify each of the 76 capability rows. PR #201's pre-merge Python and container checks passed; post-merge main workflows were still in progress at the time of this review. A defensible strict percentage requires a row-by-row evidence mapping to implementation, targeted tests, merged main commit and applicable main-branch CI. A defensible strict percentage requires a row-by-row evidence mapping to implementation, targeted tests, merged main commit and applicable main-branch CI. Until that audit is complete, do not present 57.9% as verified completion.
 
 The ICH eCTD v4.0 Appendix 2 catalogue has a separate 85-rule measure: **58/85 implemented (68.2%)**, **10/85 partial (11.8%)**, and **17/85 conditional on history, regional data, schema package or submission root (20.0%)**, counted from `v4_ich_appendix2_rules.yaml` on 2026-12-24. Conditional rules are not counted as fully implemented. Regional validation remains separately incomplete.
 
@@ -160,7 +160,8 @@ The exact-ID registry in `src/open_ectd_validator/profile_registry.py` discovers
 
 | Authority / region | Status | Scope / remaining work |
 |---|---|---|
-| FDA | Partial | See [FDA v4.0 coverage](FDA_ECTD_V4_0_VALIDATION_COVERAGE.md). US-eCTD4-501, -502, -503, -504, -505, -510, -513, -514, -515, -524, -536, -558 and -559 have scoped independent pre-checks with criterion-specific boundaries; most FDA-specific criteria remain pending. |
+| FDA | Partial | See [FDA v4.0 coverage](FDA_ECTD_V4_0_VALIDATION_COVERAGE.md). Scoped independent pre-checks include US-eCTD4-501, -502, -503, -504, -505, -510, -513, -514, -515, -524, -525, -527 through -553 where listed, -554, -555, -558, -559, -560, -561 and -563; each has criterion-specific boundaries and does not establish complete FDA regional validation. Most FDA-specific criteria remain pending or partial. |
+| FDA US-eCTD4-525 package-format recognition | Implemented (code present) | Recognizes sequence-local eCTD v3.2.2 `index.xml` and v4.0 `submissionunit.xml` backbone shapes; emits the High Error only when no candidate backbone exists and returns not-evaluable for malformed, symlinked or ambiguous candidates. Format recognition only, not DTD/XSD, regional or package-completeness validation. PR #201 merged as `57e448e22e78721774bf7d41d00269056d850f0b`; PR-head Python and container CI passed; post-merge main verification was running at the 2026-12-29 snapshot. |
 | FDA US-eCTD4-510 application number format pre-check | Implemented (code present) | Checks every Submission application's `application.id.item@extension` for exactly six ASCII digits; invalid values produce High Error findings, and missing/ambiguous identifiers remain not evaluable. This is criterion-specific only, not complete FDA regional validation. |
 | FDA US-eCTD4-513 applicant company-name pre-check | Implemented (code present) | Checks each Submission application's `applicant.sponsoringOrganization.name.part@value`; missing or blank values produce FDA Warning findings. Ambiguous structures remain not evaluable. Does not verify legal-entity identity or form consistency. |
 | FDA US-eCTD4-514 application-reference prefix pre-check | Implemented (code present) | Checks each `applicationReference.id@extension` against the finite FDA IG v1.9 prefix list (NDA, ANDA, BLA, IND, MF, EUA, IDE, PMA, 510K), case-sensitively, followed by exactly six ASCII digits. Zero references are allowed; malformed values produce Warning findings. Does not validate existence of the referenced application or Center OID/prefix compatibility. |
