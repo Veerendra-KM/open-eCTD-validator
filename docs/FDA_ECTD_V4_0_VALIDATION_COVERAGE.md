@@ -62,6 +62,7 @@ The table below is current. 39 criteria have scoped independent pre-checks; US-e
 | US-eCTD4-522 | The Keyword code for issue-date is missing | Warning | partial |
 | US-eCTD4-523 | Promotional Material Issue Date Format is incorrect | Warning | partial |
 | US-eCTD4-525 | Submission is not an eCTD | High Error | not_implemented |
+| US-eCTD4-526 | Fillable form not included | High Error | partial |
 | US-eCTD4-526 | Fillable form not included | High Error | not_implemented |
 | US-eCTD4-527 | File does not contain a valid file extension | Warning | implemented_independent_precheck |
 | US-eCTD4-528 | Folder contains no files or sub folders | Warning | implemented_independent_precheck |
@@ -1172,3 +1173,20 @@ claim complete FDA study-data validation.
 
 Source: FDA Specifications for eCTD v4.0 Validation Criteria v1.7,
 US-eCTD4-518; FDA Study Data Technical Conformance Guide v6.3.
+
+
+## US-eCTD4-526 implementation and evidence
+
+US-eCTD4-526 now has an executable, context-gated PDF form-presence pre-check.
+The handler selects Form FDA 356h for non-annual NDA/ANDA/BLA submissions,
+Form FDA 2252 for NDA/ANDA/BLA annual reports, Form FDA 1571 for IND
+submissions, and Form FDA 2253 only when a CBER BLA promotional context is
+explicitly supplied. It scans PDF text and filenames and checks for interactive
+PDF fields. Unknown application/form applicability is not guessed and returns
+not-evaluable. A static or flattened matching form is reported as missing the
+fillable form.
+
+This is a partial implementation, not a complete FDA form validation engine.
+It does not validate required field values, application-number agreement,
+signatures, form revision/expiration dates, or form provenance. PDF text
+extraction and AcroForm field inspection are used as structural evidence only.
