@@ -98,6 +98,8 @@ def _portfolio_metrics():
             "plans": 1, "approved": 1, "verified": 1,
             "reproduced_after_action": 0, "not_reproduced_after_action": 1,
             "awaiting_post_action_snapshot": 0,
+            "observed_non_recurrence_rate_percent": 50.0,
+            "verification_pass_rate_percent": 80.0,
         },
         "remediation_plans": [{
             "project": "P1", "application": "NDA 100", "authority": "FDA",
@@ -134,6 +136,10 @@ def test_portfolio_lifecycle_tab_filters_by_application_and_state():
     assert dialog.authority_hotspot_table.rowCount() == 1
     assert dialog.authority_hotspot_table.item(0, 1).text() == "FDA-CRIT-1306"
     assert dialog.remediation_table.rowCount() == 1
+    assert any(
+        "Observed non-recurrence: 50.0%" in label.text()
+        for label in dialog.findChildren(__import__("PySide6.QtWidgets", fromlist=["QLabel"]).QLabel)
+    )
     assert dialog.remediation_table.item(0, 10).text() == "Not reproduced after action"
     assert dialog.lifecycle_table.rowCount() == 3
     assert dialog.lifecycle_table.columnCount() == 11
