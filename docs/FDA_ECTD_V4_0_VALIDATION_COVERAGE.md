@@ -1018,6 +1018,13 @@ compares each referenced Product Labeling file's digest with the baseline.
 Missing entries, mismatched digests, or baseline identity conflicts are
 surfaced rather than silently accepted.
 
+A starter file is provided at
+`docs/templates/fda_approved_label_baseline.example.json`. The CLI accepts
+`--fda-approved-label-baseline PATH`; the desktop application has a matching
+JSON file selector. Replace every example value with controlled evidence and
+calculate each document digest from the approved source file before use.
+
+
 Boundary: the baseline is operator-attested evidence. The validator verifies
 its structure, application identity and file hashes, but does not independently
 authenticate the approval authority or source record. The rule therefore
