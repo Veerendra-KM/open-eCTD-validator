@@ -261,14 +261,36 @@ def test_pmda151_passes_when_single_file_csr_matches_required_context_evidence()
 
 
 def test_pmda151_passes_for_multi_file_csr_using_e3_reference_document_types():
-    """A multi-file CSR uses one E3-Reference document type per report file."""
+    """Multiple E3-Reference file CoUs in one submission form a multi-file CSR."""
+    from dataclasses import replace
+
+    data = _pmda151_message(1)
+    synopsis = _pmda151_message(2, csr=True, document_type="ich_document_type_3")
+    report_body = _pmda151_message(2, csr=True, document_type="ich_document_type_4")
+    synopsis_context = synopsis.submission_unit.context_of_use[0]
+    report_body_context = replace(
+        report_body.submission_unit.context_of_use[0],
+        context_of_use_id="cou-2-body",
+        document_reference_id="doc-2-body",
+    )
+    report_body_document = replace(
+        report_body.submission_unit.document_references[0],
+        document_id="doc-2-body",
+    )
+    multi_file_csr = replace(
+        synopsis,
+        submission_unit=replace(
+            synopsis.submission_unit,
+            context_of_use=(synopsis_context, report_body_context),
+            document_references=(
+                synopsis.submission_unit.document_references[0],
+                report_body_document,
+            ),
+        ),
+    )
+
     result = evaluate_pmda_criterion_151(
-        [
-            _pmda151_message(1),
-            _pmda151_message(2, csr=True, document_type="ich_document_type_3"),
-            _pmda151_message(3, csr=True, document_type="ich_document_type_4"),
-            _pmda151_message(4, csr=True, document_type="ich_document_type_18"),
-        ],
+        [data, multi_file_csr],
         _pmda151_matching_package(),
         ectd_type="c",
         history_complete=True,
@@ -276,7 +298,6 @@ def test_pmda151_passes_for_multi_file_csr_using_e3_reference_document_types():
     assert result.status == "pass"
     assert result.evaluated_data_contexts == 1
     assert result.matching_csr_contexts == 1
-
 
 def test_pmda151_ignores_non_csr_document_types_when_single_file_csr_is_present():
     from dataclasses import replace
