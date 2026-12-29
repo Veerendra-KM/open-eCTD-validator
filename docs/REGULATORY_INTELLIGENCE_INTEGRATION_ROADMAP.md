@@ -60,6 +60,7 @@ This roadmap connects the existing validation, knowledge, change-control, lifecy
 ### Phase 4: Application history and content intelligence
 
 - Admit sequence history using an explicit inventory and provenance record.
+- Retain imported-baseline start sequence and evidence reference on the resulting history object so downstream reports cannot lose the declared scope.
 - Detect missing, duplicated, mismatched or out-of-scope sequence inputs.
 - Return `not_evaluable` when application history is not proven complete for the requested evaluation.
 - Reconstruct eCTD v3.2.2 lifecycle and ICH eCTD v4.0 Context of Use history using their distinct models.
@@ -99,4 +100,8 @@ A feature is considered integrated only when the evidence demonstrates:
 
 ## Current tranche
 
-PR #212 extends portfolio and management analytics with authority-specific hotspots, evidence-denominator-aware remediation observations and a visual authority-hotspot workspace. Its CI evidence is pending until the Python and container workflows pass on the final PR head.
+- PR #212 extends portfolio and management analytics with authority-specific hotspots, evidence-denominator-aware remediation observations and a visual authority-hotspot workspace.
+- PR #213 requires an explicit upstream history-completeness attestation before lifecycle projection.
+- PR #214 adds an explicit imported-history baseline contract, preserving the default sequence-1 expectation and detecting gaps within the declared baseline range.
+- The follow-up baseline provenance change retains the imported starting sequence and operator evidence reference on the returned history object. The reference remains a traceability pointer, not independent proof of source authenticity or exhaustive authority history.
+- Each change requires its own final-head Python and container workflow evidence; none of these changes alone establishes regulatory acceptance or complete authority-transmitted history.
