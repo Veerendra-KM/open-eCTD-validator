@@ -1,6 +1,5 @@
 from pathlib import Path
 
-from open_ectd_validator.rule_engine import RuleHandlerOutcome
 from open_ectd_validator.v4.fda_package_format import validate_fda_v4_criterion_525
 
 
@@ -21,9 +20,7 @@ def test_525_recognizes_v4_submission_unit_message(tmp_path):
         encoding="utf-8",
     )
     result = validate_fda_v4_criterion_525(tmp_path)
-    assert isinstance(result, RuleHandlerOutcome)
-    assert result.status == "not_applicable"
-    assert "v4.0" in result.detail
+    assert result == []
 
 
 def test_525_recognizes_v3_index(tmp_path):
@@ -33,9 +30,7 @@ def test_525_recognizes_v3_index(tmp_path):
         '<ectd xmlns="urn:ich:ectd"><m1/></ectd>', encoding="utf-8"
     )
     result = validate_fda_v4_criterion_525(tmp_path)
-    assert isinstance(result, RuleHandlerOutcome)
-    assert result.status == "not_applicable"
-    assert "v3.2.2" in result.detail
+    assert result == []
 
 
 def test_525_does_not_call_malformed_backbone_non_ectd(tmp_path):
@@ -69,6 +64,4 @@ def test_525_accepts_mixed_supported_forward_compatible_history(tmp_path):
         encoding="utf-8",
     )
     result = validate_fda_v4_criterion_525(tmp_path)
-    assert isinstance(result, RuleHandlerOutcome)
-    assert result.status == "not_applicable"
-    assert "v3.2.2" in result.detail and "v4.0" in result.detail
+    assert result == []
