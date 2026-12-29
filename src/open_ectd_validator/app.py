@@ -78,6 +78,7 @@ class MainWindow(QMainWindow):
         self.selected_ich_cv_package: Path | None = None
         self.selected_xml_target: Path | None = None
         self.selected_fda_history_manifest: Path | None = None
+        self.selected_fda_approved_label_baseline: Path | None = None
         self.last_report: dict | None = None
         self.profile_selector = QComboBox()
         self.profile_selector.addItem("Generic checks only", None)
@@ -152,6 +153,12 @@ class MainWindow(QMainWindow):
         fda_history_button = QPushButton("Choose FDA v4.0 history manifest (JSON)")
         fda_history_button.setToolTip("Required for US-eCTD4-560, 561, 563 and the legacy alias pre-check.")
         fda_history_button.clicked.connect(self.choose_fda_history_manifest)
+        self.fda_approved_label_baseline_label = QLabel("FDA approved-label baseline: not selected")
+        fda_approved_label_baseline_button = QPushButton("Choose FDA approved-label baseline (JSON)")
+        fda_approved_label_baseline_button.setToolTip(
+            "Optional for US-eCTD4-520. Compares Product Labeling SHA-256 values against an operator-attested approved-label baseline."
+        )
+        fda_approved_label_baseline_button.clicked.connect(self.choose_fda_approved_label_baseline)
 
         validate_button = QPushButton("Run available checks")
         validate_button.clicked.connect(self.run_validation)
@@ -226,6 +233,8 @@ class MainWindow(QMainWindow):
         layout.addWidget(fda_cv_button)
         layout.addWidget(self.fda_history_label)
         layout.addWidget(fda_history_button)
+        layout.addWidget(self.fda_approved_label_baseline_label)
+        layout.addWidget(fda_approved_label_baseline_button)
         layout.addWidget(self.jp_cv_label)
         layout.addWidget(jp_cv_button)
         layout.addWidget(self.ich_cv_label)
@@ -402,6 +411,16 @@ class MainWindow(QMainWindow):
             f"FDA history manifest: {path}" if path else "FDA history manifest: not selected"
         )
 
+    def choose_fda_approved_label_baseline(self) -> None:
+        """Select an optional, operator-attested approved-label baseline JSON."""
+        path, _ = QFileDialog.getOpenFileName(
+            self, "Choose FDA approved-label baseline", "", "JSON files (*.json)"
+        )
+        self.selected_fda_approved_label_baseline = Path(path) if path else None
+        self.fda_approved_label_baseline_label.setText(
+            f"FDA approved-label baseline: {path}" if path else "FDA approved-label baseline: not selected"
+        )
+
     def run_validation(self) -> None:
         if self.selected_folder is None:
             QMessageBox.information(self, "Select a folder", "Choose a submission folder first.")
@@ -453,6 +472,7 @@ class MainWindow(QMainWindow):
                 ich_v4_schema_file=self.selected_ich_v4_schema_file,
                 ich_v4_schema_package_root=self.selected_ich_v4_schema_package_root,
                 fda_history_manifest_path=self.selected_fda_history_manifest,
+                fda_approved_label_baseline_path=self.selected_fda_approved_label_baseline,
             )
         except (OSError, ValueError) as exc:
             QMessageBox.critical(self, "Inspection failed", str(exc))
