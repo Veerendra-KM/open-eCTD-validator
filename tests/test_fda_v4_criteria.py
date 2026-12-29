@@ -1461,13 +1461,15 @@ def test_fda_559_malformed_xml_is_a_failed_execution_not_a_pass(tmp_path):
         validate_fda_v4_criterion_559(tmp_path)
 
 
-def test_fda_559_is_not_evaluable_without_submission_message(tmp_path):
+def test_fda_559_is_not_evaluable_without_admitted_history_even_when_messages_exist(tmp_path):
+    _write_message(tmp_path, "1", _contact_history_message())
     result = validate_fda_v4_criterion_559(tmp_path)
     assert isinstance(result, RuleHandlerOutcome)
     assert result.status == "not_evaluable"
+    assert "source-verified reviewer-admitted" in result.detail
 
 
-def test_fda_559_is_wired_through_the_selected_fda_profile(tmp_path):
+def test_fda_559_profile_fails_closed_without_typed_admitted_history(tmp_path):
     _write_message(tmp_path, "1", _contact_history_message())
     _write_message(
         tmp_path, "2",
@@ -1481,9 +1483,9 @@ def test_fda_559_is_wired_through_the_selected_fda_profile(tmp_path):
     execution = next(
         item for item in execution_log if item["rule_id"] == "US-eCTD4-559"
     )
-    assert execution["status"] == "executed"
-    assert execution["finding_count"] == 1
-    assert any(item.rule_id == "US-eCTD4-559" for item in findings)
+    assert execution["status"] == "not_evaluable"
+    assert execution["finding_count"] == 0
+    assert not any(item.rule_id == "US-eCTD4-559" for item in findings)
 
 
 def _activity_history_message(
