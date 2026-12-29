@@ -30,11 +30,11 @@ The archive fingerprint is a local repository fingerprint, not an ICH-published 
 
 ## 3. Lifecycle implementation boundary
 
-The repository's standalone `v4/context_lifecycle.py` projection was developed from the official ICH Support Documentation v1.6.0 and is separate from the Appendix 2 package/schema verification. The support document describes active/suspended Context of Use states, same-ID suspension, replacement through `relatedContextOfUse`, and one-to-many/many-to-one replacement relationships.
+The `v4/context_lifecycle.py` projection was initially developed from ICH Support Documentation v1.6.0 and is now consumed by the FDA study-data history path and PMDA criterion 151 lifecycle selection. It checks prior-active replacement targets and exact coded group identity, including keyword-pair multiplicity. This integration is an implementation fact, not evidence that the full lifecycle rule has been independently verified against the v1.7 guide.
 
-The v1.7 archive and schema package have been inspected, but the specific v1.7 lifecycle clauses and their mapping to the normalized parser fields still need a focused clause-to-code review before the projection is wired into PMDA criterion 151. Therefore:
-- Keep the lifecycle projection standalone until that focused review and source-derived lifecycle fixture set are complete.
-- Do not promote PMDA criterion 151 lifecycle selection or multi-file CSR grouping to verified.
+The v1.7 archive and schema package have been inspected, but the specific v1.7 lifecycle clauses and their mapping to normalized parser fields still need a focused clause-to-code review. Therefore:
+- Keep lifecycle coverage qualified pending the focused v1.7 clause review and source-derived lifecycle fixture set.
+- Do not promote PMDA criterion 151 lifecycle selection or multi-file CSR grouping to regulator-verified status.
 - Keep unresolved or incomplete history not-evaluable.
 
 ## 4. Required focused lifecycle verification
@@ -51,4 +51,4 @@ ICH harmonized rules do not replace regional Module 1 requirements. The exact au
 
 ## 6. Decision
 
-**Current status: official v1.7 package and schema inventory verified; focused lifecycle clause-to-code review remains open.** The repository can accurately claim that the ICH v1.7 package is held and fingerprinted and that its Appendix 2 catalogue/schema work has been verified within documented scope. It must not claim that the standalone lifecycle projection is already a fully verified v1.7 or PMDA 151 evaluator.
+**Current status: official v1.7 package and schema inventory verified; focused lifecycle clause-to-code review remains open.** The repository can accurately claim that the ICH v1.7 package is held and fingerprinted, its Appendix 2 catalogue/schema work is verified within documented scope, and lifecycle projection logic is integrated into selected consumers with conservative not-evaluable handling. It must not claim complete v1.7 lifecycle coverage or PMDA acceptance equivalence.
