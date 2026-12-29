@@ -68,6 +68,7 @@ The integration test checks the package version and workbook version, expects se
 ## Engineering blueprint and execution hub
 
 The **[Profile Evidence Traceability Audit](docs/PROFILE_EVIDENCE_TRACEABILITY_AUDIT.md)** adds a machine-readable audit of profile source records, regulatory metadata and rule-to-runtime evidence gaps. Run `open-ectd-profile-audit --output profile-evidence-audit.json` after installation. A generated report is an evidence inventory, not a compliance verdict.
+The **[Golden Submission and Fixture Corpus](docs/GOLDEN_SUBMISSION_CORPUS.md)** documents the current synthetic eCTD v4.0 fixture inventory and the evidence required before any fixture can be promoted to golden-submission status.
 
 The **[Blueprint Overlay](docs/BLUEPRINT_OVERLAY.md)** is the governing engineering plan for architecture, source-to-rule traceability, profile execution, evidence handling, promotion gates and delivery order. It is an engineering control document, not a regulatory specification or certification claim.
 

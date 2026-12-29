@@ -1,0 +1,48 @@
+schema_version: 1
+corpus_id: ectd-v4-ich-regression-fixtures
+description: >
+  Inventory of currently committed eCTD v4.0 XML regression fixtures.
+  These examples are synthetic engineering fixtures, not sponsor submissions
+  and not regulator-reviewed golden submissions.
+authority_context:
+  standard: ICH eCTD v4.0
+  implementation_guide_version: "1.7"
+  source_references:
+    - source_id: ICH_ECTD_V4_IG
+      title: ICH eCTD v4.0 Implementation Guide
+      url: https://www.ich.org/page/ectd-v40
+      authority_review_status: reference_record_only
+fixtures:
+  - fixture_id: ich-v17-synthetic-valid-message
+    path: v4_0/ich_v17_valid_message.xml
+    provenance: synthetic
+    evidence_status: synthetic_regression_only
+    expected_xml_well_formed: true
+    expected_schema_valid: true
+    expected_relationship_rule_ids: []
+    sha256: null
+    limitation: >
+      Synthetic positive XML fixture. Schema-validity expectation must be
+      executed against the explicitly selected, locally supplied official
+      ICH schema package before this is accepted as golden evidence.
+  - fixture_id: ich-v17-synthetic-invalid-message
+    path: v4_0/ich_v17_invalid_message.xml
+    provenance: synthetic
+    evidence_status: synthetic_regression_only
+    expected_xml_well_formed: true
+    expected_schema_valid: false
+    expected_relationship_rule_ids: []
+    sha256: null
+    limitation: >
+      Synthetic negative XML fixture. Its negative expectation is not proof
+      of complete schema or business-rule coverage.
+acceptance_policy:
+  gold_standard_requires:
+    - documented_source_and_permission_or_public_origin
+    - independently_reviewed_expected_outcome
+    - pinned_sha256
+    - version_pinned_authority_schema_and_vocabulary_packages
+    - expected_findings_with_criterion_level_traceability
+    - reproducible_execution_record
+  synthetic_fixtures_must_not_be_counted_as_real_submission_coverage: true
+  missing_hash_or_source_evidence_is_not_a_pass: true
