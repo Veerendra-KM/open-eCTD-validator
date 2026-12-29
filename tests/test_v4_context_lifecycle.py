@@ -278,3 +278,111 @@ def test_official_ich_v17_xml_parser_to_lifecycle_projection_when_configured(tmp
     assert projection.suspended_context_ids == (
         first.submission_unit.context_of_use[0].context_of_use_id,
     )
+
+
+
+def test_official_ich_v17_xml_replacement_relationships_project_end_to_end(tmp_path):
+    """Validate and parse real v1.7-shaped replacement XML for 1:N and N:1."""
+    import copy
+    import os
+    from pathlib import Path
+
+    import pytest
+    from lxml import etree
+
+    from open_ectd_validator.v4.message_parser import parse_v4_message
+    from open_ectd_validator.v4.schema import inspect_schema_package, load_v4_schema, validate_v4_message
+
+    package_root_value = os.environ.get("OPEN_ECTD_ICH_V4_SCHEMA_ROOT")
+    if not package_root_value:
+        pytest.skip("Official ICH v1.7 package not mounted in this environment.")
+
+    fixture = Path(__file__).parent / "fixtures" / "v4_0" / "ich_v17_valid_message.xml"
+    package = inspect_schema_package(package_root_value)
+    schema = load_v4_schema(
+        package.schemas / "PORP_IN000001UV.xsd",
+        package_root=package.root,
+    )
+
+    def make_message(sequence, context_ids, replacements):
+        document = etree.parse(
+            str(fixture),
+            etree.XMLParser(resolve_entities=False, no_network=True),
+        )
+        root = document.getroot()
+        unit = root.xpath("//*[local-name()='submissionUnit']")[0]
+        sequence_node = root.xpath("//*[local-name()='sequenceNumber']")[0]
+        sequence_node.set("value", str(sequence))
+
+        original_component = root.xpath(
+            "//*[local-name()='submissionUnit']/*[local-name()='component'][*[local-name()='contextOfUse']]"
+        )[0]
+        template = original_component
+        unit.remove(original_component)
+
+        for index, context_id in enumerate(context_ids):
+            component = copy.deepcopy(template)
+            context = component.xpath("./*[local-name()='contextOfUse']")[0]
+            context.xpath("./*[local-name()='id']")[0].set("root", context_id)
+            for replacement_id in replacements.get(context_id, ()):
+                replacement = etree.Element(
+                    "{urn:hl7-org:v3}replacementOf",
+                    typeCode="RPLC",
+                )
+                related = etree.SubElement(
+                    replacement, "{urn:hl7-org:v3}relatedContextOfUse"
+                )
+                etree.SubElement(
+                    related,
+                    "{urn:hl7-org:v3}id",
+                    root=replacement_id,
+                )
+                # The published message structure places replacementOf before
+                # derivedFrom within Context of Use.
+                derived = context.xpath("./*[local-name()='derivedFrom']")
+                insert_at = context.index(derived[0]) if derived else len(context)
+                context.insert(insert_at, replacement)
+            priority = component.xpath("./*[local-name()='priorityNumber']")[0]
+            priority.set("value", str(index + 1))
+            unit.insert(unit.index(root.xpath(
+                "//*[local-name()='componentOf1']"
+            )[0]), component)
+
+        return document
+
+    scenarios = (
+        # One prior CoU is replaced by two current CoUs.
+        (("old",), ("new-a", "new-b"), {"new-a": ("old",), "new-b": ("old",)}),
+        # Two prior CoUs are replaced by one current CoU.
+        (("old-a", "old-b"), ("new",), {"new": ("old-a", "old-b")}),
+    )
+
+    for case_index, (old_ids, new_ids, replacements) in enumerate(scenarios, start=1):
+        first_doc = make_message(1, old_ids, {})
+        second_doc = make_message(2, new_ids, replacements)
+        first_path = tmp_path / f"replacement-{case_index}-sequence-1.xml"
+        second_path = tmp_path / f"replacement-{case_index}-sequence-2.xml"
+        first_doc.write(str(first_path), encoding="UTF-8", xml_declaration=True)
+        second_doc.write(str(second_path), encoding="UTF-8", xml_declaration=True)
+
+        assert validate_v4_message(first_path, schema) == []
+        assert validate_v4_message(second_path, schema) == []
+
+        first = parse_v4_message(first_path, implementation_guide_version="1.7")
+        second = parse_v4_message(second_path, implementation_guide_version="1.7")
+        assert set(
+            context.context_of_use_id
+            for context in second.submission_unit.context_of_use
+        ) == set(new_ids)
+        assert {
+            context.context_of_use_id: context.related_context_of_use_ids
+            for context in second.submission_unit.context_of_use
+        } == replacements
+
+        projection = project_current_contexts((first, second))
+        assert projection.status == "resolved"
+        assert {
+            event.context.context_of_use_id
+            for event in projection.current_contexts
+        } == set(new_ids)
+        assert set(projection.replaced_context_ids) == set(old_ids)
