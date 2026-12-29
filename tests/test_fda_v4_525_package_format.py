@@ -1,5 +1,6 @@
 from pathlib import Path
 
+from open_ectd_validator.rule_engine import RuleHandlerOutcome
 from open_ectd_validator.v4.fda_package_format import validate_fda_v4_criterion_525
 
 
