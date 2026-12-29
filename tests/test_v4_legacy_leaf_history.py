@@ -35,6 +35,7 @@ def _context(
     document_reference_id="doc-v4",
     completeness=True,
     keywords=None,
+    keyword_pairs=None,
 ):
     source = Path(__file__)
     message = V4Message(
@@ -51,6 +52,7 @@ def _context(
                 code="ich_2.5",
                 code_system="2.16.840.1.113883.3.989.2.2.1.1.1",
                 keywords=keywords or {},
+                keyword_pairs=tuple(keyword_pairs or ()),
                 status_code=status,
                 related_context_of_use_ids=tuple(related),
             ),),
@@ -283,4 +285,19 @@ def test_crosswalk_does_not_change_suspended_leaf_080_check():
         context, {"app-1": _legacy_index()}, (_crosswalk(),)
     )
     assert any(item.rule_id == "eCTD4-080" and item.severity == "error" for item in result.findings)
+    assert not any(item.rule_id == "eCTD4-025" for item in result.findings)
+
+
+def test_legacy_crosswalk_uses_lossless_repeated_keyword_pairs_from_parser_model():
+    context = _context(
+        related=(f"{LEGACY_LEAF_REFERENCE_ROOT}#legacy-a",),
+        keywords={"9.8.7|final": "final"},
+        keyword_pairs=(("final", "9.8.7"), ("final", "9.8.7")),
+    )
+    result = evaluate_v4_admitted_history_with_legacy_leaf_bridge(
+        context,
+        {"app-1": _legacy_index()},
+        (_crosswalk(keywords=(("9.8.7", "final"), ("9.8.7", "final"))),),
+    )
+    assert result.executed
     assert not any(item.rule_id == "eCTD4-025" for item in result.findings)

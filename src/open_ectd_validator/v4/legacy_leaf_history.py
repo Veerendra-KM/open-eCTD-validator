@@ -216,6 +216,7 @@ def evaluate_v4_admitted_history_with_legacy_leaf_bridge(
                 current_code=current_context.code if current_context is not None else None,
                 current_code_system=current_context.code_system if current_context is not None else None,
                 current_keywords=current_context.keywords if current_context is not None else {},
+                current_keyword_pairs=(current_context.keyword_pairs or None) if current_context is not None else None,
                 crosswalks=legacy_context_crosswalks,
             )
             if equivalence.status == "matched":

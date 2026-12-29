@@ -10,7 +10,7 @@ from __future__ import annotations
 from dataclasses import dataclass
 from hashlib import sha256
 import re
-from typing import Mapping
+from typing import Mapping, Sequence
 
 _SHA256 = re.compile(r"^[0-9a-f]{64}$")
 
@@ -72,8 +72,6 @@ class V3LegacyContextEquivalenceEvidence:
                 if not system.strip() or not code.strip():
                     issues.append("Every keyword must retain both code system and code.")
                 normalized_pairs.append((system, code))
-            if len(set(normalized_pairs)) != len(normalized_pairs):
-                issues.append("Duplicate keyword code pairs are not permitted.")
 
         if not self.source_evidence_ref.strip():
             issues.append("A stable source-evidence reference is required.")
@@ -104,8 +102,9 @@ def evaluate_legacy_context_equivalence(
     leaf_id: str,
     current_code: str | None,
     current_code_system: str | None,
-    current_keywords: Mapping[str, str],
-    crosswalks: tuple[V3LegacyContextEquivalenceEvidence, ...] | list[V3LegacyContextEquivalenceEvidence],
+    current_keywords: Mapping[str, str] | None = None,
+    current_keyword_pairs: Sequence[tuple[str, str]] | None = None,
+    crosswalks: tuple[V3LegacyContextEquivalenceEvidence, ...] | list[V3LegacyContextEquivalenceEvidence] = (),
 ) -> V3LegacyContextEquivalenceResult:
     """Compare the complete v4 CoU code and keyword-code combination to evidence."""
     if not isinstance(leaf_id, str) or not isinstance(application_id, str):
@@ -138,24 +137,27 @@ def evaluate_legacy_context_equivalence(
         return V3LegacyContextEquivalenceResult(
             "unverified", "The current Context of Use code or code system is missing or invalid.", evidence
         )
-    if not isinstance(current_keywords, Mapping):
-        return V3LegacyContextEquivalenceResult(
-            "unverified", "Current keyword codes must be supplied as a mapping.", evidence
-        )
-
     current_pairs: list[tuple[str, str]] = []
-    for key, value in current_keywords.items():
-        if not isinstance(key, str) or "|" not in key or not isinstance(value, str):
-            return V3LegacyContextEquivalenceResult(
-                "unverified", "Current keyword entries must use 'code-system|key' keys and string codes.", evidence
-            )
-        system = key.split("|", 1)[0]
-        if not system.strip() or not value.strip():
-            return V3LegacyContextEquivalenceResult(
-                "unverified", "Current keyword code systems and codes cannot be empty.", evidence
-            )
-        current_pairs.append((system, value))
-
+    if current_keyword_pairs is not None:
+        if not isinstance(current_keyword_pairs, (tuple, list)):
+            return V3LegacyContextEquivalenceResult("unverified", "Current keyword pairs must be supplied as an ordered sequence.", evidence)
+        for pair in current_keyword_pairs:
+            if not isinstance(pair, (tuple, list)) or len(pair) != 2:
+                return V3LegacyContextEquivalenceResult("unverified", "Every current keyword pair must contain code and code system.", evidence)
+            code, system = pair
+            if not isinstance(code, str) or not isinstance(system, str) or not code.strip() or not system.strip():
+                return V3LegacyContextEquivalenceResult("unverified", "Current keyword code systems and codes cannot be empty.", evidence)
+            current_pairs.append((system, code))
+    elif isinstance(current_keywords, Mapping):
+        for key, value in current_keywords.items():
+            if not isinstance(key, str) or "|" not in key or not isinstance(value, str):
+                return V3LegacyContextEquivalenceResult("unverified", "Current keyword entries must use code-system|key keys and string codes.", evidence)
+            system = key.split("|", 1)[0]
+            if not system.strip() or not value.strip():
+                return V3LegacyContextEquivalenceResult("unverified", "Current keyword code systems and codes cannot be empty.", evidence)
+            current_pairs.append((system, value))
+    else:
+        return V3LegacyContextEquivalenceResult("unverified", "Current keyword codes must be supplied as coded pairs or a mapping.", evidence)
     legacy_pairs = tuple(sorted(evidence.keyword_codes))
     if (
         current_code != evidence.context_of_use_code
