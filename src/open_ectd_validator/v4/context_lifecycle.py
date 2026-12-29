@@ -1,9 +1,10 @@
 """Evidence-preserving projection of current eCTD v4.0 Contexts of Use.
 
-The projection models the ICH lifecycle concepts documented in the official
-ICH eCTD v4.0 Support Documentation v1.6.0. It is intentionally standalone:
-regional evaluators must not consume it until the applicable current ICH IG
-release and regional history scope have been verified.
+The projection models Context of Use lifecycle events and is consumed by
+selected FDA and PMDA evaluation paths. It validates the local history graph
+and preserves unresolved cases as not-evaluable. The caller remains
+responsible for establishing complete application history and regional scope.
+The implementation is not, by itself, a claim of complete ICH v1.7 conformance.
 """
 from __future__ import annotations
 
