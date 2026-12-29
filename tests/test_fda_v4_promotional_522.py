@@ -108,7 +108,7 @@ def _run(tmp_path, monkeypatch, *, include_issue_date, submission_label="Promoti
 
 def test_522_reports_missing_issue_date_on_promotional_material_context(tmp_path, monkeypatch):
     result = _run(tmp_path, monkeypatch, include_issue_date=False)
-    assert result.status == "evaluated"
+    assert result.status == "evaluated", result.detail
     assert len(result.findings) == 1
     assert result.findings[0].rule_id == "US-eCTD4-522"
     assert result.findings[0].severity == "WARNING"
@@ -127,7 +127,7 @@ def test_522_skips_non_promotional_submission_type(tmp_path, monkeypatch):
         include_issue_date=False,
         submission_label="Annual Report",
     )
-    assert result.status == "not_applicable"
+    assert result.status == "not_applicable", result.detail
 
 
 def test_522_fails_closed_without_fda_cv_package(tmp_path):
