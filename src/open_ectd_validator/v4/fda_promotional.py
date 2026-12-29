@@ -16,6 +16,7 @@ from lxml import etree
 from ..models import Finding
 from ..rule_engine import RuleHandlerOutcome
 from .fda_cv_validation import FDA_SUBMISSION_TYPE_OID, load_fda_cv_applicability
+from .fda_history_admission import admit_fda_v4_history
 from .message_parser import parse_v4_message
 
 
@@ -125,6 +126,23 @@ def _resolve_cv_evidence(package_path: str | Path) -> dict:
         "promotional_doc_oid": promotional_list["oid"],
         "promotional_2253_code": promo_rows[0]["code"],
     }
+
+
+def _resolve_product_labeling_context(package_path: str | Path) -> dict:
+    """Resolve FDA Module 1.14.6 Product Labeling Context of Use from Regional CV."""
+    lists = _genericode_lists(package_path)
+    context_list, matches = _select_list(
+        lists,
+        filename_terms=("context", "use"),
+        label_predicate=lambda label: "product-labeling" in label or "1-14-6" in label,
+    )
+    numbered = [row for row in matches if "1-14-6" in _norm(row["label"])]
+    selected = numbered if numbered else [
+        row for row in matches if _norm(row["label"]) == "product-labeling"
+    ]
+    if len(selected) != 1:
+        raise ValueError("FDA Module 1.14.6 Product Labeling Context of Use code is missing or ambiguous.")
+    return {"context_oid": context_list["oid"], "context_code": selected[0]["code"]}
 
 
 def _resolve_form_evidence(package_path: str | Path) -> dict:
@@ -603,3 +621,196 @@ def validate_fda_v4_criterion_521(
     if unevaluable:
         detail += " Some messages or values were not evaluable: " + " ".join(unevaluable[:8])
     return RuleHandlerOutcome("evaluated", findings=tuple(findings), detail=detail)
+
+
+def validate_fda_v4_criterion_520(
+    submission_root: str | Path,
+    fda_cv_package_path: str | Path | None,
+    history_manifest_path: str | Path | None,
+) -> RuleHandlerOutcome:
+    """Check that a 2253 submission contains Product Labeling in FDA section 1.14.6.
+
+    This is a presence/reference pre-check only. It cannot authenticate that the
+    submitted labeling content is the latest approved labeling without an
+    authoritative labeling baseline.
+    """
+    root = Path(submission_root).expanduser().resolve()
+    if not fda_cv_package_path:
+        return RuleHandlerOutcome(
+            "not_evaluable",
+            detail="US-eCTD4-520 requires the official FDA Regional CV package v1.2.",
+        )
+    if not history_manifest_path:
+        return RuleHandlerOutcome(
+            "not_evaluable",
+            detail="US-eCTD4-520 requires an admitted FDA application-history manifest.",
+        )
+    try:
+        cv = load_fda_cv_applicability(fda_cv_package_path)
+        promotional_evidence = _resolve_cv_evidence(fda_cv_package_path)
+        labeling_evidence = _resolve_product_labeling_context(fda_cv_package_path)
+    except (OSError, ValueError, zipfile.BadZipFile, etree.XMLSyntaxError) as exc:
+        return RuleHandlerOutcome(
+            "not_evaluable",
+            detail=f"FDA promotional/product-labeling controlled-vocabulary evidence could not be resolved: {exc}",
+        )
+
+    manifest = Path(history_manifest_path).expanduser()
+    if not manifest.is_absolute():
+        manifest = root / manifest
+    admission = admit_fda_v4_history(root, manifest)
+    if not admission.admitted:
+        details = "; ".join(f"{issue.code}: {issue.message}" for issue in admission.issues)
+        return RuleHandlerOutcome(
+            "not_evaluable",
+            detail="FDA application history admission failed; US-eCTD4-520 was blocked. " + details,
+        )
+
+    messages = []
+    try:
+        for message_path in admission.message_files:
+            message = parse_v4_message(message_path, implementation_guide_version="1.9")
+            if not message.application_id.strip() or message.application_id != admission.application_id:
+                raise ValueError(
+                    f"Manifest application_id does not match parsed XML application identity in "
+                    f"{message_path.relative_to(root)}."
+                )
+            sequence = message.submission_unit.sequence_number
+            if sequence is None or sequence not in admission.sequence_numbers:
+                raise ValueError(
+                    f"Parsed sequence number is absent from the admitted inventory in {message_path.relative_to(root)}."
+                )
+            messages.append((sequence, message_path, message))
+    except (OSError, ValueError, etree.XMLSyntaxError) as exc:
+        return RuleHandlerOutcome(
+            "not_evaluable",
+            detail=f"An admitted Submission Unit message could not be reconciled: {exc}",
+        )
+
+    promotional_candidates = []
+    for sequence, message_path, message in messages:
+        submission_codes = [
+            item.code for item in message.submission_unit.submissions
+            if item.code_system == FDA_SUBMISSION_TYPE_OID and item.code
+        ]
+        if not submission_codes:
+            continue
+        if len(submission_codes) != 1:
+            return RuleHandlerOutcome(
+                "not_evaluable",
+                detail=f"{message_path.name}: multiple FDA Submission Type values prevent promotional applicability resolution.",
+            )
+        submission_label = cv.submission_type_labels.get(submission_codes[0])
+        if submission_label is None:
+            return RuleHandlerOutcome(
+                "not_evaluable",
+                detail=f"{message_path.name}: FDA Submission Type {submission_codes[0]!r} is absent from the supplied active CV v1.2 table.",
+            )
+        if "promotional" not in submission_label.casefold():
+            continue
+
+        definitions: dict[tuple[str, str], list[str]] = {}
+        for definition in message.keyword_definitions:
+            if definition.code_system != promotional_evidence["keyword_type_oid"]:
+                continue
+            for value in definition.values:
+                if value.code and value.code_system:
+                    definitions.setdefault((value.code, value.code_system), []).append(
+                        definition.code or ""
+                    )
+        has_2253_marker = any(
+            type_code == promotional_evidence["promotional_doc_type_type"]
+            and pair[1] == promotional_evidence["promotional_doc_oid"]
+            and pair[0] == promotional_evidence["promotional_2253_code"]
+            for context in message.submission_unit.context_of_use
+            if context.status_code == "active"
+            for pair in context.keyword_pairs
+            for type_code in definitions.get(pair, [])
+        )
+        if has_2253_marker:
+            promotional_candidates.append((sequence, message_path, message))
+
+    if not promotional_candidates:
+        return RuleHandlerOutcome(
+            "not_applicable",
+            detail="No promotional 2253 Submission Unit was identified in the admitted application history.",
+        )
+
+    latest_sequence = max(item[0] for item in promotional_candidates)
+    latest_candidates = [item for item in promotional_candidates if item[0] == latest_sequence]
+    if len(latest_candidates) != 1:
+        return RuleHandlerOutcome(
+            "not_evaluable",
+            detail=f"Multiple promotional 2253 Submission Units share latest sequence {latest_sequence}; the target submission is ambiguous.",
+        )
+    sequence, message_path, message = latest_candidates[0]
+
+    documents = {
+        item.document_id: item
+        for item in message.submission_unit.document_references
+        if item.document_id
+    }
+    labeling_contexts = [
+        context
+        for context in message.submission_unit.context_of_use
+        if context.status_code == "active"
+        and context.code_system == labeling_evidence["context_oid"]
+        and context.code == labeling_evidence["context_code"]
+    ]
+    usable_references = []
+    for context in labeling_contexts:
+        document = documents.get(context.document_reference_id or "")
+        if document is None or document.file_path is None:
+            continue
+        relative = Path(document.file_path)
+        if relative.is_absolute() or ".." in relative.parts:
+            continue
+        sequence_root = message_path.parent.resolve()
+        unresolved_target = sequence_root / relative
+        target = unresolved_target.resolve()
+        try:
+            target.relative_to(sequence_root)
+        except ValueError:
+            continue
+        if target.is_file() and not unresolved_target.is_symlink():
+            usable_references.append((context, document, target))
+
+    if not usable_references:
+        return RuleHandlerOutcome(
+            "evaluated",
+            findings=(Finding(
+                rule_id="US-eCTD4-520",
+                severity="ERROR",
+                message=(
+                    "The latest promotional 2253 submission does not contain a resolvable "
+                    "Product Labeling document in FDA section 1.14.6."
+                ),
+                path=message_path.relative_to(root).as_posix(),
+                recommendation=(
+                    "Include the current Product Labeling document in section 1.14.6 of "
+                    "the Promotional Labeling submission and verify that its Document Reference "
+                    "resolves to a package-local file."
+                ),
+                category="FDA eCTD v4.0 promotional-material validation",
+                source="FDA Specifications for eCTD v4.0 Validation Criteria v1.7, US-eCTD4-520.",
+                technical_detail=(
+                    f"Latest promotional 2253 sequence: {sequence}; active Product Labeling "
+                    "Context of Use in section 1.14.6 was absent or had no safe, resolvable document."
+                ),
+            ),),
+            detail=(
+                "Checked the latest promotional 2253 Submission Unit in the admitted history. "
+                "The check is limited to Product Labeling presence and reference resolution."
+            ),
+        )
+
+    return RuleHandlerOutcome(
+        "evaluated",
+        detail=(
+            f"Found {len(usable_references)} active Product Labeling document reference(s) "
+            f"in section 1.14.6 of the latest promotional 2253 sequence {sequence}. "
+            "Boundary: this pre-check verifies section placement and package-local reference "
+            "resolution only; it cannot authenticate that the document content is the latest "
+            "approved labeling or compare it with an external approved-label baseline."
+        ),
+    )
