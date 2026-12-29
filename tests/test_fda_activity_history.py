@@ -85,3 +85,52 @@ def test_load_admitted_projection_rejects_missing_submission_identity(tmp_path):
     manifest = _write_manifest(tmp_path, [message])
     with pytest.raises(ValueError, match='could not be projected safely'):
         load_admitted_fda_activity_projection(tmp_path, manifest)
+
+
+def test_source_verified_activity_projection_accepts_exact_admitted_history(tmp_path):
+    from open_ectd_validator.v4.application_history import V4ApplicationHistory, snapshot_message
+    from open_ectd_validator.v4.fda_activity_history import project_source_verified_fda_activity_history
+    from open_ectd_validator.v4.message_parser import parse_v4_message
+
+    first = _write_message(tmp_path, 1)
+    second = _write_message(tmp_path, 2)
+    messages = [
+        parse_v4_message(first, implementation_guide_version="1.7"),
+        parse_v4_message(second, implementation_guide_version="1.7"),
+    ]
+    history = V4ApplicationHistory(
+        application_id="app-root#123",
+        snapshots=tuple(snapshot_message(message) for message in messages),
+        issues=(),
+        complete=True,
+        completeness_basis="source_verified_admitted_from_sequence_one",
+    )
+
+    projection = project_source_verified_fda_activity_history(history, messages)
+
+    assert projection.evaluable
+    assert projection.application_id == "app-root#123"
+    assert projection.activities[0].sequence_numbers == (1, 2)
+
+
+def test_source_verified_activity_projection_rejects_partial_message_set(tmp_path):
+    from open_ectd_validator.v4.application_history import V4ApplicationHistory, snapshot_message
+    from open_ectd_validator.v4.fda_activity_history import project_source_verified_fda_activity_history
+    from open_ectd_validator.v4.message_parser import parse_v4_message
+
+    first = _write_message(tmp_path, 1)
+    second = _write_message(tmp_path, 2)
+    messages = [
+        parse_v4_message(first, implementation_guide_version="1.7"),
+        parse_v4_message(second, implementation_guide_version="1.7"),
+    ]
+    history = V4ApplicationHistory(
+        application_id="app-root#123",
+        snapshots=tuple(snapshot_message(message) for message in messages),
+        issues=(),
+        complete=True,
+        completeness_basis="source_verified_admitted_from_sequence_one",
+    )
+
+    with pytest.raises(ValueError, match="do not exactly match"):
+        project_source_verified_fda_activity_history(history, messages[:1])

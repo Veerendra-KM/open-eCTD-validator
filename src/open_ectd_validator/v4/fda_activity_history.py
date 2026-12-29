@@ -81,3 +81,37 @@ def load_admitted_fda_activity_projection(
             + details
         )
     return projection
+
+
+def project_source_verified_fda_activity_history(
+    history,
+    messages,
+) -> V4SubmissionActivityProjection:
+    """Project FDA Submission activities from an exactly admitted history.
+
+    This entry point requires the upstream source-verification and reviewer-
+    admission builder's history object. It does not treat a folder scan or a
+    caller-provided boolean as proof of admission. The existing activity
+    projection still applies its own contiguous-history and identity checks.
+    """
+    from .context_lifecycle import project_admitted_application_history
+
+    supplied = tuple(messages)
+    lifecycle = project_admitted_application_history(history, supplied)
+    if lifecycle.status != "resolved":
+        raise ValueError(
+            "Source-verified FDA application history could not be projected: "
+            + "; ".join(lifecycle.errors)
+        )
+    projection = project_submission_activities(
+        supplied, admitted_history_complete=True
+    )
+    if not projection.evaluable:
+        details = "; ".join(
+            f"{issue.code}: {issue.message}" for issue in projection.issues
+        )
+        raise ValueError(
+            "Source-verified FDA Submission activity projection is not evaluable: "
+            + details
+        )
+    return projection
