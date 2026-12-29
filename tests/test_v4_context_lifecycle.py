@@ -62,7 +62,7 @@ def test_projection_keeps_active_unreplaced_contexts():
 
 
 def test_projection_excludes_suspended_context_after_same_id_update():
-    result = project_current_contexts([
+    result = _project([
         _message(1, _context("cou-1")),
         _message(2, _context("cou-1", status="suspended")),
     ])
@@ -292,7 +292,7 @@ def test_official_ich_v17_xml_parser_to_lifecycle_projection_when_configured(tmp
     assert first.submission_unit.context_of_use[0].status_code == "active"
     assert second.submission_unit.context_of_use[0].status_code == "suspended"
 
-    projection = project_current_contexts((first, second))
+    projection = _project((first, second))
     assert projection.status == "resolved"
     assert projection.current_contexts == ()
     assert projection.suspended_context_ids == (
