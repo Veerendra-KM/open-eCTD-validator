@@ -411,3 +411,33 @@ def evaluate_pmda_criterion_151(
         matching_csr_contexts=matches,
         evidence=evidence,
     )
+
+
+def evaluate_pmda_criterion_151_from_admitted_history(
+    history,
+    messages: Iterable[V4Message],
+    ich_package: ICHCVPackage,
+    *,
+    ectd_type: str,
+) -> PMDA151Evaluation:
+    """Evaluate PMDA 151 only after exact source-verified history admission.
+
+    The supplied parsed messages must be the exact snapshot inventory assembled
+    by the source-verification and reviewer-admission workflow. This function
+    does not elevate local inventory completeness to authority-wide proof.
+    """
+    from .context_lifecycle import project_admitted_application_history
+
+    supplied = tuple(messages)
+    projection = project_admitted_application_history(history, supplied)
+    application_id = history.application_id
+    if projection.status != "resolved":
+        return PMDA151Evaluation(
+            "not_evaluable",
+            "Source-verified admitted history could not be projected: "
+            + "; ".join(projection.errors),
+            application_id,
+        )
+    return evaluate_pmda_criterion_151(
+        supplied, ich_package, ectd_type=ectd_type, history_complete=True
+    )
