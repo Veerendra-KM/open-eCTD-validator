@@ -927,6 +927,22 @@ rules:
       cannot independently prove that every FDA-transmitted message is present.
     source_ids: [fda_validation_criteria, ich_controlled_vocabulary]
 
+  - rule_id: US-eCTD4-522
+    title: FDA promotional material issue-date keyword presence
+    status: partial
+    regulatory_criterion: true
+    regulatory_severity: Warning
+    effective_date: "2024-09-16"
+    description: >
+      When the FDA Regional CV v1.2 package is supplied, resolves the FDA
+      Submission Type, promotional-material-doc-type, Material Context of Use,
+      and sender-defined issue-date keyword types from the official Genericode
+      lists. Checks active Material Contexts in promotional 2253 submissions
+      and reports missing issue-date keywords. This remains partial: it does
+      not independently authenticate the completeness of an application
+      history or infer material grouping beyond the supplied message contexts.
+    source_ids: [fda_validation_criteria, fda_regional_controlled_vocabulary, fda_technical_conformance]
+
   - rule_id: US-eCTD4-554
     title: FDA Study Id matches the referenced Trial Summary dataset
     status: implemented_independent_precheck
