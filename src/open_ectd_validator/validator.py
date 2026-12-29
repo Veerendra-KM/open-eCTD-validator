@@ -1619,14 +1619,18 @@ def validate_fda_v4_criterion_524(
 
 def validate_fda_v4_criterion_559(
     root: str | Path,
+    *,
+    history=None,
+    messages=None,
 ) -> list[Finding] | RuleHandlerOutcome:
     """Warn when a Contact Party's type changes for the same stable party ID.
 
     FDA Regional IG v1.9 makes contactParty.id@root and contactParty.code
     immutable. A role change is represented by suspending the prior Contact
-    Party and creating a new Contact Party with a new identifier. The check
-    compares the code/codeSystem pair for each stable Contact Party ID across
-    the sequence history supplied under the selected package root.
+    Party and creating a new Contact Party with a new identifier. Evaluation
+    requires a source-verified, reviewer-admitted typed history and the exact
+    parsed messages represented by its snapshots. An unrestricted folder scan
+    is deliberately not accepted as evidence of complete application history.
     """
     package_root = Path(root).expanduser().resolve()
     if not package_root.is_dir():
@@ -1635,22 +1639,62 @@ def validate_fda_v4_criterion_559(
             detail="The selected package root is not a directory; US-eCTD4-559 was not evaluated.",
         )
 
-    message_files = sorted(
-        (
-            path for path in package_root.rglob("*")
-            if path.is_file() and not path.is_symlink()
-            and path.name.casefold() == "submissionunit.xml"
-        ),
+    if history is None or messages is None:
+        return RuleHandlerOutcome(
+            "not_evaluable",
+            detail=(
+                "US-eCTD4-559 requires source-verified reviewer-admitted "
+                "application history and its exact parsed message set; a local "
+                "submissionunit.xml scan is not an admissible history boundary."
+            ),
+        )
+    from .v4.fda_activity_history import project_source_verified_fda_activity_history
+
+    supplied_messages = tuple(messages)
+    try:
+        project_source_verified_fda_activity_history(history, supplied_messages)
+    except (TypeError, ValueError) as exc:
+        return RuleHandlerOutcome(
+            "not_evaluable",
+            detail=f"Source-verified application history was rejected: {exc}",
+        )
+
+    message_files: list[Path] = []
+    seen_paths: set[Path] = set()
+    for message in supplied_messages:
+        source_xml = getattr(message, "source_xml", None)
+        if source_xml is None:
+            return RuleHandlerOutcome(
+                "not_evaluable",
+                detail="An admitted parsed message has no source XML path.",
+            )
+        path = Path(source_xml).expanduser().resolve()
+        try:
+            path.relative_to(package_root)
+        except ValueError:
+            return RuleHandlerOutcome(
+                "not_evaluable",
+                detail="An admitted message source XML path is outside the selected package root.",
+            )
+        if path in seen_paths or not path.is_file() or path.is_symlink():
+            return RuleHandlerOutcome(
+                "not_evaluable",
+                detail="Admitted message source paths must be unique regular files inside the selected package.",
+            )
+        seen_paths.add(path)
+        message_files.append(path)
+
+    message_files.sort(
         key=lambda path: (
             _parse_xml_integer(path.parent.name)
             if path.parent.name.isdigit() else 10**12,
             str(path),
-        ),
+        )
     )
     if not message_files:
         return RuleHandlerOutcome(
             "not_evaluable",
-            detail="No submissionunit.xml was found; US-eCTD4-559 could not be evaluated.",
+            detail="The admitted application history contains no source XML messages.",
         )
 
     # Key by FDA application identity and immutable Contact Party UUID. This
@@ -3970,6 +4014,8 @@ def validate_submission(
     ich_v4_schema_package_root: str | Path | None = None,
     as_of_date: str | None = None,
     fda_history_manifest_path: str | Path | None = None,
+    fda_application_history=None,
+    fda_application_messages=None,
     fda_approved_label_baseline_path: str | Path | None = None,
     application_type: str | None = None,
     fda_submission_purpose: str | None = None,
@@ -4386,7 +4432,11 @@ def validate_submission(
                 "US-eCTD4-514": lambda context: validate_fda_v4_criterion_514(context.submission_root),
                 "US-eCTD4-515": lambda context: validate_fda_v4_criterion_515(context.submission_root),
                 "US-eCTD4-524": lambda context: validate_fda_v4_criterion_524(context.submission_root),
-                "US-eCTD4-559": lambda context: validate_fda_v4_criterion_559(context.submission_root),
+                "US-eCTD4-559": lambda context: validate_fda_v4_criterion_559(
+                    context.submission_root,
+                    history=context.options.get("fda_application_history"),
+                    messages=context.options.get("fda_application_messages"),
+                ),
                 "US-eCTD4-507": lambda context: validate_fda_v4_criterion_507(context.submission_root),
                 "US-eCTD4-509": lambda context: validate_fda_v4_criterion_509(context.submission_root),
                 "US-eCTD4-560": lambda context: _fda_history_gated(context, evaluate_fda_v4_criterion_560),
@@ -4424,6 +4474,8 @@ def validate_submission(
                 "ich_v4_schema_package_root": ich_v4_schema_package_root,
                 "as_of_date": as_of_date,
                 "fda_history_manifest_path": fda_history_manifest_path,
+                "fda_application_history": fda_application_history,
+                "fda_application_messages": fda_application_messages,
                 "fda_approved_label_baseline_path": fda_approved_label_baseline_path,
                 "application_type": application_type,
                 "fda_submission_purpose": fda_submission_purpose,
