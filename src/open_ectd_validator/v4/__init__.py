@@ -161,6 +161,7 @@ from .regression import (
 from .pmda_criterion_151 import (
     PMDA151Evaluation,
     evaluate_pmda_criterion_151,
+    evaluate_pmda_criterion_151_from_admitted_history,
 )
 from .models import (
     V4ContextOfUse,
@@ -342,4 +343,5 @@ __all__ = [
     "validate_pmda_jp_v4_package",
     "PMDA151Evaluation",
     "evaluate_pmda_criterion_151",
+    "evaluate_pmda_criterion_151_from_admitted_history",
 ]
