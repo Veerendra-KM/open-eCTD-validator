@@ -44,6 +44,14 @@ The v1.7 archive and schema package have been inspected, but the specific v1.7 l
 - Do not promote PMDA criterion 151 lifecycle selection or multi-file CSR grouping to regulator-verified status.
 - Keep unresolved or incomplete history not-evaluable.
 
+### 3.1 Application-history completeness gate
+
+The lifecycle projection now requires an explicit caller-supplied completeness attestation before it can return a resolved current Context of Use population. It also rejects duplicate sequence messages and sequence gaps within the supplied range. The FDA US-eCTD4-519 path passes this gate only after the FDA history-admission manifest has been admitted and its inventory reconciled with parsed messages; PMDA criterion 151 forwards its explicit history-completeness input.
+
+This is a conservative execution gate, not independent proof of dossier completeness. A caller-supplied attestation does not authenticate the attester or prove that the selected local root contains every sequence transmitted to an authority. A history beginning above sequence 1 therefore still requires an explicit upstream baseline/scope decision. The local discovery workflow currently requires a contiguous history beginning at sequence 1; imported-baseline support remains a separate scope item.
+
+Direct callers that do not establish completeness now receive not-evaluable rather than a resolved lifecycle projection. Internal sequence gaps are independently rejected even when the caller attests completeness.
+
 ## 4. Required focused lifecycle verification
 
 1. Re-open the v1.7 PDF from the repository-held archive and record exact section/page references for Context of Use status, suspension, replacement, `relatedContextOfUse`, context groups and Document Reference.
