@@ -1,7 +1,7 @@
 import os
 os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
 
-from PySide6.QtWidgets import QApplication
+from PySide6.QtWidgets import QApplication, QLabel
 from PySide6.QtCharts import QChart
 
 from open_ectd_validator.visual_analytics import (
@@ -138,7 +138,7 @@ def test_portfolio_lifecycle_tab_filters_by_application_and_state():
     assert dialog.remediation_table.rowCount() == 1
     assert any(
         "Observed non-recurrence: 50.0%" in label.text()
-        for label in dialog.findChildren(__import__("PySide6.QtWidgets", fromlist=["QLabel"]).QLabel)
+        for label in dialog.findChildren(QLabel)
     )
     assert dialog.remediation_table.item(0, 10).text() == "Not reproduced after action"
     assert dialog.lifecycle_table.rowCount() == 3
