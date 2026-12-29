@@ -2,6 +2,27 @@ from open_ectd_validator.v4.context_lifecycle import project_current_contexts
 from open_ectd_validator.v4.models import V4ContextOfUse, V4Message, V4SubmissionUnit
 
 
+
+def _project(messages):
+    return project_current_contexts(messages, history_complete=True)
+
+
+def test_projection_requires_explicit_history_completeness_attestation():
+    result = project_current_contexts([_message(1, _context("cou-1"))])
+    assert result.status == "not_evaluable"
+    assert any("completeness was not explicitly attested" in error for error in result.errors)
+
+
+def test_projection_allows_sparse_lifecycle_message_sequences_when_history_is_attested():
+    # A complete application can contain sequences with no lifecycle message.
+    result = project_current_contexts(
+        [_message(1, _context("cou-1")), _message(3, _context("cou-3"))],
+        history_complete=True,
+    )
+    assert result.status == "resolved"
+    assert {item.context.context_of_use_id for item in result.current_contexts} == {"cou-1", "cou-3"}
+
+
 def _context(
     context_id, *, status="active", related=(), document_id="__default__",
     code="m5-32", code_system="1.2.3.4",
@@ -33,7 +54,7 @@ def _message(sequence, *contexts):
 
 
 def test_projection_keeps_active_unreplaced_contexts():
-    result = project_current_contexts([_message(1, _context("cou-1"))])
+    result = _project([_message(1, _context("cou-1"))])
 
     assert result.status == "resolved"
     assert [item.context.context_of_use_id for item in result.current_contexts] == ["cou-1"]
@@ -42,7 +63,7 @@ def test_projection_keeps_active_unreplaced_contexts():
 
 
 def test_projection_excludes_suspended_context_after_same_id_update():
-    result = project_current_contexts([
+    result = _project([
         _message(1, _context("cou-1")),
         _message(2, _context("cou-1", status="suspended")),
     ])
@@ -53,7 +74,7 @@ def test_projection_excludes_suspended_context_after_same_id_update():
 
 
 def test_projection_marks_replaced_context_obsolete_in_effective_view():
-    result = project_current_contexts([
+    result = _project([
         _message(1, _context("old")),
         _message(2, _context("new", related=("old",))),
     ])
@@ -64,7 +85,7 @@ def test_projection_marks_replaced_context_obsolete_in_effective_view():
 
 
 def test_projection_supports_one_to_many_replacement():
-    result = project_current_contexts([
+    result = _project([
         _message(1, _context("old")),
         _message(
             2,
@@ -79,7 +100,7 @@ def test_projection_supports_one_to_many_replacement():
 
 
 def test_projection_supports_many_to_one_replacement():
-    result = project_current_contexts([
+    result = _project([
         _message(1, _context("old-a"), _context("old-b")),
         _message(2, _context("new", related=("old-a", "old-b"))),
     ])
@@ -90,7 +111,7 @@ def test_projection_supports_many_to_one_replacement():
 
 
 def test_projection_is_not_evaluable_for_unresolved_replacement_reference():
-    result = project_current_contexts([
+    result = _project([
         _message(2, _context("new", related=("missing",))),
     ])
 
@@ -99,7 +120,7 @@ def test_projection_is_not_evaluable_for_unresolved_replacement_reference():
 
 
 def test_projection_is_not_evaluable_for_unknown_status():
-    result = project_current_contexts([
+    result = _project([
         _message(1, _context("cou-1", status="obsolete")),
     ])
 
@@ -108,7 +129,7 @@ def test_projection_is_not_evaluable_for_unknown_status():
 
 
 def test_projection_is_not_evaluable_for_active_context_without_document():
-    result = project_current_contexts([
+    result = _project([
         _message(1, _context("cou-1", document_id=None)),
     ])
 
@@ -117,7 +138,7 @@ def test_projection_is_not_evaluable_for_active_context_without_document():
 
 
 def test_projection_is_not_evaluable_for_duplicate_sequence_numbers():
-    result = project_current_contexts([
+    result = _project([
         _message(1, _context("cou-1")),
         _message(1, _context("cou-2")),
     ])
@@ -127,7 +148,7 @@ def test_projection_is_not_evaluable_for_duplicate_sequence_numbers():
 
 
 def test_projection_uses_sequence_order_not_input_order():
-    result = project_current_contexts([
+    result = _project([
         _message(2, _context("new", related=("old",))),
         _message(1, _context("old")),
     ])
@@ -138,7 +159,7 @@ def test_projection_uses_sequence_order_not_input_order():
 
 
 def test_projection_rejects_replacement_when_context_of_use_code_changes():
-    result = project_current_contexts([
+    result = _project([
         _message(1, _context("old")),
         _message(2, _context("new", related=("old",), code="m5-33")),
     ])
@@ -147,7 +168,7 @@ def test_projection_rejects_replacement_when_context_of_use_code_changes():
 
 
 def test_projection_rejects_replacement_when_context_code_system_changes():
-    result = project_current_contexts([
+    result = _project([
         _message(1, _context("old")),
         _message(2, _context("new", related=("old",), code_system="9.9.9")),
     ])
@@ -156,7 +177,7 @@ def test_projection_rejects_replacement_when_context_code_system_changes():
 
 
 def test_projection_rejects_replacement_when_keyword_code_changes():
-    result = project_current_contexts([
+    result = _project([
         _message(1, _context("old")),
         _message(2, _context("new", related=("old",), keyword_pairs=(("study-456", "1.2.3.5"),))),
     ])
@@ -165,7 +186,7 @@ def test_projection_rejects_replacement_when_keyword_code_changes():
 
 
 def test_projection_rejects_replacement_when_keyword_code_system_changes():
-    result = project_current_contexts([
+    result = _project([
         _message(1, _context("old")),
         _message(2, _context("new", related=("old",), keyword_pairs=(("study-123", "9.9.9"),))),
     ])
@@ -174,7 +195,7 @@ def test_projection_rejects_replacement_when_keyword_code_system_changes():
 
 
 def test_projection_preserves_keyword_multiplicity_in_group_identity():
-    result = project_current_contexts([
+    result = _project([
         _message(1, _context("old", keyword_pairs=(("study-123", "1.2.3.5"), ("study-123", "1.2.3.5")))),
         _message(2, _context("new", related=("old",), keyword_pairs=(("study-123", "1.2.3.5"),))),
     ])
@@ -183,7 +204,7 @@ def test_projection_preserves_keyword_multiplicity_in_group_identity():
 
 
 def test_projection_rejects_replacement_when_group_identity_is_incomplete():
-    result = project_current_contexts([
+    result = _project([
         _message(1, _context("old", code=None)),
         _message(2, _context("new", related=("old",), code=None)),
     ])
@@ -192,7 +213,7 @@ def test_projection_rejects_replacement_when_group_identity_is_incomplete():
 
 
 def test_projection_rejects_replacement_of_previously_suspended_context():
-    result = project_current_contexts([
+    result = _project([
         _message(1, _context("old")),
         _message(2, _context("old", status="suspended")),
         _message(3, _context("new", related=("old",))),
@@ -202,7 +223,7 @@ def test_projection_rejects_replacement_of_previously_suspended_context():
 
 
 def test_projection_rejects_replacing_same_context_again_in_later_sequence():
-    result = project_current_contexts([
+    result = _project([
         _message(1, _context("old")),
         _message(2, _context("new-a", related=("old",))),
         _message(3, _context("new-b", related=("old",))),
@@ -212,7 +233,7 @@ def test_projection_rejects_replacing_same_context_again_in_later_sequence():
 
 
 def test_projection_allows_keyword_order_to_differ_when_group_is_identical():
-    result = project_current_contexts([
+    result = _project([
         _message(1, _context("old", keyword_pairs=(("study-123", "1.2.3.5"), ("indication-a", "1.2.3.6")))),
         _message(2, _context("new", related=("old",), keyword_pairs=(("indication-a", "1.2.3.6"), ("study-123", "1.2.3.5")))),
     ])
@@ -272,7 +293,7 @@ def test_official_ich_v17_xml_parser_to_lifecycle_projection_when_configured(tmp
     assert first.submission_unit.context_of_use[0].status_code == "active"
     assert second.submission_unit.context_of_use[0].status_code == "suspended"
 
-    projection = project_current_contexts((first, second))
+    projection = _project((first, second))
     assert projection.status == "resolved"
     assert projection.current_contexts == ()
     assert projection.suspended_context_ids == (
@@ -385,7 +406,7 @@ def test_official_ich_v17_xml_replacement_relationships_project_end_to_end(tmp_p
             for context in second.submission_unit.context_of_use
         } == replacements
 
-        projection = project_current_contexts((first, second))
+        projection = _project((first, second))
         assert projection.status == "resolved"
         assert {
             event.context.context_of_use_id
