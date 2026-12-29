@@ -2,7 +2,7 @@
 
 **Audit objective:** establish a reproducible, row-by-row account of what the product can do today, what is only a foundation, and what evidence is still required before the next implementation tranche is selected.
 
-**Baseline:** master feature register reviewed 2026-12-29; 76 tracked product capabilities. The current register labels 44 code-present, 28 partial/partial-foundation, 2 pending, 1 verified baseline and 1 verification-required. These are inventory labels, not an independently verified completion score.
+**Baseline:** master feature register reviewed 2026-12-29; 76 tracked product capabilities after excluding one authority-level FDA roll-up row from the count. A direct recount finds 77 rows across the 10 primary tables: the standalone `FDA` row in the regional profile table is a summary of FDA coverage, not an additional independently usable capability. The current register labels 44 code-present, 28 partial/partial-foundation, 2 pending, 1 verified baseline and 1 verification-required. These are inventory labels, not an independently verified completion score.
 
 ## 1. Freeze the audit baseline
 
@@ -22,7 +22,7 @@ open-ectd-profile-audit --profile FDA-ECTD-4.0 --output artifacts/fda-profile-ev
 
 ## 2. Build one canonical row per tracked capability
 
-Use the 10 primary capability tables in `MASTER_FEATURE_REGISTER.md` as the denominator source. Do not add supporting workstream notes or individual regulatory criteria as extra product capabilities. Preserve the existing 76 row identities unless a documented scope change is approved.
+Use the 10 primary capability tables in `MASTER_FEATURE_REGISTER.md` as the denominator source. The tables contain 77 visible data rows; exclude the single `FDA` authority roll-up row in section 4 because it summarizes the FDA-specific rows rather than representing a separate independently usable capability. This yields 76 capability rows. Record this exclusion explicitly in the matrix so future recounts are reproducible. Do not add supporting workstream notes or individual regulatory criteria as extra product capabilities. Preserve the 76 row identities unless a documented scope change is approved.
 
 For each row, capture these fields:
 
