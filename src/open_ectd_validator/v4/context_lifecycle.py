@@ -122,7 +122,7 @@ def project_current_contexts(
         )
 
     # Preserve sequence order independently of the order supplied by the caller.
-    ordered_messages = tuple(by_sequence[number] for number in sequence_numbers)
+    ordered_messages = tuple(by_sequence[number] for number in sorted(by_sequence))
     latest_by_id: dict[str, V4ContextEvent] = {}
     seen_sequence_by_id: dict[str, int] = {}
     history_by_id: dict[str, list[V4ContextEvent]] = {}
