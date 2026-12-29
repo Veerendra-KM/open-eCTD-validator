@@ -194,9 +194,9 @@ def evaluate_pmda_criterion_151(
 ) -> PMDA151Evaluation:
     """Evaluate only evidence that can be established from supplied v4 messages.
 
-    This first-stage evaluator intentionally does not infer CSR classification
-    from filenames or folders. Until the ICH document-type mapping and full
-    application history are unambiguous, the result is not-evaluable.
+    This evaluator requires complete application history and a resolved
+    Context of Use lifecycle projection before comparing current evidence.
+    It does not infer CSR classification from filenames or folders.
     """
     supplied = tuple(messages)
     app_ids = {item.application_id for item in supplied}
@@ -219,6 +219,24 @@ def evaluate_pmda_criterion_151(
             application_id,
         )
 
+    from .context_lifecycle import project_current_contexts
+
+    lifecycle = project_current_contexts(supplied)
+    if lifecycle.status != "resolved":
+        return PMDA151Evaluation(
+            "not_evaluable",
+            "Application-wide Context of Use lifecycle could not be resolved: "
+            + "; ".join(lifecycle.errors),
+            application_id,
+        )
+    current_events = lifecycle.current_contexts
+    if not current_events:
+        return PMDA151Evaluation(
+            "not_evaluable",
+            "No active, unreplaced Contexts of Use remain in the supplied application history.",
+            application_id,
+        )
+
     sender_types, ambiguous, unresolved = _sender_keyword_types(supplied, ich_package)
     if unresolved:
         return PMDA151Evaluation(
@@ -233,11 +251,11 @@ def evaluate_pmda_criterion_151(
         )
 
     electronic: list[tuple[V4Message, V4ContextOfUse, dict[str, tuple[tuple[str, str], ...]]]] = []
-    for message in supplied:
-        for context in message.submission_unit.context_of_use:
-            if _is_electronic_study_data(message, context):
-                typed = _context_keywords_by_type(context, ich_package, sender_types)
-                electronic.append((message, context, typed))
+    for event in current_events:
+        message, context = event.message, event.context
+        if _is_electronic_study_data(message, context):
+            typed = _context_keywords_by_type(context, ich_package, sender_types)
+            electronic.append((message, context, typed))
     if not electronic:
         return PMDA151Evaluation(
             "not_evaluable", "No electronic study-data Context of Use could be identified from document references.",
@@ -268,40 +286,40 @@ def evaluate_pmda_criterion_151(
         )
 
     csr_contexts: list[tuple[V4Message, V4ContextOfUse, dict[str, tuple[tuple[str, str], ...]]]] = []
-    for message in supplied:
-        for context in message.submission_unit.context_of_use:
-            typed = _context_keywords_by_type(context, ich_package, sender_types)
-            document_types = typed.get("ich-document", ())
-            if not document_types:
-                continue
-            if len(document_types) > 1:
-                return PMDA151Evaluation(
-                    "not_evaluable",
-                    "A Context of Use contains multiple document-type keywords; CSR classification is ambiguous.",
-                    application_id,
-                    evaluated_data_contexts=len(electronic),
-                    evidence=evidence,
-                )
-            document_code = document_types[0][0]
-            if document_code not in document_vocabulary.codes:
-                return PMDA151Evaluation(
-                    "not_evaluable",
-                    f"Document-type code {document_code!r} is not present in the loaded ICH document vocabulary.",
-                    application_id,
-                    evaluated_data_contexts=len(electronic),
-                    evidence=evidence,
-                )
-            document_status = document_vocabulary.statuses.get(document_code, "").strip().lower()
-            if document_status and document_status != "active":
-                return PMDA151Evaluation(
-                    "not_evaluable",
-                    f"Document-type code {document_code!r} is not active in the loaded ICH document vocabulary.",
-                    application_id,
-                    evaluated_data_contexts=len(electronic),
-                    evidence=evidence,
-                )
-            if document_code == "ich_document_type_2" or document_code in CSR_E3_REFERENCE_DOCUMENT_TYPE_CODES:
-                csr_contexts.append((message, context, typed))
+    for event in current_events:
+        message, context = event.message, event.context
+        typed = _context_keywords_by_type(context, ich_package, sender_types)
+        document_types = typed.get("ich-document", ())
+        if not document_types:
+            continue
+        if len(document_types) > 1:
+            return PMDA151Evaluation(
+                "not_evaluable",
+                "A Context of Use contains multiple document-type keywords; CSR classification is ambiguous.",
+                application_id,
+                evaluated_data_contexts=len(electronic),
+                evidence=evidence,
+            )
+        document_code = document_types[0][0]
+        if document_code not in document_vocabulary.codes:
+            return PMDA151Evaluation(
+                "not_evaluable",
+                f"Document-type code {document_code!r} is not present in the loaded ICH document vocabulary.",
+                application_id,
+                evaluated_data_contexts=len(electronic),
+                evidence=evidence,
+            )
+        document_status = document_vocabulary.statuses.get(document_code, "").strip().lower()
+        if document_status and document_status != "active":
+            return PMDA151Evaluation(
+                "not_evaluable",
+                f"Document-type code {document_code!r} is not active in the loaded ICH document vocabulary.",
+                application_id,
+                evaluated_data_contexts=len(electronic),
+                evidence=evidence,
+            )
+        if document_code == "ich_document_type_2" or document_code in CSR_E3_REFERENCE_DOCUMENT_TYPE_CODES:
+            csr_contexts.append((message, context, typed))
 
     if not csr_contexts:
         return PMDA151Evaluation(

@@ -100,3 +100,23 @@ Sources:
 - PMDA M5 CSR document-type presentation, including document-type codes 18-24 and 44: https://www.pmda.go.jp/files/000267858.pdf
 
 **Boundary:** This implements CSR CoU classification for the criterion. It does not claim complete multi-sequence lifecycle selection, full E3-reference metadata ingestion from the ICH workbook, or PMDA acceptance equivalence. The evaluator still requires the caller to establish complete application history.
+
+
+## 9. PMDA 151 lifecycle projection integration (2026-12-29)
+
+The PMDA 151 evaluator now consumes the existing evidence-preserving
+`project_current_contexts` projection before classifying electronic study-data
+and CSR Contexts of Use. Only active, unreplaced CoU events are considered.
+Unresolved history graphs return `not_evaluable`; the evaluator does not
+silently fall back to raw message records.
+
+Regression coverage includes a replaced CSR whose successor has mismatching
+coded evidence, and a suspended CSR. These cases ensure obsolete/suspended
+CSR evidence cannot satisfy the current comparison.
+
+**Boundary:** the caller must still establish that the supplied history is
+complete and correctly scoped. The lifecycle projection validates the supplied
+history graph; it cannot discover omitted submissions or independently prove
+that the operator supplied every historical message. Source-derived official
+ICH v1.7 lifecycle fixtures and PMDA-authoritative end-to-end history examples
+remain required before claiming complete criterion coverage.
