@@ -2,6 +2,26 @@ from open_ectd_validator.v4.context_lifecycle import project_current_contexts
 from open_ectd_validator.v4.models import V4ContextOfUse, V4Message, V4SubmissionUnit
 
 
+
+def _project(messages):
+    return project_current_contexts(messages, history_complete=True)
+
+
+def test_projection_requires_explicit_history_completeness_attestation():
+    result = project_current_contexts([_message(1, _context("cou-1"))])
+    assert result.status == "not_evaluable"
+    assert any("completeness was not explicitly attested" in error for error in result.errors)
+
+
+def test_projection_rejects_internal_sequence_gap_even_when_attested():
+    result = project_current_contexts(
+        [_message(1, _context("cou-1")), _message(3, _context("cou-3"))],
+        history_complete=True,
+    )
+    assert result.status == "not_evaluable"
+    assert any("sequence gaps: 2" in error for error in result.errors)
+
+
 def _context(
     context_id, *, status="active", related=(), document_id="__default__",
     code="m5-32", code_system="1.2.3.4",
@@ -33,7 +53,7 @@ def _message(sequence, *contexts):
 
 
 def test_projection_keeps_active_unreplaced_contexts():
-    result = project_current_contexts([_message(1, _context("cou-1"))])
+    result = _project([_message(1, _context("cou-1"))])
 
     assert result.status == "resolved"
     assert [item.context.context_of_use_id for item in result.current_contexts] == ["cou-1"]
