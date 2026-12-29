@@ -257,3 +257,48 @@ def test_source_fingerprint_change_is_a_snapshot_conflict_even_when_normalized_m
     store.append(original)
     with pytest.raises(ValueError, match="Conflicting snapshot"):
         store.append_many((changed_source,))
+
+
+def test_imported_history_baseline_requires_explicit_scope_evidence():
+    with pytest.raises(ValueError, match="requires a non-empty scope evidence reference"):
+        build_application_history(
+            [_message(5), _message(6)],
+            baseline_start_sequence=5,
+        )
+
+
+def test_imported_history_baseline_can_start_above_one_with_evidence():
+    history = build_application_history(
+        [_message(6), _message(5)],
+        baseline_start_sequence=5,
+        baseline_evidence="reviewed-import:case-2026-014",
+    )
+
+    assert history.sequence_numbers == (5, 6)
+    assert history.complete
+    assert history.issues == ()
+
+
+def test_imported_history_baseline_still_detects_internal_gaps():
+    history = build_application_history(
+        [_message(5), _message(7)],
+        baseline_start_sequence=5,
+        baseline_evidence="reviewed-import:case-2026-015",
+    )
+
+    assert not history.complete
+    assert any(
+        issue.code == "SEQUENCE_GAP" and issue.sequence_number == 6
+        for issue in history.issues
+    )
+
+
+def test_imported_history_baseline_rejects_start_mismatch():
+    history = build_application_history(
+        [_message(6), _message(7)],
+        baseline_start_sequence=5,
+        baseline_evidence="reviewed-import:case-2026-016",
+    )
+
+    assert not history.complete
+    assert any(issue.code == "BASELINE_START_MISMATCH" for issue in history.issues)
