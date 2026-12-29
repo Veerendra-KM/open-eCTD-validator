@@ -860,7 +860,7 @@ def validate_fda_v4_criterion_520(
             if not isinstance(entry, dict):
                 return RuleHandlerOutcome("not_evaluable", detail="Approved-label baseline document entries must be JSON objects.")
             name, digest = entry.get("file_name"), entry.get("sha256")
-            if not isinstance(name, str) or not name.strip() or Path(name).name != name:
+            if not isinstance(name, str) or not name.strip() or Path(name).name != name or "/" in name or "\\" in name:
                 return RuleHandlerOutcome("not_evaluable", detail="Baseline file_name values must be non-empty base names.")
             if not isinstance(digest, str) or not re.fullmatch(r"[0-9a-fA-F]{64}", digest):
                 return RuleHandlerOutcome("not_evaluable", detail=f"Baseline SHA-256 is invalid for {name!r}.")
@@ -874,7 +874,13 @@ def validate_fda_v4_criterion_520(
             if name not in expected:
                 comparisons.append((name, None, None))
                 continue
-            digest = hashlib.sha256(target.read_bytes()).hexdigest()
+            try:
+                digest = hashlib.sha256(target.read_bytes()).hexdigest()
+            except OSError as exc:
+                return RuleHandlerOutcome(
+                    "not_evaluable",
+                    detail=f"Product Labeling file could not be read for baseline comparison ({name}): {exc}",
+                )
             comparisons.append((name, digest, expected[name]))
         mismatches = [item for item in comparisons if item[2] is None or item[1] != item[2]]
         if mismatches:
