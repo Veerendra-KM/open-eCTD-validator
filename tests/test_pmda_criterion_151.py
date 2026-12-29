@@ -528,3 +528,69 @@ def test_pmda151_excludes_suspended_csr_context_from_current_population():
     )
     assert result.status == "not_evaluable"
     assert "CSR CoU classification" in result.message
+
+
+def test_pmda151_admitted_history_entry_point_rejects_partial_inventory():
+    from open_ectd_validator.v4.application_history import V4ApplicationHistory, snapshot_message
+    from open_ectd_validator.v4.pmda_criterion_151 import evaluate_pmda_criterion_151_from_admitted_history
+
+    data = _pmda151_message(1)
+    csr = _pmda151_message(2, csr=True)
+    history = V4ApplicationHistory(
+        application_id="app-1",
+        snapshots=(snapshot_message(data), snapshot_message(csr)),
+        issues=(),
+        complete=True,
+        completeness_basis="source_verified_admitted_from_sequence_one",
+    )
+
+    result = evaluate_pmda_criterion_151_from_admitted_history(
+        history, [data], _pmda151_matching_package(), ectd_type="c"
+    )
+
+    assert result.status == "not_evaluable"
+    assert "do not exactly match" in result.message
+
+
+def test_pmda151_admitted_history_entry_point_requires_source_verified_basis():
+    from open_ectd_validator.v4.application_history import V4ApplicationHistory, snapshot_message
+    from open_ectd_validator.v4.pmda_criterion_151 import evaluate_pmda_criterion_151_from_admitted_history
+
+    data = _pmda151_message(1)
+    history = V4ApplicationHistory(
+        application_id="app-1",
+        snapshots=(snapshot_message(data),),
+        issues=(),
+        complete=True,
+        completeness_basis="observed_from_sequence_one",
+    )
+
+    result = evaluate_pmda_criterion_151_from_admitted_history(
+        history, [data], _pmda151_matching_package(), ectd_type="c"
+    )
+
+    assert result.status == "not_evaluable"
+    assert "not assembled from source-verified" in result.message
+
+
+def test_pmda151_admitted_history_entry_point_runs_evaluation_after_exact_match():
+    from open_ectd_validator.v4.application_history import V4ApplicationHistory, snapshot_message
+    from open_ectd_validator.v4.pmda_criterion_151 import evaluate_pmda_criterion_151_from_admitted_history
+
+    data = _pmda151_message(1)
+    csr = _pmda151_message(2, csr=True)
+    history = V4ApplicationHistory(
+        application_id="app-1",
+        snapshots=(snapshot_message(data), snapshot_message(csr)),
+        issues=(),
+        complete=True,
+        completeness_basis="source_verified_admitted_from_sequence_one",
+    )
+
+    result = evaluate_pmda_criterion_151_from_admitted_history(
+        history, [data, csr], _pmda151_matching_package(), ectd_type="c"
+    )
+
+    assert result.status == "pass"
+    assert result.evaluated_data_contexts == 1
+    assert result.matching_csr_contexts == 1
