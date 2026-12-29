@@ -11,6 +11,7 @@ from __future__ import annotations
 from dataclasses import dataclass
 from typing import Iterable
 
+from .application_history import V4ApplicationHistory, snapshot_message
 from .models import V4ContextOfUse, V4Message
 
 
@@ -34,6 +35,78 @@ class V4ContextLifecycleProjection:
     replaced_context_ids: tuple[str, ...] = ()
     errors: tuple[str, ...] = ()
 
+
+
+
+def project_admitted_application_history(
+    history: V4ApplicationHistory,
+    messages: Iterable[V4Message],
+) -> V4ContextLifecycleProjection:
+    """Project lifecycle state only from messages matching a complete admitted history.
+
+    The history must have been assembled by the source-verification/admission
+    workflow. Every parsed message is re-snapshotted and compared to the
+    admitted inventory, preventing a caller from projecting a different or
+    partial message set against an unrelated history record.
+    """
+    supplied = tuple(messages)
+    if not history.complete:
+        return V4ContextLifecycleProjection(
+            status="not_evaluable",
+            application_id=history.application_id,
+            errors=("Admitted application history is structurally incomplete.",),
+        )
+    if history.completeness_basis not in {
+        "source_verified_admitted_from_sequence_one",
+        "source_verified_admitted_imported_baseline",
+    }:
+        return V4ContextLifecycleProjection(
+            status="not_evaluable",
+            application_id=history.application_id,
+            errors=("Application history was not assembled from source-verified reviewer admissions.",),
+        )
+    if not supplied:
+        return V4ContextLifecycleProjection(
+            status="not_evaluable",
+            application_id=history.application_id,
+            errors=("No parsed messages were supplied for admitted-history projection.",),
+        )
+    if any(message.application_id != history.application_id for message in supplied):
+        return V4ContextLifecycleProjection(
+            status="not_evaluable",
+            application_id=history.application_id,
+            errors=("Parsed messages do not match the admitted history application identity.",),
+        )
+    try:
+        discovered = tuple(sorted(
+            (snapshot_message(message) for message in supplied),
+            key=lambda item: (
+                item.sequence_number is None,
+                item.sequence_number if item.sequence_number is not None else 0,
+                item.message_id,
+            ),
+        ))
+    except (TypeError, ValueError) as exc:
+        return V4ContextLifecycleProjection(
+            status="not_evaluable",
+            application_id=history.application_id,
+            errors=(f"Parsed message snapshot could not be verified: {exc}",),
+        )
+    expected = tuple(sorted(
+        history.snapshots,
+        key=lambda item: (
+            item.sequence_number is None,
+            item.sequence_number if item.sequence_number is not None else 0,
+            item.message_id,
+        ),
+    ))
+    if discovered != expected:
+        return V4ContextLifecycleProjection(
+            status="not_evaluable",
+            application_id=history.application_id,
+            errors=("Parsed messages do not exactly match the source-verified admitted snapshot inventory.",),
+        )
+    return project_current_contexts(supplied, history_complete=True)
 
 def _context_group_identity(context: V4ContextOfUse) -> tuple[str, str, tuple[tuple[str, str], ...]] | None:
     """Return exact coded context-group identity without collapsing keywords."""
