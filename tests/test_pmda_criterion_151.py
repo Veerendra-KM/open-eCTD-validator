@@ -189,14 +189,14 @@ def _pmda151_matching_package():
             SimpleNamespace(
                 vocabulary_id="ich-document",
                 code_system_oid="9.8.7",
-                codes=frozenset({"ich_document_type_1", "ich_document_type_2"}),
-                statuses={"ich_document_type_1": "active", "ich_document_type_2": "active"},
+                codes=frozenset({"ich_document_type_1", "ich_document_type_2"} | {f"ich_document_type_{number}" for number in range(3, 25)} | {"ich_document_type_44"}),
+                statuses={code: "active" for code in ({"ich_document_type_1", "ich_document_type_2"} | {f"ich_document_type_{number}" for number in range(3, 25)} | {"ich_document_type_44"})},
             ),
         ),
     )
 
 
-def _pmda151_message(sequence, *, csr=False, indication="IND-1", cou_oid="2.3.4.1", order_oid="7.6.5.1"):
+def _pmda151_message(sequence, *, csr=False, document_type="ich_document_type_2", indication="IND-1", cou_oid="2.3.4.1", order_oid="7.6.5.1"):
     from open_ectd_validator.v4.models import V4KeywordDefinition, V4KeywordValue
 
     document_id = f"doc-{sequence}"
@@ -206,7 +206,7 @@ def _pmda151_message(sequence, *, csr=False, indication="IND-1", cou_oid="2.3.4.
         ("1", order_oid),
     ]
     if csr:
-        keywords.append(("ich_document_type_2", "9.8.7"))
+        keywords.append((document_type, "9.8.7"))
     context = V4ContextOfUse(
         context_of_use_id=f"cou-{sequence}",
         document_reference_id=document_id,
@@ -248,6 +248,26 @@ def test_pmda151_passes_when_single_file_csr_matches_required_context_evidence()
         [
             _pmda151_message(1),
             _pmda151_message(2, csr=True),
+        ],
+        _pmda151_matching_package(),
+        ectd_type="c",
+        history_complete=True,
+    )
+    assert result.status == "pass"
+    assert result.evaluated_data_contexts == 1
+    assert result.matching_csr_contexts == 1
+
+
+
+
+def test_pmda151_passes_for_multi_file_csr_using_e3_reference_document_types():
+    """A multi-file CSR uses one E3-Reference document type per report file."""
+    result = evaluate_pmda_criterion_151(
+        [
+            _pmda151_message(1),
+            _pmda151_message(2, csr=True, document_type="ich_document_type_3"),
+            _pmda151_message(3, csr=True, document_type="ich_document_type_4"),
+            _pmda151_message(4, csr=True, document_type="ich_document_type_18"),
         ],
         _pmda151_matching_package(),
         ectd_type="c",
