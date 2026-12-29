@@ -317,7 +317,7 @@ def validate_fda_v4_criterion_519(
             detail=f"An admitted Submission Unit message could not be reconciled: {exc}",
         )
 
-    lifecycle = project_current_contexts(messages)
+    lifecycle = project_current_contexts(messages, history_complete=True)
     if lifecycle.status != "resolved":
         return RuleHandlerOutcome(
             "not_evaluable",
