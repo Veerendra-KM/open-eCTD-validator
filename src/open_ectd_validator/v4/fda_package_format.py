@@ -131,10 +131,5 @@ def validate_fda_v4_criterion_525(submission_root: str | Path):
             detail="No candidate backbone could be positively identified as a supported eCTD format.",
         )
 
-    versions = sorted({version for _, version in recognized})
-    return RuleHandlerOutcome(
-        "not_applicable",
-        detail="Recognized eCTD backbone(s): "
-        + ", ".join(f"{path.relative_to(root)} (v{version})" for path, version in recognized)
-        + ". This is format recognition only; schema, regional and content validation remain separate.",
-    )
+    # A zero-finding list records an executed, positively recognized package.
+    return []
