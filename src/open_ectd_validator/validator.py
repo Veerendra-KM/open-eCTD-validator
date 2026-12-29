@@ -1668,18 +1668,30 @@ def validate_fda_v4_criterion_559(
                 "not_evaluable",
                 detail="An admitted parsed message has no source XML path.",
             )
-        path = Path(source_xml).expanduser().resolve()
+        raw_path = Path(source_xml).expanduser()
+        if not raw_path.is_absolute():
+            raw_path = package_root / raw_path
+        candidate = raw_path
+        traverses_symlink = False
         try:
+            lexical_relative = candidate.relative_to(package_root)
+            current = package_root
+            for part in lexical_relative.parts:
+                current = current / part
+                if current.is_symlink():
+                    traverses_symlink = True
+                    break
+            path = candidate.resolve()
             path.relative_to(package_root)
         except ValueError:
             return RuleHandlerOutcome(
                 "not_evaluable",
                 detail="An admitted message source XML path is outside the selected package root.",
             )
-        if path in seen_paths or not path.is_file() or path.is_symlink():
+        if traverses_symlink or path in seen_paths or not path.is_file():
             return RuleHandlerOutcome(
                 "not_evaluable",
-                detail="Admitted message source paths must be unique regular files inside the selected package.",
+                detail="Admitted message source paths must be unique regular files inside the selected package and must not traverse symlinks.",
             )
         seen_paths.add(path)
         message_files.append(path)
