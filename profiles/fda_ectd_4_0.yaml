@@ -8,8 +8,8 @@ description: >
   pre-checks for US-eCTD4-501, -502 and -508 (when the FDA Regional CV v1.2
   package is supplied), -503, -504, -505, -507, -510, -513, -514, -515, -524,
   -558, -559, -560, -561, -563, -527, -528, -529, -530, -531 and -532.
-  Explicitly partial study-data and document pre-checks are available for
-  US-eCTD4-516, -517, -518, -519, -536 and -556. Full v4.0 business validation, the
+  Explicitly partial study-data, promotional-material and document pre-checks
+  are available for US-eCTD4-516, -517, -518, -519, -522, -536 and -556. Full v4.0 business validation, the
   remaining FDA Regional Module 1 checks, and complete FDA validation
   criteria remain unimplemented. It must not be used to imply complete
   regulatory validation coverage.
