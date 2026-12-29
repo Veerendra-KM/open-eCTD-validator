@@ -36,6 +36,7 @@ from .v4.fda_study_data import (
     validate_fda_v4_criterion_518,
 )
 from .v4.fda_grouped_submission import validate_fda_v4_criterion_556
+from .v4.fda_fillable_form import validate_fda_v4_criterion_526
 from .v4.fda_promotional import validate_fda_v4_criterion_520, validate_fda_v4_criterion_521, validate_fda_v4_criterion_522, validate_fda_v4_criterion_523
 from .v4.fda_pdf_checks import (
     validate_fda_v4_criterion_533,
@@ -3970,6 +3971,8 @@ def validate_submission(
     fda_history_manifest_path: str | Path | None = None,
     fda_approved_label_baseline_path: str | Path | None = None,
     application_type: str | None = None,
+    fda_submission_purpose: str | None = None,
+    fda_center: str | None = None,
 ) -> list[Finding]:
     """Run implemented checks on a submission folder.
 
@@ -4353,6 +4356,7 @@ def validate_submission(
                 "US-eCTD4-519": lambda context: validate_fda_v4_criterion_519(context.submission_root, context.options.get("ich_cv_package_path"), context.options.get("fda_history_manifest_path")),
                 "US-eCTD4-520": lambda context: validate_fda_v4_criterion_520(context.submission_root, context.options.get("fda_cv_package_path"), context.options.get("fda_history_manifest_path"), context.options.get("fda_approved_label_baseline_path")),
                 "US-eCTD4-521": lambda context: validate_fda_v4_criterion_521(context.submission_root, context.options.get("fda_cv_package_path")),
+                "US-eCTD4-526": lambda context: validate_fda_v4_criterion_526(context.submission_root, context.options.get("application_type"), context.options.get("fda_submission_purpose"), context.options.get("fda_center")),
                 "US-eCTD4-522": lambda context: validate_fda_v4_criterion_522(context.submission_root, context.options.get("fda_cv_package_path")),
                 "US-eCTD4-523": lambda context: validate_fda_v4_criterion_523(context.submission_root, context.options.get("fda_cv_package_path")),
                 "US-eCTD4-516": lambda context: validate_fda_v4_criterion_516(
@@ -4420,6 +4424,8 @@ def validate_submission(
                 "fda_history_manifest_path": fda_history_manifest_path,
                 "fda_approved_label_baseline_path": fda_approved_label_baseline_path,
                 "application_type": application_type,
+                "fda_submission_purpose": fda_submission_purpose,
+                "fda_center": fda_center,
             },
         )
         findings.extend(engine_result.findings)
