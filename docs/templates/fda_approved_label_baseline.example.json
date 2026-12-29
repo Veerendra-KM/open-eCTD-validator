@@ -1,0 +1,15 @@
+{
+  "schema_version": 1,
+  "application_id": "FDA-APPLICATION-ID",
+  "approved_label_version": "2026.11",
+  "approval_date": "2026-11-15",
+  "source_reference": "CONTROLLED-REGULATORY-LABEL-RECORD-REFERENCE",
+  "attested_by": "ROLE-OR-CONTROLLED-PROCESS",
+  "attested_at": "2026-12-29T09:00:00Z",
+  "documents": [
+    {
+      "file_name": "product-labeling.pdf",
+      "sha256": "0000000000000000000000000000000000000000000000000000000000000000"
+    }
+  ]
+}

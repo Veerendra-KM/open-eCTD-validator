@@ -15,6 +15,7 @@ _WRITERS = {"json": write_json_report, "csv": write_csv_report, "html": write_ht
 _PATH_OPTIONS = (
     ("--fda-cv", "fda_cv_package_path"), ("--jp-cv", "jp_cv_package_path"),
     ("--ich-cv", "ich_cv_package_path"), ("--history-manifest", "fda_history_manifest_path"),
+    ("--fda-approved-label-baseline", "fda_approved_label_baseline_path"),
     ("--ich-schema-root", "ich_v4_schema_package_root"),
     ("--ich-schema-file", "ich_v4_schema_file"),
     ("--eu-dtd", "eu_dtd_path"), ("--v3-dtd", "v3_dtd_path"), ("--stf-dtd", "stf_dtd_path"),

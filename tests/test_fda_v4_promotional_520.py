@@ -1,3 +1,5 @@
+import hashlib
+import json
 import zipfile
 from pathlib import Path
 from types import SimpleNamespace
@@ -162,7 +164,7 @@ def test_520_accepts_product_labeling_in_section_1146(tmp_path, monkeypatch):
     result = _run(tmp_path, monkeypatch, [(2, True, "label.pdf", "Promotional Labeling Advertising")])
     assert result.status == "evaluated", result.detail
     assert result.findings == ()
-    assert "cannot authenticate" in result.detail
+    assert "content currency was not assessed" in result.detail
 
 
 def test_520_reports_missing_product_labeling_context(tmp_path, monkeypatch):
@@ -218,3 +220,64 @@ def test_520_requires_fda_regional_cv_package(tmp_path, monkeypatch):
     )
     assert result.status == "not_evaluable"
     assert "FDA Regional CV package" in result.detail
+
+
+def _baseline_file(root, *, digest, application_id="app-520"):
+    baseline = root / "approved-label-baseline.json"
+    baseline.write_text(json.dumps({
+        "schema_version": 1,
+        "application_id": application_id,
+        "approved_label_version": "2026.11",
+        "approval_date": "2026-11-15",
+        "source_reference": "controlled-label-record/APP-520/2026.11",
+        "attested_by": "Regulatory Operations",
+        "attested_at": "2026-12-29T09:00:00Z",
+        "documents": [{"file_name": "label.pdf", "sha256": digest}],
+    }), encoding="utf-8")
+    return baseline
+
+
+def test_520_approved_label_baseline_matching_hash_passes(tmp_path, monkeypatch):
+    result = _run(tmp_path, monkeypatch, [(2, True, "label.pdf", "Promotional Labeling Advertising")])
+    label = tmp_path / "application" / "0002" / "label.pdf"
+    baseline = _baseline_file(
+        tmp_path / "application",
+        digest=hashlib.sha256(label.read_bytes()).hexdigest(),
+    )
+    result = fda_promotional.validate_fda_v4_criterion_520(
+        tmp_path / "application",
+        tmp_path / "fda-cv-v1.2.zip",
+        tmp_path / "application" / "history-manifest.json",
+        baseline,
+    )
+    assert result.status == "evaluated", result.detail
+    assert result.findings == ()
+    assert "all SHA-256 values match" in result.detail
+
+
+def test_520_approved_label_baseline_mismatch_reports_error(tmp_path, monkeypatch):
+    _run(tmp_path, monkeypatch, [(2, True, "label.pdf", "Promotional Labeling Advertising")])
+    baseline = _baseline_file(tmp_path / "application", digest="0" * 64)
+    result = fda_promotional.validate_fda_v4_criterion_520(
+        tmp_path / "application",
+        tmp_path / "fda-cv-v1.2.zip",
+        tmp_path / "application" / "history-manifest.json",
+        baseline,
+    )
+    assert result.status == "evaluated", result.detail
+    assert len(result.findings) == 1
+    assert result.findings[0].rule_id == "US-eCTD4-520"
+    assert "does not match" in result.findings[0].message
+
+
+def test_520_approved_label_baseline_application_mismatch_is_not_evaluable(tmp_path, monkeypatch):
+    _run(tmp_path, monkeypatch, [(2, True, "label.pdf", "Promotional Labeling Advertising")])
+    baseline = _baseline_file(tmp_path / "application", digest="0" * 64, application_id="wrong-app")
+    result = fda_promotional.validate_fda_v4_criterion_520(
+        tmp_path / "application",
+        tmp_path / "fda-cv-v1.2.zip",
+        tmp_path / "application" / "history-manifest.json",
+        baseline,
+    )
+    assert result.status == "not_evaluable"
+    assert "does not match" in result.detail
