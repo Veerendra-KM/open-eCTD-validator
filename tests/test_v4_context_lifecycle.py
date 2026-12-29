@@ -218,3 +218,63 @@ def test_projection_allows_keyword_order_to_differ_when_group_is_identical():
     ])
     assert result.status == "resolved"
     assert [item.context.context_of_use_id for item in result.current_contexts] == ["new"]
+
+
+def test_official_ich_v17_xml_parser_to_lifecycle_projection_when_configured(tmp_path):
+    """Exercise schema validation, XML parsing and lifecycle projection end to end.
+
+    The official ICH package is intentionally supplied by the operator/CI
+    environment rather than vendored into this repository. Without it, this
+    integration test is skipped and model-level lifecycle tests remain active.
+    """
+    import os
+    from pathlib import Path
+
+    import pytest
+    from lxml import etree
+
+    from open_ectd_validator.v4.message_parser import parse_v4_message
+    from open_ectd_validator.v4.schema import inspect_schema_package, load_v4_schema, validate_v4_message
+
+    package_root_value = os.environ.get("OPEN_ECTD_ICH_V4_SCHEMA_ROOT")
+    if not package_root_value:
+        pytest.skip("Official ICH v1.7 package not mounted in this environment.")
+
+    fixture = Path(__file__).parent / "fixtures" / "v4_0" / "ich_v17_valid_message.xml"
+    package = inspect_schema_package(package_root_value)
+    entry = package.schemas / "PORP_IN000001UV.xsd"
+    assert entry.is_file()
+    schema = load_v4_schema(entry, package_root=package.root)
+
+    first_path = tmp_path / "sequence-1.xml"
+    second_path = tmp_path / "sequence-2.xml"
+    first_path.write_bytes(fixture.read_bytes())
+
+    document = etree.parse(str(fixture), etree.XMLParser(resolve_entities=False, no_network=True))
+    root = document.getroot()
+    sequence_nodes = root.xpath("//*[local-name()='sequenceNumber']")
+    assert len(sequence_nodes) == 1
+    sequence_nodes[0].set("value", "2")
+    context_nodes = root.xpath("//*[local-name()='contextOfUse']")
+    assert len(context_nodes) == 1
+    context_status = context_nodes[0].xpath("./*[local-name()='statusCode']")
+    assert len(context_status) == 1
+    context_status[0].set("code", "suspended")
+    document.write(str(second_path), encoding="UTF-8", xml_declaration=True)
+
+    assert validate_v4_message(first_path, schema) == []
+    assert validate_v4_message(second_path, schema) == []
+
+    first = parse_v4_message(first_path, implementation_guide_version="1.7")
+    second = parse_v4_message(second_path, implementation_guide_version="1.7")
+    assert first.application_id == second.application_id
+    assert first.submission_unit.context_of_use[0].context_of_use_id == second.submission_unit.context_of_use[0].context_of_use_id
+    assert first.submission_unit.context_of_use[0].status_code == "active"
+    assert second.submission_unit.context_of_use[0].status_code == "suspended"
+
+    projection = project_current_contexts((first, second))
+    assert projection.status == "resolved"
+    assert projection.current_contexts == ()
+    assert projection.suspended_context_ids == (
+        first.submission_unit.context_of_use[0].context_of_use_id,
+    )
