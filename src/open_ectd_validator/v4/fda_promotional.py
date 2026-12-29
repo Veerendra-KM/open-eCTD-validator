@@ -412,11 +412,12 @@ def validate_fda_v4_criterion_523(
             detail="No applicable FDA Promotional Labeling Advertising submission was found.",
         )
     if evaluated_dates == 0 and not findings:
+        status = "not_evaluable" if unevaluable else "not_applicable"
         return RuleHandlerOutcome(
-            "not_evaluable",
+            status,
             detail=(
-                "No issue-date Keyword Definition display name could be evaluated "
-                "on an active promotional Material Context of Use. "
+                "No issue-date value was available for format checking; missing issue-date "
+                "keywords are handled separately by US-eCTD4-522. "
                 + " ".join(unevaluable[:8])
             ),
         )
