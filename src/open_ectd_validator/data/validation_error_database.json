@@ -1,6 +1,6 @@
 {
   "schema_version": "open-ectd-validation-error-database/1.0",
-  "database_version": "2026.12.29.2",
+  "database_version": "2026.12.29.3",
   "description": "Curated, versioned offline diagnostic knowledge base. Diagnostic entries document application diagnostics; regulatory_rules are separate reference records and do not imply executable coverage.",
   "diagnostics": [
     {
@@ -1441,6 +1441,31 @@
       ],
       "source_references": [
         "FDA Specifications for eCTD v4.0 Validation Criteria v1.7, US-eCTD4-523."
+      ],
+      "implementation_refs": [
+        "src/open_ectd_validator/v4/fda_promotional.py"
+      ]
+    },
+    {
+      "code": "FDA_PROMOTIONAL_FORM_NOT_2253",
+      "title": "Promotional labeling submission contains a non-2253 FDA form",
+      "description": "An active Form Type keyword in a promotional 2253 submission does not resolve to the official FDA Form 2253 code and code system.",
+      "category": "fda_promotional_material",
+      "severity": "critical",
+      "status": "active",
+      "authorities": [
+        "FDA"
+      ],
+      "ectd_versions": [
+        "4.0"
+      ],
+      "detection_stage": "message_semantics",
+      "remediation": [
+        "Remove the non-2253 FDA Form Type from the Promotional Labeling submission.",
+        "Use the official FDA Regional CV v1.2 Form Type code and code system for Form FDA 2253."
+      ],
+      "source_references": [
+        "FDA Specifications for eCTD v4.0 Validation Criteria v1.7, US-eCTD4-521."
       ],
       "implementation_refs": [
         "src/open_ectd_validator/v4/fda_promotional.py"
