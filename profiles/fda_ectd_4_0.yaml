@@ -427,6 +427,23 @@ rules:
       establish completeness of omitted application history.
     source_ids: [fda_validation_criteria, ich_implementation_guide]
 
+  - rule_id: US-eCTD4-526
+    title: FDA appropriate fillable form is present
+    status: partial
+    regulatory_criterion: true
+    regulatory_severity: High Error
+    effective_date: "2024-09-16"
+    description: >
+      Uses explicit application type and optional submission purpose/center
+      context to select Form FDA 356h for non-annual NDA/ANDA/BLA submissions,
+      2252 for NDA/ANDA/BLA annual reports, 1571 for IND submissions, or 2253
+      for explicitly identified CBER BLA promotional submissions. Searches
+      readable PDF text and filenames and verifies that the matching PDF
+      exposes interactive form fields. Unknown applicability fails closed as
+      not evaluable. It does not assess field completion, signature validity,
+      form expiration, or independent regulatory acceptance.
+    source_ids: [fda_validation_criteria, fda_ectd_guidance, fda_form_instructions]
+    
   - rule_id: US-eCTD4-527
     title: FDA file extension is listed in the eCTD file-format specification
     status: implemented_independent_precheck
