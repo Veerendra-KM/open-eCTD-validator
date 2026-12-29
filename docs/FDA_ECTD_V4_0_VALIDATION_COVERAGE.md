@@ -57,7 +57,7 @@ The table below is current. 39 criteria have scoped independent pre-checks; US-e
 | US-eCTD4-519 | For each study, no more than one dataset of the same file name and document title should be active | Warning | partial |
 | US-eCTD4-554 | Study Id in the Study Id and Study Title Keyword Definition should match STUDYID or SPREFID in the referenced Trial Summary (ts.xpt) file | Warning | implemented_independent_precheck |
 | US-eCTD4-555 | Only one Study Id and Study Title Keyword code under the same eCTD heading should have the same Study Id | Warning | implemented_independent_precheck |
-| US-eCTD4-520 | A 2253 submission includes the most current Product Labeling in section 1.14.6 | High Error | not_implemented |
+| US-eCTD4-520 | A 2253 submission includes the most current Product Labeling in section 1.14.6 | High Error | partial |
 | US-eCTD4-521 | The only valid FDA Form to include in a Promotional Labeling Submission is a 2253 | High Error | partial |
 | US-eCTD4-522 | The Keyword code for issue-date is missing | Warning | partial |
 | US-eCTD4-523 | Promotional Material Issue Date Format is incorrect | Warning | partial |
@@ -998,6 +998,25 @@ not-evaluable rather than passed.
 Source: FDA Specifications for eCTD v4.0 Validation Criteria v1.7,
 US-eCTD4-519, effective 2024-09-16.
 
+
+## US-eCTD4-520 current Product Labeling presence pre-check
+
+US-eCTD4-520 has a partial High Error pre-check (effective 2024-09-16).
+It requires an admitted FDA application-history manifest and the official
+FDA Regional CV v1.2 ZIP. The evaluator identifies the latest promotional
+2253 Submission Unit and resolves the FDA Module 1.14.6 Product Labeling
+Context of Use code from the regional CV. It then checks that the latest
+promotional submission contains an active Product Labeling Context with a
+Document Reference that resolves to a safe, package-local file.
+
+Boundary: this checks placement and reference resolution, not the content's
+approval status or whether it is the latest approved labeling version. An
+authoritative approved-label baseline and product/version comparison are
+still required for a complete US-eCTD4-520 implementation. Missing or
+inconsistent history and ambiguous CV evidence are not-evaluable.
+
+Source: FDA Specifications for eCTD v4.0 Validation Criteria v1.7,
+US-eCTD4-520, and FDA eCTD v4.0 Technical Conformance Guide v1.5.
 
 ## US-eCTD4-521 promotional labeling FDA form pre-check
 
