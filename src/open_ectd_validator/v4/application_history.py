@@ -64,6 +64,8 @@ class V4ApplicationHistory:
     issues: tuple[V4HistoryIssue, ...]
     complete: bool
     baseline: V4HistoryBaseline | None = None
+    completeness_basis: str = "observed_from_sequence_one"
+    authority_completeness_verified: bool = False
 
     @property
     def sequence_numbers(self) -> tuple[int, ...]:
@@ -344,6 +346,12 @@ def build_application_history(
             if baseline_start_sequence is not None and baseline_evidence is not None
             else None
         ),
+        completeness_basis=(
+            "operator_declared_imported_baseline"
+            if baseline_start_sequence is not None
+            else "observed_from_sequence_one"
+        ),
+        authority_completeness_verified=False,
     )
 
 

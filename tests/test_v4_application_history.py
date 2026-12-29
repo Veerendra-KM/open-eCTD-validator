@@ -319,3 +319,23 @@ def test_imported_history_baseline_is_retained_on_history_result():
 def test_unscoped_history_has_no_imported_baseline_metadata():
     history = build_application_history([_message(1), _message(2)])
     assert history.baseline is None
+
+
+def test_imported_baseline_marks_operator_declared_completeness_basis_only():
+    history = build_application_history(
+        [_message(5), _message(6)],
+        baseline_start_sequence=5,
+        baseline_evidence="reviewed-import:case-2026-017",
+    )
+
+    assert history.complete
+    assert history.completeness_basis == "operator_declared_imported_baseline"
+    assert history.authority_completeness_verified is False
+
+
+def test_sequence_one_history_does_not_claim_authority_completeness():
+    history = build_application_history([_message(1), _message(2)])
+
+    assert history.complete
+    assert history.completeness_basis == "observed_from_sequence_one"
+    assert history.authority_completeness_verified is False
