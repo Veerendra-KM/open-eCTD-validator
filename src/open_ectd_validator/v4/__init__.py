@@ -158,6 +158,10 @@ from .regression import (
     V4RegressionSuiteResult,
     run_v4_regression_suite,
 )
+from .fda_activity_history import (
+    load_admitted_fda_activity_projection,
+    project_source_verified_fda_activity_history,
+)
 from .pmda_criterion_151 import (
     PMDA151Evaluation,
     evaluate_pmda_criterion_151,
@@ -344,4 +348,6 @@ __all__ = [
     "PMDA151Evaluation",
     "evaluate_pmda_criterion_151",
     "evaluate_pmda_criterion_151_from_admitted_history",
+    "load_admitted_fda_activity_projection",
+    "project_source_verified_fda_activity_history",
 ]
