@@ -46,7 +46,7 @@ def _message_xml(*, sequence, contexts, documents):
 def _package(tmp_path, monkeypatch, sequences):
     root = tmp_path / "package"
     manifest_entries = []
-    for sequence, *,contexts, documents in sequences:
+    for sequence, contexts, documents in sequences:
         folder = root / str(sequence)
         folder.mkdir(parents=True)
         xml_path = folder / "submissionunit.xml"
