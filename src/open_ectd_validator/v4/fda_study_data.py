@@ -947,6 +947,7 @@ def validate_fda_v4_criterion_518(
         family_files: dict[tuple[str, str], dict[str, Path]] = {}
         define_files: dict[tuple[str, str], set[Path]] = {}
         root_defines: dict[str, set[Path]] = {}
+        ambiguous_root_define_studies: set[str] = set()
 
         for context in message.submission_unit.context_of_use:
             if context.status_code != "active":
@@ -1015,6 +1016,7 @@ def validate_fda_v4_criterion_518(
                 if current_study == study_id
             }
             if len(families) != 1:
+                ambiguous_root_define_studies.add(study_id)
                 unevaluable.append(
                     f"{message_file.name}: root-level define.xml for Study Id {study_id!r} cannot be associated unambiguously with one SEND, SDTM or ADaM family."
                 )
@@ -1037,7 +1039,7 @@ def validate_fda_v4_criterion_518(
                     source="FDA Specifications for eCTD v4.0 Validation Criteria v1.7, US-eCTD4-518.",
                     technical_detail=f"study_id={study_id}; family={family}; required_dataset={required_dataset}",
                 ))
-            if not define_files.get((study_id, family)):
+            if not define_files.get((study_id, family)) and study_id not in ambiguous_root_define_studies:
                 findings.append(Finding(
                     rule_id="US-eCTD4-518",
                     severity="ERROR",
