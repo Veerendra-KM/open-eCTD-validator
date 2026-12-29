@@ -79,3 +79,24 @@ Therefore:
 ## 7. Decision
 
 **Lifecycle-aware PMDA 151 implementation is source-gated, not ready for an unqualified code change.** The current official ICH support documentation gives clear lifecycle concepts, but the exact current v1.7 and PMDA multi-file CSR mapping must be verified before the evaluator changes its population semantics. Preserve fail-closed behavior until that evidence is obtained.
+
+
+## 8. PMDA JP-eCTD4-151 multi-file CSR mapping (verified 2026-12-29)
+
+The current PMDA JP Check Items List v1.6.0.0 defines JP-eCTD4-151 on page 33. It requires the study ID/title keyword code and codeSystem to match, and requires the listed Context of Use / ICH Study Group Order / indication information, including presence or absence, to match against at least one corresponding CSR Context of Use. The note says a type-b initial submission does not contain the corresponding CSR CoU; the comparison is therefore due at the later type-c submission.
+
+The PMDA JP Implementation Guide v1.6.0, section 12.1 (page 78), explicitly distinguishes:
+- A one-file CSR: assign `ich_document_type_2`.
+- A multi-file CSR: assign each file an ICH Document Type whose E3-Reference column identifies the relevant CSR section.
+
+The same guide, section 11 (page 76), clarifies that where multiple reports correspond to electronic study data, only one of the CoUs referencing those reports needs to match the specified criteria. Section 12.2 describes Context Groups as one or more CoUs and their referenced Documents.
+
+The evaluator now recognizes the PMDA-published E3-Reference document-type codes `ich_document_type_3` through `ich_document_type_24`, plus `ich_document_type_44`, alongside the one-file code `ich_document_type_2`. This list is explicit rather than a broad prefix match, so unrelated or unknown document types are not silently treated as CSR evidence. Every code is still required to exist and be active in the loaded ICH document vocabulary.
+
+Sources:
+- PMDA JP Check Items List v1.6.0.0, JP-eCTD4-151, page 33: https://www.pmda.go.jp/files/000275744.pdf
+- PMDA JP Implementation Guide v1.6.0, sections 11 and 12.1-12.2, pages 76-78: https://www.pmda.go.jp/files/000274433.pdf
+- PMDA eCTD v4.0 vendor Q&A, Q4-2 and ICH Document Type/E3-Reference table: https://www.pmda.go.jp/files/000237177.pdf
+- PMDA M5 CSR document-type presentation, including document-type codes 18-24 and 44: https://www.pmda.go.jp/files/000267858.pdf
+
+**Boundary:** This implements CSR CoU classification for the criterion. It does not claim complete multi-sequence lifecycle selection, full E3-reference metadata ingestion from the ICH workbook, or PMDA acceptance equivalence. The evaluator still requires the caller to establish complete application history.
