@@ -60,7 +60,7 @@ The table below is current. 39 criteria have scoped independent pre-checks; US-e
 | US-eCTD4-520 | A 2253 submission includes the most current Product Labeling in section 1.14.6 | High Error | not_implemented |
 | US-eCTD4-521 | The only valid FDA Form to include in a Promotional Labeling Submission is a 2253 | High Error | not_implemented |
 | US-eCTD4-522 | The Keyword code for issue-date is missing | Warning | partial |
-| US-eCTD4-523 | Promotional Material Issue Date Format is incorrect | Warning | not_implemented |
+| US-eCTD4-523 | Promotional Material Issue Date Format is incorrect | Warning | partial |
 | US-eCTD4-525 | Submission is not an eCTD | High Error | not_implemented |
 | US-eCTD4-526 | Fillable form not included | High Error | not_implemented |
 | US-eCTD4-527 | File does not contain a valid file extension | Warning | implemented_independent_precheck |
@@ -1016,6 +1016,23 @@ missing vocabulary evidence is not-evaluable, not a pass.
 
 Source: FDA Specifications for eCTD v4.0 Validation Criteria v1.7,
 US-eCTD4-522, and FDA eCTD v4.0 Technical Conformance Guide v1.5.
+
+## US-eCTD4-523 promotional material issue-date format pre-check
+
+US-eCTD4-523 has a partial Warning-level pre-check (effective 2024-09-16).
+When the official FDA Regional CV v1.2 ZIP is supplied, the evaluator resolves
+promotional Submission Type, promotional-material-doc-type=promotional 2253,
+the Material Context of Use and the issue-date keyword type. For each active
+Material Context carrying an issue-date value, it checks that the Keyword
+Definition display name is an eight-digit YYYYMMDD value and a valid calendar
+date. Missing issue-date keywords remain the separate US-eCTD4-522 finding.
+
+Boundary: this is a message-local pre-check. It does not establish complete
+FDA application history or verify the underlying real-world issue date.
+Ambiguous or missing vocabulary evidence is not-evaluable, not a pass.
+
+Source: FDA Specifications for eCTD v4.0 Validation Criteria v1.7,
+US-eCTD4-523, and FDA eCTD v4.0 Technical Conformance Guide v1.5.
 
 ## US-eCTD4-516 study start-date Trial Summary pre-check
 
