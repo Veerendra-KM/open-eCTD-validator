@@ -6,6 +6,8 @@ guessing from filenames, titles, or literal code values.
 """
 from __future__ import annotations
 
+import hashlib
+import json
 import re
 import zipfile
 from datetime import datetime
@@ -627,8 +629,9 @@ def validate_fda_v4_criterion_520(
     submission_root: str | Path,
     fda_cv_package_path: str | Path | None,
     history_manifest_path: str | Path | None,
+    approved_label_baseline_path: str | Path | None = None,
 ) -> RuleHandlerOutcome:
-    """Check that a 2253 submission contains Product Labeling in FDA section 1.14.6.
+    """Check Product Labeling placement and optionally compare an attested approved-label baseline.
 
     This is a presence/reference pre-check only. It cannot authenticate that the
     submitted labeling content is the latest approved labeling without an
@@ -804,13 +807,114 @@ def validate_fda_v4_criterion_520(
             ),
         )
 
+    if approved_label_baseline_path:
+        baseline_input = Path(approved_label_baseline_path).expanduser()
+        baseline_file = baseline_input if baseline_input.is_absolute() else root / baseline_input
+        if baseline_file.is_symlink() or not baseline_file.is_file():
+            return RuleHandlerOutcome(
+                "not_evaluable",
+                detail="Approved-label baseline is missing or is a symbolic link.",
+            )
+        try:
+            baseline = json.loads(baseline_file.read_text(encoding="utf-8"))
+        except (OSError, UnicodeError, json.JSONDecodeError) as exc:
+            return RuleHandlerOutcome(
+                "not_evaluable",
+                detail=f"Approved-label baseline could not be read as UTF-8 JSON: {exc}",
+            )
+        required_text = (
+            "application_id", "approved_label_version", "approval_date",
+            "source_reference", "attested_by", "attested_at",
+        )
+        if not isinstance(baseline, dict) or baseline.get("schema_version") != 1:
+            return RuleHandlerOutcome(
+                "not_evaluable",
+                detail="Approved-label baseline must be a JSON object with schema_version 1.",
+            )
+        if any(not isinstance(baseline.get(key), str) or not baseline[key].strip() for key in required_text):
+            return RuleHandlerOutcome(
+                "not_evaluable",
+                detail="Approved-label baseline is missing required identity, version, approval, provenance or attestation fields.",
+            )
+        if baseline["application_id"] != admission.application_id:
+            return RuleHandlerOutcome(
+                "not_evaluable",
+                detail="Approved-label baseline application_id does not match the admitted FDA application history.",
+            )
+        try:
+            datetime.fromisoformat(baseline["approval_date"])
+            datetime.fromisoformat(baseline["attested_at"].replace("Z", "+00:00"))
+        except ValueError:
+            return RuleHandlerOutcome(
+                "not_evaluable",
+                detail="Approved-label baseline approval_date and attested_at must be valid ISO-8601 dates/timestamps.",
+            )
+        entries = baseline.get("documents")
+        if not isinstance(entries, list) or not entries:
+            return RuleHandlerOutcome(
+                "not_evaluable",
+                detail="Approved-label baseline documents must be a non-empty list.",
+            )
+        expected = {}
+        for entry in entries:
+            if not isinstance(entry, dict):
+                return RuleHandlerOutcome("not_evaluable", detail="Approved-label baseline document entries must be JSON objects.")
+            name, digest = entry.get("file_name"), entry.get("sha256")
+            if not isinstance(name, str) or not name.strip() or Path(name).name != name:
+                return RuleHandlerOutcome("not_evaluable", detail="Baseline file_name values must be non-empty base names.")
+            if not isinstance(digest, str) or not re.fullmatch(r"[0-9a-fA-F]{64}", digest):
+                return RuleHandlerOutcome("not_evaluable", detail=f"Baseline SHA-256 is invalid for {name!r}.")
+            if name in expected:
+                return RuleHandlerOutcome("not_evaluable", detail=f"Approved-label baseline contains duplicate file_name {name!r}.")
+            expected[name] = digest.lower()
+
+        comparisons = []
+        for _context, document, target in usable_references:
+            name = target.name
+            if name not in expected:
+                comparisons.append((name, None, None))
+                continue
+            digest = hashlib.sha256(target.read_bytes()).hexdigest()
+            comparisons.append((name, digest, expected[name]))
+        mismatches = [item for item in comparisons if item[2] is None or item[1] != item[2]]
+        if mismatches:
+            details = "; ".join(
+                f"{name}: " + ("not listed in baseline" if expected_digest is None else f"SHA-256 {actual} does not match approved baseline {expected_digest}")
+                for name, actual, expected_digest in mismatches
+            )
+            return RuleHandlerOutcome(
+                "evaluated",
+                findings=(Finding(
+                    rule_id="US-eCTD4-520",
+                    severity="ERROR",
+                    message="Product Labeling in the latest promotional 2253 submission does not match the attested approved-label baseline.",
+                    path=message_path.relative_to(root).as_posix(),
+                    recommendation="Reconcile the submitted Product Labeling files against the controlled, currently approved labeling baseline and update the submission or baseline evidence as appropriate.",
+                    category="FDA eCTD v4.0 promotional-material validation",
+                    source="FDA Specifications for eCTD v4.0 Validation Criteria v1.7, US-eCTD4-520.",
+                    technical_detail=(
+                        f"Baseline version {baseline['approved_label_version']} approved {baseline['approval_date']}; "
+                        f"source {baseline['source_reference']}; attested by {baseline['attested_by']} "
+                        f"at {baseline['attested_at']}. " + details
+                    ),
+                ),),
+                detail="At least one Product Labeling file differs from, or is absent in, the operator-attested approved-label baseline.",
+            )
+        return RuleHandlerOutcome(
+            "evaluated",
+            detail=(
+                f"Compared {len(comparisons)} Product Labeling file(s) against approved-label baseline "
+                f"{baseline['approved_label_version']} ({baseline['approval_date']}); all SHA-256 values match. "
+                "The baseline is operator-attested and its source reference is recorded, but the validator "
+                "does not independently authenticate the approval authority or baseline provenance."
+            ),
+        )
+
     return RuleHandlerOutcome(
         "evaluated",
         detail=(
             f"Found {len(usable_references)} active Product Labeling document reference(s) "
             f"in section 1.14.6 of the latest promotional 2253 sequence {sequence}. "
-            "Boundary: this pre-check verifies section placement and package-local reference "
-            "resolution only; it cannot authenticate that the document content is the latest "
-            "approved labeling or compare it with an external approved-label baseline."
+            "No approved-label baseline was supplied, so content currency was not assessed."
         ),
     )
