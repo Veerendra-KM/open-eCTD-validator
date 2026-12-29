@@ -24,6 +24,7 @@ from .context_lifecycle import (
     V4ContextEvent,
     V4ContextLifecycleProjection,
     project_current_contexts,
+    project_admitted_application_history,
 )
 from .history_replay import (
     V4ArchivedApplicationHistory,
@@ -226,6 +227,7 @@ __all__ = [
     "V4ContextEvent",
     "V4ContextLifecycleProjection",
     "project_current_contexts",
+    "project_admitted_application_history",
     "select_pmda_oid_for_application",
     "JapanOIDSelection",
     "JapanOIDRegistration",
