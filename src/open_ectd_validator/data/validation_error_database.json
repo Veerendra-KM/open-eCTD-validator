@@ -1,6 +1,6 @@
 {
   "schema_version": "open-ectd-validation-error-database/1.0",
-  "database_version": "2026.12.29.3",
+  "database_version": "2026.12.29.4",
   "description": "Curated, versioned offline diagnostic knowledge base. Diagnostic entries document application diagnostics; regulatory_rules are separate reference records and do not imply executable coverage.",
   "diagnostics": [
     {
@@ -1466,6 +1466,32 @@
       ],
       "source_references": [
         "FDA Specifications for eCTD v4.0 Validation Criteria v1.7, US-eCTD4-521."
+      ],
+      "implementation_refs": [
+        "src/open_ectd_validator/v4/fda_promotional.py"
+      ]
+    },
+    {
+      "code": "FDA_2253_PRODUCT_LABELING_MISSING",
+      "title": "Promotional 2253 submission lacks Product Labeling in section 1.14.6",
+      "description": "The latest promotional 2253 Submission Unit has no active FDA Product Labeling Context of Use in section 1.14.6 with a safe, resolvable package-local document reference.",
+      "category": "fda_promotional_material",
+      "severity": "high",
+      "status": "active",
+      "authorities": [
+        "FDA"
+      ],
+      "ectd_versions": [
+        "4.0"
+      ],
+      "detection_stage": "message_semantics",
+      "remediation": [
+        "Include the current Product Labeling document under FDA Module 1 section 1.14.6 in the Promotional Labeling submission.",
+        "Ensure the Product Labeling Context of Use uses the official FDA Regional CV code and references a package-local document.",
+        "Verify the submitted labeling against the latest approved product labeling; this pre-check does not authenticate content currency."
+      ],
+      "source_references": [
+        "FDA Specifications for eCTD v4.0 Validation Criteria v1.7, US-eCTD4-520."
       ],
       "implementation_refs": [
         "src/open_ectd_validator/v4/fda_promotional.py"
