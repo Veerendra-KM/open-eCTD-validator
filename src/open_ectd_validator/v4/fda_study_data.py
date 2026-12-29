@@ -9,6 +9,8 @@ from ..models import Finding
 from ..rule_engine import RuleHandlerOutcome
 from .ich_cv_package import load_ich_cv_package, _sender_defined_keyword_types
 from .message_parser import parse_v4_message
+from .context_lifecycle import project_current_contexts
+from .fda_history_admission import admit_fda_v4_history
 
 def _xml_root(path: Path) -> etree._Element:
     parser = etree.XMLParser(resolve_entities=False, no_network=True, load_dtd=False, recover=False, huge_tree=False)
@@ -249,18 +251,27 @@ def validate_fda_v4_criterion_555(
 def validate_fda_v4_criterion_519(
     submission_root: str | Path,
     ich_cv_package_path: str | Path | None,
+    history_manifest_path: str | Path | None = None,
 ) -> RuleHandlerOutcome:
-    """Pre-check active duplicate XPT filename/title pairs within each message.
+    """Check duplicate active study datasets over an admitted application history.
 
-    This is deliberately partial: a submission package without an admitted
-    application-history projection cannot establish the complete active
-    Context of Use state across earlier sequences.
+    The FDA criterion is history-wide. A single-sequence scan is not sufficient
+    because active Contexts of Use persist until suspended or replaced.
     """
     root = Path(submission_root).expanduser().resolve()
     if ich_cv_package_path is None:
         return RuleHandlerOutcome(
             "not_evaluable",
-            detail="US-eCTD4-519 requires the official ICH CV package to resolve Study Id and Study Title keyword types.",
+            detail="US-eCTD4-519 requires the official ICH CV package to resolve Study Id keyword types.",
+        )
+    if history_manifest_path is None:
+        return RuleHandlerOutcome(
+            "not_evaluable",
+            detail=(
+                "US-eCTD4-519 requires an admitted FDA application-history manifest. "
+                "A local single-sequence scan cannot establish the complete active "
+                "Context of Use state."
+            ),
         )
     try:
         ich_package = load_ich_cv_package(ich_cv_package_path)
@@ -270,97 +281,140 @@ def validate_fda_v4_criterion_519(
             detail=f"The selected ICH CV package could not be loaded for US-eCTD4-519: {exc}",
         )
 
-    message_files = _sequence_messages(root)
-    if not message_files:
+    manifest = Path(history_manifest_path).expanduser()
+    if not manifest.is_absolute():
+        manifest = root / manifest
+    admission = admit_fda_v4_history(root, manifest)
+    if not admission.admitted:
+        details = "; ".join(f"{issue.code}: {issue.message}" for issue in admission.issues)
         return RuleHandlerOutcome(
             "not_evaluable",
-            detail="No regular submissionunit.xml was found in a numeric sequence folder.",
+            detail="FDA application history admission failed; US-eCTD4-519 was blocked. " + details,
         )
 
-    findings: list[Finding] = []
+    messages = []
+    try:
+        for message_path in admission.message_files:
+            message = parse_v4_message(message_path, implementation_guide_version="1.7")
+            if not message.application_id.strip() or message.application_id != admission.application_id:
+                raise ValueError(
+                    f"Manifest application_id does not match parsed XML application identity in "
+                    f"{message_path.relative_to(root)}."
+                )
+            sequence = message.submission_unit.sequence_number
+            if sequence is None or sequence not in admission.sequence_numbers:
+                raise ValueError(
+                    f"Parsed sequence number is absent from the admitted inventory in {message_path.relative_to(root)}."
+                )
+            if message_path.parent.name.isdigit() and int(message_path.parent.name) != sequence:
+                raise ValueError(
+                    f"Parsed sequence number does not match its folder in {message_path.relative_to(root)}."
+                )
+            messages.append(message)
+    except (OSError, ValueError, etree.XMLSyntaxError) as exc:
+        return RuleHandlerOutcome(
+            "not_evaluable",
+            detail=f"An admitted Submission Unit message could not be reconciled: {exc}",
+        )
+
+    lifecycle = project_current_contexts(messages)
+    if lifecycle.status != "resolved":
+        return RuleHandlerOutcome(
+            "not_evaluable",
+            detail="Context of Use lifecycle projection failed; no history-wide duplicate claim was made. "
+            + "; ".join(lifecycle.errors),
+        )
+
+    sender_types_by_message = {
+        message.message_id: _sender_defined_keyword_types(
+            _xml_root(message_path), ich_package
+        )
+        for message_path, message in zip(admission.message_files, messages)
+    }
+    grouped: dict[tuple[str, str, str], dict[str, Path]] = {}
     unevaluable: list[str] = []
     evaluated_datasets = 0
 
-    for message_file in message_files:
-        sequence_root = message_file.parent.resolve()
-        try:
-            message = parse_v4_message(message_file, implementation_guide_version="1.7")
-            sender_types = _sender_defined_keyword_types(_xml_root(message_file), ich_package)
-        except (OSError, ValueError, etree.XMLSyntaxError) as exc:
-            unevaluable.append(f"{message_file.name}: message could not be parsed ({exc}).")
+    for event in lifecycle.current_contexts:
+        context = event.context
+        message = event.message
+        sender_types = sender_types_by_message.get(message.message_id, {})
+        study_ids = _study_keyword_values(context, ich_package, sender_types)
+        if len(study_ids) != 1:
+            unevaluable.append(
+                f"Active Context of Use {context.context_of_use_id!r} in sequence "
+                f"{event.sequence_number} has {len(study_ids)} resolvable Study Id values."
+            )
             continue
+        documents = {
+            item.document_id: item
+            for item in message.submission_unit.document_references
+        }
+        document = documents.get(context.document_reference_id or "")
+        if document is None or document.file_path is None:
+            unevaluable.append(
+                f"Active Context of Use {context.context_of_use_id!r} has no resolvable Document Reference."
+            )
+            continue
+        if document.file_path.suffix.casefold() != ".xpt":
+            continue
+        sequence_root = root / str(event.sequence_number)
+        target = _safe_document_path(sequence_root, root, document.file_path)
+        if target is None:
+            unevaluable.append(
+                f"Active XPT path {str(document.file_path)!r} in sequence {event.sequence_number} "
+                "is missing, unsafe, or outside the package."
+            )
+            continue
+        title = (document.title or "").strip()
+        if not title:
+            unevaluable.append(
+                f"Active XPT document {document.document_id!r} in sequence {event.sequence_number} has no usable title."
+            )
+            continue
+        study_id = study_ids[0]
+        key = (study_id.casefold(), target.name.casefold(), title.casefold())
+        grouped.setdefault(key, {})[target.resolve().as_posix()] = target
+        evaluated_datasets += 1
 
-        documents = {item.document_id: item for item in message.submission_unit.document_references}
-        grouped: dict[tuple[str, str, str], list[tuple[str, Path]]] = {}
-        for context in message.submission_unit.context_of_use:
-            if context.status_code != "active":
-                continue
-            document = documents.get(context.document_reference_id or "")
-            if document is None or document.file_path is None:
-                continue
-            if document.file_path.suffix.casefold() != ".xpt":
-                continue
-
-            study_ids = _study_keyword_values(context, ich_package, sender_types)
-            if len(study_ids) != 1:
-                unevaluable.append(
-                    f"{message_file.name}: active XPT Context of Use {context.context_of_use_id!r} "
-                    f"has {len(study_ids)} resolvable Study Id values; exactly one is required."
-                )
-                continue
-            if not document.title or not document.title.strip():
-                unevaluable.append(
-                    f"{message_file.name}: active XPT document {document.document_id!r} has no usable document title."
-                )
-                continue
-            target = _safe_document_path(sequence_root, root, document.file_path)
-            if target is None:
-                unevaluable.append(
-                    f"{message_file.name}: active XPT path {str(document.file_path)!r} is missing, unsafe, or outside the package."
-                )
-                continue
-
-            study_id = study_ids[0]
-            key = (study_id, target.name, document.title.strip())
-            grouped.setdefault(key, []).append((document.document_id, target))
-            evaluated_datasets += 1
-
-        for (study_id, filename, title), references in grouped.items():
-            distinct = {}
-            for _document_id, target in references:
-                distinct.setdefault(target.resolve().as_posix(), target)
-            if len(distinct) < 2:
-                continue
-            paths = sorted(target.relative_to(root).as_posix() for target in distinct.values())
-            findings.append(Finding(
-                rule_id="US-eCTD4-519",
-                severity="WARNING",
-                message=(
-                    f"Study {study_id!r} has {len(distinct)} active XPT document references "
-                    f"with the same filename {filename!r} and document title {title!r}."
-                ),
-                path=paths[0],
-                recommendation=(
-                    "Ensure that no more than one dataset with the same filename and document "
-                    "title is active for the study. Replace or suspend the duplicate Context of Use."
-                ),
-                category="FDA eCTD v4.0 study-data validation",
-                source="FDA Specifications for eCTD v4.0 Validation Criteria v1.7, US-eCTD4-519.",
-                technical_detail="Duplicate package paths: " + ", ".join(paths),
-            ))
+    findings: list[Finding] = []
+    for (study_key, filename, title), distinct in grouped.items():
+        if len(distinct) < 2:
+            continue
+        paths = sorted(target.relative_to(root).as_posix() for target in distinct.values())
+        findings.append(Finding(
+            rule_id="US-eCTD4-519",
+            severity="WARNING",
+            message=(
+                f"Study {study_key!r} has {len(distinct)} active datasets with the same "
+                f"filename {filename!r} and document title {title!r}."
+            ),
+            path=paths[0],
+            recommendation=(
+                "Ensure that no more than one dataset with the same filename and document "
+                "title is active for the study. Suspend or replace the superseded Context of Use."
+            ),
+            category="FDA eCTD v4.0 study-data validation",
+            source="FDA Specifications for eCTD v4.0 Validation Criteria v1.7, US-eCTD4-519.",
+            technical_detail="Active package paths: " + ", ".join(paths),
+        ))
 
     detail = (
-        "This partial pre-check examines active XPT references within each supplied "
-        "submissionunit.xml. Complete active Context of Use state across prior sequences "
-        "requires an admitted application-history projection and is not claimed here."
+        "Evaluated current active Contexts of Use across the explicitly admitted "
+        "application history. The manifest verifies local inventory and SHA-256 "
+        "integrity against an operator attestation; it does not independently "
+        "authenticate the attester or prove the inventory was transmitted to FDA."
     )
     if unevaluable:
         detail += " " + " ".join(unevaluable[:10])
         if len(unevaluable) > 10:
             detail += f" Additional unevaluable items: {len(unevaluable) - 10}."
     if evaluated_datasets == 0:
-        detail += " No active XPT documents with an unambiguous Study Id and title were evaluable."
-    return RuleHandlerOutcome("not_evaluable", findings=tuple(findings), detail=detail)
+        return RuleHandlerOutcome(
+            "not_evaluable",
+            detail=detail + " No active XPT documents with an unambiguous Study Id and title were evaluable.",
+        )
+    return RuleHandlerOutcome("evaluated", findings=tuple(findings), detail=detail)
 
 
 STUDY_START_DATE_HEADINGS = {
