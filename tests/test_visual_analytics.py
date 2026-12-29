@@ -7,6 +7,7 @@ from PySide6.QtCharts import QChart
 from open_ectd_validator.visual_analytics import (
     VisualAnalyticsDialog, _line_chart, _module_chart, _reviewer_chart, _rule_chart,
     _lifecycle_timeline_chart, _application_comparison_chart,
+    _authority_hotspot_chart,
 )
 from open_ectd_validator.dashboard import build_dashboard_metrics
 
@@ -89,6 +90,10 @@ def _portfolio_metrics():
             "persistent_in_latest_snapshot": 0,
             "not_reproduced_in_latest_snapshot": 1, "observed_once": 1,
         },
+        "authority_rule_hotspots": [{
+            "authority": "FDA", "rule_id": "FDA-CRIT-1306",
+            "occurrences": 4, "affected_projects": 2, "projects": ["P1", "P2"],
+        }],
         "remediation_effectiveness": {
             "plans": 1, "approved": 1, "verified": 1,
             "reproduced_after_action": 0, "not_reproduced_after_action": 1,
@@ -111,6 +116,8 @@ def test_lifecycle_chart_builders_return_qcharts():
     portfolio = _portfolio_metrics()
     assert isinstance(_lifecycle_timeline_chart(portfolio["sequence_lifecycle"]), QChart)
     assert isinstance(_application_comparison_chart(portfolio), QChart)
+    assert isinstance(_authority_hotspot_chart(portfolio), QChart)
+    assert len(_authority_hotspot_chart(portfolio).series()) == 1
     assert len(_lifecycle_timeline_chart(portfolio["sequence_lifecycle"]).series()) == 3
     comparison = _application_comparison_chart(portfolio)
     assert comparison.series()[0].barSets()[0].at(1) == 5
@@ -120,9 +127,12 @@ def test_portfolio_lifecycle_tab_filters_by_application_and_state():
     _app()
     reports, store, _ = _metrics()
     dialog = VisualAnalyticsDialog(reports, store, portfolio_metrics=_portfolio_metrics())
-    assert dialog.tabs.count() == 8
+    assert dialog.tabs.count() == 9
     assert dialog.tabs.tabText(6) == "Application lifecycle"
-    assert dialog.tabs.tabText(7) == "Remediation effectiveness"
+    assert dialog.tabs.tabText(7) == "Authority hotspots"
+    assert dialog.tabs.tabText(8) == "Remediation effectiveness"
+    assert dialog.authority_hotspot_table.rowCount() == 1
+    assert dialog.authority_hotspot_table.item(0, 1).text() == "FDA-CRIT-1306"
     assert dialog.remediation_table.rowCount() == 1
     assert dialog.remediation_table.item(0, 10).text() == "Not reproduced after action"
     assert dialog.lifecycle_table.rowCount() == 3
