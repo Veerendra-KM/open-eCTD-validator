@@ -931,7 +931,7 @@ rules:
     title: FDA promotional labeling submissions permit only Form FDA 2253
     status: partial
     regulatory_criterion: true
-    regulatory_severity: High Error - CDER
+    regulatory_severity: High Error
     effective_date: "2024-09-16"
     description: >
       When the FDA Regional CV v1.2 package is supplied, resolves promotional
