@@ -1,6 +1,6 @@
 # FDA eCTD v4.0 Validation Coverage Programme
 
-## Source baseline verified on 2026-12-24
+## Source baseline verified on 2026-12-29
 
 This programme uses the FDA-published versions in force on the verification date:
 
@@ -1210,3 +1210,12 @@ completeness, supported-version eligibility, or authority acceptance. FDA's
 published guidance currently identifies v3.2.2 and v4.0 as supported formats;
 the separate version and regional checks remain responsible for those
 requirements.
+
+
+## 2026-12-29 implementation refresh
+
+The FDA v4.0 criterion ledger now records **49 of 63** FDA-specific criterion entries as scoped independent pre-checks, **11 partial**, and **3 not implemented**. These labels are not equivalent to full FDA validation coverage or regulator acceptance. A criterion marked implemented_independent_precheck has only the specific behavior and boundary documented for that criterion.
+
+PR #201 added US-eCTD4-525 format recognition. Its PR-head Python tests and container build passed before merge. The main-branch Python CI, container publication and pinned FDA reference sync were running after merge at the time of this refresh. The implementation recognizes package backbone shape only and does not replace schema, regional, version eligibility, lifecycle or package completeness validation.
+
+Current FDA baseline checked against FDA Validation Criteria v1.7 (support begins 2026-10-16), Regional eCTD v4.0 Module 1 IG v1.9 and Regional CV package v1.2 (support begins 2026-09-28), Technical Conformance Guide v1.5 and File Format Specification v9.3. Recheck the official FDA standards page before each release because source versions and support dates can change.
