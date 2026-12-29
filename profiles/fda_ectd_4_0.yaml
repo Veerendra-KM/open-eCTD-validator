@@ -938,10 +938,10 @@ rules:
       application-history manifest. Identifies the latest promotional 2253
       Submission Unit and checks for an active Product Labeling Context of Use
       in FDA section 1.14.6 with a safe, resolvable package-local Document
-      Reference. This remains partial: it verifies section placement and
-      reference presence, but cannot authenticate that the referenced content
-      is the latest approved labeling or compare it with an external approved-
-      label baseline.
+      Reference. When an operator-attested approved-label baseline is supplied,
+      the evaluator compares SHA-256 digests and application identity. This
+      remains partial because the validator cannot independently authenticate
+      the approval authority or provenance of the operator-supplied baseline.
     source_ids: [fda_validation_criteria, fda_regional_controlled_vocabulary, fda_technical_conformance]
 
   - rule_id: US-eCTD4-521
