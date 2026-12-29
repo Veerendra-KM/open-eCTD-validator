@@ -36,6 +36,8 @@ def _parser() -> argparse.ArgumentParser:
     parser.add_argument("--fail-on", choices=("error", "warning", "never"), default="error")
     parser.add_argument("--jp-ectd-type", choices=("a", "b", "c"))
     parser.add_argument("--application-type", choices=("NDA", "BLA", "ANDA", "Commercial IND"))
+    parser.add_argument("--fda-submission-purpose", choices=("application", "annual-report", "promotional"), help="FDA Form 2252/2253 applicability context")
+    parser.add_argument("--fda-center", choices=("CDER", "CBER"), help="FDA center, required to evaluate CBER-only Form 2253 applicability")
     parser.add_argument("--as-of", help="effective-date clock, YYYY-MM-DD")
     for flag, destination in _PATH_OPTIONS:
         parser.add_argument(flag, dest=destination)
@@ -64,6 +66,8 @@ def main(argv: list[str] | None = None) -> int:
             args.submission, profile_path=profile_path, execution_log=execution_log,
             jp_ectd_type=args.jp_ectd_type, as_of_date=args.as_of,
             application_type=args.application_type,
+            fda_submission_purpose=args.fda_submission_purpose,
+            fda_center=args.fda_center,
             **{name: getattr(args, name) for _, name in _PATH_OPTIONS},
         )
         report = build_report(findings, args.submission)
