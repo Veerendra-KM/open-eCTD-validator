@@ -1,6 +1,6 @@
 {
   "schema_version": "open-ectd-validation-error-database/1.0",
-  "database_version": "2026.12.29.1",
+  "database_version": "2026.12.29.2",
   "description": "Curated, versioned offline diagnostic knowledge base. Diagnostic entries document application diagnostics; regulatory_rules are separate reference records and do not imply executable coverage.",
   "diagnostics": [
     {
@@ -1416,6 +1416,31 @@
       ],
       "source_references": [
         "FDA Specifications for eCTD v4.0 Validation Criteria v1.7, US-eCTD4-522."
+      ],
+      "implementation_refs": [
+        "src/open_ectd_validator/v4/fda_promotional.py"
+      ]
+    },
+    {
+      "code": "FDA_PROMOTIONAL_ISSUE_DATE_FORMAT_INVALID",
+      "title": "Promotional material issue-date format is invalid",
+      "description": "An active Material Context of Use in a promotional 2253 submission references an issue-date Keyword Definition whose display name is not a valid calendar date in YYYYMMDD format.",
+      "category": "fda_promotional_material",
+      "severity": "medium",
+      "status": "active",
+      "authorities": [
+        "FDA"
+      ],
+      "ectd_versions": [
+        "4.0"
+      ],
+      "detection_stage": "message_semantics",
+      "remediation": [
+        "Set the issue-date Keyword Definition display name to an eight-digit YYYYMMDD value.",
+        "Confirm that the date is a valid calendar date and that the referenced keyword is the FDA issue-date type."
+      ],
+      "source_references": [
+        "FDA Specifications for eCTD v4.0 Validation Criteria v1.7, US-eCTD4-523."
       ],
       "implementation_refs": [
         "src/open_ectd_validator/v4/fda_promotional.py"
