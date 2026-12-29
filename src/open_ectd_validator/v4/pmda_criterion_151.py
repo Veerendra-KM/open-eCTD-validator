@@ -13,6 +13,17 @@ from .ich_cv_package import ICHCVPackage
 from .models import V4ContextOfUse, V4Message
 
 
+# PMDA JP IG v1.6.0, section 12.1: codes whose ICH Document Type
+# E3-Reference identifies a CSR section. Code 2 is the one-file legacy CSR.
+# The multi-file section codes are explicitly enumerated in PMDA's published
+# ICH Document Type/E3-Reference examples; do not infer CSR status from any
+# arbitrary document-type code.
+CSR_E3_REFERENCE_DOCUMENT_TYPE_CODES = frozenset(
+    {f"ich_document_type_{number}" for number in range(3, 25)}
+    | {"ich_document_type_44"}
+)
+
+
 @dataclass(frozen=True, slots=True)
 class PMDA151Evaluation:
     status: str
@@ -289,7 +300,7 @@ def evaluate_pmda_criterion_151(
                     evaluated_data_contexts=len(electronic),
                     evidence=evidence,
                 )
-            if document_code == "ich_document_type_2":
+            if document_code == "ich_document_type_2" or document_code in CSR_E3_REFERENCE_DOCUMENT_TYPE_CODES:
                 csr_contexts.append((message, context, typed))
 
     if not csr_contexts:
@@ -368,7 +379,7 @@ def evaluate_pmda_criterion_151(
     if unmatched:
         return PMDA151Evaluation(
             "fail",
-            "No corresponding single-file CSR CoU matched the required study ID/title, Context of Use, study-group-order, and indication evidence for every electronic study-data CoU.",
+            "No corresponding single-file or E3-Reference multi-file CSR CoU matched the required study ID/title, Context of Use, study-group-order, and indication evidence for every electronic study-data CoU.",
             application_id,
             evaluated_data_contexts=len(electronic),
             matching_csr_contexts=matches,
@@ -376,7 +387,7 @@ def evaluate_pmda_criterion_151(
         )
     return PMDA151Evaluation(
         "pass",
-        "Every identified electronic study-data CoU has at least one corresponding single-file CSR CoU matching the required PMDA 151 coded evidence.",
+        "Every identified electronic study-data CoU has at least one corresponding single-file or E3-Reference multi-file CSR CoU matching the required PMDA 151 coded evidence.",
         application_id,
         evaluated_data_contexts=len(electronic),
         matching_csr_contexts=matches,
