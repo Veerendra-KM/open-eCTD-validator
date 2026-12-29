@@ -94,7 +94,7 @@ def _resolve_cv_evidence(package_path: str | Path) -> dict:
     keyword_list, keyword_rows = _select_list(
         lists,
         filename_terms=("keyword", "definition", "type"),
-        label_predicate=lambda label: "issue-date" in label and "promotional-material-doc-type" in label,
+        label_predicate=lambda label: "issue-date" in label and "promotional-material" in label and ("doc-type" in label or "document-type" in label),
     )
     context_list, context_rows = _select_list(
         lists,
@@ -103,7 +103,7 @@ def _resolve_cv_evidence(package_path: str | Path) -> dict:
     )
     promotional_list, promotional_rows = _select_list(
         lists,
-        filename_terms=("promotional", "document", "type"),
+        filename_terms=("promotional",),
         label_predicate=lambda label: label == "promotional-2253",
     )
     issue_rows = [row for row in keyword_rows if "issue-date" in _norm(row["label"])]
@@ -248,8 +248,8 @@ def validate_fda_v4_criterion_522(
 
     if applicable_messages == 0 and not unevaluable:
         return RuleHandlerOutcome(
-            "not_evaluable",
-            detail="No applicable FDA Promotional Labeling Advertising submission with resolved 2253 evidence was found.",
+            "not_applicable",
+            detail="No applicable FDA Promotional Labeling Advertising submission was found.",
         )
     if evaluated_materials == 0 and not findings:
         return RuleHandlerOutcome(
