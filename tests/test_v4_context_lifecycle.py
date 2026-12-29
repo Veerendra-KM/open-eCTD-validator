@@ -1,4 +1,8 @@
-from open_ectd_validator.v4.context_lifecycle import project_current_contexts
+from open_ectd_validator.v4.application_history import V4ApplicationHistory, snapshot_message
+from open_ectd_validator.v4.context_lifecycle import (
+    project_admitted_application_history,
+    project_current_contexts,
+)
 from open_ectd_validator.v4.models import V4ContextOfUse, V4Message, V4SubmissionUnit
 
 
@@ -22,6 +26,56 @@ def test_projection_allows_sparse_lifecycle_message_sequences_when_history_is_at
     assert result.status == "resolved"
     assert {item.context.context_of_use_id for item in result.current_contexts} == {"cou-1", "cou-3"}
 
+
+
+
+def test_admitted_history_projection_matches_the_exact_snapshot_inventory():
+    message = _message(1, _context("cou-1"))
+    history = V4ApplicationHistory(
+        application_id="app-1",
+        snapshots=(snapshot_message(message),),
+        issues=(),
+        complete=True,
+        completeness_basis="source_verified_admitted_from_sequence_one",
+    )
+
+    result = project_admitted_application_history(history, [message])
+
+    assert result.status == "resolved"
+    assert [item.context.context_of_use_id for item in result.current_contexts] == ["cou-1"]
+
+
+def test_admitted_history_projection_rejects_a_different_or_partial_message_set():
+    first = _message(1, _context("cou-1"))
+    second = _message(2, _context("cou-2"))
+    history = V4ApplicationHistory(
+        application_id="app-1",
+        snapshots=(snapshot_message(first), snapshot_message(second)),
+        issues=(),
+        complete=True,
+        completeness_basis="source_verified_admitted_from_sequence_one",
+    )
+
+    result = project_admitted_application_history(history, [first])
+
+    assert result.status == "not_evaluable"
+    assert any("do not exactly match" in error for error in result.errors)
+
+
+def test_admitted_history_projection_rejects_non_admitted_completeness_basis():
+    message = _message(1, _context("cou-1"))
+    history = V4ApplicationHistory(
+        application_id="app-1",
+        snapshots=(snapshot_message(message),),
+        issues=(),
+        complete=True,
+        completeness_basis="observed_from_sequence_one",
+    )
+
+    result = project_admitted_application_history(history, [message])
+
+    assert result.status == "not_evaluable"
+    assert any("not assembled from source-verified" in error for error in result.errors)
 
 def _context(
     context_id, *, status="active", related=(), document_id="__default__",
