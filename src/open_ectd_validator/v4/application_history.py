@@ -46,11 +46,24 @@ class V4HistoryIssue:
 
 
 @dataclass(frozen=True, slots=True)
+class V4HistoryBaseline:
+    """Declared starting point for an imported application-history scope.
+
+    The evidence reference is retained for traceability; it is not itself
+    authentication or proof that the imported history is exhaustive.
+    """
+
+    start_sequence: int
+    evidence_reference: str
+
+
+@dataclass(frozen=True, slots=True)
 class V4ApplicationHistory:
     application_id: str
     snapshots: tuple[V4ApplicationSnapshot, ...]
     issues: tuple[V4HistoryIssue, ...]
     complete: bool
+    baseline: V4HistoryBaseline | None = None
 
     @property
     def sequence_numbers(self) -> tuple[int, ...]:
@@ -323,6 +336,14 @@ def build_application_history(
         snapshots=tuple(snapshots),
         issues=tuple(issues),
         complete=not issues,
+        baseline=(
+            V4HistoryBaseline(
+                start_sequence=baseline_start_sequence,
+                evidence_reference=baseline_evidence.strip(),
+            )
+            if baseline_start_sequence is not None and baseline_evidence is not None
+            else None
+        ),
     )
 
 
