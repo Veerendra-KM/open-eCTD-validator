@@ -9,7 +9,7 @@
   "documents": [
     {
       "file_name": "product-labeling.pdf",
-      "sha256": "REPLACE_WITH_64_CHARACTER_LOWERCASE_SHA256_DIGEST"
+      "sha256": "0000000000000000000000000000000000000000000000000000000000000000"
     }
   ]
 }
