@@ -66,6 +66,21 @@ def test_snapshot_source_is_revalidated_and_admitted_only_with_matching_reviewer
     )
     assert admission.admitted
 
+    assembled = history_admission.build_source_verified_application_history(
+        [snapshot], [admission],
+    )
+    assert assembled.complete
+    assert assembled.sequence_numbers == (1,)
+    assert assembled.completeness_basis == "source_verified_admitted_from_sequence_one"
+    assert not assembled.authority_completeness_verified
+
+    with pytest.raises(ValueError, match="exactly one reviewer admission"):
+        history_admission.build_source_verified_application_history([snapshot], [])
+
+    rejected = replace(admission, admitted=False)
+    with pytest.raises(ValueError, match="without matching successful source verification"):
+        history_admission.build_source_verified_application_history([snapshot], [rejected])
+
     ledger = history_admission.V4HistoryAdmissionStore(tmp_path / "admissions.jsonl")
     first_record = ledger.append(admission)
     assert len(ledger.read_all()) == 1
