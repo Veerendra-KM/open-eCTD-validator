@@ -355,6 +355,12 @@ def test_official_ich_v17_xml_replacement_relationships_project_end_to_end(tmp_p
         (("old",), ("new-a", "new-b"), {"new-a": ("old",), "new-b": ("old",)}),
         # Two prior CoUs are replaced by one current CoU.
         (("old-a", "old-b"), ("new",), {"new": ("old-a", "old-b")}),
+        # Two prior CoUs are replaced by two current CoUs (many-to-many).
+        (
+            ("old-a", "old-b"),
+            ("new-a", "new-b"),
+            {"new-a": ("old-a", "old-b"), "new-b": ("old-a", "old-b")},
+        ),
     )
 
     for case_index, (old_ids, new_ids, replacements) in enumerate(scenarios, start=1):
