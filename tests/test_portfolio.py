@@ -137,3 +137,53 @@ def test_portfolio_html_includes_remediation_effectiveness_and_escapes_plan_fiel
     assert "Remediation effectiveness" in output
     assert "<script>" not in output
     assert "&lt;script&gt;" in output
+
+
+def test_portfolio_authority_hotspots_measure_cross_project_recurrence():
+    projects = [
+        {"metadata": {"project": "P1", "authority": "FDA"},
+         "reports": [{"generated_at": "2026-12-01T00:00:00+00:00",
+                      "findings": [{"finding_id": "a", "rule_id": "RULE-X"}]}]},
+        {"metadata": {"project": "P2", "authority": "FDA"},
+         "reports": [{"generated_at": "2026-12-02T00:00:00+00:00",
+                      "findings": [{"finding_id": "b", "rule_id": "RULE-X"}]}]},
+        {"metadata": {"project": "P3", "authority": "EMA"},
+         "reports": [{"generated_at": "2026-12-03T00:00:00+00:00",
+                      "findings": [{"finding_id": "c", "rule_id": "RULE-X"}]}]},
+    ]
+    metrics = build_portfolio_metrics(projects)
+    fda = next(row for row in metrics["authority_rule_hotspots"]
+               if row["authority"] == "FDA" and row["rule_id"] == "RULE-X")
+    assert fda["occurrences"] == 2
+    assert fda["affected_projects"] == 2
+    assert fda["projects"] == ["P1", "P2"]
+
+
+def test_remediation_rates_use_only_baseline_and_post_action_observations():
+    projects = [{
+        "metadata": {"project": "P1", "authority": "FDA"},
+        "reports": [
+            {"generated_at": "2026-12-01T00:00:00+00:00", "findings": [
+                {"finding_id": "f1"}, {"finding_id": "f2"}]},
+            {"generated_at": "2026-12-05T00:00:00+00:00", "findings": [
+                {"finding_id": "f2"}]},
+        ],
+        "resolutions": {"remediation_plans": {
+            "f1": {"finding_id": "f1", "created_at": "2026-12-02T00:00:00+00:00",
+                   "verification_steps": [{"status": "Pass"}],
+                   "evidence": [], "approval": {"approved": False}},
+            "f2": {"finding_id": "f2", "created_at": "2026-12-02T00:00:00+00:00",
+                   "verification_steps": [{"status": "Fail"}],
+                   "evidence": [], "approval": {"approved": False}},
+            "f3": {"finding_id": "f3", "created_at": "2026-12-02T00:00:00+00:00",
+                   "verification_steps": [{"status": "Pass"}],
+                   "evidence": [], "approval": {"approved": False}},
+        }},
+    }]
+    summary = build_portfolio_metrics(projects)["remediation_effectiveness"]
+    assert summary["eligible_observations"] == 2
+    assert summary["not_reproduced_after_action"] == 1
+    assert summary["observed_non_recurrence_rate_percent"] == 50.0
+    assert summary["verification_steps"] == 3
+    assert summary["verification_passed_steps"] == 2
+    assert summary["verification_pass_rate_percent"] == 66.7

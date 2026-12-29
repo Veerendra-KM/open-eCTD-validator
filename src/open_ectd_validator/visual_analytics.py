@@ -260,6 +260,44 @@ def _application_comparison_chart(portfolio_metrics):
     return chart
 
 
+def _authority_hotspot_chart(portfolio_metrics, selected_authority="All authorities"):
+    chart = QChart()
+    chart.setTitle("Cross-submission rule hotspots by authority")
+    values = [
+        item for item in portfolio_metrics.get("authority_rule_hotspots", [])
+        if selected_authority == "All authorities"
+        or item.get("authority") == selected_authority
+    ][:12]
+    if not values:
+        chart.setTitle("Authority-specific hotspots appear when portfolio snapshots are imported")
+        return chart
+    series = QBarSeries()
+    affected = QBarSet("Affected projects")
+    occurrences = QBarSet("Finding occurrences")
+    for item in values:
+        affected.append(int(item.get("affected_projects", 0)))
+        occurrences.append(int(item.get("occurrences", 0)))
+    series.append(affected)
+    series.append(occurrences)
+    chart.addSeries(series)
+    categories = QBarCategoryAxis()
+    categories.append([
+        f"{item.get('authority', 'Unknown')} · {item.get('rule_id', 'Unknown')}"
+        for item in values
+    ])
+    axis = QValueAxis()
+    axis.setRange(0, max(1, max(
+        [int(item.get("affected_projects", 0)) for item in values]
+        + [int(item.get("occurrences", 0)) for item in values]
+    ) * 1.15))
+    axis.setLabelFormat("%d")
+    chart.addAxis(categories, Qt.AlignBottom)
+    chart.addAxis(axis, Qt.AlignLeft)
+    series.attachAxis(categories)
+    series.attachAxis(axis)
+    return chart
+
+
 def _document_timeline_chart(events, document_id=""):
     chart = QChart()
     chart.setTitle(f"Document lifecycle timeline · {document_id}" if document_id
@@ -348,6 +386,7 @@ class VisualAnalyticsDialog(QDialog):
             self._build_document_history_workspace()
         if self.portfolio_metrics is not None:
             self._build_lifecycle_workspace()
+            self._build_authority_hotspots_workspace()
             self._build_remediation_workspace()
 
         close = QDialogButtonBox(QDialogButtonBox.Close)
@@ -840,6 +879,66 @@ class VisualAnalyticsDialog(QDialog):
         scroll.setWidget(page)
         self.tabs.addTab(scroll, "Document history")
 
+    def _build_authority_hotspots_workspace(self):
+        """Compare recurring rule pressure across authorities and projects."""
+        portfolio = self.portfolio_metrics or {}
+        page = QWidget()
+        layout = QVBoxLayout(page)
+        layout.addWidget(QLabel(
+            "Hotspots count finding occurrences and distinct affected projects within each authority. "
+            "They are descriptive portfolio signals, not severity rankings or regulatory risk scores."
+        ))
+        rows = portfolio.get("authority_rule_hotspots", [])
+        authorities = sorted({item.get("authority", "Unknown") for item in rows})
+        authority_filter = QComboBox()
+        authority_filter.addItem("All authorities")
+        authority_filter.addItems(authorities)
+        self.authority_hotspot_filter = authority_filter
+        layout.addWidget(QLabel("Filter authority"))
+        layout.addWidget(authority_filter)
+        chart_holder = QWidget()
+        chart_layout = QVBoxLayout(chart_holder)
+        chart_layout.setContentsMargins(0, 0, 0, 0)
+        chart_layout.addWidget(_chart_view(_authority_hotspot_chart(portfolio)))
+        layout.addWidget(chart_holder)
+        table = QTableWidget(0, 5)
+        table.setHorizontalHeaderLabels([
+            "Authority", "Rule ID", "Occurrences", "Affected projects", "Projects"
+        ])
+        self.authority_hotspot_table = table
+        layout.addWidget(table)
+
+        def refresh():
+            selected = authority_filter.currentText()
+            filtered = [
+                item for item in rows
+                if selected == "All authorities" or item.get("authority") == selected
+            ]
+            table.setRowCount(len(filtered))
+            for row_index, item in enumerate(filtered):
+                values = [
+                    item.get("authority", ""), item.get("rule_id", ""),
+                    item.get("occurrences", 0), item.get("affected_projects", 0),
+                    ", ".join(item.get("projects", [])),
+                ]
+                for column_index, value in enumerate(values):
+                    table.setItem(row_index, column_index, QTableWidgetItem(str(value)))
+            table.resizeColumnsToContents()
+            self._replace_chart(
+                chart_layout, _authority_hotspot_chart(portfolio, selected)
+            )
+
+        authority_filter.currentTextChanged.connect(lambda _value: refresh())
+        refresh()
+        layout.addWidget(QLabel(
+            "Interpretation: repeated rule IDs may reflect repeated package findings, not a common root cause. "
+            "Only projects represented in the imported portfolio are counted."
+        ))
+        scroll = QScrollArea()
+        scroll.setWidgetResizable(True)
+        scroll.setWidget(page)
+        self.tabs.addTab(scroll, "Authority hotspots")
+
     def _build_remediation_workspace(self):
         """Compare remediation plan progress with later imported validation snapshots."""
         portfolio = self.portfolio_metrics or {}
@@ -850,12 +949,16 @@ class VisualAnalyticsDialog(QDialog):
             "Absence from a later report means only 'not reproduced' in that snapshot."
         ))
         summary = portfolio.get("remediation_effectiveness", {})
+        non_recurrence = summary.get("observed_non_recurrence_rate_percent")
+        verification_rate = summary.get("verification_pass_rate_percent")
         layout.addWidget(QLabel(
             f"Plans: {summary.get('plans', 0)}  |  Approved: {summary.get('approved', 0)}  |  "
             f"Verified: {summary.get('verified', 0)}  |  Reproduced after action: "
             f"{summary.get('reproduced_after_action', 0)}  |  Not reproduced: "
             f"{summary.get('not_reproduced_after_action', 0)}  |  Awaiting snapshot: "
-            f"{summary.get('awaiting_post_action_snapshot', 0)}"
+            f"{summary.get('awaiting_post_action_snapshot', 0)}  |  "
+            f"Observed non-recurrence: {non_recurrence if non_recurrence is not None else 'n/a'}%  |  "
+            f"Verification pass rate: {verification_rate if verification_rate is not None else 'n/a'}%"
         ))
         application_filter = QComboBox()
         application_filter.addItem("All applications")
