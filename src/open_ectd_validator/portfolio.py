@@ -24,6 +24,8 @@ def build_portfolio_metrics(projects, *, as_of=None, overdue_after_hours=72):
     projects = list(projects)
     all_findings = []
     rule_counts = Counter()
+    authority_rule_counts = Counter()
+    authority_rule_projects = {}
     authority_counts = Counter()
     product_counts = Counter()
     application_counts = Counter()
@@ -36,6 +38,8 @@ def build_portfolio_metrics(projects, *, as_of=None, overdue_after_hours=72):
         "plans": 0, "approved": 0, "verified": 0, "with_evidence": 0,
         "reproduced_after_action": 0, "not_reproduced_after_action": 0,
         "awaiting_post_action_snapshot": 0, "no_baseline_finding": 0,
+        "eligible_observations": 0, "verification_steps": 0,
+        "verification_passed_steps": 0,
     }
 
     for project in projects:
@@ -86,7 +90,10 @@ def build_portfolio_metrics(projects, *, as_of=None, overdue_after_hours=72):
             findings.append(finding)
             all_findings.append({**finding, "project": project_id, "product": product,
                                  "application": application, "authority": authority})
-            rule_counts[finding.get("rule_id", "Unknown")] += 1
+            rule_id = finding.get("rule_id", "Unknown")
+            rule_counts[rule_id] += 1
+            authority_rule_counts[(authority, rule_id)] += 1
+            authority_rule_projects.setdefault((authority, rule_id), set()).add(project_id)
             status = review["status"]
             status_counts[status] += 1
             opened = _time(review.get("created_at") or review.get("updated_at"))
@@ -167,6 +174,10 @@ def build_portfolio_metrics(projects, *, as_of=None, overdue_after_hours=72):
                 "No baseline finding": "no_baseline_finding",
             }[outcome]
             remediation_summary[key] += 1
+            remediation_summary["verification_steps"] += len(checks)
+            remediation_summary["verification_passed_steps"] += passed
+            if baseline_seen and latest_post_seen is not None:
+                remediation_summary["eligible_observations"] += 1
 
         summary = latest.get("summary") or {}
         project_rows.append({
@@ -192,6 +203,30 @@ def build_portfolio_metrics(projects, *, as_of=None, overdue_after_hours=72):
     overdue.sort(key=lambda x: x["age_hours"], reverse=True)
     bottlenecks.sort(key=lambda x: x["age_hours"], reverse=True)
     recurring = [{"rule_id": key, "count": value} for key, value in rule_counts.most_common()]
+    authority_hotspots = [
+        {
+            "authority": authority,
+            "rule_id": rule_id,
+            "occurrences": count,
+            "affected_projects": len(authority_rule_projects[(authority, rule_id)]),
+            "projects": sorted(authority_rule_projects[(authority, rule_id)]),
+        }
+        for (authority, rule_id), count in authority_rule_counts.items()
+    ]
+    authority_hotspots.sort(
+        key=lambda row: (-row["affected_projects"], -row["occurrences"],
+                         row["authority"], row["rule_id"])
+    )
+    eligible = remediation_summary["eligible_observations"]
+    remediation_summary["observed_non_recurrence_rate_percent"] = (
+        round(100 * remediation_summary["not_reproduced_after_action"] / eligible, 1)
+        if eligible else None
+    )
+    verification_total = remediation_summary["verification_steps"]
+    remediation_summary["verification_pass_rate_percent"] = (
+        round(100 * remediation_summary["verification_passed_steps"] / verification_total, 1)
+        if verification_total else None
+    )
 
     return {
         "project_count": len(projects),
@@ -202,6 +237,7 @@ def build_portfolio_metrics(projects, *, as_of=None, overdue_after_hours=72):
         "by_product": [{"product": k, "projects": v} for k, v in sorted(product_counts.items())],
         "by_application": [{"application": k, "projects": v} for k, v in sorted(application_counts.items())],
         "recurring_rules": recurring,
+        "authority_rule_hotspots": authority_hotspots,
         "overdue_reviews": overdue,
         "bottlenecks": bottlenecks,
         "project_summary": project_rows,
