@@ -1377,10 +1377,29 @@ def _contact_history_message(
     )
 
 
+def _validate_fda_559_from_test_admission(root: Path):
+    from open_ectd_validator.v4.application_history import V4ApplicationHistory, snapshot_message
+    from open_ectd_validator.v4.message_parser import parse_v4_message
+
+    paths = sorted(root.rglob("submissionunit.xml"))
+    messages = tuple(
+        parse_v4_message(path, implementation_guide_version="1.7")
+        for path in paths
+    )
+    history = V4ApplicationHistory(
+        application_id=messages[0].application_id,
+        snapshots=tuple(snapshot_message(message) for message in messages),
+        issues=(),
+        complete=True,
+        completeness_basis="source_verified_admitted_from_sequence_one",
+    )
+    return validate_fda_v4_criterion_559(root, history=history, messages=messages)
+
+
 def test_fda_559_accepts_unchanged_contact_party_type_across_sequences(tmp_path):
     _write_message(tmp_path, "1", _contact_history_message())
     _write_message(tmp_path, "2", _contact_history_message(contact_person="Jane Jones"))
-    assert validate_fda_v4_criterion_559(tmp_path) == []
+    assert _validate_fda_559_from_test_admission(tmp_path) == []
 
 
 def test_fda_559_warns_when_same_contact_party_id_changes_type(tmp_path):
@@ -1389,7 +1408,7 @@ def test_fda_559_warns_when_same_contact_party_id_changes_type(tmp_path):
         tmp_path, "2",
         _contact_history_message(contact_type="us_submission_contact_type_2"),
     )
-    result = validate_fda_v4_criterion_559(tmp_path)
+    result = _validate_fda_559_from_test_admission(tmp_path)
     assert len(result) == 1
     assert result[0].rule_id == "US-eCTD4-559"
     assert result[0].severity == "WARNING"
@@ -1407,7 +1426,7 @@ def test_fda_559_allows_new_contact_party_id_for_a_new_role(tmp_path):
             contact_type="us_submission_contact_type_2",
         ),
     )
-    assert validate_fda_v4_criterion_559(tmp_path) == []
+    assert _validate_fda_559_from_test_admission(tmp_path) == []
 
 
 def test_fda_559_scopes_contact_history_to_application_identity(tmp_path):
@@ -1420,7 +1439,7 @@ def test_fda_559_scopes_contact_history_to_application_identity(tmp_path):
             application_number="654321",
         ),
     )
-    assert validate_fda_v4_criterion_559(tmp_path) == []
+    assert _validate_fda_559_from_test_admission(tmp_path) == []
 
 
 def test_fda_559_detects_type_change_within_same_submission_unit(tmp_path):
@@ -1436,7 +1455,7 @@ def test_fda_559_detects_type_change_within_same_submission_unit(tmp_path):
         1,
     )
     _write_message(tmp_path, "1", xml)
-    result = validate_fda_v4_criterion_559(tmp_path)
+    result = _validate_fda_559_from_test_admission(tmp_path)
     assert any(item.rule_id == "US-eCTD4-559" for item in result)
 
 
@@ -1450,15 +1469,16 @@ def test_fda_559_missing_contact_party_identity_is_not_evaluable(tmp_path):
         "</submission></componentOf1></submissionUnit></message>"
     )
     _write_message(tmp_path, "1", xml)
-    result = validate_fda_v4_criterion_559(tmp_path)
+    result = _validate_fda_559_from_test_admission(tmp_path)
     assert isinstance(result, RuleHandlerOutcome)
     assert result.status == "not_evaluable"
 
 
-def test_fda_559_malformed_xml_is_a_failed_execution_not_a_pass(tmp_path):
+def test_fda_559_malformed_xml_without_admission_is_not_evaluable(tmp_path):
     _write_message(tmp_path, "1", "<submissionUnit>")
-    with pytest.raises(ValueError, match="Could not inspect US-eCTD4-559"):
-        validate_fda_v4_criterion_559(tmp_path)
+    result = validate_fda_v4_criterion_559(tmp_path)
+    assert isinstance(result, RuleHandlerOutcome)
+    assert result.status == "not_evaluable"
 
 
 def test_fda_559_is_not_evaluable_without_admitted_history_even_when_messages_exist(tmp_path):
