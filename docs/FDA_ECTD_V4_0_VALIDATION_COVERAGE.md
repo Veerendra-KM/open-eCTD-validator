@@ -980,18 +980,19 @@ US-eCTD4-556; FDA Module 1 Implementation Guide v1.9, Sections 4.1 and 8.3.
 ## US-eCTD4-519 active duplicate study dataset pre-check
 
 US-eCTD4-519 is partially implemented as a Warning-level pre-check
-(effective 2024-09-16). It resolves Study Id and Study Title keyword values
-through the operator-supplied ICH CV package and inspects active Context of
-Use records in each supplied `submissionunit.xml`. For package-local XPT
-documents, it reports multiple distinct Document identifiers when the same
-Study Id is associated with the same filename and document title. Repeated
-references to one Document identifier are counted once.
+(effective 2024-09-16). It requires an operator-attested FDA history manifest,
+verifies the manifest inventory and SHA-256 values against all local
+`submissionunit.xml` files, parses the admitted application messages, and
+projects the current active Context of Use state across sequences. It then
+resolves Study Id keywords through the operator-supplied ICH CV package and
+reports multiple distinct package-local XPT paths for the same study,
+filename and document title. A Context of Use suspended or replaced in a
+later sequence is excluded from the current active set.
 
-Boundary: this check does not claim the complete active Context of Use state
-across prior application sequences. That requires an admitted application
-history projection and lifecycle resolution. It also scopes dataset detection
-to XPT files; the check is not a complete study-data validator. When no
-unambiguous active Study Id/XPT evidence is available, the result is
+Boundary: the manifest does not independently authenticate its attester or
+prove that the declared inventory contains every message transmitted to FDA.
+The check is limited to XPT files and does not constitute complete study-data
+validation. Missing, inconsistent or ambiguous history fails closed as
 not-evaluable rather than passed.
 
 Source: FDA Specifications for eCTD v4.0 Validation Criteria v1.7,
