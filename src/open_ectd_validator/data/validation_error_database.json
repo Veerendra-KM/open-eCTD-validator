@@ -1522,6 +1522,35 @@
       "implementation_refs": [
         "src/open_ectd_validator/v4/fda_promotional.py"
       ]
+    },
+    {
+      "code": "FDA_FILLABLE_FORM_MISSING",
+      "title": "Required FDA fillable form is missing or not interactive",
+      "description": "The FDA submission context selects a required fillable form (356h, 2252, 1571, or applicable CBER 2253), but no matching PDF with interactive form fields was detected.",
+      "category": "fda_submission_administration",
+      "severity": "high",
+      "status": "active",
+      "authorities": [
+        "FDA"
+      ],
+      "ectd_versions": [
+        "4.0"
+      ],
+      "detection_stage": "submission_document_intake",
+      "remediation": [
+        "Confirm the submission type and applicable FDA center, then select the correct current FDA form.",
+        "Include the fillable PDF form appropriate to the submission: 356h for non-annual NDA/ANDA/BLA submissions, 2252 for annual reports, 1571 for IND submissions, or 2253 for the applicable CBER BLA promotional context.",
+        "Do not flatten or print-to-PDF the form before submission if interactive fillable fields are required.",
+        "Review required field completion, signatures, current revision and expiration independently; this pre-check does not assess them."
+      ],
+      "source_references": [
+        "FDA Specifications for eCTD v4.0 Validation Criteria v1.7, US-eCTD4-526.",
+        "FDA eCTD submission training: annual reports require 2252; other NDA/ANDA/BLA submissions require 356h; other IND submissions require 1571.",
+        "FDA Form FDA 2252 Instructions: 2252 should accompany annual reports for NDAs, ANDAs and BLAs."
+      ],
+      "implementation_refs": [
+        "src/open_ectd_validator/v4/fda_fillable_form.py"
+      ]
     }
   ],
   "regulatory_rules": [
@@ -1553,5 +1582,6 @@
       ],
       "interpretation_boundary": "The criterion is indexed for traceability only. Evaluation requires complete admitted activity history and a verified activity grouping model. The database record does not activate or implement the rule."
     }
-  ]
+  ],
+  "version": "2026.12.29.6"
 }
