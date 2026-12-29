@@ -16,6 +16,7 @@ from lxml import etree
 from ..models import Finding
 from ..rule_engine import RuleHandlerOutcome
 from .fda_cv_validation import FDA_SUBMISSION_TYPE_OID, load_fda_cv_applicability
+from .fda_history_admission import admit_fda_v4_history
 from .message_parser import parse_v4_message
 
 
@@ -764,13 +765,14 @@ def validate_fda_v4_criterion_520(
         relative = Path(document.file_path)
         if relative.is_absolute() or ".." in relative.parts:
             continue
-        sequence_root = (root / str(sequence)).resolve()
-        target = (sequence_root / relative).resolve()
+        sequence_root = message_path.parent.resolve()
+        unresolved_target = sequence_root / relative
+        target = unresolved_target.resolve()
         try:
             target.relative_to(sequence_root)
         except ValueError:
             continue
-        if target.is_file() and not target.is_symlink():
+        if target.is_file() and not unresolved_target.is_symlink():
             usable_references.append((context, document, target))
 
     if not usable_references:
