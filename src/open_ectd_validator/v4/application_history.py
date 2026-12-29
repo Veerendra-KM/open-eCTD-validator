@@ -234,12 +234,19 @@ def snapshot_message(message: V4Message) -> V4ApplicationSnapshot:
     )
 
 
-def build_application_history(messages: Iterable[V4Message]) -> V4ApplicationHistory:
+def build_application_history(
+    messages: Iterable[V4Message],
+    *,
+    baseline_start_sequence: int | None = None,
+    baseline_evidence: str | None = None,
+) -> V4ApplicationHistory:
     """Build an ordered history and flag missing, duplicate or ambiguous identity.
 
     Sequence gaps and missing sequence numbers make the history incomplete.
-    The builder does not invent missing events or infer that omitted history
-    means the application is new.
+    An imported baseline may start above sequence 1 only when the caller
+    supplies both its positive starting sequence and a non-empty evidence
+    reference describing the imported scope. This records an operator assertion,
+    not independent proof that the source is authoritative or exhaustive.
     """
     supplied = tuple(messages)
     if not supplied:
@@ -249,6 +256,13 @@ def build_application_history(messages: Iterable[V4Message]) -> V4ApplicationHis
     if len(application_ids) != 1 or not next(iter(application_ids), "").strip():
         raise ValueError("All messages must belong to one non-empty application identity.")
     application_id = next(iter(application_ids))
+
+    if baseline_start_sequence is not None and baseline_start_sequence < 1:
+        raise ValueError("Imported baseline starting sequence must be positive.")
+    if baseline_start_sequence is None and baseline_evidence:
+        raise ValueError("Baseline evidence cannot be supplied without a starting sequence.")
+    if baseline_start_sequence is not None and not (baseline_evidence or "").strip():
+        raise ValueError("Imported baseline requires a non-empty scope evidence reference.")
 
     snapshots = [snapshot_message(message) for message in supplied]
     snapshots.sort(key=lambda item: (
@@ -289,13 +303,15 @@ def build_application_history(messages: Iterable[V4Message]) -> V4ApplicationHis
 
     valid_sequences = sorted(value for value in seen_sequences if value > 0)
     if valid_sequences:
-        if valid_sequences[0] != 1:
+        expected_start = baseline_start_sequence if baseline_start_sequence is not None else 1
+        if valid_sequences[0] != expected_start:
             issues.append(V4HistoryIssue(
-                "INITIAL_SEQUENCE_NOT_ONE", "error",
-                f"First available sequence is {valid_sequences[0]}, not 1.",
+                "BASELINE_START_MISMATCH" if baseline_start_sequence is not None else "INITIAL_SEQUENCE_NOT_ONE",
+                "error",
+                f"First available sequence is {valid_sequences[0]}, expected {expected_start}.",
                 valid_sequences[0],
             ))
-        for expected in range(1, valid_sequences[-1] + 1):
+        for expected in range(expected_start, valid_sequences[-1] + 1):
             if expected not in seen_sequences:
                 issues.append(V4HistoryIssue(
                     "SEQUENCE_GAP", "warning",
