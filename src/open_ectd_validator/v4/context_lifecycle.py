@@ -34,6 +34,34 @@ class V4ContextLifecycleProjection:
     errors: tuple[str, ...] = ()
 
 
+def _context_group_identity(context: V4ContextOfUse) -> tuple[str, str, tuple[tuple[str, str], ...]] | None:
+    """Return exact coded context-group identity without collapsing keywords."""
+    code = (context.code or "").strip()
+    code_system = (context.code_system or "").strip()
+    if not code or not code_system:
+        return None
+    pairs = context.keyword_pairs
+    if not pairs and context.keywords:
+        legacy_pairs = []
+        for key, value in context.keywords.items():
+            if "|" not in key:
+                return None
+            keyword_system, _legacy_code = key.split("|", 1)
+            keyword_code = str(value).strip()
+            if not keyword_system.strip() or not keyword_code:
+                return None
+            legacy_pairs.append((keyword_code, keyword_system.strip()))
+        pairs = tuple(legacy_pairs)
+    normalized = []
+    for keyword_code, keyword_system in pairs:
+        keyword_code = (keyword_code or "").strip()
+        keyword_system = (keyword_system or "").strip()
+        if not keyword_code or not keyword_system:
+            return None
+        normalized.append((keyword_code, keyword_system))
+    return code, code_system, tuple(sorted(normalized))
+
+
 def project_current_contexts(
     messages: Iterable[V4Message],
 ) -> V4ContextLifecycleProjection:
@@ -83,7 +111,9 @@ def project_current_contexts(
     ordered_messages = tuple(by_sequence[number] for number in sorted(by_sequence))
     latest_by_id: dict[str, V4ContextEvent] = {}
     seen_sequence_by_id: dict[str, int] = {}
+    history_by_id: dict[str, list[V4ContextEvent]] = {}
     replaced_ids: set[str] = set()
+    replacement_sequence_by_id: dict[str, int] = {}
     replacement_edges: list[tuple[str, str, int]] = []
 
     for message in ordered_messages:
@@ -158,23 +188,58 @@ def project_current_contexts(
 
             event = V4ContextEvent(message=message, context=context, sequence_number=sequence)
             latest_by_id[context_id] = event
+            history_by_id.setdefault(context_id, []).append(event)
             seen_sequence_by_id[context_id] = sequence
 
-    # Resolve every replacement reference to exactly one prior CoU event.
-    # Context IDs are the application-wide logical identity; a later suspension
-    # updates that same identity and is retained as the latest event.
-    for replacing_id, replaced_id, sequence in replacement_edges:
-        target_sequence = seen_sequence_by_id.get(replaced_id)
-        if target_sequence is None:
+    # Resolve each edge against the latest prior occurrence of the referenced
+    # CoU. It must have been active and share the exact coded group identity.
+    for replacing_id, replaced_id, sequence in sorted(
+        replacement_edges, key=lambda edge: (edge[2], edge[0], edge[1])
+    ):
+        prior_events = [
+            event for event in history_by_id.get(replaced_id, ())
+            if event.sequence_number < sequence
+        ]
+        if not prior_events:
             errors.append(
-                f"Replacement from Context of Use {replacing_id!r} references unknown CoU {replaced_id!r}."
+                f"Replacement from Context of Use {replacing_id!r} references unknown or non-prior CoU {replaced_id!r}."
             )
             continue
-        if target_sequence >= sequence:
+        target_event = max(prior_events, key=lambda event: event.sequence_number)
+        target_status = (target_event.context.status_code or "").strip().lower()
+        if target_status != "active":
             errors.append(
-                f"Replacement from Context of Use {replacing_id!r} does not reference an earlier CoU {replaced_id!r}."
+                f"Replacement from Context of Use {replacing_id!r} references CoU {replaced_id!r} that was not active."
             )
             continue
+        previous_replacement_sequence = replacement_sequence_by_id.get(replaced_id)
+        if previous_replacement_sequence is not None and previous_replacement_sequence < sequence:
+            errors.append(
+                f"Replacement from Context of Use {replacing_id!r} references CoU {replaced_id!r} that was already replaced in an earlier sequence."
+            )
+            continue
+        replacing_events = [
+            event for event in history_by_id.get(replacing_id, ())
+            if event.sequence_number == sequence
+        ]
+        if not replacing_events:
+            errors.append(
+                f"Replacement source Context of Use {replacing_id!r} has no event in sequence {sequence}."
+            )
+            continue
+        source_identity = _context_group_identity(replacing_events[-1].context)
+        target_identity = _context_group_identity(target_event.context)
+        if source_identity is None or target_identity is None:
+            errors.append(
+                f"Replacement between Contexts of Use {replacing_id!r} and {replaced_id!r} cannot be evaluated because coded context-group identity is incomplete."
+            )
+            continue
+        if source_identity != target_identity:
+            errors.append(
+                f"Replacement between Contexts of Use {replacing_id!r} and {replaced_id!r} changes the coded context group."
+            )
+            continue
+        replacement_sequence_by_id.setdefault(replaced_id, sequence)
         replaced_ids.add(replaced_id)
 
     if errors:

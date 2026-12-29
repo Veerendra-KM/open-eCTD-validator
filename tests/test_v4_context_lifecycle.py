@@ -2,7 +2,11 @@ from open_ectd_validator.v4.context_lifecycle import project_current_contexts
 from open_ectd_validator.v4.models import V4ContextOfUse, V4Message, V4SubmissionUnit
 
 
-def _context(context_id, *, status="active", related=(), document_id="__default__"):
+def _context(
+    context_id, *, status="active", related=(), document_id="__default__",
+    code="m5-32", code_system="1.2.3.4",
+    keyword_pairs=(("study-123", "1.2.3.5"),),
+):
     if document_id == "__default__":
         document_id = f"doc-{context_id}" if status == "active" else None
     return V4ContextOfUse(
@@ -10,6 +14,9 @@ def _context(context_id, *, status="active", related=(), document_id="__default_
         document_reference_id=document_id,
         status_code=status,
         related_context_of_use_ids=tuple(related),
+        code=code,
+        code_system=code_system,
+        keyword_pairs=tuple(keyword_pairs),
     )
 
 
@@ -88,7 +95,7 @@ def test_projection_is_not_evaluable_for_unresolved_replacement_reference():
     ])
 
     assert result.status == "not_evaluable"
-    assert any("unknown CoU" in error for error in result.errors)
+    assert any("unknown or non-prior CoU" in error for error in result.errors)
 
 
 def test_projection_is_not_evaluable_for_unknown_status():
@@ -125,5 +132,89 @@ def test_projection_uses_sequence_order_not_input_order():
         _message(1, _context("old")),
     ])
 
+    assert result.status == "resolved"
+    assert [item.context.context_of_use_id for item in result.current_contexts] == ["new"]
+
+
+
+def test_projection_rejects_replacement_when_context_of_use_code_changes():
+    result = project_current_contexts([
+        _message(1, _context("old")),
+        _message(2, _context("new", related=("old",), code="m5-33")),
+    ])
+    assert result.status == "not_evaluable"
+    assert any("changes the coded context group" in error for error in result.errors)
+
+
+def test_projection_rejects_replacement_when_context_code_system_changes():
+    result = project_current_contexts([
+        _message(1, _context("old")),
+        _message(2, _context("new", related=("old",), code_system="9.9.9")),
+    ])
+    assert result.status == "not_evaluable"
+    assert any("changes the coded context group" in error for error in result.errors)
+
+
+def test_projection_rejects_replacement_when_keyword_code_changes():
+    result = project_current_contexts([
+        _message(1, _context("old")),
+        _message(2, _context("new", related=("old",), keyword_pairs=(("study-456", "1.2.3.5"),))),
+    ])
+    assert result.status == "not_evaluable"
+    assert any("changes the coded context group" in error for error in result.errors)
+
+
+def test_projection_rejects_replacement_when_keyword_code_system_changes():
+    result = project_current_contexts([
+        _message(1, _context("old")),
+        _message(2, _context("new", related=("old",), keyword_pairs=(("study-123", "9.9.9"),))),
+    ])
+    assert result.status == "not_evaluable"
+    assert any("changes the coded context group" in error for error in result.errors)
+
+
+def test_projection_preserves_keyword_multiplicity_in_group_identity():
+    result = project_current_contexts([
+        _message(1, _context("old", keyword_pairs=(("study-123", "1.2.3.5"), ("study-123", "1.2.3.5")))),
+        _message(2, _context("new", related=("old",), keyword_pairs=(("study-123", "1.2.3.5"),))),
+    ])
+    assert result.status == "not_evaluable"
+    assert any("changes the coded context group" in error for error in result.errors)
+
+
+def test_projection_rejects_replacement_when_group_identity_is_incomplete():
+    result = project_current_contexts([
+        _message(1, _context("old", code=None)),
+        _message(2, _context("new", related=("old",), code=None)),
+    ])
+    assert result.status == "not_evaluable"
+    assert any("identity is incomplete" in error for error in result.errors)
+
+
+def test_projection_rejects_replacement_of_previously_suspended_context():
+    result = project_current_contexts([
+        _message(1, _context("old")),
+        _message(2, _context("old", status="suspended")),
+        _message(3, _context("new", related=("old",))),
+    ])
+    assert result.status == "not_evaluable"
+    assert any("was not active" in error for error in result.errors)
+
+
+def test_projection_rejects_replacing_same_context_again_in_later_sequence():
+    result = project_current_contexts([
+        _message(1, _context("old")),
+        _message(2, _context("new-a", related=("old",))),
+        _message(3, _context("new-b", related=("old",))),
+    ])
+    assert result.status == "not_evaluable"
+    assert any("already replaced in an earlier sequence" in error for error in result.errors)
+
+
+def test_projection_allows_keyword_order_to_differ_when_group_is_identical():
+    result = project_current_contexts([
+        _message(1, _context("old", keyword_pairs=(("study-123", "1.2.3.5"), ("indication-a", "1.2.3.6")))),
+        _message(2, _context("new", related=("old",), keyword_pairs=(("indication-a", "1.2.3.6"), ("study-123", "1.2.3.5")))),
+    ])
     assert result.status == "resolved"
     assert [item.context.context_of_use_id for item in result.current_contexts] == ["new"]
