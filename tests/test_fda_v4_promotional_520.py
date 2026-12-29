@@ -164,7 +164,7 @@ def test_520_accepts_product_labeling_in_section_1146(tmp_path, monkeypatch):
     result = _run(tmp_path, monkeypatch, [(2, True, "label.pdf", "Promotional Labeling Advertising")])
     assert result.status == "evaluated", result.detail
     assert result.findings == ()
-    assert "cannot authenticate" in result.detail
+    assert "content currency was not assessed" in result.detail
 
 
 def test_520_reports_missing_product_labeling_context(tmp_path, monkeypatch):
