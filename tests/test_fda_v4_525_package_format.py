@@ -66,3 +66,19 @@ def test_525_accepts_mixed_supported_forward_compatible_history(tmp_path):
     )
     result = validate_fda_v4_criterion_525(tmp_path)
     assert result == []
+
+
+def test_525_is_executed_through_fda_profile(tmp_path):
+    from open_ectd_validator.validator import validate_submission
+
+    (tmp_path / "notes.txt").write_text("ordinary files", encoding="utf-8")
+    profile = Path(__file__).resolve().parents[1] / "profiles" / "fda_ectd_4_0.yaml"
+    execution_log = []
+    findings = validate_submission(
+        tmp_path,
+        profile_path=profile,
+        execution_log=execution_log,
+    )
+    execution = next(item for item in execution_log if item["rule_id"] == "US-eCTD4-525")
+    assert execution["status"] == "executed"
+    assert any(item.rule_id == "US-eCTD4-525" for item in findings)
