@@ -37,7 +37,10 @@ the index from being marked complete.
   `relatedContextOfUse`, the bridge checks whether the Leaf is uniquely
   prior-active. An unresolved Leaf in a complete index produces an error;
   missing/incomplete history produces a warning. A prior-active Leaf satisfies
-  this historical-existence check.
+  only the historical-existence component. Where the related reference is a
+  legacy Leaf, the associated eCTD4-025 context-equivalence comparison must
+  also be resolved through the accepted reviewer crosswalk; a prior-active
+  result alone must not be reported as a complete replacement-group pass.
 - **eCTD4-025:** This is not simply a context-group-ID comparison. The FDA
   criteria require the current Context of Use and the referenced Context of Use
   to have the same Context of Use code and Keyword code combination, or
@@ -75,6 +78,6 @@ identity. The completeness attestation for v4 history remains an operator
 assertion, not independent proof of a complete dossier.
 
 The bridge is an integration foundation, not full eCTD4-080 or eCTD4-026
-regulatory coverage. It does not establish eCTD4-025 equivalence for legacy
-related references, does not mutate either submission, and must not be used
+regulatory coverage. It does not independently establish the semantic correctness of eCTD4-025
+crosswalk classifications for legacy related references, does not mutate either submission, and must not be used
 to claim authority acceptance or complete regulatory validation.
