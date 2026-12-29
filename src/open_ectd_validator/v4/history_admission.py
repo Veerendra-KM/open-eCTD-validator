@@ -14,7 +14,14 @@ from hashlib import sha256
 from pathlib import Path
 from typing import Literal
 
-from .application_history import V4ApplicationSnapshot, snapshot_message, validate_snapshot_integrity
+from .application_history import (
+    V4ApplicationHistory,
+    V4ApplicationSnapshot,
+    V4HistoryBaseline,
+    V4HistoryIssue,
+    snapshot_message,
+    validate_snapshot_integrity,
+)
 from .history_review import V4HistoryReviewDecision
 from .message_parser import parse_v4_message
 from .schema import inspect_schema_package, load_v4_schema, validate_v4_message
@@ -305,6 +312,161 @@ def admit_verified_history_snapshot(
         reason=reason,
     )
 
+
+
+
+def build_source_verified_application_history(
+    snapshots: tuple[V4ApplicationSnapshot, ...] | list[V4ApplicationSnapshot],
+    admissions: tuple[V4HistoryAdmission, ...] | list[V4HistoryAdmission],
+    *,
+    baseline_start_sequence: int | None = None,
+    baseline_evidence: str | None = None,
+) -> V4ApplicationHistory:
+    """Assemble history only from a one-to-one set of reviewer-admitted snapshots.
+
+    Every supplied snapshot must have exactly one matching successful source
+    verification and reviewer admission. The returned complete flag means
+    that this admitted inventory is internally consistent and contiguous within
+    its declared sequence scope. It does not authenticate the operator's
+    population declaration or prove that every authority-transmitted message
+    is represented.
+    """
+    supplied = tuple(snapshots)
+    decisions = tuple(admissions)
+    if not supplied:
+        raise ValueError("At least one snapshot is required to assemble admitted application history.")
+    if len(supplied) != len(decisions):
+        raise ValueError("Every history snapshot must have exactly one reviewer admission.")
+
+    application_ids = {item.application_id for item in supplied}
+    if len(application_ids) != 1 or not next(iter(application_ids), "").strip():
+        raise ValueError("All admitted snapshots must belong to one non-empty application identity.")
+    application_id = next(iter(application_ids))
+
+    if baseline_start_sequence is not None and (
+        not isinstance(baseline_start_sequence, int)
+        or isinstance(baseline_start_sequence, bool)
+        or baseline_start_sequence < 1
+    ):
+        raise ValueError("Imported baseline starting sequence must be a positive integer.")
+    if baseline_start_sequence is None and baseline_evidence:
+        raise ValueError("Baseline evidence cannot be supplied without a starting sequence.")
+    if baseline_start_sequence is not None and not (baseline_evidence or "").strip():
+        raise ValueError("Imported baseline requires a non-empty scope evidence reference.")
+
+    by_hash: dict[str, list[V4HistoryAdmission]] = {}
+    for admission in decisions:
+        by_hash.setdefault(admission.snapshot_normalized_sha256, []).append(admission)
+
+    issues: list[V4HistoryIssue] = []
+    ordered = tuple(sorted(
+        supplied,
+        key=lambda item: (
+            item.sequence_number is None,
+            item.sequence_number if item.sequence_number is not None else 0,
+            item.message_id,
+        ),
+    ))
+    seen_sequences: set[int] = set()
+    seen_messages: set[str] = set()
+
+    for snapshot in ordered:
+        validate_snapshot_integrity(snapshot)
+        matches = by_hash.get(snapshot.provenance.normalized_sha256, [])
+        if len(matches) != 1:
+            raise ValueError(
+                "Each snapshot must match exactly one distinct reviewer admission by normalized fingerprint."
+            )
+        admission = matches[0]
+        verification = admission.verification
+        if not (
+            admission.admitted
+            and admission.decision in {"prefer_discovered", "retain_stored"}
+            and admission.reviewer.strip()
+            and admission.snapshot_source_sha256 == snapshot.provenance.source_sha256
+            and verification.verified
+            and verification.application_id == snapshot.application_id
+            and verification.sequence_number == snapshot.sequence_number
+            and verification.message_id == snapshot.message_id
+            and verification.submission_unit_id == snapshot.submission_unit_id
+            and verification.expected_source_sha256 == snapshot.provenance.source_sha256
+            and verification.actual_source_sha256 == snapshot.provenance.source_sha256
+            and verification.expected_normalized_sha256 == snapshot.provenance.normalized_sha256
+            and verification.actual_normalized_sha256 == snapshot.provenance.normalized_sha256
+            and bool(verification.source_path)
+            and len(verification.schema_package_sha256) == 64
+        ):
+            raise ValueError(
+                "History contains a snapshot without matching successful source verification and reviewer admission."
+            )
+        by_hash.pop(snapshot.provenance.normalized_sha256)
+
+        sequence = snapshot.sequence_number
+        if sequence is None:
+            issues.append(V4HistoryIssue(
+                "MISSING_SEQUENCE_NUMBER", "error",
+                f"Message {snapshot.message_id} has no sequence number.",
+            ))
+        elif sequence < 1:
+            issues.append(V4HistoryIssue(
+                "INVALID_SEQUENCE_NUMBER", "error",
+                f"Sequence number must be positive: {sequence}.", sequence,
+            ))
+        elif sequence in seen_sequences:
+            issues.append(V4HistoryIssue(
+                "DUPLICATE_SEQUENCE_NUMBER", "error",
+                f"Sequence number {sequence} occurs more than once in this application.",
+                sequence,
+            ))
+        if sequence is not None:
+            seen_sequences.add(sequence)
+        if snapshot.message_id in seen_messages:
+            issues.append(V4HistoryIssue(
+                "DUPLICATE_MESSAGE_ID", "error",
+                f"Message identifier is duplicated: {snapshot.message_id}.", sequence,
+            ))
+        seen_messages.add(snapshot.message_id)
+
+    if by_hash:
+        raise ValueError("Reviewer admission ledger contains records not represented in the supplied snapshot inventory.")
+
+    valid_sequences = sorted(value for value in seen_sequences if value > 0)
+    if valid_sequences:
+        expected_start = baseline_start_sequence if baseline_start_sequence is not None else 1
+        if valid_sequences[0] != expected_start:
+            issues.append(V4HistoryIssue(
+                "BASELINE_START_MISMATCH" if baseline_start_sequence is not None else "INITIAL_SEQUENCE_NOT_ONE",
+                "error",
+                f"First admitted sequence is {valid_sequences[0]}, expected {expected_start}.",
+                valid_sequences[0],
+            ))
+        for expected in range(expected_start, valid_sequences[-1] + 1):
+            if expected not in seen_sequences:
+                issues.append(V4HistoryIssue(
+                    "SEQUENCE_GAP", "warning",
+                    f"Sequence {expected} is absent from admitted history.", expected,
+                ))
+
+    return V4ApplicationHistory(
+        application_id=application_id,
+        snapshots=ordered,
+        issues=tuple(issues),
+        complete=not issues,
+        baseline=(
+            V4HistoryBaseline(
+                start_sequence=baseline_start_sequence,
+                evidence_reference=baseline_evidence.strip(),
+            )
+            if baseline_start_sequence is not None and baseline_evidence is not None
+            else None
+        ),
+        completeness_basis=(
+            "source_verified_admitted_imported_baseline"
+            if baseline_start_sequence is not None
+            else "source_verified_admitted_from_sequence_one"
+        ),
+        authority_completeness_verified=False,
+    )
 
 
 def _admission_payload(record: dict) -> str:
