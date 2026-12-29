@@ -1,6 +1,6 @@
 {
   "schema_version": "open-ectd-validation-error-database/1.0",
-  "database_version": "2026.12.29.4",
+  "database_version": "2026.12.29.5",
   "description": "Curated, versioned offline diagnostic knowledge base. Diagnostic entries document application diagnostics; regulatory_rules are separate reference records and do not imply executable coverage.",
   "diagnostics": [
     {
@@ -1489,6 +1489,32 @@
         "Include the current Product Labeling document under FDA Module 1 section 1.14.6 in the Promotional Labeling submission.",
         "Ensure the Product Labeling Context of Use uses the official FDA Regional CV code and references a package-local document.",
         "Verify the submitted labeling against the latest approved product labeling; this pre-check does not authenticate content currency."
+      ],
+      "source_references": [
+        "FDA Specifications for eCTD v4.0 Validation Criteria v1.7, US-eCTD4-520."
+      ],
+      "implementation_refs": [
+        "src/open_ectd_validator/v4/fda_promotional.py"
+      ]
+    },
+    {
+      "code": "FDA_2253_PRODUCT_LABELING_BASELINE_MISMATCH",
+      "title": "Promotional 2253 Product Labeling differs from the attested approved-label baseline",
+      "description": "A Product Labeling file in the latest promotional 2253 submission is not listed in, or has a SHA-256 digest that differs from, the operator-attested approved-label baseline.",
+      "category": "fda_promotional_material",
+      "severity": "high",
+      "status": "active",
+      "authorities": [
+        "FDA"
+      ],
+      "ectd_versions": [
+        "4.0"
+      ],
+      "detection_stage": "document_content_integrity",
+      "remediation": [
+        "Confirm the current approved Product Labeling version from the controlled regulatory source record.",
+        "Update the submission or approved-label baseline evidence so the submitted Product Labeling file matches the approved version.",
+        "Retain the approval record, version, source reference and operator attestation supporting the baseline."
       ],
       "source_references": [
         "FDA Specifications for eCTD v4.0 Validation Criteria v1.7, US-eCTD4-520."
