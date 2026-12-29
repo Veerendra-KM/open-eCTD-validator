@@ -9,7 +9,7 @@ description: >
   package is supplied), -503, -504, -505, -507, -510, -513, -514, -515, -524,
   -558, -559, -560, -561, -563, -527, -528, -529, -530, -531 and -532.
   Explicitly partial study-data, promotional-material and document pre-checks
-  are available for US-eCTD4-516, -517, -518, -519, -522, -523, -536 and -556. Full v4.0 business validation, the
+  are available for US-eCTD4-516, -517, -518, -519, -521, -522, -523, -536 and -556. Full v4.0 business validation, the
   remaining FDA Regional Module 1 checks, and complete FDA validation
   criteria remain unimplemented. It must not be used to imply complete
   regulatory validation coverage.
@@ -926,6 +926,23 @@ rules:
       This remains partial because the manifest is operator-attested and
       cannot independently prove that every FDA-transmitted message is present.
     source_ids: [fda_validation_criteria, ich_controlled_vocabulary]
+
+  - rule_id: US-eCTD4-521
+    title: FDA promotional labeling submissions permit only Form FDA 2253
+    status: partial
+    regulatory_criterion: true
+    regulatory_severity: High Error
+    effective_date: "2024-09-16"
+    description: >
+      When the FDA Regional CV v1.2 package is supplied, resolves promotional
+      Submission Type, promotional-material-doc-type=promotional 2253,
+      the Form Type keyword and Form FDA 2253 code from official Genericode.
+      Reports active FDA Form Type keywords in the applicable promotional
+      submission when their code or code system is not the official Form FDA
+      2253 value. This remains a partial message-local pre-check; missing
+      required forms are handled separately and complete application history
+      is not independently established.
+    source_ids: [fda_validation_criteria, fda_regional_controlled_vocabulary, fda_technical_conformance]
 
   - rule_id: US-eCTD4-522
     title: FDA promotional material issue-date keyword presence

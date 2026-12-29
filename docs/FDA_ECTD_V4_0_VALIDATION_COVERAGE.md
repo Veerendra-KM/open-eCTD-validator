@@ -58,7 +58,7 @@ The table below is current. 39 criteria have scoped independent pre-checks; US-e
 | US-eCTD4-554 | Study Id in the Study Id and Study Title Keyword Definition should match STUDYID or SPREFID in the referenced Trial Summary (ts.xpt) file | Warning | implemented_independent_precheck |
 | US-eCTD4-555 | Only one Study Id and Study Title Keyword code under the same eCTD heading should have the same Study Id | Warning | implemented_independent_precheck |
 | US-eCTD4-520 | A 2253 submission includes the most current Product Labeling in section 1.14.6 | High Error | not_implemented |
-| US-eCTD4-521 | The only valid FDA Form to include in a Promotional Labeling Submission is a 2253 | High Error | not_implemented |
+| US-eCTD4-521 | The only valid FDA Form to include in a Promotional Labeling Submission is a 2253 | High Error | partial |
 | US-eCTD4-522 | The Keyword code for issue-date is missing | Warning | partial |
 | US-eCTD4-523 | Promotional Material Issue Date Format is incorrect | Warning | partial |
 | US-eCTD4-525 | Submission is not an eCTD | High Error | not_implemented |
@@ -998,6 +998,24 @@ not-evaluable rather than passed.
 Source: FDA Specifications for eCTD v4.0 Validation Criteria v1.7,
 US-eCTD4-519, effective 2024-09-16.
 
+
+## US-eCTD4-521 promotional labeling FDA form pre-check
+
+US-eCTD4-521 has a partial High Error pre-check (effective 2024-09-16).
+When the official FDA Regional CV v1.2 ZIP is supplied, the evaluator resolves
+the FDA Promotional Labeling Advertising Submission Type, the active
+promotional-material-doc-type=promotional 2253 marker, the Form Type keyword
+type and the official Form FDA 2253 code. It reports any active Form Type
+keyword whose code or code system does not match the official Form FDA 2253
+entry.
+
+Boundary: this is a message-local pre-check. It does not assert that a
+required fillable form is present when no Form Type keyword is supplied; that
+is handled separately by the applicable fillable-form criterion. Ambiguous
+or missing CV evidence is not-evaluable rather than a pass.
+
+Source: FDA Specifications for eCTD v4.0 Validation Criteria v1.7,
+US-eCTD4-521, and FDA eCTD v4.0 Technical Conformance Guide v1.5.
 
 ## US-eCTD4-522 promotional material issue-date keyword pre-check
 
