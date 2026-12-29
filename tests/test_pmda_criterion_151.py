@@ -467,3 +467,65 @@ def test_pmda151_retains_evidence_when_csr_context_has_duplicate_study_id():
     assert result.status == "not_evaluable"
     assert result.evaluated_data_contexts == 1
     assert result.evidence == ("sequence=1;context=cou-1",)
+
+
+
+def test_pmda151_ignores_replaced_csr_context_in_application_history():
+    from dataclasses import replace
+
+    data = _pmda151_message(1)
+    original_csr = _pmda151_message(2, csr=True, indication="IND-1")
+    replacement = _pmda151_message(3, csr=True, indication="IND-2")
+    replacement_context = replace(
+        replacement.submission_unit.context_of_use[0],
+        context_of_use_id="cou-3",
+        related_context_of_use_ids=("cou-2",),
+    )
+    replacement = replace(
+        replacement,
+        submission_unit=replace(
+            replacement.submission_unit,
+            context_of_use=(replacement_context,),
+        ),
+    )
+
+    result = evaluate_pmda_criterion_151(
+        [data, original_csr, replacement],
+        _pmda151_matching_package(),
+        ectd_type="c",
+        history_complete=True,
+    )
+    assert result.status == "fail"
+    assert result.matching_csr_contexts == 0
+    assert "unmatched=cou-1" in result.evidence
+
+
+def test_pmda151_excludes_suspended_csr_context_from_current_population():
+    from dataclasses import replace
+
+    data = _pmda151_message(1)
+    csr = _pmda151_message(2, csr=True)
+    suspended_context = replace(
+        csr.submission_unit.context_of_use[0],
+        status_code="suspended",
+        document_reference_id=None,
+    )
+    suspension = replace(
+        csr,
+        message_id="message-3",
+        submission_unit=replace(
+            csr.submission_unit,
+            submission_unit_id="unit-3",
+            sequence_number=3,
+            context_of_use=(suspended_context,),
+            document_references=(),
+        ),
+    )
+    result = evaluate_pmda_criterion_151(
+        [data, csr, suspension],
+        _pmda151_matching_package(),
+        ectd_type="c",
+        history_complete=True,
+    )
+    assert result.status == "not_evaluable"
+    assert "CSR CoU classification" in result.message
