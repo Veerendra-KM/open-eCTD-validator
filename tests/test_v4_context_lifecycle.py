@@ -13,13 +13,14 @@ def test_projection_requires_explicit_history_completeness_attestation():
     assert any("completeness was not explicitly attested" in error for error in result.errors)
 
 
-def test_projection_rejects_internal_sequence_gap_even_when_attested():
+def test_projection_allows_sparse_lifecycle_message_sequences_when_history_is_attested():
+    # A complete application can contain sequences with no lifecycle message.
     result = project_current_contexts(
         [_message(1, _context("cou-1")), _message(3, _context("cou-3"))],
         history_complete=True,
     )
-    assert result.status == "not_evaluable"
-    assert any("sequence gaps: 2" in error for error in result.errors)
+    assert result.status == "resolved"
+    assert {item.context.context_of_use_id for item in result.current_contexts} == {"cou-1", "cou-3"}
 
 
 def _context(
