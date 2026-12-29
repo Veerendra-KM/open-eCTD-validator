@@ -30,7 +30,14 @@ The archive fingerprint is a local repository fingerprint, not an ICH-published 
 
 ## 3. Lifecycle implementation boundary
 
-The `v4/context_lifecycle.py` projection was initially developed from ICH Support Documentation v1.6.0 and is now consumed by the FDA study-data history path and PMDA criterion 151 lifecycle selection. It checks prior-active replacement targets and exact coded group identity, including keyword-pair multiplicity. This integration is an implementation fact, not evidence that the full lifecycle rule has been independently verified against the v1.7 guide.
+The `v4/context_lifecycle.py` projection was initially developed from ICH Support Documentation v1.6.0 and is consumed by the FDA study-data history path and PMDA criterion 151 lifecycle selection. The implementation checks prior-active replacement targets and exact coded group identity, including keyword-pair multiplicity.
+
+The official v1.7 schema-backed integration now exercises the production parser and lifecycle projection for:
+- An active CoU followed by a suspended update.
+- One-to-many replacement.
+- Many-to-one replacement.
+
+PR #209 merged the official v1.7 schema extraction and CI environment configuration. PR #210 added and passed the replacement XML integration; its Python workflow reported 1,306 passed tests. These are execution and schema-validation facts for the covered fixtures, not proof that every lifecycle clause has been independently verified against the v1.7 guide.
 
 The v1.7 archive and schema package have been inspected, but the specific v1.7 lifecycle clauses and their mapping to normalized parser fields still need a focused clause-to-code review. Therefore:
 - Keep lifecycle coverage qualified pending the focused v1.7 clause review and source-derived lifecycle fixture set.
