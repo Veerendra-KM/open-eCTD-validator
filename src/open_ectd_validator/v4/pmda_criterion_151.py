@@ -221,7 +221,7 @@ def evaluate_pmda_criterion_151(
 
     from .context_lifecycle import project_current_contexts
 
-    lifecycle = project_current_contexts(supplied)
+    lifecycle = project_current_contexts(supplied, history_complete=history_complete)
     if lifecycle.status != "resolved":
         return PMDA151Evaluation(
             "not_evaluable",
