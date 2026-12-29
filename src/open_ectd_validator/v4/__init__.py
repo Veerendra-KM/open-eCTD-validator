@@ -38,6 +38,7 @@ from .history_admission import (
     V4HistoryAdmission,
     V4SnapshotVerification,
     admit_verified_history_snapshot,
+    build_source_verified_application_history,
     verify_history_snapshot_source,
 )
 from .history_review import (
