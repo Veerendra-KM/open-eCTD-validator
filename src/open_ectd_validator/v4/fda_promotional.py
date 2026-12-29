@@ -94,7 +94,7 @@ def _resolve_cv_evidence(package_path: str | Path) -> dict:
     keyword_list, keyword_rows = _select_list(
         lists,
         filename_terms=("keyword", "definition", "type"),
-        label_predicate=lambda label: "issue-date" in label and "promotional-material" in label and ("doc-type" in label or "document-type" in label),
+        label_predicate=lambda label: "issue-date" in label or ("promotional-material" in label and ("doc-type" in label or "document-type" in label)),
     )
     context_list, context_rows = _select_list(
         lists,
