@@ -1,4 +1,5 @@
 from pathlib import Path
+from dataclasses import replace
 import hashlib
 import json
 
@@ -1382,9 +1383,23 @@ def _validate_fda_559_from_test_admission(root: Path):
     from open_ectd_validator.v4.message_parser import parse_v4_message
 
     paths = sorted(root.rglob("submissionunit.xml"))
-    messages = tuple(
+    parsed = tuple(
         parse_v4_message(path, implementation_guide_version="1.7")
         for path in paths
+    )
+    # These focused rule tests exercise contact-party comparison after the
+    # admission boundary. Give the minimal XML fixtures stable message/unit
+    # identities so their normalized snapshots satisfy the typed contract.
+    messages = tuple(
+        replace(
+            message,
+            message_id=f"test-message-{message.submission_unit.sequence_number}",
+            submission_unit=replace(
+                message.submission_unit,
+                submission_unit_id=f"test-unit-{message.submission_unit.sequence_number}",
+            ),
+        )
+        for message in parsed
     )
     history = V4ApplicationHistory(
         application_id=messages[0].application_id,
