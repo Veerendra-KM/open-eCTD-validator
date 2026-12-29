@@ -13,7 +13,7 @@ def test_bundled_database_loads_with_unique_diagnostics_and_rule_references():
     database = load_validation_error_database()
     assert database.schema_version == "open-ectd-validation-error-database/1.0"
     assert database.database_version == "2026.12.29.1"
-    assert len(database.diagnostics) == 53
+    assert len(database.diagnostics) == 54
     assert database.get_diagnostic("PDF_LINK_MULTIPLE_ACTIONS") is not None
     assert database.get_diagnostic("PDF_EXTERNAL_HYPERLINK") is not None
     assert database.get_diagnostic("PDF_INACTIVE_HYPERLINK") is not None
