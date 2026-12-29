@@ -4350,7 +4350,7 @@ def validate_submission(
                 "US-eCTD4-555": lambda context: validate_fda_v4_criterion_555(context.submission_root, context.options.get("ich_cv_package_path")),
                 "US-eCTD4-556": lambda context: validate_fda_v4_criterion_556(context.submission_root),
                 "US-eCTD4-519": lambda context: validate_fda_v4_criterion_519(context.submission_root, context.options.get("ich_cv_package_path"), context.options.get("fda_history_manifest_path")),
-                "US-eCTD4-520": lambda context: validate_fda_v4_criterion_520(context.submission_root, context.options.get("fda_cv_package_path"), context.options.get("fda_history_manifest_path")),
+                "US-eCTD4-520": lambda context: validate_fda_v4_criterion_520(context.submission_root, context.options.get("fda_cv_package_path"), context.options.get("fda_history_manifest_path"), context.options.get("fda_approved_label_baseline_path")),
                 "US-eCTD4-521": lambda context: validate_fda_v4_criterion_521(context.submission_root, context.options.get("fda_cv_package_path")),
                 "US-eCTD4-522": lambda context: validate_fda_v4_criterion_522(context.submission_root, context.options.get("fda_cv_package_path")),
                 "US-eCTD4-523": lambda context: validate_fda_v4_criterion_523(context.submission_root, context.options.get("fda_cv_package_path")),
