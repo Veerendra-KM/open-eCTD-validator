@@ -1,6 +1,6 @@
 {
   "schema_version": "open-ectd-validation-error-database/1.0",
-  "database_version": "2026.12.27.6",
+  "database_version": "2026.12.27.7",
   "description": "Curated, versioned offline diagnostic knowledge base. Diagnostic entries document application diagnostics; regulatory_rules are separate reference records and do not imply executable coverage.",
   "diagnostics": [
     {
@@ -1363,6 +1363,37 @@
         "src/open_ectd_validator/validator.py",
         "profiles/fda_ectd_4_0.yaml",
         "tests/test_fda_v4_study_data_517.py"
+      ]
+    },
+    {
+      "code": "FDA_REQUIRED_STUDY_DATA_FILE_MISSING",
+      "title": "Required standardized study dataset or define.xml is missing",
+      "description": "An active standardized SEND, SDTM or ADaM study-data family in an FDA-specified Module 4 or Module 5 heading is missing its required DM/ADSL dataset or corresponding define.xml file. This is a partial US-eCTD4-518 pre-check limited to recognized standardized folder layouts and supplied submission-unit messages.",
+      "category": "study_data",
+      "severity": "high",
+      "status": "active",
+      "authorities": [
+        "FDA"
+      ],
+      "ectd_versions": [
+        "4.0"
+      ],
+      "detection_stage": "study_data_validation",
+      "remediation": [
+        "For SEND data in Module 4, submit dm.xpt and the corresponding define.xml.",
+        "For SDTM data in Module 5, submit dm.xpt and the corresponding define.xml.",
+        "For ADaM data in Module 5, submit adsl.xpt and the corresponding define.xml.",
+        "Verify the files are active under the correct study and CTD heading, and review the complete application history."
+      ],
+      "source_references": [
+        "FDA Specifications for eCTD v4.0 Validation Criteria v1.7, US-eCTD4-518 (High Error; effective 2024-09-16).",
+        "FDA Study Data Technical Conformance Guide v6.3, standardized study-data folder and define.xml guidance."
+      ],
+      "implementation_refs": [
+        "src/open_ectd_validator/v4/fda_study_data.py:validate_fda_v4_criterion_518",
+        "src/open_ectd_validator/validator.py",
+        "profiles/fda_ectd_4_0.yaml",
+        "tests/test_fda_v4_study_data_518.py"
       ]
     }
   ],

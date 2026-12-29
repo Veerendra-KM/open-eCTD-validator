@@ -33,6 +33,7 @@ from .v4.fda_study_data import (
     validate_fda_v4_criterion_519,
     validate_fda_v4_criterion_516,
     validate_fda_v4_criterion_517,
+    validate_fda_v4_criterion_518,
 )
 from .v4.fda_grouped_submission import validate_fda_v4_criterion_556
 from .v4.fda_pdf_checks import (
@@ -4354,6 +4355,10 @@ def validate_submission(
                     context.options.get("application_type"),
                 ),
                 "US-eCTD4-517": lambda context: validate_fda_v4_criterion_517(
+                    context.submission_root,
+                    context.options.get("ich_cv_package_path"),
+                ),
+                "US-eCTD4-518": lambda context: validate_fda_v4_criterion_518(
                     context.submission_root,
                     context.options.get("ich_cv_package_path"),
                 ),
