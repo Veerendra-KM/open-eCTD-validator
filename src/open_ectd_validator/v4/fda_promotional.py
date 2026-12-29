@@ -382,7 +382,7 @@ def validate_fda_v4_criterion_523(
                 continue
             display = issue_values[0]
             evaluated_dates += 1
-            valid_format = bool(re.fullmatch(r"\\d{8}", display))
+            valid_format = bool(re.fullmatch(r"\d{8}", display))
             if valid_format:
                 try:
                     datetime.strptime(display, "%Y%m%d")
