@@ -1,6 +1,6 @@
 {
   "schema_version": "open-ectd-validation-error-database/1.0",
-  "database_version": "2026.12.29.6",
+  "database_version": "2026.12.29.7",
   "description": "Curated, versioned offline diagnostic knowledge base. Diagnostic entries document application diagnostics; regulatory_rules are separate reference records and do not imply executable coverage.",
   "diagnostics": [
     {
@@ -1550,6 +1550,32 @@
       ],
       "implementation_refs": [
         "src/open_ectd_validator/v4/fda_fillable_form.py"
+      ]
+    },
+    {
+      "code": "FDA_ECTD_FORMAT_NOT_RECOGNIZED",
+      "title": "No recognizable eCTD package backbone found",
+      "description": "The selected FDA submission package contains no recognizable eCTD v3.2.2 sequence index.xml or eCTD v4.0 submissionunit.xml message in a numeric sequence folder.",
+      "category": "fda_submission_package",
+      "severity": "high",
+      "status": "active",
+      "authorities": [
+        "FDA"
+      ],
+      "ectd_versions": [
+        "3.2.2",
+        "4.0"
+      ],
+      "detection_stage": "package_format_intake",
+      "remediation": [
+        "Provide a supported eCTD v3.2.2 package with sequence-local index.xml or an eCTD v4.0 package with sequence-local submissionunit.xml.",
+        "If a candidate backbone exists but is malformed or structurally ambiguous, correct it and rerun the separate XML and schema checks."
+      ],
+      "source_references": [
+        "FDA Specifications for eCTD v4.0 Validation Criteria v1.7, US-eCTD4-525; FDA eCTD Guidance."
+      ],
+      "implementation_refs": [
+        "src/open_ectd_validator/v4/fda_package_format.py"
       ]
     }
   ],
