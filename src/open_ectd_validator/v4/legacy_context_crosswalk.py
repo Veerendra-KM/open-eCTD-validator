@@ -104,7 +104,7 @@ def evaluate_legacy_context_equivalence(
     current_code_system: str | None,
     current_keywords: Mapping[str, str] | None = None,
     current_keyword_pairs: Sequence[tuple[str, str]] | None = None,
-    crosswalks: tuple[V3LegacyContextEquivalenceEvidence, ...] | list[V3LegacyContextEquivalenceEvidence],
+    crosswalks: tuple[V3LegacyContextEquivalenceEvidence, ...] | list[V3LegacyContextEquivalenceEvidence] = (),
 ) -> V3LegacyContextEquivalenceResult:
     """Compare the complete v4 CoU code and keyword-code combination to evidence."""
     if not isinstance(leaf_id, str) or not isinstance(application_id, str):
