@@ -32,5 +32,9 @@ Multiple replacement edges within the same sequence remain supported, preserving
 
 - The parser's keyword_pairs preserves complete coded pairs. Schema/business-rule validation remains responsible for rejecting malformed keyword structures before a regulatory result is treated as validated.
 - The lifecycle graph accepts application histories supplied by the caller. The caller must still prove history completeness and correct application/regional scope.
-- Legacy v3.2.2 leaf-reference replacement resolution is not implemented by this change.
-- The support documentation is v1.6.0; the repository-held ICH IG archive is v1.7. Exact v1.7 clauses and page references must be confirmed against that PDF before claiming full v1.7 verification. This change is source-aligned and conservative, not a claim of PMDA acceptance equivalence.
+- Legacy v3.2.2 Leaf-reference resolution is handled by the separate evidence-gated bridge in `legacy_leaf_history.py`. The bridge requires an application-matched legacy history index and resolves the Leaf reference as prior-active before applying the reviewed context crosswalk. When the parser supplies lossless keyword pairs, the crosswalk compares their multiplicity; the backwards-compatible mapping path remains available when pair data is absent. This bridge is not equivalent to accepting an unverified or incomplete legacy history.
+- The support documentation cited above is v1.6.0; the repository-held ICH IG archive is v1.7. Exact v1.7 lifecycle clause and page references still require direct confirmation against that PDF before claiming full v1.7 verification. This implementation is source-aligned and conservative, not a claim of PMDA acceptance equivalence.
+
+## Implementation update (2026-12-29)
+
+PR #208 (`c2b1ce1`) closed an information-loss gap in the legacy crosswalk path: repeated `(keyword code, codeSystem)` pairs are retained and compared as a multiset. The PR and post-merge Python, container-build, and FDA reference-sync workflows passed. This is a reliability improvement to existing coverage, not an additional Appendix 2 rule or a change to the capability denominator.
