@@ -1384,31 +1384,49 @@ def _validate_fda_559_from_test_admission(root: Path):
 
     paths = sorted(root.rglob("submissionunit.xml"))
     parsed = tuple(
-        parse_v4_message(path, implementation_guide_version="1.7")
+        (
+            path,
+            parse_v4_message(path, implementation_guide_version="1.7"),
+        )
         for path in paths
     )
-    # These focused rule tests exercise contact-party comparison after the
-    # admission boundary. Give the minimal XML fixtures stable message/unit
-    # identities so their normalized snapshots satisfy the typed contract.
-    messages = tuple(
-        replace(
-            message,
-            message_id=f"test-message-{message.submission_unit.sequence_number}",
-            submission_unit=replace(
-                message.submission_unit,
-                submission_unit_id=f"test-unit-{message.submission_unit.sequence_number}",
-            ),
+    # The compact criterion fixtures omit production message and unit IDs.
+    # Normalize those fixture-only identities and use the sequence folder as
+    # the explicit sequence boundary. Keep each application's history separate.
+    messages = []
+    for path, message in parsed:
+        sequence = int(path.parent.name)
+        messages.append(
+            replace(
+                message,
+                message_id=f"test-message-{sequence}-{message.application_id}",
+                submission_unit=replace(
+                    message.submission_unit,
+                    sequence_number=sequence,
+                    submission_unit_id=f"test-unit-{sequence}-{message.application_id}",
+                ),
+            )
         )
-        for message in parsed
-    )
-    history = V4ApplicationHistory(
-        application_id=messages[0].application_id,
-        snapshots=tuple(snapshot_message(message) for message in messages),
-        issues=(),
-        complete=True,
-        completeness_basis="source_verified_admitted_from_sequence_one",
-    )
-    return validate_fda_v4_criterion_559(root, history=history, messages=messages)
+
+    findings = []
+    by_application = {}
+    for message in messages:
+        by_application.setdefault(message.application_id, []).append(message)
+    for application_id, application_messages in by_application.items():
+        history = V4ApplicationHistory(
+            application_id=application_id,
+            snapshots=tuple(snapshot_message(message) for message in application_messages),
+            issues=(),
+            complete=True,
+            completeness_basis="source_verified_admitted_from_sequence_one",
+        )
+        result = validate_fda_v4_criterion_559(
+            root, history=history, messages=tuple(application_messages)
+        )
+        if isinstance(result, RuleHandlerOutcome):
+            return result
+        findings.extend(result)
+    return findings
 
 
 def test_fda_559_accepts_unchanged_contact_party_type_across_sequences(tmp_path):
