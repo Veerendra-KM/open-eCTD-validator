@@ -1444,8 +1444,18 @@ def _validate_fda_559_from_test_admission(root: Path, monkeypatch):
 
     findings = []
     for application_snapshots, application_admissions, application_messages in grouped.values():
+        first_sequence = min(
+            item.sequence_number for item in application_snapshots
+            if item.sequence_number is not None
+        )
         history = history_admission.build_source_verified_application_history(
-            application_snapshots, application_admissions
+            application_snapshots,
+            application_admissions,
+            baseline_start_sequence=first_sequence if first_sequence > 1 else None,
+            baseline_evidence=(
+                "fixture declares an imported application-history baseline"
+                if first_sequence > 1 else None
+            ),
         )
         result = validate_fda_v4_criterion_559(
             root, history=history, messages=tuple(application_messages)
