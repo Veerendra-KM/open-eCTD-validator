@@ -14,25 +14,25 @@ from open_ectd_validator.v4.history_review import (
 from open_ectd_validator.v4.models import V4Message, V4SubmissionUnit
 
 
-def _message(source):
+def _message(source, sequence=1):
     return V4Message(
         message_id="message-1",
         application_id="app-1",
         implementation_guide_version="1.7",
         submission_unit=V4SubmissionUnit(
             submission_unit_id="unit-1",
-            sequence_number=1,
+            sequence_number=sequence,
         ),
         source_xml=source,
     )
 
 
-def _stores(tmp_path, monkeypatch):
+def _stores(tmp_path, monkeypatch, sequence=1):
     dossier = tmp_path / "dossier"
     dossier.mkdir()
     source = dossier / "submissionunit.xml"
     source.write_text("<message/>", encoding="utf-8")
-    message = _message(source)
+    message = _message(source, sequence=sequence)
     snapshot = snapshot_message(message)
 
     snapshots_path = tmp_path / "snapshots.jsonl"
@@ -146,4 +146,67 @@ def test_cli_rejects_reviewer_decision_that_does_not_select_snapshot(tmp_path, m
             admission_ledger_path=admissions,
             schema_file=tmp_path / "entry.xsd",
             schema_package_root=tmp_path / "schema",
+        )
+
+
+
+def test_cli_rebuilds_imported_history_from_declared_baseline(tmp_path, monkeypatch):
+    dossier, snapshots, reviews, admissions, message = _stores(
+        tmp_path, monkeypatch, sequence=5
+    )
+
+    result = cli_history.load_cli_admitted_fda_histories(
+        dossier_root=dossier,
+        snapshot_store_path=snapshots,
+        review_log_path=reviews,
+        admission_ledger_path=admissions,
+        schema_file=tmp_path / "entry.xsd",
+        schema_package_root=tmp_path / "schema",
+        baseline_start_sequence=5,
+        baseline_evidence="controlled-import-register/CASE-104",
+    )
+
+    history, messages = result[0]
+    assert history.complete
+    assert history.sequence_numbers == (5,)
+    assert history.baseline is not None
+    assert history.baseline.start_sequence == 5
+    assert history.baseline.evidence_reference == "controlled-import-register/CASE-104"
+    assert history.completeness_basis == "source_verified_admitted_imported_baseline"
+    assert not history.authority_completeness_verified
+    assert messages == (message,)
+
+
+def test_cli_rejects_imported_baseline_without_evidence_reference(tmp_path, monkeypatch):
+    dossier, snapshots, reviews, admissions, _ = _stores(
+        tmp_path, monkeypatch, sequence=5
+    )
+
+    with pytest.raises(ValueError, match="non-empty evidence reference"):
+        cli_history.load_cli_admitted_fda_histories(
+            dossier_root=dossier,
+            snapshot_store_path=snapshots,
+            review_log_path=reviews,
+            admission_ledger_path=admissions,
+            schema_file=tmp_path / "entry.xsd",
+            schema_package_root=tmp_path / "schema",
+            baseline_start_sequence=5,
+        )
+
+
+def test_cli_rejects_imported_baseline_when_first_sequence_does_not_match(tmp_path, monkeypatch):
+    dossier, snapshots, reviews, admissions, _ = _stores(
+        tmp_path, monkeypatch, sequence=5
+    )
+
+    with pytest.raises(ValueError, match="expected 4"):
+        cli_history.load_cli_admitted_fda_histories(
+            dossier_root=dossier,
+            snapshot_store_path=snapshots,
+            review_log_path=reviews,
+            admission_ledger_path=admissions,
+            schema_file=tmp_path / "entry.xsd",
+            schema_package_root=tmp_path / "schema",
+            baseline_start_sequence=4,
+            baseline_evidence="controlled-import-register/CASE-104",
         )
