@@ -115,7 +115,7 @@ def test_cli_rejects_snapshot_without_matching_admission_record(tmp_path, monkey
     dossier, snapshots, reviews, admissions, _ = _stores(tmp_path, monkeypatch)
     admissions.write_text("", encoding="utf-8")
 
-    with pytest.raises(ValueError, match="No admission ledger record matches"):
+    with pytest.raises(ValueError, match="admission evidence ledger is empty"):
         cli_history.load_cli_admitted_fda_histories(
             dossier_root=dossier,
             snapshot_store_path=snapshots,
