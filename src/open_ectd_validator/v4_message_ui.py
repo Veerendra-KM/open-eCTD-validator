@@ -23,6 +23,8 @@ from .v4.history_admission import (
     V4HistoryAdmissionStore, admit_verified_history_snapshot,
     verify_history_snapshot_source,
 )
+from .v4.history_admission import build_source_verified_application_history
+from .validator import validate_fda_v4_criterion_559
 from .v4.history_context import (
     V4AdmittedHistoryItem, build_admitted_history_context,
     evaluate_v4_scoped_admitted_history,
@@ -1185,6 +1187,61 @@ class V4MessageIntelligenceDialog(QDialog):
                     } for evidence in result.finding_evidence],
                 })
 
+            fda_559_evaluation = {"status": "not_applicable"}
+            if str(profile_payload.get("authority") or "").strip().casefold() == "fda":
+                fda_559_applications = []
+                for application_id, items in sorted(grouped_items.items()):
+                    try:
+                        admitted_history = build_source_verified_application_history(
+                            [item.snapshot for item in items],
+                            [item.admission for item in items],
+                        )
+                        outcome = validate_fda_v4_criterion_559(
+                            dossier_root,
+                            history=admitted_history,
+                            messages=[item.message for item in items],
+                        )
+                        if hasattr(outcome, "status"):
+                            fda_559_applications.append({
+                                "application_id": application_id,
+                                "status": outcome.status,
+                                "detail": outcome.detail,
+                                "findings": [],
+                            })
+                        else:
+                            fda_559_applications.append({
+                                "application_id": application_id,
+                                "status": "executed",
+                                "detail": None,
+                                "findings": [{
+                                    "rule_id": finding.rule_id,
+                                    "severity": finding.severity,
+                                    "message": finding.message,
+                                    "path": finding.path,
+                                } for finding in outcome],
+                            })
+                    except (OSError, ValueError, TypeError) as exc:
+                        fda_559_applications.append({
+                            "application_id": application_id,
+                            "status": "not_evaluable",
+                            "detail": f"Source-verified FDA history assembly failed safely: {exc}",
+                            "findings": [],
+                        })
+                fda_559_evaluation = {
+                    "status": (
+                        "executed" if fda_559_applications
+                        and all(item["status"] == "executed" for item in fda_559_applications)
+                        else "withheld"
+                    ),
+                    "criterion": "US-eCTD4-559",
+                    "applications": fda_559_applications,
+                    "limitations": [
+                        "Only the exact messages freshly source/schema-revalidated and admitted in this workbench session are supplied.",
+                        "An operator completeness attestation does not independently prove that every authority-transmitted historical message is present.",
+                        "Imported histories beginning after sequence 1 remain withheld unless an explicit baseline is supplied through a supported workflow.",
+                    ],
+                }
+
             report = {
                 "status": (
                     "executed" if application_results and all(item["executed"] for item in application_results)
@@ -1196,6 +1253,7 @@ class V4MessageIntelligenceDialog(QDialog):
                 "admitted_message_count": sum(len(items) for items in grouped_items.values()),
                 "completeness_attestation": completeness,
                 "applications": application_results,
+                "fda_us_ectd4_559": fda_559_evaluation,
                 "limitations": [
                     "The evaluator set consists of currently loaded schema-validated messages plus stored-only snapshots explicitly selected as original XML, freshly revalidated, reviewer-decided and admitted during this workbench session.",
                     "The operator completeness attestation is not independent proof that no historical submissions are missing; fresh source/schema revalidation confirms selected files, not omitted messages.",
