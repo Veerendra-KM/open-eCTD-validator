@@ -1406,6 +1406,12 @@ def _validate_fda_559_from_test_admission(root: Path, monkeypatch):
         source = path.read_text(encoding="utf-8").replace(
             "sequenceNumber value='1'", f"sequenceNumber value='{sequence}'", 1
         )
+        source = source.replace(
+            "<message><submissionUnit>",
+            f"<message><id root='test-message-{sequence}'/><submissionUnit>"
+            f"<id root='test-unit-{sequence}'/>",
+            1,
+        )
         path.write_text(source, encoding="utf-8")
         message = parse_v4_message(path, implementation_guide_version="1.7")
         snapshot = snapshot_message(message)
@@ -1529,7 +1535,7 @@ def test_fda_559_detects_type_change_within_same_submission_unit(tmp_path, monke
     assert any(item.rule_id == "US-eCTD4-559" for item in result)
 
 
-def test_fda_559_missing_contact_party_identity_is_not_evaluable(tmp_path):
+def test_fda_559_missing_contact_party_identity_is_not_evaluable(tmp_path, monkeypatch):
     xml = (
         "<message><submissionUnit><componentOf1><sequenceNumber value='1'/>"
         "<submission><componentOf><application><id><item root='app-root' "
@@ -1539,7 +1545,7 @@ def test_fda_559_missing_contact_party_identity_is_not_evaluable(tmp_path):
         "</submission></componentOf1></submissionUnit></message>"
     )
     _write_message(tmp_path, "1", xml)
-    result = _validate_fda_559_from_test_admission(tmp_path)
+    result = _validate_fda_559_from_test_admission(tmp_path, monkeypatch)
     assert isinstance(result, RuleHandlerOutcome)
     assert result.status == "not_evaluable"
 
