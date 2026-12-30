@@ -1,4 +1,5 @@
 from pathlib import Path
+from dataclasses import replace
 import hashlib
 import json
 
@@ -1361,7 +1362,9 @@ def _contact_history_message(
     first, last = contact_person.split(" ", 1)
     return (
         "<message><submissionUnit><componentOf1><sequenceNumber value='1'/>"
-        "<submission><componentOf><application><id><item "
+        "<submission>"
+        f"<id><item root='{application_root}-activity'/></id>"
+        "<componentOf><application><id><item "
         f"root='{application_root}' extension='{application_number}'/>"
         "</id></application></componentOf>"
         "<callBackContact><contactParty>"
@@ -1377,19 +1380,111 @@ def _contact_history_message(
     )
 
 
-def test_fda_559_accepts_unchanged_contact_party_type_across_sequences(tmp_path):
+def _validate_fda_559_from_test_admission(root: Path, monkeypatch):
+    from open_ectd_validator.v4.application_history import snapshot_message
+    from open_ectd_validator.v4.history_review import create_review_decision
+    from open_ectd_validator.v4 import history_admission
+    from open_ectd_validator.v4.message_parser import parse_v4_message
+
+    package = root / ".test-ich-package"
+    (package / "coreschemas").mkdir(parents=True, exist_ok=True)
+    (package / "schema").mkdir(exist_ok=True)
+    schema_file = package / "schema" / "entry.xsd"
+    schema_file.write_text("test schema placeholder", encoding="utf-8")
+    monkeypatch.setattr(history_admission, "load_v4_schema", lambda *a, **k: object())
+    monkeypatch.setattr(
+        history_admission, "inspect_schema_package",
+        lambda _root: type("Package", (), {"package_sha256": "a" * 64})(),
+    )
+    monkeypatch.setattr(history_admission, "validate_v4_message", lambda *a: [])
+
+    snapshots = []
+    admissions = []
+    messages = []
+    for path in sorted(root.rglob("submissionunit.xml")):
+        sequence = int(path.parent.name)
+        source = path.read_text(encoding="utf-8").replace(
+            "sequenceNumber value='1'", f"sequenceNumber value='{sequence}'", 1
+        )
+        source = source.replace(
+            "<message><submissionUnit>",
+            f"<message><id root='test-message-{sequence}'/><submissionUnit>"
+            f"<id root='test-unit-{sequence}'/>",
+            1,
+        )
+        path.write_text(source, encoding="utf-8")
+        message = parse_v4_message(path, implementation_guide_version="1.7")
+        snapshot = snapshot_message(message)
+        verification = history_admission.verify_history_snapshot_source(
+            snapshot,
+            dossier_root=root,
+            schema_file=schema_file,
+            schema_package_root=package,
+            source_file=path,
+        )
+        decision = create_review_decision(
+            reviewer="FDA 559 integration test",
+            rationale="Fixture source and selected test schema were revalidated.",
+            decision="prefer_discovered",
+            application_id=snapshot.application_id,
+            sequence_number=snapshot.sequence_number,
+            message_id=snapshot.message_id,
+            submission_unit_id=snapshot.submission_unit_id,
+            discovered=snapshot,
+            stored=None,
+            previous_record_sha256=None,
+        )
+        admission = history_admission.admit_verified_history_snapshot(
+            snapshot, verification, decision
+        )
+        snapshots.append(snapshot)
+        admissions.append(admission)
+        messages.append(message)
+
+    grouped = {}
+    for snapshot, admission, message in zip(snapshots, admissions, messages):
+        grouped.setdefault(snapshot.application_id, ([], [], []))
+        grouped[snapshot.application_id][0].append(snapshot)
+        grouped[snapshot.application_id][1].append(admission)
+        grouped[snapshot.application_id][2].append(message)
+
+    findings = []
+    for application_snapshots, application_admissions, application_messages in grouped.values():
+        first_sequence = min(
+            item.sequence_number for item in application_snapshots
+            if item.sequence_number is not None
+        )
+        history = history_admission.build_source_verified_application_history(
+            application_snapshots,
+            application_admissions,
+            baseline_start_sequence=first_sequence if first_sequence > 1 else None,
+            baseline_evidence=(
+                "fixture declares an imported application-history baseline"
+                if first_sequence > 1 else None
+            ),
+        )
+        result = validate_fda_v4_criterion_559(
+            root, history=history, messages=tuple(application_messages)
+        )
+        if isinstance(result, RuleHandlerOutcome):
+            return result
+        findings.extend(result)
+    return findings
+
+
+def test_fda_559_accepts_unchanged_contact_party_type_across_sequences(tmp_path, monkeypatch):
     _write_message(tmp_path, "1", _contact_history_message())
     _write_message(tmp_path, "2", _contact_history_message(contact_person="Jane Jones"))
-    assert validate_fda_v4_criterion_559(tmp_path) == []
+    assert _validate_fda_559_from_test_admission(tmp_path, monkeypatch) == []
 
 
-def test_fda_559_warns_when_same_contact_party_id_changes_type(tmp_path):
+def test_fda_559_warns_when_same_contact_party_id_changes_type(tmp_path, monkeypatch):
     _write_message(tmp_path, "1", _contact_history_message())
     _write_message(
         tmp_path, "2",
         _contact_history_message(contact_type="us_submission_contact_type_2"),
     )
-    result = validate_fda_v4_criterion_559(tmp_path)
+    result = _validate_fda_559_from_test_admission(tmp_path, monkeypatch)
     assert len(result) == 1
     assert result[0].rule_id == "US-eCTD4-559"
     assert result[0].severity == "WARNING"
@@ -1398,7 +1493,7 @@ def test_fda_559_warns_when_same_contact_party_id_changes_type(tmp_path):
     assert "new_sequence=2" in result[0].technical_detail
 
 
-def test_fda_559_allows_new_contact_party_id_for_a_new_role(tmp_path):
+def test_fda_559_allows_new_contact_party_id_for_a_new_role(tmp_path, monkeypatch):
     _write_message(tmp_path, "1", _contact_history_message())
     _write_message(
         tmp_path, "2",
@@ -1407,10 +1502,10 @@ def test_fda_559_allows_new_contact_party_id_for_a_new_role(tmp_path):
             contact_type="us_submission_contact_type_2",
         ),
     )
-    assert validate_fda_v4_criterion_559(tmp_path) == []
+    assert _validate_fda_559_from_test_admission(tmp_path, monkeypatch) == []
 
 
-def test_fda_559_scopes_contact_history_to_application_identity(tmp_path):
+def test_fda_559_scopes_contact_history_to_application_identity(tmp_path, monkeypatch):
     _write_message(tmp_path, "1", _contact_history_message())
     _write_message(
         tmp_path, "2",
@@ -1420,10 +1515,10 @@ def test_fda_559_scopes_contact_history_to_application_identity(tmp_path):
             application_number="654321",
         ),
     )
-    assert validate_fda_v4_criterion_559(tmp_path) == []
+    assert _validate_fda_559_from_test_admission(tmp_path, monkeypatch) == []
 
 
-def test_fda_559_detects_type_change_within_same_submission_unit(tmp_path):
+def test_fda_559_detects_type_change_within_same_submission_unit(tmp_path, monkeypatch):
     first = _contact_history_message()
     second_party = (
         _contact_history_message(
@@ -1436,11 +1531,11 @@ def test_fda_559_detects_type_change_within_same_submission_unit(tmp_path):
         1,
     )
     _write_message(tmp_path, "1", xml)
-    result = validate_fda_v4_criterion_559(tmp_path)
+    result = _validate_fda_559_from_test_admission(tmp_path, monkeypatch)
     assert any(item.rule_id == "US-eCTD4-559" for item in result)
 
 
-def test_fda_559_missing_contact_party_identity_is_not_evaluable(tmp_path):
+def test_fda_559_missing_contact_party_identity_is_not_evaluable(tmp_path, monkeypatch):
     xml = (
         "<message><submissionUnit><componentOf1><sequenceNumber value='1'/>"
         "<submission><componentOf><application><id><item root='app-root' "
@@ -1450,24 +1545,27 @@ def test_fda_559_missing_contact_party_identity_is_not_evaluable(tmp_path):
         "</submission></componentOf1></submissionUnit></message>"
     )
     _write_message(tmp_path, "1", xml)
-    result = validate_fda_v4_criterion_559(tmp_path)
+    result = _validate_fda_559_from_test_admission(tmp_path, monkeypatch)
     assert isinstance(result, RuleHandlerOutcome)
     assert result.status == "not_evaluable"
 
 
-def test_fda_559_malformed_xml_is_a_failed_execution_not_a_pass(tmp_path):
+def test_fda_559_malformed_xml_without_admission_is_not_evaluable(tmp_path):
     _write_message(tmp_path, "1", "<submissionUnit>")
-    with pytest.raises(ValueError, match="Could not inspect US-eCTD4-559"):
-        validate_fda_v4_criterion_559(tmp_path)
-
-
-def test_fda_559_is_not_evaluable_without_submission_message(tmp_path):
     result = validate_fda_v4_criterion_559(tmp_path)
     assert isinstance(result, RuleHandlerOutcome)
     assert result.status == "not_evaluable"
 
 
-def test_fda_559_is_wired_through_the_selected_fda_profile(tmp_path):
+def test_fda_559_is_not_evaluable_without_admitted_history_even_when_messages_exist(tmp_path):
+    _write_message(tmp_path, "1", _contact_history_message())
+    result = validate_fda_v4_criterion_559(tmp_path)
+    assert isinstance(result, RuleHandlerOutcome)
+    assert result.status == "not_evaluable"
+    assert "source-verified reviewer-admitted" in result.detail
+
+
+def test_fda_559_profile_fails_closed_without_typed_admitted_history(tmp_path):
     _write_message(tmp_path, "1", _contact_history_message())
     _write_message(
         tmp_path, "2",
@@ -1481,9 +1579,9 @@ def test_fda_559_is_wired_through_the_selected_fda_profile(tmp_path):
     execution = next(
         item for item in execution_log if item["rule_id"] == "US-eCTD4-559"
     )
-    assert execution["status"] == "executed"
-    assert execution["finding_count"] == 1
-    assert any(item.rule_id == "US-eCTD4-559" for item in findings)
+    assert execution["status"] == "not_evaluable"
+    assert execution["finding_count"] == 0
+    assert not any(item.rule_id == "US-eCTD4-559" for item in findings)
 
 
 def _activity_history_message(

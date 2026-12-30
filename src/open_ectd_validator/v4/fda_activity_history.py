@@ -103,8 +103,12 @@ def project_source_verified_fda_activity_history(
             "Source-verified FDA application history could not be projected: "
             + "; ".join(lifecycle.errors)
         )
+    baseline = history.baseline
     projection = project_submission_activities(
-        supplied, admitted_history_complete=True
+        supplied,
+        admitted_history_complete=True,
+        baseline_start_sequence=(baseline.start_sequence if baseline is not None else None),
+        baseline_evidence=(baseline.evidence_reference if baseline is not None else None),
     )
     if not projection.evaluable:
         details = "; ".join(
