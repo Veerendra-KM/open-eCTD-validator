@@ -5,9 +5,8 @@ from __future__ import annotations
 from collections import defaultdict
 from pathlib import Path
 
-from .application_history import V4JsonlSnapshotStore
+from .application_history import V4JsonlSnapshotStore, snapshot_message
 from .history_admission import (
-    V4HistoryAdmission,
     V4HistoryAdmissionStore,
     admit_verified_history_snapshot,
     build_source_verified_application_history,
@@ -15,7 +14,6 @@ from .history_admission import (
 )
 from .history_review import V4HistoryReviewDecisionStore
 from .message_parser import parse_v4_message
-from .application_history import snapshot_message
 
 
 def load_cli_admitted_fda_histories(
@@ -26,15 +24,20 @@ def load_cli_admitted_fda_histories(
     admission_ledger_path: str | Path,
     schema_file: str | Path,
     schema_package_root: str | Path,
+    baseline_start_sequence: int | None = None,
+    baseline_evidence: str | None = None,
 ) -> tuple[tuple[object, tuple[object, ...]], ...]:
-    """Rebuild typed histories from stores, never trusting admission JSON alone.
+    """Rebuild typed histories from stores, freshly revalidating source XML.
 
-    Each snapshot must have a matching reviewer decision and latest admission
-    ledger record. Original XML is freshly revalidated against the selected
-    schema, then the reviewer decision is re-applied to that verification.
-    The CLI currently requires sequence-one histories; imported-baseline
-    controls remain a separate workflow.
+    An imported baseline is an operator-declared scope boundary. Its evidence
+    reference is retained for traceability, not authenticated as proof that
+    earlier authority transmissions are absent or represented.
     """
+    if baseline_start_sequence is None and baseline_evidence:
+        raise ValueError("Baseline evidence requires a starting sequence.")
+    if baseline_start_sequence is not None and not (baseline_evidence or "").strip():
+        raise ValueError("An imported baseline requires a non-empty evidence reference.")
+
     snapshots = V4JsonlSnapshotStore(snapshot_store_path).read_all()
     decisions = V4HistoryReviewDecisionStore(review_log_path).read_all()
     ledger = V4HistoryAdmissionStore(admission_ledger_path).read_all()
@@ -73,8 +76,7 @@ def load_cli_admitted_fda_histories(
             raise ValueError(
                 f"The latest admission record for {snapshot.message_id!r} is not admitted."
             )
-        decision_id = stored_admission.get("decision_id")
-        decision = decisions_by_id.get(decision_id)
+        decision = decisions_by_id.get(stored_admission.get("decision_id"))
         if decision is None:
             raise ValueError(
                 f"Admission for {snapshot.message_id!r} has no matching reviewer decision."
@@ -109,9 +111,7 @@ def load_cli_admitted_fda_histories(
                 f"Reviewer decision does not select the exact admitted snapshot {snapshot.message_id!r}."
             )
 
-        source_path = (
-            stored_admission.get("verification", {}).get("source_path")
-        )
+        source_path = stored_admission.get("verification", {}).get("source_path")
         if not source_path:
             raise ValueError(
                 f"Admission for {snapshot.message_id!r} has no source path for revalidation."
@@ -145,6 +145,8 @@ def load_cli_admitted_fda_histories(
         history = build_source_verified_application_history(
             grouped_snapshots[application_id],
             grouped_admissions[application_id],
+            baseline_start_sequence=baseline_start_sequence,
+            baseline_evidence=baseline_evidence,
         )
         if not history.complete:
             issue_text = "; ".join(issue.message for issue in history.issues)

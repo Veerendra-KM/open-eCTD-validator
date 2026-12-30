@@ -43,6 +43,14 @@ def _parser() -> argparse.ArgumentParser:
     parser.add_argument("--v4-history-store", help="v4 application snapshot JSONL store for FDA 559")
     parser.add_argument("--v4-review-log", help="hash-chained reviewer decision JSONL log for FDA 559")
     parser.add_argument("--v4-admission-ledger", help="hash-chained source-verification admission JSONL ledger for FDA 559")
+    parser.add_argument(
+        "--v4-baseline-start-sequence", type=int,
+        help="declared first sequence in an imported local history scope",
+    )
+    parser.add_argument(
+        "--v4-baseline-evidence",
+        help="operator evidence reference for the imported history scope (traceability only)",
+    )
     for flag, destination in _PATH_OPTIONS:
         parser.add_argument(flag, dest=destination)
     return parser
@@ -72,6 +80,11 @@ def main(argv: list[str] | None = None) -> int:
         is_fda_profile = bool(args.profile and args.profile.upper().startswith("FDA-"))
         if any(history_inputs) and not is_fda_profile:
             parser.error("source-verified v4 history inputs are currently supported only with an FDA profile")
+        baseline_inputs = (args.v4_baseline_start_sequence, args.v4_baseline_evidence)
+        if any(value is not None for value in baseline_inputs) and not all(value is not None for value in baseline_inputs):
+            parser.error("--v4-baseline-start-sequence and --v4-baseline-evidence must be supplied together")
+        if any(value is not None for value in baseline_inputs) and not all(history_inputs):
+            parser.error("imported-baseline controls require all three --v4 history store inputs")
         if all(history_inputs) and (not args.ich_v4_schema_file or not args.ich_v4_schema_package_root):
             parser.error("FDA 559 CLI history evaluation requires --ich-schema-file and --ich-schema-root")
 
@@ -93,6 +106,8 @@ def main(argv: list[str] | None = None) -> int:
                 admission_ledger_path=args.v4_admission_ledger,
                 schema_file=args.ich_v4_schema_file,
                 schema_package_root=args.ich_v4_schema_package_root,
+                baseline_start_sequence=args.v4_baseline_start_sequence,
+                baseline_evidence=args.v4_baseline_evidence,
             ):
                 outcome = validate_fda_v4_criterion_559(
                     args.submission, history=history, messages=messages
@@ -122,7 +137,7 @@ def main(argv: list[str] | None = None) -> int:
                 "limitations": [
                     "Fresh source/schema revalidation and reviewer admission are repeated at CLI execution time.",
                     "A complete contiguous admitted inventory does not independently prove that every authority-transmitted message is represented.",
-                    "Imported histories beginning after sequence 1 require explicit baseline support, which this CLI workflow does not yet expose.",
+                    "An imported-baseline evidence reference is an operator traceability pointer, not authenticated proof of historical completeness.",
                 ],
             }
             execution_log = [item for item in execution_log if item.get("rule_id") != "US-eCTD4-559"]
