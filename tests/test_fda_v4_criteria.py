@@ -1435,12 +1435,25 @@ def _validate_fda_559_from_test_admission(root: Path, monkeypatch):
         admissions.append(admission)
         messages.append(message)
 
-    history = history_admission.build_source_verified_application_history(
-        snapshots, admissions
-    )
-    return validate_fda_v4_criterion_559(
-        root, history=history, messages=tuple(messages)
-    )
+    grouped = {}
+    for snapshot, admission, message in zip(snapshots, admissions, messages):
+        grouped.setdefault(snapshot.application_id, ([], [], []))
+        grouped[snapshot.application_id][0].append(snapshot)
+        grouped[snapshot.application_id][1].append(admission)
+        grouped[snapshot.application_id][2].append(message)
+
+    findings = []
+    for application_snapshots, application_admissions, application_messages in grouped.values():
+        history = history_admission.build_source_verified_application_history(
+            application_snapshots, application_admissions
+        )
+        result = validate_fda_v4_criterion_559(
+            root, history=history, messages=tuple(application_messages)
+        )
+        if isinstance(result, RuleHandlerOutcome):
+            return result
+        findings.extend(result)
+    return findings
 
 
 def test_fda_559_accepts_unchanged_contact_party_type_across_sequences(tmp_path, monkeypatch):
