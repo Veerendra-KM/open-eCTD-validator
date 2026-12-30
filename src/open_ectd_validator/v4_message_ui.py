@@ -1188,7 +1188,9 @@ class V4MessageIntelligenceDialog(QDialog):
                 })
 
             fda_559_evaluation = {"status": "not_applicable"}
-            if str(profile_payload.get("authority") or "").strip().casefold() == "fda":
+            selected_authority = str(profile_payload.get("authority") or "").strip().casefold()
+            selected_profile_id = str(profile_payload.get("profile_id") or "").strip().upper()
+            if "food and drug administration" in selected_authority or selected_profile_id.startswith("FDA-"):
                 fda_559_applications = []
                 for application_id, items in sorted(grouped_items.items()):
                     try:
