@@ -90,6 +90,8 @@ def project_submission_activities(
     messages: Iterable[V4Message],
     *,
     admitted_history_complete: bool = False,
+    baseline_start_sequence: int | None = None,
+    baseline_evidence: str | None = None,
 ) -> V4SubmissionActivityProjection:
     """Group Submission declarations by exact, explicitly supplied identifiers.
 
@@ -113,7 +115,11 @@ def project_submission_activities(
         raise ValueError("All messages must belong to one non-empty application identity.")
     application_id = next(iter(application_ids))
 
-    history = build_application_history(supplied)
+    history = build_application_history(
+        supplied,
+        baseline_start_sequence=baseline_start_sequence,
+        baseline_evidence=baseline_evidence,
+    )
     issues = [
         V4ActivityIssue(issue.code, issue.message, issue.sequence_number)
         for issue in history.issues
