@@ -125,6 +125,7 @@ def main(argv: list[str] | None = None) -> int:
                     "Imported histories beginning after sequence 1 require explicit baseline support, which this CLI workflow does not yet expose.",
                 ],
             }
+            execution_log = [item for item in execution_log if item.get("rule_id") != "US-eCTD4-559"]
             execution_log.append({
                 "rule_id": "US-eCTD4-559",
                 "status": fda_559_cli_report["status"],
