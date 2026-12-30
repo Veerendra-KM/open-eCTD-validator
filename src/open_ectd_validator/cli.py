@@ -9,7 +9,8 @@ from pathlib import Path
 from .profile_registry import ValidationProfileRegistry
 from .report import build_report, write_csv_report, write_html_report, write_json_report
 from .resources import default_profile_directory
-from .validator import validate_submission
+from .validator import validate_submission, validate_fda_v4_criterion_559
+from .v4.cli_history import load_cli_admitted_fda_histories
 
 _WRITERS = {"json": write_json_report, "csv": write_csv_report, "html": write_html_report}
 _PATH_OPTIONS = (
@@ -39,6 +40,9 @@ def _parser() -> argparse.ArgumentParser:
     parser.add_argument("--fda-submission-purpose", choices=("application", "annual-report", "promotional"), help="FDA Form 2252/2253 applicability context")
     parser.add_argument("--fda-center", choices=("CDER", "CBER"), help="FDA center, required to evaluate CBER-only Form 2253 applicability")
     parser.add_argument("--as-of", help="effective-date clock, YYYY-MM-DD")
+    parser.add_argument("--v4-history-store", help="v4 application snapshot JSONL store for FDA 559")
+    parser.add_argument("--v4-review-log", help="hash-chained reviewer decision JSONL log for FDA 559")
+    parser.add_argument("--v4-admission-ledger", help="hash-chained source-verification admission JSONL ledger for FDA 559")
     for flag, destination in _PATH_OPTIONS:
         parser.add_argument(flag, dest=destination)
     return parser
@@ -62,6 +66,15 @@ def main(argv: list[str] | None = None) -> int:
                 parser.error(f"unknown profile ID: {args.profile}")
             profile_path = directory / registry.source_path(args.profile)
         execution_log: list[dict] = []
+        history_inputs = (args.v4_history_store, args.v4_review_log, args.v4_admission_ledger)
+        if any(history_inputs) and not all(history_inputs):
+            parser.error("--v4-history-store, --v4-review-log and --v4-admission-ledger must be supplied together")
+        is_fda_profile = bool(args.profile and args.profile.upper().startswith("FDA-"))
+        if any(history_inputs) and not is_fda_profile:
+            parser.error("source-verified v4 history inputs are currently supported only with an FDA profile")
+        if all(history_inputs) and (not args.ich_v4_schema_file or not args.ich_v4_schema_package_root):
+            parser.error("FDA 559 CLI history evaluation requires --ich-schema-file and --ich-schema-root")
+
         findings = validate_submission(
             args.submission, profile_path=profile_path, execution_log=execution_log,
             jp_ectd_type=args.jp_ectd_type, as_of_date=args.as_of,
@@ -70,7 +83,57 @@ def main(argv: list[str] | None = None) -> int:
             fda_center=args.fda_center,
             **{name: getattr(args, name) for _, name in _PATH_OPTIONS},
         )
+        fda_559_cli_report = None
+        if all(history_inputs):
+            applications = []
+            for history, messages in load_cli_admitted_fda_histories(
+                dossier_root=args.submission,
+                snapshot_store_path=args.v4_history_store,
+                review_log_path=args.v4_review_log,
+                admission_ledger_path=args.v4_admission_ledger,
+                schema_file=args.ich_v4_schema_file,
+                schema_package_root=args.ich_v4_schema_package_root,
+            ):
+                outcome = validate_fda_v4_criterion_559(
+                    args.submission, history=history, messages=messages
+                )
+                if hasattr(outcome, "status"):
+                    applications.append({
+                        "application_id": history.application_id,
+                        "status": outcome.status,
+                        "detail": outcome.detail,
+                        "findings": [],
+                    })
+                else:
+                    findings.extend(outcome)
+                    applications.append({
+                        "application_id": history.application_id,
+                        "status": "executed",
+                        "detail": None,
+                        "findings": [
+                            {"rule_id": item.rule_id, "severity": item.severity, "message": item.message, "path": item.path}
+                            for item in outcome
+                        ],
+                    })
+            fda_559_cli_report = {
+                "status": "executed" if applications and all(item["status"] == "executed" for item in applications) else "withheld",
+                "criterion": "US-eCTD4-559",
+                "applications": applications,
+                "limitations": [
+                    "Fresh source/schema revalidation and reviewer admission are repeated at CLI execution time.",
+                    "A complete contiguous admitted inventory does not independently prove that every authority-transmitted message is represented.",
+                    "Imported histories beginning after sequence 1 require explicit baseline support, which this CLI workflow does not yet expose.",
+                ],
+            }
+            execution_log = [item for item in execution_log if item.get("rule_id") != "US-eCTD4-559"]
+            execution_log.append({
+                "rule_id": "US-eCTD4-559",
+                "status": fda_559_cli_report["status"],
+                "detail": "Evaluated from freshly revalidated, reviewer-admitted CLI history stores.",
+            })
         report = build_report(findings, args.submission)
+        if fda_559_cli_report is not None:
+            report["fda_us_ectd4_559"] = fda_559_cli_report
         counts: dict[str, int] = {}
         for item in execution_log:
             counts[item["status"]] = counts.get(item["status"], 0) + 1
