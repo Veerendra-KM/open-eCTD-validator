@@ -1443,19 +1443,19 @@ def _validate_fda_559_from_test_admission(root: Path, monkeypatch):
     )
 
 
-def test_fda_559_accepts_unchanged_contact_party_type_across_sequences(tmp_path):
+def test_fda_559_accepts_unchanged_contact_party_type_across_sequences(tmp_path, monkeypatch):
     _write_message(tmp_path, "1", _contact_history_message())
     _write_message(tmp_path, "2", _contact_history_message(contact_person="Jane Jones"))
     assert _validate_fda_559_from_test_admission(tmp_path, monkeypatch) == []
 
 
-def test_fda_559_warns_when_same_contact_party_id_changes_type(tmp_path):
+def test_fda_559_warns_when_same_contact_party_id_changes_type(tmp_path, monkeypatch):
     _write_message(tmp_path, "1", _contact_history_message())
     _write_message(
         tmp_path, "2",
         _contact_history_message(contact_type="us_submission_contact_type_2"),
     )
-    result = _validate_fda_559_from_test_admission(tmp_path)
+    result = _validate_fda_559_from_test_admission(tmp_path, monkeypatch)
     assert len(result) == 1
     assert result[0].rule_id == "US-eCTD4-559"
     assert result[0].severity == "WARNING"
@@ -1464,7 +1464,7 @@ def test_fda_559_warns_when_same_contact_party_id_changes_type(tmp_path):
     assert "new_sequence=2" in result[0].technical_detail
 
 
-def test_fda_559_allows_new_contact_party_id_for_a_new_role(tmp_path):
+def test_fda_559_allows_new_contact_party_id_for_a_new_role(tmp_path, monkeypatch):
     _write_message(tmp_path, "1", _contact_history_message())
     _write_message(
         tmp_path, "2",
@@ -1473,10 +1473,10 @@ def test_fda_559_allows_new_contact_party_id_for_a_new_role(tmp_path):
             contact_type="us_submission_contact_type_2",
         ),
     )
-    assert _validate_fda_559_from_test_admission(tmp_path) == []
+    assert _validate_fda_559_from_test_admission(tmp_path, monkeypatch) == []
 
 
-def test_fda_559_scopes_contact_history_to_application_identity(tmp_path):
+def test_fda_559_scopes_contact_history_to_application_identity(tmp_path, monkeypatch):
     _write_message(tmp_path, "1", _contact_history_message())
     _write_message(
         tmp_path, "2",
@@ -1486,10 +1486,10 @@ def test_fda_559_scopes_contact_history_to_application_identity(tmp_path):
             application_number="654321",
         ),
     )
-    assert _validate_fda_559_from_test_admission(tmp_path) == []
+    assert _validate_fda_559_from_test_admission(tmp_path, monkeypatch) == []
 
 
-def test_fda_559_detects_type_change_within_same_submission_unit(tmp_path):
+def test_fda_559_detects_type_change_within_same_submission_unit(tmp_path, monkeypatch):
     first = _contact_history_message()
     second_party = (
         _contact_history_message(
@@ -1502,7 +1502,7 @@ def test_fda_559_detects_type_change_within_same_submission_unit(tmp_path):
         1,
     )
     _write_message(tmp_path, "1", xml)
-    result = _validate_fda_559_from_test_admission(tmp_path)
+    result = _validate_fda_559_from_test_admission(tmp_path, monkeypatch)
     assert any(item.rule_id == "US-eCTD4-559" for item in result)
 
 
