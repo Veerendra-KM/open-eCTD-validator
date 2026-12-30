@@ -1362,7 +1362,9 @@ def _contact_history_message(
     first, last = contact_person.split(" ", 1)
     return (
         "<message><submissionUnit><componentOf1><sequenceNumber value='1'/>"
-        "<submission><componentOf><application><id><item "
+        "<submission>"
+        f"<id><item root='{application_root}-activity'/></id>"
+        "<componentOf><application><id><item "
         f"root='{application_root}' extension='{application_number}'/>"
         "</id></application></componentOf>"
         "<callBackContact><contactParty>"
@@ -1378,61 +1380,73 @@ def _contact_history_message(
     )
 
 
-def _validate_fda_559_from_test_admission(root: Path):
-    from open_ectd_validator.v4.application_history import V4ApplicationHistory, snapshot_message
+def _validate_fda_559_from_test_admission(root: Path, monkeypatch):
+    from open_ectd_validator.v4.application_history import snapshot_message
+    from open_ectd_validator.v4.history_review import create_review_decision
+    from open_ectd_validator.v4 import history_admission
     from open_ectd_validator.v4.message_parser import parse_v4_message
 
-    paths = sorted(root.rglob("submissionunit.xml"))
-    parsed = tuple(
-        (
-            path,
-            parse_v4_message(path, implementation_guide_version="1.7"),
-        )
-        for path in paths
+    package = root / ".test-ich-package"
+    (package / "coreschemas").mkdir(parents=True, exist_ok=True)
+    (package / "schema").mkdir(exist_ok=True)
+    schema_file = package / "schema" / "entry.xsd"
+    schema_file.write_text("test schema placeholder", encoding="utf-8")
+    monkeypatch.setattr(history_admission, "load_v4_schema", lambda *a, **k: object())
+    monkeypatch.setattr(
+        history_admission, "inspect_schema_package",
+        lambda _root: type("Package", (), {"package_sha256": "a" * 64})(),
     )
-    # The compact criterion fixtures omit production message and unit IDs.
-    # Normalize those fixture-only identities and use the sequence folder as
-    # the explicit sequence boundary. Keep each application's history separate.
-    messages = []
-    for path, message in parsed:
-        sequence = int(path.parent.name)
-        messages.append(
-            replace(
-                message,
-                message_id=f"test-message-{sequence}-{message.application_id}",
-                submission_unit=replace(
-                    message.submission_unit,
-                    sequence_number=sequence,
-                    submission_unit_id=f"test-unit-{sequence}-{message.application_id}",
-                ),
-            )
-        )
+    monkeypatch.setattr(history_admission, "validate_v4_message", lambda *a: [])
 
-    findings = []
-    by_application = {}
-    for message in messages:
-        by_application.setdefault(message.application_id, []).append(message)
-    for application_id, application_messages in by_application.items():
-        history = V4ApplicationHistory(
-            application_id=application_id,
-            snapshots=tuple(snapshot_message(message) for message in application_messages),
-            issues=(),
-            complete=True,
-            completeness_basis="source_verified_admitted_from_sequence_one",
+    snapshots = []
+    admissions = []
+    messages = []
+    for path in sorted(root.rglob("submissionunit.xml")):
+        sequence = int(path.parent.name)
+        source = path.read_text(encoding="utf-8").replace(
+            "sequenceNumber value='1'", f"sequenceNumber value='{sequence}'", 1
         )
-        result = validate_fda_v4_criterion_559(
-            root, history=history, messages=tuple(application_messages)
+        path.write_text(source, encoding="utf-8")
+        message = parse_v4_message(path, implementation_guide_version="1.7")
+        snapshot = snapshot_message(message)
+        verification = history_admission.verify_history_snapshot_source(
+            snapshot,
+            dossier_root=root,
+            schema_file=schema_file,
+            schema_package_root=package,
+            source_file=path,
         )
-        if isinstance(result, RuleHandlerOutcome):
-            return result
-        findings.extend(result)
-    return findings
+        decision = create_review_decision(
+            reviewer="FDA 559 integration test",
+            rationale="Fixture source and selected test schema were revalidated.",
+            decision="prefer_discovered",
+            application_id=snapshot.application_id,
+            sequence_number=snapshot.sequence_number,
+            message_id=snapshot.message_id,
+            submission_unit_id=snapshot.submission_unit_id,
+            discovered=snapshot,
+            stored=None,
+            previous_record_sha256=None,
+        )
+        admission = history_admission.admit_verified_history_snapshot(
+            snapshot, verification, decision
+        )
+        snapshots.append(snapshot)
+        admissions.append(admission)
+        messages.append(message)
+
+    history = history_admission.build_source_verified_application_history(
+        snapshots, admissions
+    )
+    return validate_fda_v4_criterion_559(
+        root, history=history, messages=tuple(messages)
+    )
 
 
 def test_fda_559_accepts_unchanged_contact_party_type_across_sequences(tmp_path):
     _write_message(tmp_path, "1", _contact_history_message())
     _write_message(tmp_path, "2", _contact_history_message(contact_person="Jane Jones"))
-    assert _validate_fda_559_from_test_admission(tmp_path) == []
+    assert _validate_fda_559_from_test_admission(tmp_path, monkeypatch) == []
 
 
 def test_fda_559_warns_when_same_contact_party_id_changes_type(tmp_path):
